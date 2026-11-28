@@ -87,3 +87,15 @@ Ahora, tras 2 consultas seguidas sin conexión o sin respuesta, el resto de cons
 
 **D22. `data/boletin.png` no se guarda en git.**
 Se genera en cada corrida y viaja en el artefacto del sitio. Razón: un PNG de 150 KB por hora sumaría ~1,3 GB al año al repositorio, que GitHub recomienda mantener bajo 1 GB. Los JSON y CSV sí se guardan, porque git almacena sus cambios como diferencias pequeñas.
+
+**D23. Página "Qué significa para tu zona" (`site/impactos.html`) como borrador.**
+Las filas están en `pipeline/config/impacts.yml`. Cada una tiene un caudal, el año, la estación que cita la fuente, lo que pasó, la fuente con URL y un nivel de confianza (documentado, prensa, crónica, estimación). Siguen el formato de declaraciones de impacto del NWS, ordenadas de mayor a menor caudal, con los umbrales oficiales y el caudal de hoy intercalados. La página lleva el rótulo "Borrador en revisión" y necesita la revisión de Luis antes de publicarse.
+
+Se separaron en filas propias dos casos que enseñan algo:
+- El desborde del 31-mar-2017 en Catacaos: con 1 909 m³/s de media diaria, el agua entró por brechas que ya estaban abiertas.
+- La rotura del dique 1020 en el Bajo Chira el 29-abr-2023: a las 16:00, con 1 187 m³/s y el caudal en descenso, tras dos semanas de caudal alto.
+
+En los dos casos el daño no dependió solo del pico.
+
+**D24. No se publicó en GitHub.**
+Se intentó crear el repositorio público `observatorio-rio-piura`, y el sistema de permisos de Claude Code lo bloqueó por ser una acción externa. No se buscó otra vía. Los pasos están en `docs/publicar.md`. No se pudo probar si SENAMHI responde desde los servidores de GitHub Actions.
