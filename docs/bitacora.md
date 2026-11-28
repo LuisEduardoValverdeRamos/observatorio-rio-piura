@@ -85,7 +85,7 @@ Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los 
 - **Sin publicar.** El sistema de permisos bloqueó la creación del repositorio público en GitHub (D24). Los pasos están en `docs/publicar.md`. Con eso, la Fase 1 no cumple todavía su criterio de "hecho" (URL pública con datos de la última hora).
 - **No se probó si SENAMHI responde desde GitHub Actions.** Si no responde, el plan B es `pipeline/actualizar_local.ps1`.
 - **Fuentes sin integrar** (detalle en `docs/fuentes-pendientes.md`):
-  - GloFAS vía Open-Meteo: la API elige celdas fuera del cauce con las coordenadas de Eguiguren y Catacaos, así que hay que fijar las celdas a mano y evaluarla contra lo observado antes de mostrarla;
+  - GloFAS vía Open-Meteo: ya se evaluó (D29). En el Piura sigue el ritmo de las crecidas (correlación 0,88-0,92, acierta el día del pico), pero las cifras están sesgadas; en el Chira no sirve. Se mostraría solo como señal de tendencia, en la Fase 3;
   - Google Flood Hub: pide una clave por lista de espera;
   - API oficial de interoperabilidad de SENAMHI: pide apikey e IP registrada;
   - INAMHI (Ecuador): datos bloqueados;
@@ -113,7 +113,7 @@ Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los 
 
 ### Cierre de sesión (18:20)
 
-- **Commits:** 46 en `main`, sin coautoría de Claude (regla de Luis). No hay remoto: nada se subió a internet.
+- **Commits:** 48 en `main`, sin coautoría de Claude (regla de Luis). No hay remoto: nada se subió a internet.
 - **Tests:** 26, pasan (`python -m pytest`).
 - **Datos:** el archivo horario cubre feb-abr 2023, ene-may 2026 y set-nov 2026 en 14 estaciones de caudal y nivel, más la lluvia horaria desde hoy. Primer informe del PECHP archivado (27-nov).
 - **Peso de la página inicial:** ~30 KB comprimidos.
