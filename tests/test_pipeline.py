@@ -1,0 +1,122 @@
+"""Tests mínimos: umbrales, tendencia, parseo de la API, archivo histórico, boletín y esquema."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from pipeline import fmt
+from pipeline.bulletin.text import render_bulletin
+from pipeline.models import Latest, StationConfig, Thresholds
+from pipeline.settings import LIMA, load_config
+from pipeline.transform import derive, history
+from pipeline.transform.normalize import readings_from_hydrogram, thresholds_from_api
+
+FIXTURES = Path(__file__).parent / "fixtures"
+TH = Thresholds(yellow=900, orange=1290, red=1900)
+STATION = StationConfig(
+    code="210503", name="Puente Eguiguren", place="Ciudad de Piura", river="Piura", river_id="piura",
+    basin="Piura", segment="Ciudad", lat=-5.18792, lon=-80.625, variable="flow", order=6,
+)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(None, None), (0, "normal"), (899.9, "normal"), (900, "amarillo"), (1290, "naranja"), (1899, "naranja"), (1900, "rojo"), (5000, "rojo")],
+)
+def test_status_for(value, expected):
+    assert derive.status_for(value, TH) == expected
+
+
+def test_status_without_thresholds():
+    assert derive.status_for(500, Thresholds()) is None
+
+
+def test_next_threshold():
+    assert derive.next_threshold(450, TH) == ("yellow", 50.0)
+    assert derive.next_threshold(1000, TH) == ("orange", 77.5)
+    assert derive.next_threshold(2000, TH) == (None, None)
+    assert derive.next_threshold(100, Thresholds(red=1000)) == ("red", 10.0)
+
+
+def _series(values, start=datetime(2026, 11, 28, 0, tzinfo=LIMA)):
+    return [(start + timedelta(hours=i), v) for i, v in enumerate(values)]
+
+
+def test_trend_labels():
+    assert derive.trend(_series([100, 100, 100, 100]), "flow").label == "estable"
+    assert derive.trend(_series([100, 110, 120, 130]), "flow").label == "subiendo"
+    falling = derive.trend(_series([500, 480, 470, 400]), "flow")
+    assert falling.label == "bajando" and falling.delta_3h == -100
+    assert derive.trend(_series([100, None, None]), "flow").label is None
+
+
+def test_trend_ignores_noise_on_small_flows():
+    # +3 m³/s en 3 h sobre 10 m³/s no supera el piso absoluto de 5 m³/s.
+    assert derive.trend(_series([10, 11, 12, 13]), "flow").label == "estable"
+
+
+def test_peak_and_worst():
+    peak = derive.peak(_series([1, 5, None, 3]))
+    assert peak and peak.value == 5
+    assert derive.worst(["normal", None, "naranja", "amarillo"]) == "naranja"
+    assert derive.worst([None]) is None
+
+
+def test_hydrogram_parsing():
+    payload = json.loads((FIXTURES / "hydrogram_210503.json").read_text(encoding="utf-8"))["data"]
+    th = thresholds_from_api(payload)
+    assert (th.yellow, th.orange, th.red) == (900.0, 1290.0, 1900.0)
+    now = datetime(2026, 11, 28, 21, tzinfo=UTC)
+    readings = readings_from_hydrogram(payload, STATION, th, now)
+    assert len(readings) == len(payload["hourly"])
+    first = readings[0]
+    assert first.time_local.utcoffset() == timedelta(hours=-5)
+    assert first.time_utc == first.time_local.astimezone(UTC)
+    assert all(r.quality in ("ok", "missing") for r in readings)
+
+
+def test_history_upsert_is_idempotent_and_records_revisions(tmp_path):
+    payload = json.loads((FIXTURES / "hydrogram_210503.json").read_text(encoding="utf-8"))["data"]
+    now = datetime(2026, 11, 28, 21, tzinfo=UTC)
+    readings = readings_from_hydrogram(payload, STATION, TH, now)
+    added, revised = history.upsert(readings, tmp_path)
+    assert added == len(readings) and revised == 0
+    assert history.upsert(readings, tmp_path) == (0, 0)
+    changed = readings[-1].model_copy(update={"value": readings[-1].value + 1})
+    assert history.upsert([changed], tmp_path) == (0, 1)
+    last = readings[-1].time_local
+    series = history.load_series("210503", last - timedelta(hours=2), last, tmp_path)
+    assert series[-1][1] == pytest.approx(changed.value)
+
+
+def test_config_is_consistent():
+    cfg = load_config()
+    codes = [s.code for s in cfg.stations]
+    assert len(codes) == len(set(codes))
+    for river in cfg.rivers:
+        assert river.reference_station in codes
+    for st in cfg.stations:
+        if st.thresholds and not st.thresholds.is_empty():
+            values = [v for v in (st.thresholds.yellow, st.thresholds.orange, st.thresholds.red) if v is not None]
+            assert values == sorted(values), st.code
+
+
+def test_number_format():
+    assert fmt.num(1900) == "1 900"
+    assert fmt.num(30.82, 1) == "30,8"
+    assert fmt.value(1.3, "m") == "1,30 m"
+    assert fmt.signed(-0.4, "m3/s") == "±0 m³/s"
+    assert fmt.signed(-12.1, "m3/s") == "−12 m³/s"
+
+
+def test_latest_fixture_validates_and_renders_bulletin():
+    data = json.loads((FIXTURES / "latest.json").read_text(encoding="utf-8"))
+    latest = Latest.model_validate(data)
+    text = render_bulletin(latest)
+    assert text.startswith("🌊 OBSERVATORIO RÍO PIURA")
+    assert "Pte. Eguiguren" in text and "Fuente: SENAMHI" in text
+    assert len(text) < 2000
