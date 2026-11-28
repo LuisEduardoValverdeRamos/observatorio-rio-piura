@@ -1,6 +1,6 @@
 # Tiempos de tránsito: estimación empírica del observatorio
 
-Generado: 2026-11-28 16:54 (hora de Lima). Script: `analysis/tiempos_transito.R`.
+Generado: 2026-11-28 17:16 (hora de Lima). Script: `analysis/tiempos_transito.R`.
 
 **Estimación del observatorio, no cifra oficial.** Se basa en las series horarias de SENAMHI archivadas por el observatorio (datos sujetos a revisión).
 
@@ -8,9 +8,9 @@ Generado: 2026-11-28 16:54 (hora de Lima). Script: `analysis/tiempos_transito.R`
 
 | Estación | Desde (UTC) | Hasta (UTC) | Horas con dato |
 |---|---|---|---|
-| Puente Ñácara | 2023-02-21 | 2026-11-28 | 4 462 |
-| Tambogrande | 2023-03-07 | 2026-11-28 | 2 928 |
-| Puente Eguiguren | 2026-02-16 | 2026-11-28 | 2 430 |
+| Puente Ñácara | 2023-02-21 | 2026-11-28 | 5 089 |
+| Tambogrande | 2023-03-07 | 2026-11-28 | 4 103 |
+| Puente Eguiguren | 2026-02-16 | 2026-11-28 | 3 268 |
 
 ## Picos emparejados
 
@@ -18,17 +18,17 @@ Desfase entre el pico de una crecida aguas arriba y el máximo aguas abajo dentr
 
 | Tramo | Crecidas | Mediana (h) | Rango intercuartil (h) | Mín.-máx. (h) |
 |---|---|---|---|---|
-| Puente Ñácara → Puente Eguiguren | 10 | 20,5 | 18,2-28,2 | 14-37 |
-| Puente Ñácara → Tambogrande | 26 | 9,0 | 7,0-12,8 | 3-26 |
+| Puente Ñácara → Puente Eguiguren | 11 | 21,0 | 18,5-28,5 | 14-37 |
+| Puente Ñácara → Tambogrande | 27 | 9,0 | 7,0-12,5 | 3-26 |
 | Tambogrande → Puente Eguiguren | 5 | 14,0 | 7,0-15,0 | 7-18 |
 
 Por tamaño de la crecida aguas arriba:
 
 | Tramo | Pico aguas arriba | Crecidas | Mediana (h) | Mín.-máx. (h) |
 |---|---|---|---|---|
-| Puente Ñácara → Puente Eguiguren | < 500 m³/s | 8 | 19,5 | 14-37 |
+| Puente Ñácara → Puente Eguiguren | < 500 m³/s | 9 | 20,0 | 14-37 |
 | Puente Ñácara → Puente Eguiguren | ≥ 500 m³/s | 2 | 27,0 | 23-31 |
-| Puente Ñácara → Tambogrande | < 500 m³/s | 13 | 8,0 | 3-26 |
+| Puente Ñácara → Tambogrande | < 500 m³/s | 14 | 7,5 | 3-26 |
 | Puente Ñácara → Tambogrande | ≥ 500 m³/s | 13 | 10,0 | 5-17 |
 | Tambogrande → Puente Eguiguren | < 500 m³/s | 2 | 7,0 | 7-7 |
 | Tambogrande → Puente Eguiguren | ≥ 500 m³/s | 3 | 15,0 | 14-18 |
@@ -37,9 +37,9 @@ Por tamaño de la crecida aguas arriba:
 
 | Tramo | Desfase con mayor correlación (h) | Correlación | Horas en crecida |
 |---|---|---|---|
-| Puente Ñácara → Puente Eguiguren | 19 | 0,48 | 194 |
-| Puente Ñácara → Tambogrande | 5 | 0,41 | 825 |
-| Tambogrande → Puente Eguiguren | 16 | 0,28 | 179 |
+| Puente Ñácara → Puente Eguiguren | 19 | 0,48 | 198 |
+| Puente Ñácara → Tambogrande | 5 | 0,41 | 829 |
+| Tambogrande → Puente Eguiguren | 16 | 0,51 | 195 |
 
 ## Detalle de crecidas emparejadas
 
@@ -70,6 +70,7 @@ Por tamaño de la crecida aguas arriba:
 | Puente Ñácara → Tambogrande | 2026-03-13 14:00 | 627 | 2026-03-14 07:00 | 1 177 | 17 |
 | Puente Ñácara → Tambogrande | 2026-03-16 05:00 | 388 | 2026-03-16 12:00 | 414 | 7 |
 | Puente Ñácara → Tambogrande | 2026-03-17 15:00 | 364 | 2026-03-18 00:00 | 425 | 9 |
+| Puente Ñácara → Tambogrande | 2026-11-16 06:00 | 299 | 2026-11-16 12:00 | 246 | 6 |
 | Puente Ñácara → Tambogrande | 2026-11-27 05:00 | 425 | 2026-11-27 17:00 | 626 | 12 |
 | Tambogrande → Puente Eguiguren | 2026-03-14 07:00 | 1 177 | 2026-03-14 21:00 | 997 | 14 |
 | Tambogrande → Puente Eguiguren | 2026-03-16 12:00 | 414 | 2026-03-16 19:00 | 478 | 7 |
@@ -85,6 +86,7 @@ Por tamaño de la crecida aguas arriba:
 | Puente Ñácara → Puente Eguiguren | 2026-03-13 14:00 | 627 | 2026-03-14 21:00 | 997 | 31 |
 | Puente Ñácara → Puente Eguiguren | 2026-03-16 05:00 | 388 | 2026-03-16 19:00 | 478 | 14 |
 | Puente Ñácara → Puente Eguiguren | 2026-03-17 15:00 | 364 | 2026-03-18 07:00 | 444 | 16 |
+| Puente Ñácara → Puente Eguiguren | 2026-11-16 06:00 | 299 | 2026-11-17 09:00 | 137 | 27 |
 | Puente Ñácara → Puente Eguiguren | 2026-11-27 05:00 | 425 | 2026-11-28 11:00 | 539 | 30 |
 
 ## Limitaciones

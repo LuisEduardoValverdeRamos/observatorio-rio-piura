@@ -104,7 +104,7 @@ Se intentó crear el repositorio público `observatorio-rio-piura`, y el sistema
 La investigación (`docs/tiempos-transito.md`) no encontró la cifra "8-12 h Ñácara → ciudad (SENAMHI DZ01)" en ningún documento de SENAMHI. Solo está en *El Tiempo*, 10-mar-2023, sin atribuir. La contradicen:
 - el aviso SENAMHI 089-2019 (24 h);
 - el jefe zonal de SENAMHI en Andina, 2026 (~36 h);
-- los datos horarios de 2026: 20,5 h de mediana en 10 crecidas, 30-31 h en las dos mayores.
+- los datos horarios de 2026: 21 h de mediana en 11 crecidas, 30-31 h en las dos mayores.
 
 En `transit.yml`, el campo `use_for_eta: true` marca los únicos tramos que el sitio y el boletín usan:
 - Ñácara → Sánchez Cerro: 24 h (aviso SENAMHI 2019);

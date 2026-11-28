@@ -48,7 +48,7 @@ Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los 
 2. **Ñácara → ciudad: la cifra de "8-12 h" de CLAUDE.md no tiene fuente oficial.** Solo aparece en una nota de prensa de 2023. Las demás cifras:
    - aviso SENAMHI 089-2019: 24 h;
    - jefe zonal de SENAMHI en Andina (feb-2026): ~36 h;
-   - picos emparejados en las crecidas de 2026: mediana de 20,5 h (rango intercuartil 18-28 h); la correlación cruzada da 19 h.
+   - picos emparejados en las crecidas de 2026: mediana de 21 h en 11 crecidas (rango intercuartil 18,5-28,5 h); la correlación cruzada da 19 h.
 
    El sitio usa ahora 18-31 h (estimación del observatorio) y 24 h (aviso SENAMHI 2019). Hay que validarlo con SENAMHI DZ01. Detalle en `docs/tiempos-transito.md` y `analysis/output/transito_resumen.md`.
 3. **Marzo de 2026:** Tambogrande llegó a 1 177 m³/s el 14-mar a las 07:00 (por encima del umbral naranja, 1 100). Eguiguren llegó a 997 m³/s el 14-mar a las 21:00 (amarillo).
@@ -58,7 +58,14 @@ Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los 
    - El Tigre y Cabo Inga (Tumbes) pasaron los 2 000 m³/s (rojo: 1 000).
    - Simón Rodríguez llegó a 1 932 m³/s el 28-nov a las 11:00.
 5. **El estado del mapa de SENAMHI no siempre coincide con sus umbrales.** El Tigre marcó 684 m³/s con NORMAL y un umbral amarillo de 600 (D08).
-6. **CLAUDE.md §10 tiene un error de cálculo.** 1 000 m³/s son 24 piscinas olímpicas por minuto, no 400 (D18).
+6. **Las estaciones tienen huecos grandes** (`analysis/output/completitud.md`):
+   - ningún mes pasa del 93 % de horas con dato;
+   - Tambogrande ronda el 45-65 %;
+   - Ñácara y Eguiguren no tienen ningún dato en setiembre de 2026;
+   - Ñácara tiene solo el 13 % en octubre.
+
+   Dos de las tres estaciones clave del río Piura fallaron justo antes de la temporada. Es un tema para conversar con SENAMHI DZ01.
+7. **CLAUDE.md §10 tiene un error de cálculo.** 1 000 m³/s son 24 piscinas olímpicas por minuto, no 400 (D18).
 
 ### Qué quedó pendiente o roto
 
@@ -75,5 +82,5 @@ Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los 
 2. Contacto público para el User-Agent y el pie de página (§12).
 3. Si se confirma Python para el pipeline y Tumbes como contexto (D02, D03).
 4. Si se valida y publica `impactos.html` (D23).
-5. Si se le pide a SENAMHI DZ01 su tiempo de tránsito oficial Ñácara → ciudad. La cifra de 8-12 h no tiene fuente; en 2026 se observaron unas 20 h de mediana. Es una buena entrada para la conversación con DZ01 (Fase 4).
+5. Si se le pide a SENAMHI DZ01 su tiempo de tránsito oficial Ñácara → ciudad. La cifra de 8-12 h no tiene fuente; en 2026 se observaron 21 h de mediana. Es una buena entrada para la conversación con DZ01 (Fase 4).
 6. Si se corrige CLAUDE.md: en §10, son 24 piscinas por minuto y no 400 (D18); en §5 y §10, se retira la cifra de 8-12 h (D25).

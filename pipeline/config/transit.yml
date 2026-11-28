@@ -49,7 +49,7 @@
   url: "https://servicios.senamhi.gob.pe/api/hydrology/stations/210503/hydrogram?type=HOURLY&variable=FLOW&date=2026-03-15T12:00"
   status: "estimate"
   use_for_eta: true
-  note: "Rango 18-31 h: desde el cuartil inferior de 10 crecidas emparejadas en 2026 (analysis/tiempos_transito.R: mediana 20,5 h, rango intercuartil 18-28 h, mín.-máx. 14-37 h) hasta las dos crecidas mayores revisadas a mano. Ñácara 627 m3/s (13-mar-2026, 14:00-15:00) -> Eguiguren 997 m3/s (14-mar, 21:00): 30-31 h. Ñácara 425 m3/s (27-nov-2026, 05:00) -> Eguiguren 539 m3/s (28-nov, 11:00): 30 h; tomando toda la meseta de Eguiguren (05:00-14:00), 24-33 h. Solo 2 crecidas, con Ñácara por debajo de 650 m3/s y aportes laterales grandes. SENAMHI puede corregir los datos."
+  note: "Rango 18-31 h: desde el cuartil inferior de 11 crecidas emparejadas en 2026 (analysis/tiempos_transito.R: mediana 21 h, rango intercuartil 18,5-28,5 h, mín.-máx. 14-37 h) hasta las dos crecidas mayores revisadas a mano. Ñácara 627 m3/s (13-mar-2026, 14:00-15:00) -> Eguiguren 997 m3/s (14-mar, 21:00): 30-31 h. Ñácara 425 m3/s (27-nov-2026, 05:00) -> Eguiguren 539 m3/s (28-nov, 11:00): 30 h; tomando toda la meseta de Eguiguren (05:00-14:00), 24-33 h. Solo 2 crecidas, con Ñácara por debajo de 650 m3/s y aportes laterales grandes. SENAMHI puede corregir los datos."
 
 - from_code: "47E0415A"
   from_name: "Puente Ñácara (Chulucanas)"
