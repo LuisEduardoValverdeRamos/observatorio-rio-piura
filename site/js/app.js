@@ -104,7 +104,7 @@ function seriesOf(station) {
 
 function renderHeader(data, fromCache) {
   const gen = data.generated_at_utc;
-  let text = `Actualizado ${ago(gen)} (${dayHour(gen)}, hora de Perú).`;
+  let text = `Actualizado ${ago(gen)} (${dayHour(gen)}, hora de Perú). Datos provisionales de SENAMHI, sujetos a revisión.`;
   if (fromCache) text += " Sin conexión: se muestran los últimos datos guardados en este teléfono.";
   $("updated").textContent = text;
 
@@ -203,7 +203,7 @@ function meter(station) {
   const limit = station.thresholds[station.next_threshold];
   const pct = Math.min(100, station.pct_next);
   return `<div class="meter" role="img" aria-label="${num(station.pct_next)} % del umbral ${TH_NAME[station.next_threshold]}"><span style="width:${pct}%"></span></div>
-    <div class="meter-label">${num(station.pct_next)} % del umbral ${TH_NAME[station.next_threshold]} (${val(limit, station.unit)})</div>`;
+    <div class="meter-label">${num(station.pct_next)} % del umbral ${TH_NAME[station.next_threshold]} (${val(limit, station.unit)}) · faltan ${val(limit - station.value, station.unit)}</div>`;
 }
 
 function levelOf(value, th) {
@@ -233,7 +233,7 @@ function card(s, data) {
   }
   return `<button class="card" type="button" data-code="${esc(s.code)}" aria-label="Ver hidrograma de ${esc(s.name)}">
     <div class="head"><div><div class="name">${esc(s.name)}</div><div class="place">${esc(s.place)} · ${esc(s.segment)}</div></div>${pill(s.status)}</div>
-    <div class="row"><span class="value num">${val(s.value, s.unit)}</span><span class="trend">${trendText(s.trend, s.unit)}</span></div>
+    <div class="row"><span class="value num${stale ? " old" : ""}">${val(s.value, s.unit)}</span><span class="trend">${trendText(s.trend, s.unit)}</span></div>
     ${meter(s)}
     ${sparkline(s)}
     <div class="when${stale ? " stale" : ""}">${when}</div>${mismatch}

@@ -147,6 +147,7 @@ section { margin: 1.4rem 0; }
 .card .place { font-size: .85rem; color: var(--muted); }
 .card .value { font-size: 1.5rem; font-weight: 700; }
 .card .row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.card .value.old { color: var(--muted); }
 .card .trend { font-size: .9rem; color: var(--ink-2); }
 .card .when { font-size: .82rem; color: var(--muted); }
 .card .when.stale { color: var(--stale-ink); background: var(--stale-bg); padding: 2px 6px; border-radius: 6px; }

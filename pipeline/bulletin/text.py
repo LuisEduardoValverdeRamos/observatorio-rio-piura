@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
+
 from pipeline import fmt
 from pipeline.models import Latest, StationState
 
 TREND_TEXT = {"subiendo": "subiendo", "estable": "estable", "bajando": "bajando", None: "sin dato de tendencia"}
 RAIN_WORDS = ("PRECIPITACI", "LLUVIA", "TORMENTA", "CHUBASCO")
+
+
+def next_update(now: datetime) -> datetime:
+    """Hora de la siguiente corrida horaria (minuto 20, ver docs/decisiones.md D14)."""
+    candidate = now.replace(minute=20, second=0, microsecond=0)
+    return candidate if candidate > now else candidate + timedelta(hours=1)
 
 
 def is_rain_warning(title: str) -> bool:
@@ -46,7 +54,8 @@ def _upstream_hint(s: StationState) -> str:
 def render_bulletin(latest: Latest) -> str:
     now = latest.generated_at_utc
     st = {s.code: s for s in latest.stations}
-    lines = [f"🌊 OBSERVATORIO RÍO PIURA — {fmt.date_long(latest.generated_at_local)} {fmt.hour(now)}"]
+    # Primera línea en negrita de WhatsApp (*…*), autosuficiente.
+    lines = [f"*🌊 OBSERVATORIO RÍO PIURA — {fmt.date_long(latest.generated_at_local)} {fmt.hour(now)}*"]
 
     city = st.get("210503")
     if city:
@@ -93,4 +102,5 @@ def render_bulletin(latest: Latest) -> str:
     lines.append("Tendencias calculadas por el observatorio; no son pronóstico oficial.")
     url = latest.project.get("public_url") or latest.project.get("repo_url", "")
     lines.append(f"Fuente: SENAMHI. Datos sujetos a revisión. Más: {url}")
+    lines.append(f"Próxima actualización: {fmt.hour(next_update(now))}.")
     return "\n".join(lines) + "\n"

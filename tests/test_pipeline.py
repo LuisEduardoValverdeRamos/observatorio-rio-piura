@@ -117,6 +117,7 @@ def test_latest_fixture_validates_and_renders_bulletin():
     data = json.loads((FIXTURES / "latest.json").read_text(encoding="utf-8"))
     latest = Latest.model_validate(data)
     text = render_bulletin(latest)
-    assert text.startswith("🌊 OBSERVATORIO RÍO PIURA")
+    assert text.startswith("*🌊 OBSERVATORIO RÍO PIURA")
+    assert "Próxima actualización" in text
     assert "Pte. Eguiguren" in text and "Fuente: SENAMHI" in text
     assert len(text) < 2000
