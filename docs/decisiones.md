@@ -84,3 +84,6 @@ Quedan pendientes las que necesitan una decisión de Luis o datos verificados: t
 Prueba del 28-nov: se simuló una caída total con un proxy inexistente. El pipeline terminó, escribió `latest.json` con lo archivado, marcó las 5 fuentes como fallidas con la hora de su último éxito y conservó los avisos y los reservorios anteriores. Pero tardó 6 minutos, aun con conexiones rechazadas al instante. Con un servidor que no responde (timeout de 60 s × 3 intentos × 20 consultas) habría pasado de los 25 minutos del job.
 
 Ahora, tras 2 consultas seguidas sin conexión o sin respuesta, el resto de consultas a ese servidor falla de inmediato. Los errores HTTP de una estación puntual no cuentan, porque el servidor sí respondió. Además, el timeout de conexión bajó a 10 s; el de lectura sigue en 60 s.
+
+**D22. `data/boletin.png` no se guarda en git.**
+Se genera en cada corrida y viaja en el artefacto del sitio. Razón: un PNG de 150 KB por hora sumaría ~1,3 GB al año al repositorio, que GitHub recomienda mantener bajo 1 GB. Los JSON y CSV sí se guardan, porque git almacena sus cambios como diferencias pequeñas.
