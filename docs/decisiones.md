@@ -115,3 +115,17 @@ En `transit.yml`, el campo `use_for_eta: true` marca los únicos tramos que el s
 Nunca se usan las cifras de prensa. La tabla del PECHP que da el tiempo de Tambogrande a la ciudad según el caudal (tesis UNP 2019) queda documentada, pero no se usa: no se conoce su método y los desfases observados son más largos.
 
 El boletín dice "unas 18-31 h aguas arriba de la ciudad", que es el rango que cubre todos los tramos usados. CLAUDE.md §5 y §10 todavía citan la cifra de 8-12 h: corregirlo queda a criterio de Luis.
+
+**D26. Fuente PECHP: informe diario en CSV, con el certificado intermedio incluido.**
+`pipeline/sources/pechp.py` consulta en cada corrida la lista de informes del mes. Baja el CSV solo cuando hay un informe nuevo: un día con dos consultas y el resto con una. Archiva el CSV crudo en `data/pechp/AAAA-MM-DD.csv`. En `latest.json` y en el sitio se muestran:
+- Puente Sánchez Cerro, Ñácara y Tambogrande (red del PECHP);
+- La Ardilla;
+- Poechos: volumen, cota y descarga total;
+- la presa Sullana.
+
+Son lecturas de las 07:00, con su fecha. El boletín agrega la descarga de Poechos al Chira.
+
+El servidor `servicios.regionpiura.gob.pe` no envía su certificado intermedio (Thawte TLS RSA CA G1, de DigiCert). curl en Windows lo completa solo, pero Python no y Linux tampoco. No se desactivó la verificación TLS. Se agregó el intermedio público en `pipeline/config/certs/`, verificado contra la raíz DigiCert Global Root G2 de certifi (SHA-256 4B:CC:5E:…:20:C2). Vence el 2-nov-2027.
+
+**D27. Avisos meteorológicos de lluvia "próximos" para Piura.**
+La consulta por punto solo devuelve los avisos que ya rigen. El 28-nov, SENAMHI emitió el Aviso N.° 490 (nivel extremo, lluvias en la costa norte, del 30-nov al 2-dic), que esa consulta no mostraba. Ahora se consulta también `/api/risks/weather-warnings` (lista nacional con estado "Vigente" o "Próximo"). Por cada aviso de lluvia próximo se pide su detalle y se incluye solo si sus mapas abarcan el departamento de Piura. En el sitio y en el boletín se marca como "próximo", con su fecha de inicio. Costo: una consulta, más una por aviso de lluvia próximo.

@@ -15,7 +15,7 @@ const STATUS = {
 };
 const NO_STATUS = { label: "SIN UMBRAL", cls: "s-none" };
 const TH_NAME = { yellow: "amarillo", orange: "naranja", red: "rojo" };
-const UNIT = { "m3/s": "m³/s", m: "m", mm: "mm", MMC: "MMC" };
+const UNIT = { "m3/s": "m³/s", m: "m", mm: "mm", MMC: "MMC", mmc: "MMC", msnm: "m s. n. m." };
 const TREND = { subiendo: "↑ subiendo", estable: "→ estable", bajando: "↓ bajando" };
 const RIVER_TEXT = {
   piura: ["Río Piura", "De la cuenca alta a la ciudad, en el sentido del agua."],
@@ -174,6 +174,11 @@ function headline(data) {
     const warn = data.hydro_warnings.find((w) => /SIM[OÓ]N RODR[IÍ]GUEZ/i.test(w.station));
     if (warn && warn.danger) text += ` Aviso SENAMHI N.° ${esc(warn.number)}: «${esc(warn.danger.split(". ")[0].replace(/\.$/, ""))}».`;
     out.push(text);
+  }
+  const rain = data.weather_warnings.filter((w) => /PRECIPITACI|LLUVIA/i.test(w.title) && (w.level_code || 0) >= 3);
+  for (const w of rain) {
+    const when = w.status === "Próximo" ? `desde el ${esc(w.start.split(" a las ")[0])}` : `vigente hasta el ${esc(w.end.split(" a las ")[0])}`;
+    out.push(`<strong>Lluvias: aviso SENAMHI N.° ${esc(w.number)}, nivel ${esc(w.level.toLowerCase())}</strong>, ${when}.`);
   }
   $("headline").innerHTML = out.map((t) => `<p>${t}</p>`).join("");
 }
@@ -494,7 +499,7 @@ function renderWarnings(data) {
   const weather = data.weather_warnings.slice().sort((a, b) => rainFirst(a) - rainFirst(b) || (b.level_code || 0) - (a.level_code || 0));
   $("weather-warnings").innerHTML = `<h3>Avisos meteorológicos</h3>` + (weather.length
     ? weather.map((w) => `<div class="warning l-${w.level_code >= 4 ? "rojo" : w.level_code === 3 ? "naranja" : "amarillo"}">
-        <div class="small muted">Aviso N.° ${esc(w.number)} · nivel ${esc(w.level.toLowerCase())} · ${esc(w.start)} al ${esc(w.end)}</div>
+        <div class="small muted">${w.status === "Próximo" ? "<strong>PRÓXIMO</strong> · " : ""}Aviso N.° ${esc(w.number)} · nivel ${esc(w.level.toLowerCase())} · ${esc(w.start)} al ${esc(w.end)}</div>
         <h3>${esc(w.title)}</h3>
         <p class="small">Alcanza: ${esc(w.points.join("; "))}.</p>
         <details><summary>Texto del aviso</summary><p>${esc(w.description)}</p></details>
@@ -562,6 +567,17 @@ function renderReservoirs(data) {
     </div>`).join("") || `<p class="muted">Sin datos de reservorios.</p>`;
 }
 
+function renderPechp(data) {
+  const r = data.pechp;
+  if (!r || !r.rows.length) { $("pechp").innerHTML = ""; return; }
+  const cell = (v, unit) => (v === null ? "—" : `${num(v, unit === "m3/s" ? 0 : 2)}`);
+  $("pechp").innerHTML = `<h3 style="margin-top:1rem">Informe diario del PECHP (${dateLabel(r.date)})</h3>
+    <p class="small muted">Lecturas de las 07:00, promedio y máximo de las 24 h previas. El PECHP mide en Puente Sánchez Cerro, a unos 1 km de Puente Eguiguren: son otra estación y otra cifra. <a href="${esc(r.url)}" rel="noopener">Fuente</a>.</p>
+    <div class="table-scroll" style="max-height:none"><table><thead><tr><th>Punto</th><th class="r">07:00</th><th class="r">Prom. 24 h</th><th class="r">Máx. 24 h</th></tr></thead><tbody>${
+      r.rows.map((row) => `<tr><td>${esc(row.label)} <span class="small muted">(${esc(UNIT[row.unit] || row.unit)})</span></td><td class="r num">${cell(row.at_07h, row.unit)}</td><td class="r num">${cell(row.mean_24h, row.unit)}</td><td class="r num">${cell(row.max_24h, row.unit)}</td></tr>`).join("")
+    }</tbody></table></div>`;
+}
+
 function renderContacts(data) {
   const list = data.contacts || [];
   $("contacts").hidden = !list.length;
@@ -575,6 +591,7 @@ function renderSources(data) {
     senamhi_wfs_avisos: "SENAMHI PHISIS (avisos hidrológicos)",
     senamhi_wfs_reservorios: "SENAMHI PHISIS (reservorios)",
     senamhi_api_avisos_meteo: "SENAMHI (avisos meteorológicos)",
+    pechp_csv: "PECHP (informe hidrometeorológico diario)",
   };
   $("sources").innerHTML = data.sources.map((s) => `<li class="${s.ok ? "ok" : "fail"}">${esc(names[s.source] || s.source)}: ${
     s.ok ? "consultada " + dayHour(s.last_attempt_utc) : "FALLÓ " + dayHour(s.last_attempt_utc) + (s.last_success_utc ? "; último éxito " + dayHour(s.last_success_utc) : "")
@@ -618,6 +635,7 @@ function render(data, fromCache) {
   renderWarnings(data);
   renderBajo(data);
   renderReservoirs(data);
+  renderPechp(data);
   renderSources(data);
   renderContacts(data);
   setupSeason();

@@ -3,19 +3,37 @@
 from __future__ import annotations
 
 import logging
+import tempfile
 import time
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+import certifi
 import requests
 
-from pipeline.settings import USER_AGENT
+from pipeline.settings import CONFIG_DIR, USER_AGENT
 
 log = logging.getLogger(__name__)
 
 
 class FetchError(RuntimeError):
     """La fuente no respondió con un JSON válido tras los reintentos."""
+
+
+def ca_bundle() -> str:
+    """Raíces de certifi más los certificados intermedios de pipeline/config/certs/.
+
+    Algunos servidores públicos (p. ej. servicios.regionpiura.gob.pe) no envían su certificado
+    intermedio. Se agrega aquí el intermedio público de la CA en vez de desactivar la verificación.
+    """
+    extra = sorted((CONFIG_DIR / "certs").glob("*.pem"))
+    if not extra:
+        return certifi.where()
+    bundle = Path(tempfile.gettempdir()) / "observatorio-piura-ca.pem"
+    parts = [Path(certifi.where()).read_text(encoding="utf-8")] + [p.read_text(encoding="utf-8") for p in extra]
+    bundle.write_text("\n".join(parts), encoding="utf-8")
+    return str(bundle)
 
 
 class Client:
@@ -34,6 +52,7 @@ class Client:
     ) -> None:
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": USER_AGENT, "Accept": "application/json"})
+        self.session.verify = ca_bundle()
         self.timeout = timeout
         self.retries = retries
         self.backoff = backoff
@@ -49,6 +68,12 @@ class Client:
         self._last_request = time.monotonic()
 
     def get_json(self, url: str, params: dict[str, Any] | None = None) -> Any:
+        return self._get(url, params, lambda resp: resp.json())
+
+    def get_text(self, url: str, params: dict[str, Any] | None = None) -> str:
+        return self._get(url, params, lambda resp: resp.content.decode("utf-8-sig"))
+
+    def _get(self, url: str, params: dict[str, Any] | None, parse) -> Any:
         host = urlsplit(url).netloc
         if self._failures.get(host, 0) >= self.breaker:
             raise FetchError(f"{host} no responde en esta corrida; no se reintenta")
@@ -61,7 +86,7 @@ class Client:
                 if resp.status_code >= 500 or resp.status_code == 429:
                     raise FetchError(f"HTTP {resp.status_code}")
                 resp.raise_for_status()
-                data = resp.json()
+                data = parse(resp)
             except (requests.RequestException, ValueError, FetchError) as exc:
                 last_error = exc
                 if not isinstance(exc, (requests.ConnectionError, requests.Timeout)):

@@ -26,7 +26,7 @@ import yaml
 
 from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, LATEST_PATH, PUBLIC_URL, ROOT
 
-PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "status.json", "schema.md", "avisos", "history"]
+PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "status.json", "schema.md", "avisos", "history", "pechp"]
 MARKER = "<!--SNAPSHOT-->"
 OG_MARKER = "<!--OPENGRAPH-->"
 

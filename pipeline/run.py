@@ -24,13 +24,14 @@ from datetime import UTC, datetime, timedelta
 
 from pipeline import fmt
 from pipeline.bulletin.image import render_png
-from pipeline.bulletin.text import render_bulletin
+from pipeline.bulletin.text import is_rain_warning, render_bulletin
 from pipeline.client import Client, FetchError
 from pipeline.models import (
     UNITS,
     DailyContext,
     HydroWarning,
     Latest,
+    PechpReport,
     Reservoir,
     RiverSummary,
     SourceStatus,
@@ -46,6 +47,7 @@ from pipeline.settings import (
     CACHE_DIR,
     LATEST_PATH,
     LIMA,
+    PECHP_DIR,
     PUBLIC_URL,
     REPO_URL,
     SEASON_PATH,
@@ -56,7 +58,7 @@ from pipeline.settings import (
     load_config,
     load_yaml_list,
 )
-from pipeline.sources import senamhi_api, senamhi_wfs
+from pipeline.sources import pechp, senamhi_api, senamhi_wfs
 from pipeline.transform import derive, history
 from pipeline.transform.normalize import readings_from_hydrogram, thresholds_from_api
 
@@ -341,6 +343,80 @@ def fetch_reservoirs(client: Client | None, cfg, now: datetime, tracker: SourceT
     return result
 
 
+def fetch_pechp(client: Client | None, now: datetime, tracker: SourceTracker) -> PechpReport | None:
+    """Baja el informe diario del PECHP si hay uno nuevo y devuelve el último archivado."""
+    archived = sorted(PECHP_DIR.glob("*.csv"))
+    fetched_at = None
+    if client:
+        local = now.astimezone(LIMA)
+        try:
+            days = pechp.report_days(client, local.year, local.month)
+            if not days and local.day <= 5:
+                prev = local.replace(day=1) - timedelta(days=1)
+                days = pechp.report_days(client, prev.year, prev.month)
+            newest = days[-1] if days else None
+            if newest and not (PECHP_DIR / f"{newest}.csv").exists():
+                PECHP_DIR.mkdir(parents=True, exist_ok=True)
+                text = pechp.report_csv(client, newest)
+                (PECHP_DIR / f"{newest}.csv").write_text(text, encoding="utf-8", newline="")
+                fetched_at = now
+                archived = sorted(PECHP_DIR.glob("*.csv"))
+            tracker.record("pechp_csv", True, detail=f"último informe publicado: {newest or 'ninguno'}")
+        except FetchError as exc:
+            tracker.record("pechp_csv", False, str(exc))
+    if not archived:
+        return None
+    text = archived[-1].read_text(encoding="utf-8")
+    return PechpReport(
+        date=pechp.report_date(text) or archived[-1].stem,
+        rows=pechp.parse(text),
+        source=pechp.SOURCE,
+        url=pechp.REPORT_PAGE,
+        fetched_at_utc=fetched_at,
+    )
+
+
+def upcoming_rain_warnings(client: Client, known: set[int]) -> dict[int, WeatherWarning]:
+    """Avisos de lluvia emitidos que aún no empiezan ("Próximo") y que incluyen al departamento de Piura.
+
+    La consulta por punto solo devuelve avisos vigentes; un aviso rojo que empieza en dos días
+    también debe verse. Una consulta a la lista nacional y una por aviso de lluvia próximo.
+    """
+    found: dict[int, WeatherWarning] = {}
+    try:
+        national = senamhi_api.national_warnings(client)
+    except FetchError as exc:
+        log.warning("Lista nacional de avisos: %s", exc)
+        return found
+    for item in national:
+        if item.get("status") != "Próximo" or item["id"] in known or not is_rain_warning(item.get("title", "")):
+            continue
+        try:
+            w = senamhi_api.warning_detail(client, item["id"])
+        except FetchError as exc:
+            log.warning("Aviso %s: %s", item["id"], exc)
+            continue
+        departments = {d["name"] for m in w.get("maps") or [] for d in m.get("departments") or []}
+        if "PIURA" not in departments:
+            continue
+        level = w.get("level") or {}
+        found[w["id"]] = WeatherWarning(
+            id=w["id"],
+            number=w.get("number"),
+            title=w.get("title", ""),
+            description=w.get("description", ""),
+            level=level.get("name", ""),
+            level_code=level.get("code"),
+            start=w.get("startDate", ""),
+            end=w.get("endDate", ""),
+            published=w.get("publicationDate", ""),
+            points=["Departamento de Piura"],
+            status="Próximo",
+            source=senamhi_api.SOURCE,
+        )
+    return found
+
+
 def fetch_weather_warnings(client: Client | None, cfg, tracker: SourceTracker, previous: list) -> list[WeatherWarning]:
     if not client:
         return [WeatherWarning.model_validate(w) for w in previous]
@@ -373,8 +449,9 @@ def fetch_weather_warnings(client: Client | None, cfg, tracker: SourceTracker, p
     if len(failures) == len(cfg.warning_points):
         tracker.record("senamhi_api_avisos_meteo", False, "; ".join(failures))
         return [WeatherWarning.model_validate(w) for w in previous]
+    merged.update(upcoming_rain_warnings(client, set(merged)))
     tracker.record(
-        "senamhi_api_avisos_meteo", True, "; ".join(failures) or None, f"{len(merged)} avisos vigentes"
+        "senamhi_api_avisos_meteo", True, "; ".join(failures) or None, f"{len(merged)} avisos (vigentes y próximos de lluvia)"
     )
     warnings = sorted(merged.values(), key=lambda w: (-(w.level_code or 0), w.id))
     write_json(AVISOS_DIR / "meteorologicos.json", [w.model_dump(mode="json") for w in warnings])
@@ -459,6 +536,7 @@ def main(argv: list[str] | None = None) -> int:
     states = fetch_stations(client, cfg, now, previous_states, tracker, daily_mode, peaks_catalog, transit_links)
     hydro = fetch_hydro_warnings(client, now, tracker, previous_latest.get("hydro_warnings", []))
     reservoirs = fetch_reservoirs(client, cfg, now, tracker, previous_latest.get("reservoirs", []))
+    pechp_report = fetch_pechp(client, now, tracker)
     weather = fetch_weather_warnings(client, cfg, tracker, previous_latest.get("weather_warnings", []))
     if args.offline:
         for s in previous_latest.get("sources", []):
@@ -479,6 +557,7 @@ def main(argv: list[str] | None = None) -> int:
         summary=summarize(cfg, states),
         stations=states,
         reservoirs=reservoirs,
+        pechp=pechp_report,
         hydro_warnings=hydro,
         weather_warnings=weather,
         sources=tracker.all(),

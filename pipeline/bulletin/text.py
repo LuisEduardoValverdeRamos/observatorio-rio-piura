@@ -63,6 +63,12 @@ def _upstream_hint(s: StationState) -> str:
     return f", unas {span} h aguas arriba de la ciudad"
 
 
+def _pechp_row(latest: Latest, label: str):
+    if latest.pechp is None:
+        return None
+    return next((r for r in latest.pechp.rows if r.label == label), None)
+
+
 def render_bulletin(latest: Latest) -> str:
     now = latest.generated_at_utc
     st = {s.code: s for s in latest.stations}
@@ -98,8 +104,15 @@ def render_bulletin(latest: Latest) -> str:
         )
 
     poechos = next((r for r in latest.reservoirs if r.name == "Poechos"), None)
+    outflow = _pechp_row(latest, "Poechos: descarga total al Chira")
     if poechos:
-        lines.append(f"Poechos: {fmt.num(poechos.pct, 1)} % de llenado ({fmt.short_date(poechos.date)}).")
+        text = f"Poechos: {fmt.num(poechos.pct, 1)} % de llenado ({fmt.short_date(poechos.date)})"
+        if outflow and outflow.at_07h is not None:
+            text += (
+                f"; descarga al Chira {fmt.value(outflow.at_07h, outflow.unit)} "
+                f"a las 07:00 del {fmt.short_date(latest.pechp.date)} (PECHP)"
+            )
+        lines.append(text + ".")
 
     hydro = [w for w in latest.hydro_warnings if w.level]
     if hydro:
@@ -107,8 +120,10 @@ def render_bulletin(latest: Latest) -> str:
             lines.append(f"Aviso hidrológico SENAMHI N.° {w.number} ({w.level_text}): {w.title}.")
     else:
         lines.append("Aviso hidrológico SENAMHI vigente en Piura-Tumbes: ninguno.")
-    for w in [w for w in latest.weather_warnings if is_rain_warning(w.title)][:2]:
-        lines.append(f"Aviso meteorológico SENAMHI N.° {w.number} (nivel {w.level.lower()}): {w.title}.")
+    for w in [w for w in latest.weather_warnings if is_rain_warning(w.title)][:3]:
+        when = f", desde el {w.start.split(' a las ')[0]}" if w.status == "Próximo" else ""
+        tag = "próximo" if w.status == "Próximo" else "vigente"
+        lines.append(f"Aviso meteorológico SENAMHI N.° {w.number} ({tag}, nivel {w.level.lower()}{when}): {w.title}.")
 
     lines.append("El Bajo Piura no tiene estación de medición: el último dato es Eguiguren.")
     phones = [c for c in latest.contacts if c.number in ("115", "116", "105", "106")]
@@ -116,6 +131,7 @@ def render_bulletin(latest: Latest) -> str:
         lines.append("Emergencias: " + " · ".join(f"{c.number} {c.label}" for c in phones) + ".")
     lines.append("Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial.")
     url = latest.project.get("public_url") or latest.project.get("repo_url", "")
-    lines.append(f"Fuente: SENAMHI. Datos sujetos a revisión. Más: {url}")
+    sources = "SENAMHI/PECHP" if latest.pechp else "SENAMHI"
+    lines.append(f"Fuente: {sources}. Datos sujetos a revisión. Más: {url}")
     lines.append(f"Próxima actualización: {fmt.hour(next_update(now))}.")
     return "\n".join(lines) + "\n"

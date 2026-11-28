@@ -222,6 +222,7 @@ class WeatherWarning(BaseModel):
     end: str
     published: str
     points: list[str]
+    status: str = "Vigente"
     source: str
 
 
@@ -251,6 +252,25 @@ class RiverSummary(BaseModel):
     worst_station: str | None
 
 
+class PechpRow(BaseModel):
+    label: str
+    unit: str
+    at_07h: float | None
+    mean_24h: float | None
+    max_24h: float | None
+    rain_24h: float | None
+
+
+class PechpReport(BaseModel):
+    """Informe diario del PECHP: lecturas de las 07:00 del día del informe."""
+
+    date: str
+    rows: list[PechpRow]
+    source: str
+    url: str
+    fetched_at_utc: datetime | None
+
+
 class Contact(BaseModel):
     number: str
     label: str
@@ -267,6 +287,7 @@ class Latest(BaseModel):
     summary: list[RiverSummary]
     stations: list[StationState]
     reservoirs: list[Reservoir]
+    pechp: PechpReport | None = None
     hydro_warnings: list[HydroWarning]
     weather_warnings: list[WeatherWarning]
     sources: list[SourceStatus]

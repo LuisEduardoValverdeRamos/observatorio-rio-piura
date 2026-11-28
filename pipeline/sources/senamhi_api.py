@@ -54,6 +54,15 @@ def hydrogram(client: Client, code: str, variable: str, at: datetime, kind: str 
     return _data(client.get_json(f"{HYDRO}/stations/{code}/hydrogram", params))
 
 
+def national_warnings(client: Client) -> list[dict]:
+    """Avisos meteorológicos nacionales con su estado ("Vigente" o "Próximo")."""
+    return _data(client.get_json(f"{SENAMHI_API}/risks/weather-warnings")) or []
+
+
+def warning_detail(client: Client, warning_id: int) -> dict:
+    return _data(client.get_json(f"{SENAMHI_API}/risks/weather-warnings/{warning_id}"))["weatherWarning"]
+
+
 def weather_warnings(client: Client, lat: float, lon: float) -> dict:
     url = f"{SENAMHI_API}/risks/weather-warnings/by-location"
     return _data(client.get_json(url, {"latitude": lat, "longitude": lon}))
