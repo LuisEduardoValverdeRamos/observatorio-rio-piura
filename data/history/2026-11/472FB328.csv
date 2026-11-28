@@ -1,0 +1,2 @@
+source,station_code,station_name,river,basin,lat,lon,variable,unit,time_local,time_utc,value,threshold_yellow,threshold_orange,threshold_red,fetched_at_utc,quality
+SENAMHI,472FB328,Chalaco,,Piura,-5.03389,-79.83,rain,mm,2026-11-28T17:00:00-05:00,2026-11-28T22:00:00Z,1.2,,,,2026-11-28T23:10:26Z,ok
