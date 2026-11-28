@@ -53,7 +53,9 @@ Lo que lee el sitio. Un solo archivo por carga (≈45 KB, ≈10 KB comprimido). 
 
 ## 3. Otros archivos
 
+- `data/season.json`: máximo horario de cada día para las estaciones clave, desde el inicio del año hidrológico anterior. La página lo carga solo si se abre la vista de temporada.
 - `data/boletin.txt`: boletín en texto plano para WhatsApp.
+- `data/boletin.png`: el mismo boletín en imagen (1080 × 1350).
 - `data/status.json`: estado de las fuentes en la última corrida.
 - `data/avisos/hidrologicos.json`, `data/avisos/meteorologicos.json`: avisos vigentes.
 - `data/cache/daily/{station_code}.json`: último contexto diario consultado por estación.

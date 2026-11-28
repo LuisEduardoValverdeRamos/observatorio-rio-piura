@@ -67,3 +67,15 @@ El código no usa nada posterior a 3.11 (`datetime.UTC`). Los tests corren en la
 
 **D18. Corrección de la equivalencia de CLAUDE.md §10 ("1 000 m³/s = 400 piscinas olímpicas por minuto").**
 La cuenta da otro número: 1 000 m³/s × 60 s = 60 000 m³ por minuto. Una piscina olímpica tiene 2 500 m³ (50 × 25 × 2 m), así que son 24 piscinas por minuto, una cada 2,5 segundos. El glosario usa la cifra corregida. Falta corregir CLAUDE.md, si Luis está de acuerdo.
+
+**D19. Vista de temporada en un segundo JSON, que se carga al abrirla.**
+`data/season.json` (~18 KB) guarda el máximo diario de las estaciones clave desde el 1-set del año hidrológico anterior. La carga inicial sigue siendo un solo JSON (§2.4). Razón: comparar el hoy con marzo de 2026 (Eguiguren llegó a 997 m³/s) da contexto sin cargar las series horarias completas.
+
+**D20. Recomendaciones de prioridad 1 de `docs/benchmarks.md` que se aplicaron:**
+- distancia al umbral en m³/s ("faltan 377 m³/s"), además del porcentaje;
+- rótulo "datos provisionales de SENAMHI";
+- valor en gris cuando el dato tiene más de 3 h;
+- primera línea del boletín en negrita de WhatsApp;
+- línea final "Próxima actualización".
+
+Quedan pendientes las que necesitan una decisión de Luis o datos verificados: teléfono de emergencia en el boletín, frecuencia del boletín según el nivel y nuevo orden de la plantilla.
