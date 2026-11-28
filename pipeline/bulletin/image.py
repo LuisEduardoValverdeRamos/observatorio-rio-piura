@@ -1,0 +1,119 @@
+"""Boletín en imagen PNG de una sola pantalla (1080 × 1350) para compartir por WhatsApp."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+from pipeline import fmt
+from pipeline.models import Latest, StationState
+
+W, H = 1080, 1350
+MARGIN = 56
+INK = (26, 26, 25)
+MUTED = (100, 100, 95)
+LINE = (220, 220, 213)
+BG = (246, 246, 243)
+STATUS_COLORS = {
+    "normal": ((227, 235, 242), INK),
+    "amarillo": ((250, 178, 25), INK),
+    "naranja": ((236, 131, 90), INK),
+    "rojo": ((194, 52, 52), (255, 255, 255)),
+    None: ((236, 236, 231), INK),
+}
+FONT_CANDIDATES = {
+    False: ["DejaVuSans.ttf", "segoeui.ttf", "arial.ttf"],
+    True: ["DejaVuSans-Bold.ttf", "segoeuib.ttf", "arialbd.ttf"],
+}
+STATION_ROWS = ["47E0415A", "47E0522C", "210503", "47E09732", "47E0B1DE"]
+
+
+def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    for name in FONT_CANDIDATES[bold]:
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size)
+
+
+def _status_label(s: StationState | None) -> str:
+    if s is None or s.status is None:
+        return "SIN UMBRAL"
+    return fmt.STATUS_LABEL[s.status]
+
+
+def _band(draw: ImageDraw.ImageDraw, y: int, title: str, s: StationState | None) -> int:
+    fill, ink = STATUS_COLORS[s.status if s else None]
+    h = 172
+    draw.rounded_rectangle((MARGIN, y, W - MARGIN, y + h), radius=22, fill=fill)
+    draw.text((MARGIN + 30, y + 18), title, font=_font(34, True), fill=ink)
+    value = fmt.value(s.value, s.unit) if s else "s/d"
+    draw.text((MARGIN + 30, y + 62), f"{_status_label(s)} · {value}", font=_font(54, True), fill=ink)
+    trend = s.trend.label if s and s.trend.label else "sin tendencia"
+    when = f"Dato de las {fmt.hour(s.time_local)}" if s and s.time_local else "Sin dato reciente"
+    stale = " · DESACTUALIZADO" if s and s.quality == "stale" else ""
+    draw.text((MARGIN + 30, y + 126), f"{when} · {trend}{stale}", font=_font(30), fill=ink)
+    return y + h + 20
+
+
+def render_png(latest: Latest, path: Path) -> None:
+    img = Image.new("RGB", (W, H), BG)
+    draw = ImageDraw.Draw(img)
+    st = {s.code: s for s in latest.stations}
+
+    draw.text((MARGIN, 50), "OBSERVATORIO RÍO PIURA", font=_font(50, True), fill=INK)
+    draw.text(
+        (MARGIN, 115),
+        f"{fmt.date_long(latest.generated_at_local)} · {fmt.hour(latest.generated_at_utc)} (hora de Perú)",
+        font=_font(32),
+        fill=MUTED,
+    )
+    y = 185
+    y = _band(draw, y, "Río Piura en la ciudad (Pte. Eguiguren)", st.get("210503"))
+    y = _band(draw, y, "Río Chira en Amotape (Pte. Simón Rodríguez)", st.get("47E0B1DE"))
+
+    draw.text((MARGIN, y + 6), "Estaciones, aguas arriba → aguas abajo", font=_font(32, True), fill=INK)
+    y += 60
+    for code in STATION_ROWS:
+        s = st.get(code)
+        if s is None:
+            continue
+        fill, ink = STATUS_COLORS[s.status]
+        draw.line((MARGIN, y - 10, W - MARGIN, y - 10), fill=LINE, width=2)
+        draw.text((MARGIN, y), s.name, font=_font(34, True), fill=INK)
+        draw.text((MARGIN, y + 44), f"{s.river} · {s.place}", font=_font(26), fill=MUTED)
+        value = fmt.value(s.value, s.unit)
+        vw = draw.textlength(value, font=_font(34, True))
+        draw.text((W - MARGIN - vw, y), value, font=_font(34, True), fill=INK)
+        label = _status_label(s)
+        lw = draw.textlength(label, font=_font(24, True))
+        draw.rounded_rectangle((W - MARGIN - lw - 28, y + 44, W - MARGIN, y + 80), radius=18, fill=fill)
+        draw.text((W - MARGIN - lw - 14, y + 48), label, font=_font(24, True), fill=ink)
+        y += 96
+
+    poechos = next((r for r in latest.reservoirs if r.name == "Poechos"), None)
+    if poechos:
+        draw.text((MARGIN, y + 4), f"Poechos: {fmt.num(poechos.pct, 1)} % de llenado ({fmt.short_date(poechos.date)})", font=_font(30), fill=INK)
+        y += 46
+    warnings = [w for w in latest.hydro_warnings if w.level]
+    text = f"Avisos hidrológicos SENAMHI vigentes: {len(warnings)}" if warnings else "Sin avisos hidrológicos SENAMHI vigentes"
+    draw.text((MARGIN, y + 4), text, font=_font(30), fill=INK)
+
+    footer = [
+        "El Bajo Piura no tiene estación de medición: el último dato es Eguiguren.",
+        "Fuente: SENAMHI. Datos sujetos a revisión. No es pronóstico oficial.",
+    ]
+    url = latest.project.get("public_url") or latest.project.get("repo_url", "")
+    if url:
+        footer.append(url.replace("https://", ""))
+    fy = H - 40 - 36 * len(footer)
+    for line in footer:
+        draw.text((MARGIN, fy), line, font=_font(26), fill=MUTED)
+        fy += 36
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp.png")
+    img.save(tmp, "PNG", optimize=True)
+    tmp.replace(path)

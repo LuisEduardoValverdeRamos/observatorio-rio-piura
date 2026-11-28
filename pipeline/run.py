@@ -23,6 +23,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 
 from pipeline import fmt
+from pipeline.bulletin.image import render_png
 from pipeline.bulletin.text import render_bulletin
 from pipeline.client import Client, FetchError
 from pipeline.models import (
@@ -40,6 +41,7 @@ from pipeline.models import (
 )
 from pipeline.settings import (
     AVISOS_DIR,
+    BULLETIN_PNG,
     BULLETIN_TXT,
     CACHE_DIR,
     LATEST_PATH,
@@ -446,6 +448,10 @@ def main(argv: list[str] | None = None) -> int:
     write_json(LATEST_PATH, latest.model_dump(mode="json"), compact=True)
     write_json(STATUS_PATH, {"generated_at_utc": now.isoformat(), "sources": [s.model_dump(mode="json") for s in tracker.all()]})
     BULLETIN_TXT.write_text(render_bulletin(latest), encoding="utf-8", newline="\n")
+    try:
+        render_png(latest, BULLETIN_PNG)
+    except Exception:  # la imagen es secundaria: nunca debe impedir publicar los datos
+        log.exception("No se pudo generar %s", BULLETIN_PNG)
 
     for s in tracker.all():
         log.info("%s: %s %s", s.source, "OK" if s.ok else "FALLO", s.detail or s.error or "")
