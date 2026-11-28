@@ -128,9 +128,13 @@ def daily_context(payload: dict, today: str, fetched_at: datetime) -> DailyConte
 
 
 def historical_peaks(code: str, catalog: list[dict]) -> list[HistoricalPeak]:
+    """Máximos que historical_peaks.yml marca para mostrar en esta estación (`show_at`).
+
+    El resto del catálogo queda solo como documentación.
+    """
     peaks = []
     for item in catalog:
-        if str(item.get("station_code")) != code or item.get("value") in (None, ""):
+        if code not in [str(c) for c in item.get("show_at") or []] or item.get("value") in (None, ""):
             continue
         peaks.append(
             HistoricalPeak(

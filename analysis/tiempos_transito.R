@@ -130,6 +130,10 @@ summary_tbl <- peaks |>
     n = n(), median_h = median(lag_h), p25 = quantile(lag_h, .25), p75 = quantile(lag_h, .75),
     min_h = min(lag_h), max_h = max(lag_h), .groups = "drop"
   )
+by_size <- peaks |>
+  mutate(size = if_else(peak_up >= 500, "≥ 500 m³/s", "< 500 m³/s")) |>
+  group_by(from, to, size) |>
+  summarise(n = n(), median_h = median(lag_h), min_h = min(lag_h), max_h = max(lag_h), .groups = "drop")
 best_xc <- xc |> filter(!is.na(cor)) |> group_by(from, to) |> slice_max(cor, n = 1) |> ungroup()
 
 periods <- map(names(stations), \(code) {
@@ -159,6 +163,13 @@ lines <- c(
   sprintf("| %s → %s | %d | %s | %s-%s | %s-%s |", summary_tbl$from, summary_tbl$to, summary_tbl$n,
           fmt(summary_tbl$median_h, 1), fmt(summary_tbl$p25, 1), fmt(summary_tbl$p75, 1),
           fmt(summary_tbl$min_h), fmt(summary_tbl$max_h)),
+  "",
+  "Por tamaño de la crecida aguas arriba:",
+  "",
+  "| Tramo | Pico aguas arriba | Crecidas | Mediana (h) | Mín.-máx. (h) |",
+  "|---|---|---|---|---|",
+  sprintf("| %s → %s | %s | %d | %s | %s-%s |", by_size$from, by_size$to, by_size$size, by_size$n,
+          fmt(by_size$median_h, 1), fmt(by_size$min_h), fmt(by_size$max_h)),
   "",
   "## Correlación cruzada (variaciones horarias, periodos de crecida)",
   "",
