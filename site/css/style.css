@@ -91,6 +91,9 @@ section { margin: 1.4rem 0; }
 }
 .banner[hidden] { display: none; }
 
+.headline { margin-top: 12px; font-size: 1.05rem; }
+.headline p { margin: .35rem 0; }
+
 /* Franja de estado global */
 .bands { display: grid; gap: 8px; margin-top: 12px; }
 .band {

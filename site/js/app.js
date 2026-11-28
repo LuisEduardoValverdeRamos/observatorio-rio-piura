@@ -142,6 +142,42 @@ function renderBands(data) {
     .join("");
 }
 
+// Frase en lenguaje llano por río (capa 1: número → estado). Solo usa datos y textos oficiales del JSON.
+function headline(data) {
+  const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
+  const names = (list) => list.map((s) => s.name).join(" y ");
+  const out = [];
+
+  const city = by["210503"];
+  if (city) {
+    const up = ["47E0415A", "47E0522C"].map((c) => by[c]).filter(Boolean);
+    const upAlert = up.filter((s) => s.status && s.status !== "normal");
+    const upRising = up.filter((s) => s.trend.label === "subiendo");
+    let text;
+    if (city.status && city.status !== "normal") {
+      text = `<strong>Río Piura en ${status(city.status).label} en la ciudad</strong> (${val(city.value, city.unit)}, ${city.trend.label || "sin tendencia"}). El Bajo Piura recibe esta agua después y no tiene medición propia.`;
+    } else if (upAlert.length) {
+      text = `<strong>Río Piura sin alerta en la ciudad, pero ${names(upAlert)} está en ${status(upAlert[0].status).label}.</strong> Esa agua tarda horas en llegar a la ciudad.`;
+    } else if (upRising.length) {
+      text = `<strong>Río Piura sin alerta en la ciudad.</strong> El caudal sube en ${names(upRising)}, aguas arriba.`;
+    } else if (city.pct_next !== null) {
+      text = `<strong>Río Piura sin alerta.</strong> En la ciudad lleva el ${num(city.pct_next)} % del caudal que activa la alerta amarilla y ${city.trend.label === "subiendo" ? "está subiendo" : "no viene subiendo desde Chulucanas ni Tambogrande"}.`;
+    }
+    if (text) out.push(text);
+  }
+
+  const amotape = by["47E0B1DE"];
+  if (amotape && amotape.status) {
+    let text = amotape.status === "normal"
+      ? `<strong>Río Chira sin alerta en Amotape</strong> (${val(amotape.value, amotape.unit)}).`
+      : `<strong>Río Chira en ${status(amotape.status).label} en Amotape</strong> (${val(amotape.value, amotape.unit)}, ${amotape.trend.label || "sin tendencia"}).`;
+    const warn = data.hydro_warnings.find((w) => /SIM[OÓ]N RODR[IÍ]GUEZ/i.test(w.station));
+    if (warn && warn.danger) text += ` Aviso SENAMHI N.° ${esc(warn.number)}: «${esc(warn.danger.split(". ")[0].replace(/\.$/, ""))}».`;
+    out.push(text);
+  }
+  $("headline").innerHTML = out.map((t) => `<p>${t}</p>`).join("");
+}
+
 // ---------- Tarjetas ----------
 
 function sparkline(station) {
@@ -453,6 +489,7 @@ function render(data, fromCache) {
   for (const id of ["stations", "hydro", "warnings", "bajo", "reservoirs"]) $(id).hidden = false;
   $("snapshot").hidden = true;
   renderHeader(data, fromCache);
+  headline(data);
   renderBands(data);
   renderCards(data);
   renderChartSelect(data);
