@@ -156,3 +156,15 @@ def test_historical_peaks_only_shown_where_marked():
     ]
     shown = derive.historical_peaks("210503", catalog)
     assert [p.event for p in shown] == ["2017"]
+
+
+def test_pechp_csv_parsing():
+    from pipeline.sources import pechp
+
+    text = (FIXTURES / "pechp_2026-11-27.csv").read_text(encoding="utf-8")
+    assert pechp.report_date(text) == "2026-11-27"
+    rows = {r["label"]: r for r in pechp.parse(text)}
+    city = rows["Puente Sánchez Cerro (ciudad de Piura)"]
+    assert (city["at_07h"], city["max_24h"], city["unit"]) == (499.0, 636.0, "m3/s")
+    assert rows["Poechos: descarga total al Chira"]["at_07h"] == 1045.0
+    assert rows["Poechos: volumen almacenado"]["unit"] == "mmc"
