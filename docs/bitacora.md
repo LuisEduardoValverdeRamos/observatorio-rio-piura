@@ -1,0 +1,60 @@
+# Bitácora
+
+## 2026-11-28 (sábado), 15:45-19:45 — sesión 1 (Claude Code, Luis ausente)
+
+Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los permisos, durante 4 horas.
+
+### Qué se hizo
+
+**Fase 0 (cimientos): completa.**
+- Se verificó que la API de SENAMHI responde desde el laptop con `curl` y con Python. Hallazgos nuevos en `docs/fuentes-datos-rio-piura.md` §7:
+  - la API devuelve datos pasados;
+  - existe `type=DAILY`;
+  - umbrales de 8 estaciones que no estaban documentados;
+  - discrepancia de estado en El Tigre.
+- Se creó el repositorio git, con la estructura de §8, en `C:\60_Observatorio_Rio_Piura\` (D01).
+- `pipeline/config/stations.yml` tiene 14 estaciones: 6 del Piura, 6 del Chira y 2 de Tumbes como contexto. También 2 reservorios y 3 puntos para avisos meteorológicos.
+- `python pipeline/run.py` genera un `data/latest.json` válido con todas las estaciones. La primera corrida real (16:25) dio 14/14 estaciones, 1 074 lecturas, 1 aviso hidrológico, 2 avisos meteorológicos y los datos de Poechos y San Lorenzo.
+
+**Fase 1 (mínimo útil): hecha en local; la publicación se documenta abajo.**
+- Sitio en `site/`:
+  - una frase en lenguaje llano por río;
+  - una franja de estado por río;
+  - tarjetas en orden de tránsito, con un hueco explícito para el Bajo Piura;
+  - hidrograma de 72 h con umbrales, cursor y tabla;
+  - avisos hidrológicos y meteorológicos con su texto oficial;
+  - un bloque "Qué significa para el Bajo Piura", los reservorios y un botón para compartir por WhatsApp;
+  - el pie con las fuentes y la hora de la última consulta.
+- Páginas `glosario.html` y `estado.html` (estado de las fuentes).
+- `data/boletin.txt` según la plantilla de §10, más `data/boletin.png` (1080 × 1350).
+- Workflow `fetch.yml` con cron horario (minuto 20), commit de `data/` y despliegue en Pages; `tests.yml`.
+- Se revisó a 360 px sin desborde horizontal. Se corrigieron el padding del encabezado, el ancho del gráfico y el signo "−0".
+
+**Fase 2 (robustez), adelantada en parte:**
+- Archivo histórico en `data/history/YYYY-MM/{código}.csv`, con recuperación hacia atrás (D12):
+  - ene-may 2026 para las estaciones clave;
+  - feb-abr 2023 (ciclón Yaku) para Ñácara, Tambogrande y el Chira;
+  - set-nov 2026 para todas.
+- Degradación: si una fuente falla, se usa lo archivado y se marca `from_cache`. Los datos con más de 3 h se marcan `stale` y la página muestra un aviso. Si falla el JSON, la página usa la copia guardada en el teléfono. Si falla el JavaScript, se ve el boletín de texto que viene insertado en el HTML.
+- 18 tests: umbrales, tendencia, parseo de la API, archivo, formato de números, esquema y boletín.
+
+**Fase 3 (traducibilidad), avances:**
+- `analysis/tiempos_transito.R` estima el tiempo de tránsito con los datos archivados, por picos emparejados y por correlación cruzada.
+- Hay cuatro investigaciones documentales en curso o terminadas: benchmarks, impactos históricos, tiempos de tránsito con fuente, y fuentes pendientes con contactos. Ver los archivos en `docs/`.
+
+### Hallazgos que importan
+
+1. **La API de SENAMHI sí devuelve histórico** si se le pasa una fecha pasada. Ñácara tiene datos horarios desde al menos 2023. Eguiguren, solo desde 2026.
+2. **Ñácara → ciudad: en las crecidas de 2026 el pico tardó más que las 8-12 h que cita SENAMHI DZ01.** Con picos emparejados, la mediana es de unas 20 h (rango intercuartil 18-28 h). La correlación cruzada da 19 h. Son crecidas moderadas: hay que validarlo con SENAMHI DZ01 antes de publicarlo como dato. Detalle en `analysis/output/transito_resumen.md`.
+3. **Marzo de 2026:** Tambogrande llegó a 1 177 m³/s el 14-mar a las 07:00 (por encima del umbral naranja, 1 100). Eguiguren llegó a 997 m³/s el 14-mar a las 21:00 (amarillo).
+4. **26-27 de noviembre de 2026:**
+   - La Ardilla (Chira, entrada a Poechos) llegó a 2 465 m³/s (umbral rojo: 1 798).
+   - Alamor llegó a 728 m³/s (rojo: 423).
+   - El Tigre y Cabo Inga (Tumbes) pasaron los 2 000 m³/s (rojo: 1 000).
+   - Simón Rodríguez llegó a 1 932 m³/s el 28-nov a las 11:00.
+5. **El estado del mapa de SENAMHI no siempre coincide con sus umbrales.** El Tigre marcó 684 m³/s con NORMAL y un umbral amarillo de 600 (D08).
+6. **CLAUDE.md §10 tiene un error de cálculo.** 1 000 m³/s son 24 piscinas olímpicas por minuto, no 400 (D18).
+
+### Qué quedó pendiente o roto
+
+Ver la sección "Pendientes para Luis" al final de esta entrada (se actualiza al cerrar la sesión).

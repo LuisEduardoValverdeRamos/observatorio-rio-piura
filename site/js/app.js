@@ -363,6 +363,13 @@ function renderChart(station, data) {
   const notes = [];
   if (station.peak_72h) notes.push(`Máximo en 72 h: ${val(station.peak_72h.value, station.unit)} (${dayHour(station.peak_72h.time_local)}).`);
   if (hidden.length) notes.push(`Umbrales fuera del gráfico: ${hidden.join(", ")}.`);
+  const daily = station.daily;
+  if (daily && daily.previous_year !== null) {
+    notes.push(`Mismo día del año hidrológico anterior: ${val(daily.previous_year, station.unit)} (valor diario de SENAMHI).`);
+  }
+  for (const h of station.historical_peaks || []) {
+    notes.push(`${h.event}: ${val(h.value, station.unit)} en ${h.reference_station} (${h.source}).`);
+  }
   if (station.thresholds_source === "api") notes.push("Umbrales oficiales de SENAMHI.");
   if (station.thresholds_source === "config") notes.push("Umbrales de respaldo del observatorio (SENAMHI no los devolvió en esta consulta).");
   notes.push(`Fuente: ${station.source}.`);
