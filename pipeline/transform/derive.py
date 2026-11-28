@@ -12,6 +12,7 @@ from pipeline.models import (
     DailyContext,
     HistoricalPeak,
     Peak,
+    SeasonPeak,
     Status,
     Thresholds,
     TransitLink,
@@ -86,6 +87,20 @@ def peak(series: list[tuple[datetime, float | None]]) -> Peak | None:
         return None
     t, v = max(valid, key=lambda tv: tv[1])
     return Peak(value=v, time_local=t)
+
+
+def hydro_year_start(t: datetime) -> datetime:
+    """Inicio del año hidrológico (1 de setiembre, hora de Lima) que contiene a t."""
+    year = t.year if t.month >= 9 else t.year - 1
+    return t.replace(year=year, month=9, day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+def season_peak(series: list[tuple[datetime, float | None]], season: str) -> SeasonPeak | None:
+    top = peak(series)
+    if top is None:
+        return None
+    first = next(t for t, v in series if v is not None)
+    return SeasonPeak(season=season, value=top.value, time_local=top.time_local, data_from=first)
 
 
 def worst(statuses: list[Status | None]) -> Status | None:

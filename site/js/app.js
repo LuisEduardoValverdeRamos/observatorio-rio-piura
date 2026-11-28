@@ -170,6 +170,22 @@ function meter(station) {
     <div class="meter-label">${num(station.pct_next)} % del umbral ${TH_NAME[station.next_threshold]} (${val(limit, station.unit)})</div>`;
 }
 
+function levelOf(value, th) {
+  if (value === null || value === undefined) return null;
+  if (th.red !== null && value >= th.red) return "rojo";
+  if (th.orange !== null && value >= th.orange) return "naranja";
+  if (th.yellow !== null && value >= th.yellow) return "amarillo";
+  return th.yellow === null && th.orange === null && th.red === null ? null : "normal";
+}
+
+function seasonLines(s) {
+  return (s.season_peaks || []).map((p) => {
+    const level = levelOf(p.value, s.thresholds);
+    const tag = level && level !== "normal" ? `, ${status(level).label}` : "";
+    return `<div class="when">Máx. ${esc(p.season)}: <span class="num">${val(p.value, s.unit)}</span> (${dayHour(p.time_local)}${tag}) · datos desde ${dayFmt.format(new Date(p.data_from)).replace(".", "")}</div>`;
+  }).join("");
+}
+
 function card(s, data) {
   const stale = isStale(s.time_local, data);
   const when = s.time_local
@@ -185,6 +201,7 @@ function card(s, data) {
     ${meter(s)}
     ${sparkline(s)}
     <div class="when${stale ? " stale" : ""}">${when}</div>${mismatch}
+    ${seasonLines(s)}
   </button>`;
 }
 

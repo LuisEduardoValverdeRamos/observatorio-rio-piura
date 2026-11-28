@@ -103,6 +103,15 @@ class Peak(BaseModel):
     time_local: datetime
 
 
+class SeasonPeak(BaseModel):
+    """Máximo archivado por el observatorio en un año hidrológico (1-set a 31-ago)."""
+
+    season: str
+    value: float
+    time_local: datetime
+    data_from: datetime
+
+
 class DailyContext(BaseModel):
     """Contexto diario de SENAMHI (type=DAILY): año hidrológico actual y anterior."""
 
@@ -171,6 +180,7 @@ class StationState(BaseModel):
         description="Pares [hora local ISO, valor] de las últimas 72 h."
     )
     daily: DailyContext | None = None
+    season_peaks: list[SeasonPeak] = []
     historical_peaks: list[HistoricalPeak] = []
     downstream: list[TransitLink] = []
     source: str

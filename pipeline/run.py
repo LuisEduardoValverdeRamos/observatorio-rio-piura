@@ -175,6 +175,17 @@ def build_state(
     if status_official and status and status_official != status:
         log.warning("%s: estado calculado %s ≠ estado SENAMHI %s", st.code, status, status_official)
 
+    season_start = derive.hydro_year_start(now_local)
+    prev_start = season_start.replace(year=season_start.year - 1)
+    season_peaks = [
+        sp
+        for sp in (
+            derive.season_peak(history.load_series(st.code, season_start, now_local), f"{season_start.year}-{season_start.year + 1}"),
+            derive.season_peak(history.load_series(st.code, prev_start, season_start - timedelta(hours=1)), f"{prev_start.year}-{season_start.year}"),
+        )
+        if sp
+    ]
+
     nxt, pct = derive.next_threshold(value, thresholds)
     return StationState(
         code=st.code,
@@ -206,6 +217,7 @@ def build_state(
         peak_72h=derive.peak(series),
         series_72h=[(t.strftime("%Y-%m-%dT%H:%M"), None if v is None else round(v, 2)) for t, v in series],
         daily=daily,
+        season_peaks=season_peaks,
         historical_peaks=derive.historical_peaks(st.code, peaks_catalog),
         downstream=derive.downstream(st.code, transit_links, time_local),
         source=senamhi_api.SOURCE,
