@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 
 from pipeline.settings import LIMA
@@ -51,6 +52,15 @@ def short_date(iso_date: str) -> str:
     except ValueError:
         return iso_date
     return f"{d.day}-{MONTHS[d.month - 1]}"
+
+
+def short_from_text(text: str) -> str:
+    """'lunes, 30 de noviembre de 2026 a las 00:00 horas' → '30-nov' (fechas en texto de SENAMHI)."""
+    match = re.search(r"(\d{1,2}) de ([a-záéíóú]+)", text.lower())
+    if not match:
+        return text
+    month = match.group(2)[:3].replace("sep", "set")
+    return f"{int(match.group(1))}-{month}"
 
 
 def date_long(t: datetime) -> str:

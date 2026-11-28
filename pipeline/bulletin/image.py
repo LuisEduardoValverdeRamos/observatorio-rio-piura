@@ -7,6 +7,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 from pipeline import fmt
+from pipeline.bulletin.text import is_rain_warning
 from pipeline.models import Latest, StationState
 
 W, H = 1080, 1350
@@ -93,17 +94,25 @@ def render_png(latest: Latest, path: Path) -> None:
         draw.text((W - MARGIN - lw - 14, y + 48), label, font=_font(24, True), fill=ink)
         y += 96
 
+    warnings = [w for w in latest.hydro_warnings if w.level]
+    text = f"Avisos hidrológicos SENAMHI: {len(warnings)}" if warnings else "Sin avisos hidrológicos SENAMHI"
     poechos = next((r for r in latest.reservoirs if r.name == "Poechos"), None)
     if poechos:
-        draw.text((MARGIN, y + 4), f"Poechos: {fmt.num(poechos.pct, 1)} % de llenado ({fmt.short_date(poechos.date)})", font=_font(30), fill=INK)
-        y += 46
-    warnings = [w for w in latest.hydro_warnings if w.level]
-    text = f"Avisos hidrológicos SENAMHI vigentes: {len(warnings)}" if warnings else "Sin avisos hidrológicos SENAMHI vigentes"
-    draw.text((MARGIN, y + 4), text, font=_font(30), fill=INK)
+        text = f"Poechos: {fmt.num(poechos.pct, 1)} % ({fmt.short_date(poechos.date)}) · {text}"
+    draw.text((MARGIN, y + 4), text, font=_font(26), fill=INK)
+    rain = [w for w in latest.weather_warnings if is_rain_warning(w.title) and (w.level_code or 0) >= 3]
+    if rain:
+        parts = [
+            f"N.° {w.number} desde el {fmt.short_from_text(w.start)}" if w.status == "Próximo"
+            else f"N.° {w.number} vigente"
+            for w in rain[:2]
+        ]
+        draw.text((MARGIN, y + 42), "Lluvias, avisos SENAMHI: " + "; ".join(parts) + f" (nivel {rain[0].level.lower()})", font=_font(26, True), fill=INK)
 
+    sources = "SENAMHI/PECHP" if latest.pechp else "SENAMHI"
     footer = [
         "El Bajo Piura no tiene estación de medición: el último dato es Eguiguren.",
-        "Fuente: SENAMHI. Datos sujetos a revisión. No es pronóstico oficial.",
+        f"Fuente: {sources}. Datos sujetos a revisión. No es pronóstico oficial.",
     ]
     url = latest.project.get("public_url") or latest.project.get("repo_url", "")
     if url:

@@ -121,7 +121,7 @@ def render_bulletin(latest: Latest) -> str:
     else:
         lines.append("Aviso hidrológico SENAMHI vigente en Piura-Tumbes: ninguno.")
     for w in [w for w in latest.weather_warnings if is_rain_warning(w.title)][:3]:
-        when = f", desde el {w.start.split(' a las ')[0]}" if w.status == "Próximo" else ""
+        when = f", desde el {fmt.short_from_text(w.start)}" if w.status == "Próximo" else ""
         tag = "próximo" if w.status == "Próximo" else "vigente"
         lines.append(f"Aviso meteorológico SENAMHI N.° {w.number} ({tag}, nivel {w.level.lower()}{when}): {w.title}.")
 

@@ -168,3 +168,9 @@ def test_pechp_csv_parsing():
     assert (city["at_07h"], city["max_24h"], city["unit"]) == (499.0, 636.0, "m3/s")
     assert rows["Poechos: descarga total al Chira"]["at_07h"] == 1045.0
     assert rows["Poechos: volumen almacenado"]["unit"] == "mmc"
+
+
+def test_short_date_from_senamhi_text():
+    assert fmt.short_from_text("lunes, 30 de noviembre de 2026 a las 00:00 horas") == "30-nov"
+    assert fmt.short_from_text("martes, 01 de septiembre de 2026") == "1-set"
+    assert fmt.short_from_text("sin fecha") == "sin fecha"
