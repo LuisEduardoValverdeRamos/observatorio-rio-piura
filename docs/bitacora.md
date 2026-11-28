@@ -113,7 +113,7 @@ Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los 
 
 ### Cierre de sesión (18:20)
 
-- **Commits:** 50 en `main`, sin coautoría de Claude (regla de Luis). No hay remoto: nada se subió a internet.
+- **Commits:** unos 50 en `main`, sin coautoría de Claude (regla de Luis). No hay remoto: nada se subió a internet.
 - **Tests:** 26, pasan (`python -m pytest`).
 - **Datos:** el archivo horario cubre feb-abr 2023, ene-may 2026 y set-nov 2026 en 14 estaciones de caudal y nivel, más la lluvia horaria desde hoy. Primer informe del PECHP archivado (27-nov).
 - **Peso de la página inicial:** ~30 KB comprimidos.
