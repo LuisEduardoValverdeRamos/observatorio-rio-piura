@@ -548,7 +548,7 @@ function renderBajo(data) {
     const places = [...new Set(toBajo.map((l) => l.to_name))];
     items.push(...places.map((name) => etaItems(city, (l) => l.to_name === name, name)).filter(Boolean));
   } else {
-    items.push(`<li>Ciudad → Catacaos y resto del Bajo Piura: <strong>sin tiempo de tránsito oficial</strong>. El observatorio lo está documentando con eventos pasados.</li>`);
+    items.push(`<li>Ciudad → Catacaos y resto del Bajo Piura: <strong>no hay tiempo de tránsito publicado</strong>. En 2017, con el cauce lleno, el Bajo Piura se inundó a la misma hora que la ciudad: según INDECI, el desborde empezó hacia las 06:00 en Piura, Catacaos y Cucungará (Cura Mori). <span class="small muted">(INDECI, Compendio Estadístico 2017, p. 28)</span></li>`);
   }
   items.push(`<li>No hay estación hidrométrica aguas abajo de la ciudad. El nivel del río en Catacaos, Cura Mori o El Tallán no se mide.</li>`);
   $("bajo-body").innerHTML = `<ul>${items.join("")}</ul><p class="small"><a href="impactos.html">Qué pasó en cada zona en 1983, 1998, 2017 y 2023, y con qué caudal</a> <span class="muted">(borrador en revisión, con fuente por cada afirmación)</span>.</p>`;
