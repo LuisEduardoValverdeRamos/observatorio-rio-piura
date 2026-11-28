@@ -193,6 +193,7 @@ function sparkline(station) {
 }
 
 function meter(station) {
+  if (station.value === null) return `<div class="meter-label muted">Sin dato para comparar con los umbrales.</div>`;
   if (station.status === "rojo" && station.thresholds.red) {
     return `<div class="meter"><span class="s-rojo" style="width:100%"></span></div>
       <div class="meter-label">Por encima del umbral rojo (${val(station.thresholds.red, station.unit)}).</div>`;
