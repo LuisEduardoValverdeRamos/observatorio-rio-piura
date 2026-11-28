@@ -21,10 +21,29 @@ import argparse
 import html
 import shutil
 
-from pipeline.settings import BULLETIN_TXT, DATA_DIR, ROOT
+from pipeline.settings import BULLETIN_TXT, DATA_DIR, LATEST_PATH, PUBLIC_URL, ROOT
 
 PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "status.json", "schema.md", "avisos", "history"]
 MARKER = "<!--SNAPSHOT-->"
+OG_MARKER = "<!--OPENGRAPH-->"
+
+
+def open_graph(bulletin: str, version: str) -> str:
+    """Vista previa al compartir el enlace (WhatsApp, redes): imagen del boletín y primeras líneas."""
+    lines = [ln.strip("*") for ln in bulletin.splitlines()[1:3]]
+    description = html.escape(" ".join(lines), quote=True)
+    base = PUBLIC_URL.rstrip("/") + "/"
+    return "\n".join(
+        [
+            '<meta property="og:type" content="website">',
+            '<meta property="og:title" content="Observatorio Río Piura">',
+            f'<meta property="og:description" content="{description}">',
+            f'<meta property="og:url" content="{base}">',
+            f'<meta property="og:image" content="{base}data/boletin.png?v={version}">',
+            '<meta property="og:image:width" content="1080">',
+            '<meta property="og:image:height" content="1350">',
+        ]
+    )
 
 
 def build(out: Path) -> Path:
@@ -41,11 +60,14 @@ def build(out: Path) -> Path:
 
     index = out / "index.html"
     page = index.read_text(encoding="utf-8")
-    if BULLETIN_TXT.exists() and MARKER in page:
+    if BULLETIN_TXT.exists():
+        bulletin = BULLETIN_TXT.read_text(encoding="utf-8").strip()
         start = page.index(MARKER)
         end = page.index("</pre>", start)
-        snapshot = html.escape(BULLETIN_TXT.read_text(encoding="utf-8").strip())
-        page = page[:start] + snapshot + page[end:]
+        page = page[:start] + html.escape(bulletin) + page[end:]
+        if PUBLIC_URL:
+            version = LATEST_PATH.stat().st_mtime_ns if LATEST_PATH.exists() else 0
+            page = page.replace(OG_MARKER, open_graph(bulletin, str(version)))
         index.write_text(page, encoding="utf-8", newline="\n")
     (out / ".nojekyll").touch()
     return out

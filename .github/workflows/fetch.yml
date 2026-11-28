@@ -54,6 +54,8 @@ jobs:
 
       - name: Armar el sitio
         run: python pipeline/build_site.py --out _site
+        env:
+          OBSERVATORIO_PUBLIC_URL: ${{ vars.OBSERVATORIO_PUBLIC_URL }}
 
       - uses: actions/upload-pages-artifact@v3
         with:
