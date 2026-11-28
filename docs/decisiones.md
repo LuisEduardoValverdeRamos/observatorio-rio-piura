@@ -135,3 +135,13 @@ La consulta por punto solo devuelve los avisos que ya rigen. El 28-nov, SENAMHI 
 - `/api/meteorology/observations?variable=PREC&department=PIURA` da la lluvia diaria del día anterior con la calificación de extremos de SENAMHI (p. ej., "Día extremadamente lluvioso", P99). Se consulta una vez por día y se guarda en caché.
 
 Se descartó por ahora `time-series` por estación (48 h): son 8 consultas más por hora. Queda como mejora si el archivo pierde horas.
+
+**D29. GloFAS (Open-Meteo) no se muestra todavía. Evaluación en `analysis/output/glofas_vs_observado.md`.**
+Ene-nov 2026, caudal diario de GloFAS en la celda del cauce frente a la media diaria de SENAMHI:
+- **Eguiguren:** correlación 0,92 y pico el mismo día (14-mar). En el pico se queda corto (803 contra 949 m³/s), pero sobreestima los caudales bajos (sesgo medio +60 %).
+- **Ñácara:** correlación 0,88, mismo día de pico, sesgo +96 %.
+- **Simón Rodríguez:** correlación 0,72, sesgo +160 %. El modelo no representa la regulación de Poechos.
+
+Conclusión: en el Piura sirve como señal de tendencia para los próximos días, no como cifra. En el Chira no sirve.
+
+Propuesta para la Fase 3: mostrar en el Piura solo la dirección del pronóstico ("GloFAS prevé que suba en los próximos 3 días"), o cuantiles relativos a su propia climatología. Siempre con la etiqueta "pronóstico de un modelo global (Copernicus), no oficial" y con la atribución de Open-Meteo (CC BY 4.0). Antes hay que validarlo con más crecidas.
