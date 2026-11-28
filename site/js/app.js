@@ -243,7 +243,7 @@ function card(s, data) {
 }
 
 function gapCard() {
-  return `<div class="gap-card"><strong>Bajo Piura: sin estación de medición.</strong> Aguas abajo de Puente Eguiguren no hay medición: Catacaos, Cura Mori, El Tallán, La Arena, La Unión, Bernal, Vice y Sechura dependen del dato de la ciudad.</div>`;
+  return `<div class="gap-card"><strong>Bajo Piura: sin estación de medición.</strong> Desde Puente Eguiguren hasta el mar hay unos 124 km de río sin ninguna estación (cálculo del observatorio sobre el eje oficial de la ANA). Catacaos, Cura Mori, El Tallán, La Arena, La Unión, Bernal, Vice y Sechura dependen del dato de la ciudad.</div>`;
 }
 
 function renderCards(data) {
