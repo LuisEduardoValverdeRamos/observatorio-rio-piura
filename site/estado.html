@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estado del sistema · Observatorio Río Piura</title>
+<meta name="description" content="Resultado de la última consulta a cada fuente y antigüedad del dato por estación.">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="wrap top">
+  <h1>Estado del sistema</h1>
+  <div class="sub"><a href="./">← Volver al observatorio</a></div>
+  <div class="updated" id="updated">Cargando…</div>
+</header>
+<main class="wrap">
+  <section>
+    <h2>Fuentes</h2>
+    <div class="table-scroll"><table id="sources"></table></div>
+  </section>
+  <section>
+    <h2>Estaciones</h2>
+    <div class="table-scroll"><table id="stations"></table></div>
+  </section>
+  <p class="small muted">El pipeline corre una vez por hora. Si una fuente falla, el sitio sigue mostrando el último dato archivado, con su hora.</p>
+</main>
+<script>
+"use strict";
+const fmt = new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const when = (iso) => (iso ? fmt.format(new Date(iso)) : "—");
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+fetch("data/latest.json", { cache: "no-cache" })
+  .then((r) => r.json())
+  .then((d) => {
+    document.getElementById("updated").textContent = `Última corrida del pipeline: ${when(d.generated_at_utc)} (hora de Perú).`;
+    document.getElementById("sources").innerHTML =
+      "<thead><tr><th>Fuente</th><th>Resultado</th><th>Último éxito</th><th>Detalle</th></tr></thead><tbody>" +
+      d.sources.map((s) => `<tr><td>${esc(s.source)}</td><td class="${s.ok ? "ok" : "fail"}">${s.ok ? "OK" : "FALLÓ"}</td><td>${when(s.last_success_utc)}</td><td>${esc(s.detail || s.error || "")}</td></tr>`).join("") +
+      "</tbody>";
+    document.getElementById("stations").innerHTML =
+      "<thead><tr><th>Estación</th><th>Código</th><th>Último dato</th><th>Calidad</th><th>Umbrales</th></tr></thead><tbody>" +
+      d.stations.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.code)}</td><td>${when(s.time_local)}</td><td class="${s.quality === "ok" ? "ok" : "fail"}">${esc(s.quality)}${s.from_cache ? " (archivo)" : ""}</td><td>${esc(s.thresholds_source)}</td></tr>`).join("") +
+      "</tbody>";
+  })
+  .catch(() => { document.getElementById("updated").textContent = "No se pudo leer data/latest.json."; });
+</script>
+</body>
+</html>

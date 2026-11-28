@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observatorio Río Piura</title>
+<meta name="description" content="Caudal de los ríos Piura y Chira en tiempo casi real, con los umbrales oficiales de SENAMHI y lo que significa para el Bajo Piura.">
+<meta name="theme-color" content="#1c5aa0">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="wrap top">
+  <h1>Observatorio Río Piura</h1>
+  <div class="sub">Ríos Piura y Chira · datos oficiales de SENAMHI · El Niño costero 2026-2027</div>
+  <div class="updated" id="updated">Cargando datos…</div>
+  <div class="banner" id="stale" role="alert" hidden></div>
+  <div class="bands" id="bands"></div>
+</header>
+
+<main class="wrap">
+  <section id="snapshot" aria-label="Resumen en texto">
+    <h2>Resumen</h2>
+    <pre class="bulletin"><!--SNAPSHOT-->Si este texto no cambia en unos segundos, revise su conexión. El resumen más reciente está en <a href="data/boletin.txt">data/boletin.txt</a>.</pre>
+  </section>
+
+  <section id="stations" aria-label="Estaciones" hidden>
+    <div id="cards"></div>
+  </section>
+
+  <section id="hydro" class="panel" aria-label="Hidrograma" hidden>
+    <div class="chart-head">
+      <h2 id="chart-title">Últimas 72 horas</h2>
+      <label class="small">Estación
+        <select id="chart-station"></select>
+      </label>
+    </div>
+    <div class="chart" id="chart"></div>
+    <div class="legend-note" id="chart-note"></div>
+    <details class="table">
+      <summary>Ver los datos en tabla</summary>
+      <div class="table-scroll" id="chart-table"></div>
+    </details>
+  </section>
+
+  <section id="warnings" aria-label="Avisos SENAMHI" hidden>
+    <h2>Avisos vigentes de SENAMHI</h2>
+    <div id="hydro-warnings"></div>
+    <div id="weather-warnings"></div>
+  </section>
+
+  <section id="bajo" aria-label="Qué significa para el Bajo Piura" hidden>
+    <h2>Qué significa para el Bajo Piura</h2>
+    <div class="bajo" id="bajo-body"></div>
+  </section>
+
+  <section id="reservoirs" aria-label="Reservorios" hidden>
+    <h2>Reservorios</h2>
+    <div class="res" id="res-body"></div>
+  </section>
+
+  <section id="share" aria-label="Compartir">
+    <h2>Compartir por WhatsApp</h2>
+    <p class="small muted">Texto listo para pegar. Se genera con cada actualización.</p>
+    <div class="share">
+      <button class="btn primary" id="copy" type="button">Copiar boletín</button>
+      <a class="btn" id="wa" href="data/boletin.txt" rel="noopener">Abrir en WhatsApp</a>
+      <a class="btn" href="data/boletin.txt">Ver texto</a>
+    </div>
+    <p class="small" id="copy-msg" role="status"></p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p><strong>Esto no es una fuente de alerta oficial.</strong> Los umbrales y avisos son los de SENAMHI. Las tendencias y los tiempos de llegada son estimaciones del observatorio y no son pronóstico oficial. Ante una emergencia, siga las indicaciones de Defensa Civil y del COER Piura.</p>
+  <p>Enlaces oficiales: <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico" rel="noopener">Observatorio SENAMHI (monitoreo hidrológico)</a> · <a href="https://www.senamhi.gob.pe/" rel="noopener">SENAMHI</a> · <a href="https://www.gob.pe/indeci" rel="noopener">INDECI</a></p>
+  <h3>Fuentes y última consulta</h3>
+  <ul class="sources" id="sources"><li>Sin datos todavía.</li></ul>
+  <p><a href="glosario.html">Glosario: qué es caudal, umbral, tendencia</a> · <a href="estado.html">Estado del sistema</a></p>
+  <p id="about">Proyecto abierto. Código con licencia MIT; datos derivados con licencia CC BY 4.0. <a id="repo-link" href="https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura">Código, datos y cómo contribuir</a>.</p>
+</footer>
+
+<script src="js/app.js" defer></script>
+</body>
+</html>
