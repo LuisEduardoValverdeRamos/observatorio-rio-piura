@@ -6,3 +6,4 @@ dist/
 _site/
 .venv/
 data/boletin.png
+data/cache/*.log

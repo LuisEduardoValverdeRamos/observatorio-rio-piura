@@ -37,7 +37,7 @@ gh run watch --repo LuisEduardoValverdeRamos/observatorio-rio-piura
   ```bash
   python pipeline/run.py && git add data && git commit -m "Actualizar datos" && git push
   ```
-  y dejar en Actions solo el despliegue.
+  y dejar en Actions solo el despliegue. El script `pipeline/actualizar_local.ps1` hace esos pasos y trae, en sus comentarios, cómo programarlo cada hora con el Programador de tareas de Windows. En ese caso, quitar el `schedule` de `fetch.yml` y dejar solo el despliegue, para que el laptop y Actions no escriban `data/` a la vez.
 - Que el sitio cargue en la URL pública y que el boletín (`data/boletin.txt`) diga "Más: {URL pública}".
 - Que el commit horario del bot no choque con commits hechos desde el laptop. Regla de CLAUDE.md §11: después de publicar, no commitear `data/` desde el laptop. Para traer los datos del bot: `git pull --rebase`.
 

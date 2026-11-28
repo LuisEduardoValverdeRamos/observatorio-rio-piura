@@ -1,0 +1,21 @@
+# Plan B: corre el pipeline en este equipo y sube data/ al repositorio.
+# Úsese solo si SENAMHI no responde desde GitHub Actions (ver docs/publicar.md).
+# Programarlo cada hora en el minuto 20 (una sola vez, en PowerShell):
+#   $a = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File C:\60_Observatorio_Rio_Piura\pipeline\actualizar_local.ps1"
+#   $t = New-ScheduledTaskTrigger -Once -At (Get-Date -Minute 20 -Second 0) -RepetitionInterval (New-TimeSpan -Hours 1)
+#   Register-ScheduledTask -TaskName "ObservatorioRioPiura" -Action $a -Trigger $t
+# Para quitarlo: Unregister-ScheduledTask -TaskName "ObservatorioRioPiura"
+
+$ErrorActionPreference = "Stop"
+$repo = Split-Path -Parent $PSScriptRoot
+Set-Location $repo
+$log = Join-Path $repo "data\cache\actualizar_local.log"
+
+git pull --rebase --quiet
+python pipeline\run.py *>> $log
+git add data
+git diff --cached --quiet
+if ($LASTEXITCODE -ne 0) {
+    git commit --quiet -m ("Actualizar datos " + (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mmZ"))
+    git push --quiet
+}
