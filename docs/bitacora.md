@@ -84,3 +84,15 @@ Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los 
 4. Si se valida y publica `impactos.html` (D23).
 5. Si se le pide a SENAMHI DZ01 su tiempo de tránsito oficial Ñácara → ciudad. La cifra de 8-12 h no tiene fuente; en 2026 se observaron 21 h de mediana. Es una buena entrada para la conversación con DZ01 (Fase 4).
 6. Si se corrige CLAUDE.md: en §10, son 24 piscinas por minuto y no 400 (D18); en §5 y §10, se retira la cifra de 8-12 h (D25).
+
+### Cierre de sesión (parcial, 17:20)
+
+- **Commits:** 40, sin coautoría de Claude (regla de Luis).
+- **Tests:** 24, pasan.
+- **Datos:** el archivo horario cubre feb-abr 2023, ene-may 2026 y set-nov 2026; el detalle está en `analysis/output/completitud.md`.
+- **Peso de la página inicial:** ~28 KB comprimidos (HTML, CSS, JS y `latest.json`).
+- **Corrida en vivo de las 17:14:** 14/14 estaciones, todas las fuentes OK.
+- **Ciclo local:** corre el pipeline a las 17:20, 18:20 y 19:20 en este laptop, sin commits. Los datos nuevos quedan en `data/` y Luis decide si los commitea.
+- **Investigaciones:**
+  - terminadas: `docs/benchmarks.md`, `docs/impactos-historicos.md` (con `pipeline/config/historical_peaks.yml`) y `docs/tiempos-transito.md` (con `pipeline/config/transit.yml`);
+  - en curso al escribir esto: fuentes pendientes y contactos de la capa 4 (`docs/fuentes-pendientes.md`, `docs/acciones-contactos.md`).
