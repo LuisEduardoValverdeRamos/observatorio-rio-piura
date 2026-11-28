@@ -79,3 +79,8 @@ La cuenta da otro número: 1 000 m³/s × 60 s = 60 000 m³ por minuto. Una pisc
 - línea final "Próxima actualización".
 
 Quedan pendientes las que necesitan una decisión de Luis o datos verificados: teléfono de emergencia en el boletín, frecuencia del boletín según el nivel y nuevo orden de la plantilla.
+
+**D21. Cortacircuito por servidor en el cliente HTTP.**
+Prueba del 28-nov: se simuló una caída total con un proxy inexistente. El pipeline terminó, escribió `latest.json` con lo archivado, marcó las 5 fuentes como fallidas con la hora de su último éxito y conservó los avisos y los reservorios anteriores. Pero tardó 6 minutos, aun con conexiones rechazadas al instante. Con un servidor que no responde (timeout de 60 s × 3 intentos × 20 consultas) habría pasado de los 25 minutos del job.
+
+Ahora, tras 2 consultas seguidas sin conexión o sin respuesta, el resto de consultas a ese servidor falla de inmediato. Los errores HTTP de una estación puntual no cuentan, porque el servidor sí respondió. Además, el timeout de conexión bajó a 10 s; el de lectura sigue en 60 s.
