@@ -97,6 +97,7 @@ Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los 
   - los albergues que figuran en planes municipales no están confirmados como habilitados.
 
   Nada de eso se publica sin confirmar (`docs/acciones-contactos.md`).
+- **La capa WFS de avisos hidrológicos puede quedar vacía sin dar error.** A las 18:06 devolvió 0 avisos y a las 18:20 otra vez el N.° 1754. Hoy el sitio muestra "sin avisos" cuando la capa viene vacía. Pendiente: contrastar con otra ruta (p. ej. la web de avisos de SENAMHI) antes de decir "ninguno".
 - **Contexto diario (`type=DAILY`):** solo se consulta entre las 04:00 y las 06:59, así que todavía no hay caché.
 - **Para revisar antes de publicar:** la página `impactos.html` (borrador de la capa 2) y la estimación empírica de tiempos de tránsito.
 
@@ -117,7 +118,7 @@ Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los 
 - **Tests:** 26, pasan (`python -m pytest`).
 - **Datos:** el archivo horario cubre feb-abr 2023, ene-may 2026 y set-nov 2026 en 14 estaciones de caudal y nivel, más la lluvia horaria desde hoy. Primer informe del PECHP archivado (27-nov).
 - **Peso de la página inicial:** ~30 KB comprimidos.
-- **Última corrida en vivo:** todas las fuentes OK. El Chira sigue en ROJO en Amotape (~1 700 m³/s, bajando) y ya no tiene aviso hidrológico vigente. El río Piura está en NORMAL (~500 m³/s, bajando). SENAMHI emitió el aviso N.° 490 de lluvias de nivel extremo para la costa norte, del 30-nov al 2-dic.
+- **Última corrida en vivo:** todas las fuentes OK. El Chira sigue en ROJO en Amotape (1 645 m³/s a las 18:00, bajando), con el aviso hidrológico N.° 1754 vigente. El río Piura está en NORMAL (~500 m³/s, bajando). SENAMHI emitió el aviso N.° 490 de lluvias de nivel extremo para la costa norte, del 30-nov al 2-dic.
 - **Ciclo local:** el pipeline corre en este laptop a las 18:20 y a las 19:20, sin commits, mientras dure la sesión de Claude Code. Para ver el sitio:
 
   ```bash
