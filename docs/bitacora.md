@@ -57,4 +57,18 @@ Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los 
 
 ### Qué quedó pendiente o roto
 
-Ver la sección "Pendientes para Luis" al final de esta entrada (se actualiza al cerrar la sesión).
+- **Sin publicar.** El sistema de permisos bloqueó la creación del repositorio público en GitHub (D24). Los pasos están en `docs/publicar.md`. Con eso, la Fase 1 no cumple todavía su criterio de "hecho" (URL pública con datos de la última hora).
+- **No se probó si SENAMHI responde desde GitHub Actions.** Si no responde, el plan B es `pipeline/actualizar_local.ps1`.
+- **Tiempos de tránsito con fuente:** la investigación quedó en curso al cierre (ver "Cierre de sesión").
+- **Fuentes pendientes:** PECHP, Google Flood Hub, GloFAS/Open-Meteo, lluvia de estaciones e INAMHI. Teléfonos y contactos oficiales (capa 4) sin integrar al sitio. Ver "Cierre de sesión".
+- **Contexto diario (`type=DAILY`):** solo se consulta entre las 04:00 y las 06:59, así que todavía no hay caché.
+- **Para revisar antes de publicar:** la página `impactos.html` (borrador de la capa 2) y la estimación empírica de tiempos de tránsito.
+
+### Decisiones que necesita Luis
+
+1. Si publicar, con qué nombre y en qué hosting (§12; `docs/publicar.md`).
+2. Contacto público para el User-Agent y el pie de página (§12).
+3. Si se confirma Python para el pipeline y Tumbes como contexto (D02, D03).
+4. Si se valida y publica `impactos.html` (D23).
+5. Si se le pregunta a SENAMHI DZ01 por la diferencia entre su cifra (Ñácara → ciudad en 8-12 h) y lo observado en 2026 (mediana de unas 20 h). Es una buena entrada para la conversación con DZ01 (Fase 4).
+6. Si se corrige CLAUDE.md §10: son 24 piscinas por minuto, no 400 (D18).
