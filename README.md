@@ -11,6 +11,10 @@ Caudal de los ríos Piura y Chira en tiempo casi real, con los umbrales oficiale
 - **Hidrograma.** Muestra las últimas 72 horas, con las líneas de umbral.
 - **Bajo Piura.** Aguas abajo de la ciudad no hay ninguna estación de medición. Lo último que se mide es Puente Eguiguren.
 - **Boletín.** Es texto listo para pegar en WhatsApp y se genera en cada actualización (`data/boletin.txt`).
+- **Imagen del boletín** (`data/boletin.png`): una pantalla para compartir. Al pegar el enlace del sitio en WhatsApp, la vista previa muestra esta imagen.
+- **Temporada**: el máximo de cada día desde el inicio del año hidrológico anterior, para comparar con marzo de 2026.
+- **Qué significa para tu zona** (`impactos.html`): qué pasó en 1983, 1998, 2017 y 2023 en cada zona, con qué caudal y con qué fuente. Es un borrador en revisión.
+- **Estado del sistema** (`estado.html`): resultado de la última consulta a cada fuente.
 
 ## Fuentes
 
@@ -43,6 +47,8 @@ python -m pytest                    # tests (requiere pytest)
 Variables opcionales: `OBSERVATORIO_CONTACT` (contacto del User-Agent) y `OBSERVATORIO_PUBLIC_URL` (URL que aparece en el boletín).
 
 Para recuperar series pasadas: `python pipeline/backfill.py --start 2026-09-01 --stations all`. Hace una consulta cada 4 s, en serie.
+
+Para publicar en GitHub Pages, ver [`docs/publicar.md`](docs/publicar.md).
 
 ## Datos abiertos
 
