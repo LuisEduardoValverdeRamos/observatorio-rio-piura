@@ -1,0 +1,69 @@
+# Registro de decisiones
+
+Formato: fecha · decisión · alternativas · razón. Las decisiones de §12 de CLAUDE.md que tomó Claude Code por defecto, sin consulta, están marcadas **[por confirmar con Luis]**.
+
+## 2026-11-28
+
+**D01. Raíz del proyecto en `C:\60_Observatorio_Rio_Piura\`.**
+Alternativa: `C:\Proyectos\observatorio-piura\` (CLAUDE.md §8). Razón: Luis pidió trabajar en esta carpeta. También está fuera de OneDrive y Drive, que era el objetivo de §8.
+
+**D02. Pipeline en Python.** [por confirmar con Luis]
+Alternativa: todo en R. Razón: es el valor por defecto de §7. Python cuesta menos en CI y la librería estándar cubre casi todo. El análisis exploratorio queda en R (`analysis/`).
+
+**D03. Tumbes entra como contexto.** [por confirmar con Luis]
+Alternativa: excluirlo. Razón: son dos consultas más por hora y el archivo histórico no se puede reconstruir después sin costo. En el sitio aparece plegado, al final, y no entra en el boletín.
+
+**D04. Contacto del User-Agent: la URL del repositorio.** [por confirmar con Luis]
+Alternativa: el correo personal de Luis. Razón: el contacto público está pendiente (§12) y un correo publicado no se puede retirar. Se configura con la variable `OBSERVATORIO_CONTACT` sin tocar código.
+
+**D05. Dependencias: requests, pydantic, PyYAML, tzdata y Pillow.**
+- requests: sesión con keep-alive. El servidor de SENAMHI pide renegociación TLS en cada conexión, así que conviene reutilizarla. También da timeouts claros. `urllib` alcanzaría, pero con más código propio.
+- pydantic: valida `latest.json` antes de escribirlo (§11).
+- PyYAML: `stations.yml`, `historical_peaks.yml` y `transit.yml`.
+- tzdata: en Windows, `zoneinfo` no trae la base de zonas horarias.
+- Pillow: boletín en PNG.
+No se usa pandas en el pipeline: el módulo `csv` alcanza.
+
+**D06. Hidrograma en SVG propio, sin uPlot ni Chart.js.**
+Alternativa: uPlot (~45 KB) o Chart.js (~200 KB). Razón: una sola serie con líneas de umbral y cursor caben en unas 120 líneas de JavaScript. No hay CDN ni peso extra, y la página carga mejor con 3G (§2.4).
+
+**D07. Paso de armado `pipeline/build_site.py` → `dist/`.**
+Alternativa: servir `site/` y leer `../data/`. Razón: un solo árbol estático que se sube igual a GitHub Pages, Cloudflare, Netlify o un VPS (§2.7). El paso solo copia archivos. Además inserta el boletín de texto en `index.html`, así que sin JavaScript o sin red la página igual muestra el último dato (§2.3). Vista local: `python -m http.server -d dist`.
+
+**D08. El estado sale de comparar el valor con los umbrales oficiales.**
+Alternativa: usar el `alertLevel` del mapa de SENAMHI. Razón: §5 define la capa 1 como "caudal actual contra umbrales oficiales". El 28-nov a las 15:00, El Tigre (Tumbes) tenía 684 m³/s, por encima de su umbral amarillo (600), y el mapa de SENAMHI lo marcaba NORMAL. Cuando no coinciden, la tarjeta muestra los dos y lo dice.
+
+**D09. Regla de tendencia.**
+"Subiendo" o "bajando" si el cambio en 3 h es mayor o igual que el mayor de: 5 % del valor actual, o 5 m³/s (0,05 m en estaciones de nivel). Si no, "estable". Razón: evita que el ruido en caudales bajos (afluentes con 7-10 m³/s) se lea como crecida. Se etiqueta como estimación del observatorio.
+
+**D10. Contexto diario sin pasar de una consulta por estación por hora.**
+Entre las 04:00 y las 06:59, las estaciones en calma (estado normal y sin subir) piden la serie diaria (`type=DAILY`) en lugar de la horaria. No se pierde nada: la siguiente consulta horaria trae otra vez las últimas ~80 h. Las estaciones en alerta o subiendo nunca cambian su consulta horaria.
+
+**D11. Revisiones de SENAMHI: gana el valor nuevo.**
+Si SENAMHI corrige una lectura, la fila del CSV se actualiza. El valor anterior queda en el historial de git. Alternativa: guardar una tabla de revisiones; se descartó por ahora porque git ya cumple esa función.
+
+**D12. Recuperación del histórico (backfill).**
+La API acepta fechas pasadas en `date` y devuelve ~80 h hacia atrás. Eso contradice lo que se creía ("solo 3 días"). Se recuperó una vez, en serie, con 3 s entre consultas:
+1. Ene-may 2026 para las 6 estaciones clave.
+2. 15-feb a 30-abr 2023 (ciclón Yaku) para Ñácara, Tambogrande, Simón Rodríguez, La Ardilla y El Ciruelo.
+3. 1-set-2026 a hoy para todas las estaciones.
+
+Disponibilidad comprobada: Ñácara tiene datos horarios desde al menos marzo de 2023; Eguiguren no tiene datos en marzo de 2025 pero sí en marzo de 2026. Total: unas 700 consultas en unas 2 h, una vez. Es una excepción documentada a la regla de una consulta por hora, que rige para producción.
+
+**D13. Formato de números: espacio como separador de miles y coma decimal.**
+Ejemplos: 1 900 m³/s; 30,8 %. Razón: CLAUDE.md escribe "1 900"; la coma decimal es la norma de Luis para textos públicos. El espacio es no separable para que la cifra no se parta en dos líneas.
+
+**D14. Consulta horaria en el minuto 20.**
+SENAMHI publica la lectura de la hora en punto con algunos minutos de demora (a las 15:56 la última era la de las 15:00). El minuto 20 también evita la congestión de Actions en la hora en punto.
+
+**D15. `latest.json` compacto y series redondeadas a 2 decimales.**
+Razón: baja de 75 KB a unos 45 KB (unos 10 KB comprimido). Los CSV del histórico guardan el valor con 4 decimales.
+
+**D16. El histórico CSV también se publica en el sitio (`data/history/`).**
+Razón: datos abiertos descargables sin clonar el repositorio (§2.6).
+
+**D17. Python 3.14 en el laptop, 3.12 en CI.**
+El código no usa nada posterior a 3.11 (`datetime.UTC`). Los tests corren en las dos versiones.
+
+**D18. Corrección de la equivalencia de CLAUDE.md §10 ("1 000 m³/s = 400 piscinas olímpicas por minuto").**
+La cuenta da otro número: 1 000 m³/s × 60 s = 60 000 m³ por minuto. Una piscina olímpica tiene 2 500 m³ (50 × 25 × 2 m), así que son 24 piscinas por minuto, una cada 2,5 segundos. El glosario usa la cifra corregida. Falta corregir CLAUDE.md, si Luis está de acuerdo.

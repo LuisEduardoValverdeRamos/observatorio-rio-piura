@@ -1,0 +1,60 @@
+# Observatorio Río Piura
+
+Caudal de los ríos Piura y Chira en tiempo casi real, con los umbrales oficiales de SENAMHI. El sitio dice qué significan esos números para el Bajo Piura (Catacaos, Cura Mori, El Tallán, La Arena, La Unión, Sechura) y para el Bajo Chira.
+
+**No es una fuente de alerta oficial.** Los umbrales y los avisos son los de SENAMHI. Las tendencias y los tiempos de llegada son estimaciones del observatorio y no son pronóstico oficial. En una emergencia, siga a Defensa Civil y al COER Piura.
+
+## Cómo leer la página
+
+- **Franja de color.** Muestra el estado del río en la ciudad de Piura (Puente Eguiguren) y en Amotape (Puente Simón Rodríguez). Los colores son los niveles oficiales de SENAMHI: normal, amarillo, naranja y rojo.
+- **Tarjetas.** Van de aguas arriba hacia aguas abajo. Cada tarjeta muestra el último valor medido, el porcentaje del siguiente umbral, la tendencia en 3 horas y la hora del dato. Si un dato tiene más de 3 horas, la tarjeta lo marca como desactualizado.
+- **Hidrograma.** Muestra las últimas 72 horas, con las líneas de umbral.
+- **Bajo Piura.** Aguas abajo de la ciudad no hay ninguna estación de medición. Lo último que se mide es Puente Eguiguren.
+- **Boletín.** Es texto listo para pegar en WhatsApp y se genera en cada actualización (`data/boletin.txt`).
+
+## Fuentes
+
+- API del Observatorio SENAMHI: estado de estaciones, series horarias y umbrales.
+- GeoServer PHISIS de SENAMHI: avisos hidrológicos y llenado de reservorios.
+- Avisos meteorológicos de SENAMHI para Catacaos, Chulucanas y Sullana.
+
+El detalle y las limitaciones están en [`docs/fuentes-datos-rio-piura.md`](docs/fuentes-datos-rio-piura.md). SENAMHI publica estos datos en tiempo casi real, sujetos a revisión y validación.
+
+## Cómo funciona
+
+```
+[pipeline] → data/latest.json, data/history/*.csv, data/boletin.txt → [sitio estático]
+```
+
+- `pipeline/`: consulta las fuentes una vez por hora y por estación, normaliza, valida, calcula estado y tendencia, y escribe `data/`.
+- `site/`: HTML, CSS y JavaScript sin dependencias externas. Lee solo `data/latest.json`.
+- `.github/workflows/fetch.yml`: corre el pipeline cada hora, guarda `data/` en el repositorio y publica el sitio.
+
+### Correrlo en su computadora
+
+```bash
+python -m pip install -r pipeline/requirements.txt
+python pipeline/run.py              # consulta las fuentes y escribe data/
+python pipeline/build_site.py       # arma el sitio en dist/
+python -m http.server -d dist 8000  # abrir http://localhost:8000
+python -m pytest                    # tests (requiere pytest)
+```
+
+Variables opcionales: `OBSERVATORIO_CONTACT` (contacto del User-Agent) y `OBSERVATORIO_PUBLIC_URL` (URL que aparece en el boletín).
+
+Para recuperar series pasadas: `python pipeline/backfill.py --start 2026-09-01 --stations all`. Hace una consulta cada 4 s, en serie.
+
+## Datos abiertos
+
+- `data/history/YYYY-MM/{código}.csv`: una fila por hora y estación. El esquema está en [`data/schema.md`](data/schema.md).
+- `data/latest.json`: estado actual.
+
+## Licencia
+
+- Código: MIT ([`LICENSE`](LICENSE)).
+- Datos derivados: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). Al usarlos, cite "Observatorio Río Piura, con datos de SENAMHI".
+- Los datos primarios son de SENAMHI. Se rigen por las condiciones de esa institución.
+
+## Contribuir
+
+Puede reportar errores, datos raros o fuentes nuevas en los *issues* del repositorio. Si conoce qué pasó en su zona en 1983, 1998, 2017 o 2023, y con qué caudal, esa información ayuda a construir las declaraciones de impacto por localidad. Toda afirmación se publica con su fuente.

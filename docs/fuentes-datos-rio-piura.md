@@ -1,0 +1,88 @@
+# Fuentes de datos para el observatorio del río Piura (verificadas 28-nov-2026, 14:45)
+
+## 1. API del Observatorio SENAMHI (la fuente principal)
+Base: `https://servicios.senamhi.gob.pe/api/hydrology`. Sin autenticación, JSON, respuesta `{status, message, data}`. No documentada públicamente (descubierta inspeccionando `observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico`); puede cambiar sin aviso.
+
+- `GET /zones` — direcciones zonales. Piura-Tumbes = `01`.
+- `GET /stations?product=MONITORING` — 139 estaciones: `code, name, zoneCode, latitude, longitude, lastDate, alertLevel (NORMAL/AMARILLO/NARANJA/ROJO), alertColor, variableOption (FLOW|LEVEL)`.
+- `GET /stations/{code}` — ficha (río, sector, coordenadas).
+- `GET /stations/{code}/hydrogram?type=HOURLY&variable=FLOW&date=YYYY-MM-DDTHH:00` — serie horaria (~80 h hacia atrás desde `date`) + `thresholds {red, orange, yellow}` + `unit`. También `type=DAILY`.
+- `GET /reports/daily?date=YYYY-MM-DD&time=HH:00` — reporte diario de todas las estaciones.
+- `GET /risks/weather-warnings/by-location?latitude=&longitude=` (base `/api`) — avisos meteorológicos vigentes para un punto (p. ej., Catacaos −5.26, −80.68).
+
+Ojo: el hidrograma solo devuelve ~3 días. Hay que archivar desde el día uno para tener serie larga.
+
+## 2. Estaciones relevantes y umbrales oficiales (m³/s)
+| Estación | Código | Río | Amarillo | Naranja | Rojo | Nota |
+|---|---|---|---|---|---|---|
+| Puente Ñácara (Chulucanas) | 47E0415A | Piura | 647 | 830 | 1100 | 8–12 h aguas arriba de la ciudad |
+| Tambogrande | 47E0522C | Piura | 760 | 1100 | 1600 | tuvo S/D en feb–abr 2026 |
+| Puente Eguiguren (ciudad de Piura) | 210503 | Piura | 900 | 1290 | 1900 | mismos umbrales que Sánchez Cerro (PECHP) |
+| Salitral | 47E067B6 | Piura | – | – | – | sin umbrales |
+| Hacienda Barrios | 47E074C0 | Bigote | | | | afluente |
+| San Pedro | 47E08444 | Charanal | | | | afluente |
+| Pte. Simón Rodríguez (Amotape) | 47E0B1DE | Chira | 600 | 1000 | 1300 | Bajo Chira |
+| La Ardilla (Lancones) | 47E09732 | Chira | | | | |
+| Alamor | 47E0D438 | Chira | | | | |
+| El Ciruelo (Suyo) | 47E9177A | Chira | | | 1000 | |
+| Pte. Int. Macará | 47E0C74E | Macará | | | | |
+| Lagartera | 47E0F2D4 | Chipillico | | | | |
+| El Tigre / Cabo Inga | 4724A3F6 / 47E01126 | Tumbes | 600 | 800 | 1000 | |
+
+No hay estación aguas abajo de la ciudad de Piura. El Bajo Piura (Catacaos, Cura Mori, El Tallán, Pedregal Grande) no tiene medición propia: el último dato es Eguiguren.
+
+## 3. Lectura del 28-nov-2026 a las 14:00
+- Puente Ñácara: 207 m³/s, bajando (pico 425 el 27-nov 05:00). Normal.
+- Tambogrande: 356 m³/s (pico 626 el 27-nov 17:00). Normal.
+- Puente Eguiguren: 535 m³/s, estable (pico 539 a las 11:00). Normal; 59 % del umbral amarillo.
+- Pte. Simón Rodríguez (Chira): 1 901 m³/s, por encima del umbral ROJO (1 300). Aviso SENAMHI 1754: probable desborde.
+- Poechos: 30.8 % (27-nov).
+La inundación urbana de Piura del 26–28 nov fue por lluvia (117–163 mm) sin drenaje pluvial, no por el río.
+
+## 4. GeoServer PHISIS (WFS, JSON, sin auth)
+`https://idesep.senamhi.gob.pe/geoserver/g_dbphisis/ows?service=WFS&version=1.0.0&request=GetFeature&outputFormat=application/json&typeName=...`
+- `g_dbphisis:estaciones_monitoreo` — estado por estación (`nivel` 0–3, `fecha_hora`). Filtro: `&cql_filter=cod_zonal='01'`.
+- `g_dbphisis:aviso_hidro_pub` — avisos hidrológicos vigentes con texto de peligro y recomendación.
+- `g_dbphisis:reservorios` — % de llenado (Poechos, San Lorenzo…).
+- `g_dbphisis:pronostico` — qué estaciones tienen pronóstico y fecha (Ñácara: 27-nov).
+
+## 5. Otras fuentes
+- Reporte Hidrológico diario DZ01 (PDF, 8 a. m.): `https://www.senamhi.gob.pe/load/file/03522SENA-NNN.pdf` (numeración correlativa). Incluye Sánchez Cerro (fuente PECHP) y Poechos.
+- Pronóstico hidrológico horario Puente Ñácara (PDF): `03525SENA-NNN.pdf`.
+- PECHP: "Consultar informe hidrometeorológico diario del sistema de ríos Chira Piura" en gob.pe/pechp.
+- ENFEN: Comunicado N°20-2026 (13-nov): Niño costero de magnitud extraordinaria hasta feb-2027; próximo comunicado 30-nov.
+- Google Flood Forecasting API (`floodforecasting.googleapis.com/v1`): gratuita, cubre Perú, requiere API key de Google Cloud; pronóstico a 7 días por gauge/virtual gauge. Pendiente verificar qué puntos tiene sobre el Piura.
+- ANA SNIRH: `http://snirh.ana.gob.pe/visors2/`. Pendiente revisar.
+
+## 6. Limitaciones conocidas
+- API sin SLA ni documentación; el sandbox de Claude no pudo llamarla fuera del navegador (robots.txt no accesible). Verificar desde laptop/servidor propio.
+- Datos "en tiempo casi real, sujetos a revisión y validación".
+- Tiempos de tránsito Ñácara→Piura (8–12 h según SENAMHI DZ01) y Piura→Catacaos (sin cifra oficial encontrada).
+
+## 7. Verificación desde el laptop (28-nov-2026, 15:50-16:40)
+
+- La API responde fuera del navegador con `curl` y con Python (`requests`), sin cabeceras especiales. El servidor pide renegociar TLS en cada conexión; funciona, pero conviene reutilizar la conexión. Tiempos de respuesta: 0,3 a 20 s. `/stations?product=MONITORING` tarda ~8 s; los avisos meteorológicos por punto, ~20 s. Hubo un `ConnectionResetError` aislado, que se resolvió al reintentar.
+- **La API sí devuelve datos pasados.** `hydrogram?type=HOURLY&date=` con una fecha pasada devuelve las ~80 h anteriores a esa fecha. Disponibilidad comprobada:
+  - Puente Ñácara: tiene datos en marzo de 2023 (ciclón Yaku; máximo de 765 m³/s en la ventana del 7 al 10 de marzo) y en marzo de 2024.
+  - Puente Eguiguren: no tiene datos en marzo de 2024 ni en marzo de 2025; sí en enero-mayo de 2026 (máximo cercano a 997 m³/s a mediados de marzo de 2026).
+  - Sobre esta base se recuperó el histórico (ver `docs/decisiones.md`, D12).
+- **`type=DAILY`** devuelve 365 filas del año hidrológico (1-set a 31-ago) con `historicalAverage`, `minimum`, `maximum`, `current` y `previous` (mismo día del año hidrológico anterior), más `labels` con los años hidrológicos. En Eguiguren, `historicalAverage` viene vacío.
+- **`alertLevel`** en `/stations` usa los valores `NORMAL` y `RED`; se asume `YELLOW` y `ORANGE` para los otros niveles. El pipeline acepta las dos grafías (inglés y español).
+- **Umbrales que devuelve la API (28-nov-2026)**, que la tabla de §2 no tenía:
+
+| Estación | Variable | Amarillo | Naranja | Rojo |
+|---|---|---|---|---|
+| Salitral | nivel (m) | 3,5 | 4,0 | 4,5 |
+| Hacienda Barrios (Bigote) | caudal | 160 | 300 | 350 |
+| San Pedro (Charanal) | caudal | 60 | 150 | 200 |
+| El Ciruelo | caudal | 600 | 800 | 1 000 |
+| Alamor | caudal | 205 | 310 | 423 |
+| La Ardilla | caudal | 704 | 1 083 | 1 798 |
+| Lagartera (Chipillico) | caudal | 120 | 280 | 430 |
+| Pte. Int. Macará | caudal | — | — | — |
+
+- **Discrepancia:** El Tigre (Tumbes) marcó 684 m³/s a las 15:00, por encima de su umbral amarillo (600), y `/stations` lo daba como `NORMAL`. El observatorio calcula el estado con los umbrales y muestra la diferencia (decisión D08).
+- **Sauzal (105136)** pertenece a la DZ01, pero está en el río Huancabamba (vertiente del Atlántico). Queda fuera.
+- **WFS `aviso_hidro_pub`** devuelve avisos de todo el país; se filtra con `cql_filter=cod_zonal='01'`. Campos: `num_aviso`, `nom_estacion`, `titulo`, `nivel` (1-3), `color_text`, `fecha_hora` (UTC), `peligro_nivel`, `recomendacion_nivel`.
+- **WFS `reservorios`:** 24 reservorios del país; Poechos (30,82 %) y San Lorenzo (68,81 %), ambos con fecha 27-nov.
+- **Avisos meteorológicos por punto:** devuelven `legends` (niveles 2 a 4: moderada, fuerte, extrema) y `weatherWarnings` con número, título, descripción, vigencia, nivel y mapas por día. El 28-nov había dos avisos de nivel extrema para Catacaos: N.° 485 (temperatura nocturna) y N.° 486 (precipitaciones en la costa norte y la sierra).
