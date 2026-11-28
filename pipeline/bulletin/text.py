@@ -111,6 +111,9 @@ def render_bulletin(latest: Latest) -> str:
         lines.append(f"Aviso meteorológico SENAMHI N.° {w.number} (nivel {w.level.lower()}): {w.title}.")
 
     lines.append("El Bajo Piura no tiene estación de medición: el último dato es Eguiguren.")
+    phones = [c for c in latest.contacts if c.number in ("115", "116", "105", "106")]
+    if phones:
+        lines.append("Emergencias: " + " · ".join(f"{c.number} {c.label}" for c in phones) + ".")
     lines.append("Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial.")
     url = latest.project.get("public_url") or latest.project.get("repo_url", "")
     lines.append(f"Fuente: SENAMHI. Datos sujetos a revisión. Más: {url}")

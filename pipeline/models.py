@@ -251,6 +251,13 @@ class RiverSummary(BaseModel):
     worst_station: str | None
 
 
+class Contact(BaseModel):
+    number: str
+    label: str
+    source: str
+    url: str
+
+
 class Latest(BaseModel):
     schema_version: int = 1
     generated_at_utc: datetime
@@ -263,4 +270,5 @@ class Latest(BaseModel):
     hydro_warnings: list[HydroWarning]
     weather_warnings: list[WeatherWarning]
     sources: list[SourceStatus]
+    contacts: list[Contact] = []
     notes: list[str]

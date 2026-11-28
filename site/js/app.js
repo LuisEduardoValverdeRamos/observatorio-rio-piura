@@ -562,6 +562,12 @@ function renderReservoirs(data) {
     </div>`).join("") || `<p class="muted">Sin datos de reservorios.</p>`;
 }
 
+function renderContacts(data) {
+  const list = data.contacts || [];
+  $("contacts").hidden = !list.length;
+  $("phones").innerHTML = list.map((c) => `<li><a class="phone" href="tel:${esc(c.number)}">${esc(c.number)}</a> ${esc(c.label)} <a class="small muted" href="${esc(c.url)}" rel="noopener">fuente</a></li>`).join("");
+}
+
 function renderSources(data) {
   const names = {
     senamhi_api_stations: "SENAMHI, API del Observatorio (estado de estaciones)",
@@ -613,6 +619,7 @@ function render(data, fromCache) {
   renderBajo(data);
   renderReservoirs(data);
   renderSources(data);
+  renderContacts(data);
   setupSeason();
 }
 

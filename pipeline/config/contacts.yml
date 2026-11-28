@@ -1,0 +1,23 @@
+# Teléfonos de emergencia (capa 4). Solo números publicados por entidades oficiales en gob.pe.
+# Verificados el 28-nov-2026 (docs/acciones-contactos.md). Antes de difundir, confirmar que contestan.
+# Los números municipales y de INDECI Piura atienden en horario de oficina: quedan en la documentación.
+- number: "115"
+  label: Defensa Civil
+  source: PNP, contacto y números de emergencia (gob.pe)
+  url: https://www.gob.pe/institucion/pnp/contacto-y-numeros-de-emergencias
+- number: "116"
+  label: Bomberos
+  source: PNP, contacto y números de emergencia (gob.pe)
+  url: https://www.gob.pe/institucion/pnp/contacto-y-numeros-de-emergencias
+- number: "105"
+  label: Policía Nacional
+  source: PNP, contacto y números de emergencia (gob.pe)
+  url: https://www.gob.pe/institucion/pnp/contacto-y-numeros-de-emergencias
+- number: "106"
+  label: SAMU (urgencias médicas)
+  source: MINSA, contacto y números de emergencia (gob.pe)
+  url: https://www.gob.pe/institucion/minsa/contacto-y-numeros-de-emergencias
+- number: "119"
+  label: Mensajes de voz en emergencias (opción 1 grabar, opción 2 escuchar)
+  source: MTC, nota del 10-ago-2026 (gob.pe)
+  url: https://www.gob.pe/institucion/mtc/noticias/1427554-mtc-recuerda-a-la-ciudadania-el-uso-de-la-linea-119-ante-sismos-y-otras-emergencias
