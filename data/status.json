@@ -1,0 +1,45 @@
+{
+ "generated_at_utc": "2026-11-28T22:15:43+00:00",
+ "sources": [
+  {
+   "source": "senamhi_api_stations",
+   "ok": true,
+   "last_attempt_utc": "2026-11-28T22:14:15Z",
+   "last_success_utc": "2026-11-28T22:14:15Z",
+   "error": null,
+   "detail": "139 estaciones"
+  },
+  {
+   "source": "senamhi_api_hydrogram",
+   "ok": true,
+   "last_attempt_utc": "2026-11-28T22:14:15Z",
+   "last_success_utc": "2026-11-28T22:14:15Z",
+   "error": null,
+   "detail": "14/14 estaciones; 1 lecturas nuevas, 0 revisadas"
+  },
+  {
+   "source": "senamhi_wfs_avisos",
+   "ok": true,
+   "last_attempt_utc": "2026-11-28T22:14:15Z",
+   "last_success_utc": "2026-11-28T22:14:15Z",
+   "error": null,
+   "detail": "1 avisos vigentes en la DZ01"
+  },
+  {
+   "source": "senamhi_wfs_reservorios",
+   "ok": true,
+   "last_attempt_utc": "2026-11-28T22:14:15Z",
+   "last_success_utc": "2026-11-28T22:14:15Z",
+   "error": null,
+   "detail": "2 reservorios"
+  },
+  {
+   "source": "senamhi_api_avisos_meteo",
+   "ok": true,
+   "last_attempt_utc": "2026-11-28T22:14:15Z",
+   "last_success_utc": "2026-11-28T22:14:15Z",
+   "error": null,
+   "detail": "2 avisos vigentes"
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+*🌊 OBSERVATORIO RÍO PIURA — 28-nov-2026 17:15*
+Río Piura en la ciudad (Pte. Eguiguren): 517 m³/s — NORMAL (dato de las 17:00). Umbral amarillo desde 900.
+Tendencia: estable (−18 m³/s en 3 h).
+Chulucanas (Ñácara, unas 18-31 h aguas arriba de la ciudad): 187 m³/s — NORMAL, bajando (dato de las 16:00).
+Tambogrande: 341 m³/s — NORMAL (dato de las 16:00).
+Río Chira en Amotape (Pte. Simón Rodríguez): 1 770 m³/s — ROJO, bajando (dato de las 16:00). Por encima del umbral rojo (1 300 m³/s).
+Poechos: 30,8 % de llenado (27-nov).
+Aviso hidrológico SENAMHI N.° 1754 (ROJO): SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO CHIRA - ESTACIÓN PTE. SIMÓN RODRÍGUEZ.
+Aviso meteorológico SENAMHI N.° 486 (nivel extrema): PRECIPITACIONES EN LA COSTA NORTE Y SIERRA.
+El Bajo Piura no tiene estación de medición: el último dato es Eguiguren.
+Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial.
+Fuente: SENAMHI. Datos sujetos a revisión. Más: https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura
+Próxima actualización: 17:20.
