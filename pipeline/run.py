@@ -1,0 +1,458 @@
+"""Orquestador: fetch → transform → write.
+
+Uso:  python pipeline/run.py [--daily] [--offline]
+
+--daily    en esta corrida, las estaciones en calma consultan el contexto diario
+           (type=DAILY) en vez de la serie horaria. Se activa solo entre 04:00 y 06:59.
+--offline  no consulta fuentes: recalcula latest.json desde el archivo y la caché.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    _root = Path(__file__).resolve().parent.parent
+    sys.path = [p for p in sys.path if Path(p or ".").resolve() != _root / "pipeline"]
+    sys.path.insert(0, str(_root))
+
+import argparse
+import json
+import logging
+from datetime import UTC, datetime, timedelta
+
+from pipeline import fmt
+from pipeline.bulletin.text import render_bulletin
+from pipeline.client import Client, FetchError
+from pipeline.models import (
+    UNITS,
+    DailyContext,
+    HydroWarning,
+    Latest,
+    Reservoir,
+    RiverSummary,
+    SourceStatus,
+    StationConfig,
+    StationState,
+    Thresholds,
+    WeatherWarning,
+)
+from pipeline.settings import (
+    AVISOS_DIR,
+    BULLETIN_TXT,
+    CACHE_DIR,
+    LATEST_PATH,
+    LIMA,
+    PUBLIC_URL,
+    REPO_URL,
+    SENAMHI_OBSERVATORY_URL,
+    SERIES_HOURS,
+    STALE_AFTER,
+    STATUS_PATH,
+    load_config,
+    load_yaml_list,
+)
+from pipeline.sources import senamhi_api, senamhi_wfs
+from pipeline.transform import derive, history
+from pipeline.transform.normalize import readings_from_hydrogram, thresholds_from_api
+
+log = logging.getLogger("pipeline")
+
+DAILY_HOURS = {4, 5, 6}
+WARNING_LEVEL = {1: "amarillo", 2: "naranja", 3: "rojo"}
+
+FIXED_NOTES = [
+    "Los umbrales y avisos son los oficiales de SENAMHI. La tendencia y los tiempos de "
+    "llegada son estimaciones del observatorio, no pronóstico oficial.",
+    "No hay estación hidrométrica aguas abajo de Puente Eguiguren: el Bajo Piura "
+    "(Catacaos, Cura Mori, El Tallán, La Arena, La Unión, Sechura) no tiene medición propia.",
+    "Datos en tiempo casi real, sujetos a revisión y validación por SENAMHI.",
+]
+
+
+def write_json(path: Path, data: object, compact: bool = False) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    layout = {"separators": (",", ":")} if compact else {"indent": 1}
+    tmp.write_text(json.dumps(data, ensure_ascii=False, **layout) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def read_json(path: Path) -> dict | list | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+class SourceTracker:
+    """Registra éxito o fallo por fuente y conserva la hora del último éxito entre corridas."""
+
+    def __init__(self, now: datetime) -> None:
+        self.now = now
+        prev = read_json(STATUS_PATH) or {}
+        self.prev = {s["source"]: s for s in prev.get("sources", [])}
+        self.items: dict[str, SourceStatus] = {}
+
+    def record(self, source: str, ok: bool, error: str | None = None, detail: str | None = None) -> None:
+        last_ok = self.now if ok else self.prev.get(source, {}).get("last_success_utc")
+        self.items[source] = SourceStatus(
+            source=source,
+            ok=ok,
+            last_attempt_utc=self.now,
+            last_success_utc=last_ok,
+            error=error,
+            detail=detail,
+        )
+
+    def last_success(self, source: str) -> datetime | None:
+        item = self.items.get(source)
+        return item.last_success_utc if item else None
+
+    def all(self) -> list[SourceStatus]:
+        return list(self.items.values())
+
+
+def daily_cache_path(code: str) -> Path:
+    return CACHE_DIR / "daily" / f"{code}.json"
+
+
+def load_daily(code: str) -> DailyContext | None:
+    data = read_json(daily_cache_path(code))
+    try:
+        return DailyContext.model_validate(data) if data else None
+    except ValueError:
+        return None
+
+
+def is_calm(prev: dict | None) -> bool:
+    if prev is None:
+        return False
+    return prev.get("status") in (None, "normal") and (prev.get("trend") or {}).get("label") != "subiendo"
+
+
+def resolve_thresholds(st: StationConfig, prev: dict | None) -> tuple[Thresholds, str]:
+    if prev and prev.get("thresholds_source") == "api":
+        th = Thresholds.model_validate(prev["thresholds"])
+        if not th.is_empty():
+            return th, "api"
+    if st.thresholds and not st.thresholds.is_empty():
+        return st.thresholds, "config"
+    return Thresholds(), "none"
+
+
+def build_state(
+    st: StationConfig,
+    thresholds: Thresholds,
+    thresholds_source: str,
+    now: datetime,
+    monitoring_row: dict | None,
+    daily: DailyContext | None,
+    peaks_catalog: list[dict],
+    transit_links: list[dict],
+    fetched_at: datetime | None,
+    from_cache: bool,
+) -> StationState:
+    now_local = now.astimezone(LIMA)
+    series = history.load_series(st.code, now_local - timedelta(hours=SERIES_HOURS), now_local)
+    last = derive.last_valid(series)
+    value = time_local = None
+    age = None
+    quality = "missing"
+    if last:
+        time_local, value = last
+        age = int((now - time_local).total_seconds() // 60)
+        quality = "stale" if now - time_local > STALE_AFTER else "ok"
+
+    status = derive.status_for(value, thresholds)
+    status_official = None
+    if monitoring_row and time_local is not None and monitoring_row.get("lastDate"):
+        if senamhi_api.parse_local(monitoring_row["lastDate"]) == time_local:
+            status_official = senamhi_api.ALERT_LEVELS.get(str(monitoring_row.get("alertLevel")).upper())
+    if status_official and status and status_official != status:
+        log.warning("%s: estado calculado %s ≠ estado SENAMHI %s", st.code, status, status_official)
+
+    nxt, pct = derive.next_threshold(value, thresholds)
+    return StationState(
+        code=st.code,
+        name=st.name,
+        place=st.place,
+        river=st.river,
+        river_id=st.river_id,
+        basin=st.basin,
+        segment=st.segment,
+        order=st.order,
+        key=st.key,
+        lat=st.lat,
+        lon=st.lon,
+        variable=st.variable,
+        unit=UNITS[st.variable],
+        note=st.note,
+        thresholds=thresholds,
+        thresholds_source=thresholds_source,
+        value=value,
+        time_local=time_local,
+        time_utc=time_local.astimezone(UTC) if time_local else None,
+        age_minutes=age,
+        quality=quality,
+        status=status or status_official,
+        status_official=status_official,
+        next_threshold=nxt,
+        pct_next=pct,
+        trend=derive.trend(series, st.variable),
+        peak_72h=derive.peak(series),
+        series_72h=[(t.strftime("%Y-%m-%dT%H:%M"), None if v is None else round(v, 2)) for t, v in series],
+        daily=daily,
+        historical_peaks=derive.historical_peaks(st.code, peaks_catalog),
+        downstream=derive.downstream(st.code, transit_links, time_local),
+        source=senamhi_api.SOURCE,
+        source_url=SENAMHI_OBSERVATORY_URL,
+        fetched_at_utc=fetched_at,
+        from_cache=from_cache,
+    )
+
+
+def fetch_stations(
+    client: Client | None,
+    cfg,
+    now: datetime,
+    previous: dict,
+    tracker: SourceTracker,
+    daily_mode: bool,
+    peaks_catalog: list[dict],
+    transit_links: list[dict],
+) -> list[StationState]:
+    monitoring: dict[str, dict] = {}
+    if client:
+        try:
+            monitoring = senamhi_api.monitoring_stations(client)
+            tracker.record("senamhi_api_stations", True, detail=f"{len(monitoring)} estaciones")
+        except FetchError as exc:
+            tracker.record("senamhi_api_stations", False, str(exc))
+
+    today = now.astimezone(LIMA).strftime("%Y-%m-%d")
+    states, failed, added, revised = [], [], 0, 0
+    for st in cfg.stations:
+        prev = previous.get(st.code)
+        thresholds, th_source = resolve_thresholds(st, prev)
+        daily = load_daily(st.code)
+        fetched_at = datetime.fromisoformat(prev["fetched_at_utc"]) if prev and prev.get("fetched_at_utc") else None
+        from_cache = True
+        if client:
+            use_daily = daily_mode and (daily is None or daily.date != today) and is_calm(prev)
+            try:
+                payload = senamhi_api.hydrogram(client, st.code, st.variable, now, "DAILY" if use_daily else "HOURLY")
+                api_th = thresholds_from_api(payload)
+                if not api_th.is_empty():
+                    thresholds, th_source = api_th, "api"
+                if use_daily:
+                    daily = derive.daily_context(payload, today, now)
+                    if daily:
+                        write_json(daily_cache_path(st.code), daily.model_dump(mode="json"))
+                else:
+                    a, r = history.upsert(readings_from_hydrogram(payload, st, thresholds, now))
+                    added, revised = added + a, revised + r
+                    fetched_at, from_cache = now, False
+            except FetchError as exc:
+                log.error("%s (%s): %s", st.name, st.code, exc)
+                failed.append(st.code)
+        states.append(
+            build_state(
+                st, thresholds, th_source, now, monitoring.get(st.code), daily,
+                peaks_catalog, transit_links, fetched_at, from_cache,
+            )
+        )
+    if client:
+        ok = len(failed) < len(cfg.stations)
+        detail = f"{len(cfg.stations) - len(failed)}/{len(cfg.stations)} estaciones; {added} lecturas nuevas, {revised} revisadas"
+        tracker.record("senamhi_api_hydrogram", ok, ", ".join(failed) or None, detail)
+    return states
+
+
+def fetch_hydro_warnings(client: Client | None, now: datetime, tracker: SourceTracker, previous: list) -> list[HydroWarning]:
+    if not client:
+        return [HydroWarning.model_validate(w) for w in previous]
+    try:
+        rows = senamhi_wfs.hydro_warnings(client)
+    except FetchError as exc:
+        tracker.record("senamhi_wfs_avisos", False, str(exc))
+        return [HydroWarning.model_validate(w) for w in previous]
+    warnings = []
+    for p in rows:
+        issued = p.get("fecha_hora")
+        warnings.append(
+            HydroWarning(
+                number=p.get("num_aviso"),
+                station=p.get("nom_estacion", ""),
+                title=p.get("titulo", ""),
+                level=WARNING_LEVEL.get(p.get("nivel")),
+                level_text=p.get("color_text", ""),
+                issued_utc=datetime.fromisoformat(issued.replace("Z", "+00:00")) if issued else None,
+                danger=p.get("peligro_nivel", ""),
+                recommendation=p.get("recomendacion_nivel", ""),
+                source=senamhi_wfs.SOURCE,
+            )
+        )
+    tracker.record("senamhi_wfs_avisos", True, detail=f"{len(warnings)} avisos vigentes en la DZ01")
+    write_json(AVISOS_DIR / "hidrologicos.json", [w.model_dump(mode="json") for w in warnings])
+    return warnings
+
+
+def fetch_reservoirs(client: Client | None, cfg, now: datetime, tracker: SourceTracker, previous: list) -> list[Reservoir]:
+    cached = [Reservoir.model_validate({**r, "from_cache": True}) for r in previous]
+    if not client:
+        return cached
+    try:
+        rows = {r.get("nom_reservorio"): r for r in senamhi_wfs.reservoirs(client)}
+    except FetchError as exc:
+        tracker.record("senamhi_wfs_reservorios", False, str(exc))
+        return cached
+    result = []
+    for rc in cfg.reservoirs:
+        row = rows.get(rc.name)
+        if row and row.get("porcentaje") is not None:
+            result.append(
+                Reservoir(
+                    name=rc.label,
+                    basin=rc.basin,
+                    pct=float(row["porcentaje"]),
+                    date=str(row.get("fecha", "")).rstrip("Z"),
+                    source=senamhi_wfs.SOURCE,
+                    fetched_at_utc=now,
+                )
+            )
+    tracker.record("senamhi_wfs_reservorios", True, detail=f"{len(result)} reservorios")
+    return result
+
+
+def fetch_weather_warnings(client: Client | None, cfg, tracker: SourceTracker, previous: list) -> list[WeatherWarning]:
+    if not client:
+        return [WeatherWarning.model_validate(w) for w in previous]
+    merged: dict[int, WeatherWarning] = {}
+    failures = []
+    for point in cfg.warning_points:
+        try:
+            data = senamhi_api.weather_warnings(client, point.lat, point.lon)
+        except FetchError as exc:
+            failures.append(f"{point.id}: {exc}")
+            continue
+        for w in data.get("weatherWarnings") or []:
+            if w["id"] in merged:
+                merged[w["id"]].points.append(point.label)
+                continue
+            level = w.get("level") or {}
+            merged[w["id"]] = WeatherWarning(
+                id=w["id"],
+                number=w.get("number"),
+                title=w.get("title", ""),
+                description=w.get("description", ""),
+                level=level.get("name", ""),
+                level_code=level.get("code"),
+                start=w.get("startDate", ""),
+                end=w.get("endDate", ""),
+                published=w.get("publicationDate", ""),
+                points=[point.label],
+                source=senamhi_api.SOURCE,
+            )
+    if len(failures) == len(cfg.warning_points):
+        tracker.record("senamhi_api_avisos_meteo", False, "; ".join(failures))
+        return [WeatherWarning.model_validate(w) for w in previous]
+    tracker.record(
+        "senamhi_api_avisos_meteo", True, "; ".join(failures) or None, f"{len(merged)} avisos vigentes"
+    )
+    warnings = sorted(merged.values(), key=lambda w: (-(w.level_code or 0), w.id))
+    write_json(AVISOS_DIR / "meteorologicos.json", [w.model_dump(mode="json") for w in warnings])
+    return warnings
+
+
+def summarize(cfg, states: list[StationState]) -> list[RiverSummary]:
+    by_code = {s.code: s for s in states}
+    summary = []
+    for river in cfg.rivers:
+        ref = by_code[river.reference_station]
+        members = [s for s in states if s.river_id == river.id]
+        worst = derive.worst([s.status for s in members])
+        worst_station = next((s.name for s in members if worst and s.status == worst), None)
+        summary.append(
+            RiverSummary(
+                river_id=river.id,
+                name=river.name,
+                label=river.reference_label,
+                context_only=river.context_only,
+                station_code=ref.code,
+                station_name=ref.name,
+                value=ref.value,
+                unit=ref.unit,
+                time_local=ref.time_local,
+                status=ref.status,
+                trend=ref.trend.label,
+                quality=ref.quality,
+                worst_status=worst,
+                worst_station=worst_station,
+            )
+        )
+    return summary
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--daily", action="store_true", help="forzar consulta del contexto diario")
+    parser.add_argument("--offline", action="store_true", help="no consultar fuentes")
+    parser.add_argument("--log-level", default="INFO")
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=args.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+    cfg = load_config()
+    peaks_catalog = load_yaml_list("historical_peaks.yml")
+    transit_links = load_yaml_list("transit.yml")
+    now = datetime.now(UTC).replace(microsecond=0)
+    now_local = now.astimezone(LIMA)
+
+    previous_latest = read_json(LATEST_PATH) or {}
+    previous_states = {s["code"]: s for s in previous_latest.get("stations", [])}
+    tracker = SourceTracker(now)
+    client = None if args.offline else Client()
+    daily_mode = args.daily or now_local.hour in DAILY_HOURS
+
+    states = fetch_stations(client, cfg, now, previous_states, tracker, daily_mode, peaks_catalog, transit_links)
+    hydro = fetch_hydro_warnings(client, now, tracker, previous_latest.get("hydro_warnings", []))
+    reservoirs = fetch_reservoirs(client, cfg, now, tracker, previous_latest.get("reservoirs", []))
+    weather = fetch_weather_warnings(client, cfg, tracker, previous_latest.get("weather_warnings", []))
+    if args.offline:
+        for s in previous_latest.get("sources", []):
+            tracker.items[s["source"]] = SourceStatus.model_validate(s)
+
+    latest = Latest(
+        generated_at_utc=now,
+        generated_at_local=now_local,
+        stale_after_minutes=int(STALE_AFTER.total_seconds() // 60),
+        project={
+            "name": "Observatorio Río Piura",
+            "repo_url": REPO_URL,
+            "public_url": PUBLIC_URL,
+            "senamhi_url": SENAMHI_OBSERVATORY_URL,
+            "license_code": "MIT",
+            "license_data": "CC BY 4.0",
+        },
+        summary=summarize(cfg, states),
+        stations=states,
+        reservoirs=reservoirs,
+        hydro_warnings=hydro,
+        weather_warnings=weather,
+        sources=tracker.all(),
+        notes=FIXED_NOTES,
+    )
+    write_json(LATEST_PATH, latest.model_dump(mode="json"), compact=True)
+    write_json(STATUS_PATH, {"generated_at_utc": now.isoformat(), "sources": [s.model_dump(mode="json") for s in tracker.all()]})
+    BULLETIN_TXT.write_text(render_bulletin(latest), encoding="utf-8")
+
+    for s in tracker.all():
+        log.info("%s: %s %s", s.source, "OK" if s.ok else "FALLO", s.detail or s.error or "")
+    for river in latest.summary:
+        log.info("%s: %s %s", river.label, fmt.value(river.value, river.unit), river.status)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

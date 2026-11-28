@@ -1,0 +1,256 @@
+"""Esquemas del pipeline. Ver data/schema.md."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Variable = Literal["flow", "level", "rain", "volume"]
+Quality = Literal["ok", "stale", "missing", "suspect"]
+Status = Literal["normal", "amarillo", "naranja", "rojo"]
+TrendLabel = Literal["subiendo", "estable", "bajando"]
+
+UNITS: dict[str, str] = {"flow": "m3/s", "level": "m", "rain": "mm", "volume": "MMC"}
+
+
+class Thresholds(BaseModel):
+    yellow: float | None = None
+    orange: float | None = None
+    red: float | None = None
+
+    def is_empty(self) -> bool:
+        return self.yellow is None and self.orange is None and self.red is None
+
+
+class StationConfig(BaseModel):
+    code: str
+    name: str
+    place: str
+    river: str
+    river_id: str
+    basin: str
+    segment: str
+    lat: float
+    lon: float
+    variable: Variable
+    order: int
+    thresholds: Thresholds | None = None
+    key: bool = False
+    note: str | None = None
+
+
+class RiverConfig(BaseModel):
+    id: str
+    name: str
+    reference_station: str
+    reference_label: str
+    context_only: bool = False
+
+
+class ReservoirConfig(BaseModel):
+    name: str
+    label: str
+    basin: str
+
+
+class WarningPoint(BaseModel):
+    id: str
+    label: str
+    lat: float
+    lon: float
+
+
+class Config(BaseModel):
+    rivers: list[RiverConfig]
+    stations: list[StationConfig]
+    reservoirs: list[ReservoirConfig]
+    warning_points: list[WarningPoint]
+
+
+class Reading(BaseModel):
+    """Una fila = una lectura (esquema común, data/schema.md)."""
+
+    source: str
+    station_code: str
+    station_name: str
+    river: str
+    basin: str
+    lat: float
+    lon: float
+    variable: Variable
+    unit: str
+    time_local: datetime
+    time_utc: datetime
+    value: float | None
+    threshold_yellow: float | None = None
+    threshold_orange: float | None = None
+    threshold_red: float | None = None
+    fetched_at_utc: datetime
+    quality: Quality
+
+
+class Trend(BaseModel):
+    delta_1h: float | None = None
+    delta_3h: float | None = None
+    delta_6h: float | None = None
+    label: TrendLabel | None = None
+
+
+class Peak(BaseModel):
+    value: float
+    time_local: datetime
+
+
+class DailyContext(BaseModel):
+    """Contexto diario de SENAMHI (type=DAILY): año hidrológico actual y anterior."""
+
+    date: str
+    current: float | None = None
+    previous_year: float | None = None
+    historical_average: float | None = None
+    season_max: float | None = None
+    season_max_date: str | None = None
+    fetched_at_utc: datetime
+
+
+class HistoricalPeak(BaseModel):
+    event: str
+    date: str
+    value: float
+    reference_station: str
+    source: str
+    url: str | None = None
+    note: str | None = None
+
+
+class TransitLink(BaseModel):
+    to_code: str | None
+    to_name: str
+    hours_min: float | None
+    hours_max: float | None
+    source: str
+    url: str | None = None
+    status: str
+    eta_from_local: datetime | None = None
+    eta_to_local: datetime | None = None
+
+
+class StationState(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: str
+    name: str
+    place: str
+    river: str
+    river_id: str
+    basin: str
+    segment: str
+    order: int
+    key: bool
+    lat: float
+    lon: float
+    variable: Variable
+    unit: str
+    note: str | None
+    thresholds: Thresholds
+    thresholds_source: Literal["api", "config", "none"]
+    value: float | None
+    time_local: datetime | None
+    time_utc: datetime | None
+    age_minutes: int | None
+    quality: Quality
+    status: Status | None
+    status_official: Status | None
+    next_threshold: Literal["yellow", "orange", "red"] | None
+    pct_next: float | None
+    trend: Trend
+    peak_72h: Peak | None
+    series_72h: list[tuple[str, float | None]] = Field(
+        description="Pares [hora local ISO, valor] de las últimas 72 h."
+    )
+    daily: DailyContext | None = None
+    historical_peaks: list[HistoricalPeak] = []
+    downstream: list[TransitLink] = []
+    source: str
+    source_url: str
+    fetched_at_utc: datetime | None
+    from_cache: bool = False
+
+
+class Reservoir(BaseModel):
+    name: str
+    basin: str
+    pct: float
+    date: str
+    source: str
+    fetched_at_utc: datetime
+    from_cache: bool = False
+
+
+class HydroWarning(BaseModel):
+    number: int | None
+    station: str
+    title: str
+    level: Status | None
+    level_text: str
+    issued_utc: datetime | None
+    danger: str
+    recommendation: str
+    source: str
+
+
+class WeatherWarning(BaseModel):
+    id: int
+    number: int | None
+    title: str
+    description: str
+    level: str
+    level_code: int | None
+    start: str
+    end: str
+    published: str
+    points: list[str]
+    source: str
+
+
+class SourceStatus(BaseModel):
+    source: str
+    ok: bool
+    last_attempt_utc: datetime
+    last_success_utc: datetime | None
+    error: str | None = None
+    detail: str | None = None
+
+
+class RiverSummary(BaseModel):
+    river_id: str
+    name: str
+    label: str
+    context_only: bool
+    station_code: str
+    station_name: str
+    value: float | None
+    unit: str
+    time_local: datetime | None
+    status: Status | None
+    trend: TrendLabel | None
+    quality: Quality
+    worst_status: Status | None
+    worst_station: str | None
+
+
+class Latest(BaseModel):
+    schema_version: int = 1
+    generated_at_utc: datetime
+    generated_at_local: datetime
+    stale_after_minutes: int
+    project: dict[str, str]
+    summary: list[RiverSummary]
+    stations: list[StationState]
+    reservoirs: list[Reservoir]
+    hydro_warnings: list[HydroWarning]
+    weather_warnings: list[WeatherWarning]
+    sources: list[SourceStatus]
+    notes: list[str]

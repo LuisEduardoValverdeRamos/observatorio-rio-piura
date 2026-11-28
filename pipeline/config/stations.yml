@@ -1,0 +1,226 @@
+# Estaciones del observatorio.
+# Los umbrales oficiales se leen en cada corrida desde la API de SENAMHI (hydrogram → thresholds).
+# Los de este archivo son respaldo documentado: se usan solo si la API no los devuelve.
+# Fuente de los umbrales de respaldo: API SENAMHI, consultada el 28-nov-2026 (ver docs/fuentes-datos-rio-piura.md).
+# order: posición en el sentido del flujo dentro de cada río (aguas arriba → aguas abajo).
+
+rivers:
+  - id: piura
+    name: Río Piura
+    reference_station: "210503"
+    reference_label: Río Piura en la ciudad
+  - id: chira
+    name: Río Chira
+    reference_station: "47E0B1DE"
+    reference_label: Río Chira en Amotape
+  - id: tumbes
+    name: Río Tumbes
+    reference_station: "4724A3F6"
+    reference_label: Río Tumbes en El Tigre
+    context_only: true
+
+stations:
+  # --- Cuenca del río Piura -------------------------------------------------
+  - code: "47E067B6"
+    name: Salitral
+    place: Salitral (Morropón)
+    river: Piura
+    river_id: piura
+    basin: Piura
+    segment: Cuenca alta
+    lat: -5.346
+    lon: -79.8376
+    variable: level
+    order: 1
+    thresholds: {yellow: 3.5, orange: 4.0, red: 4.5}
+  - code: "47E074C0"
+    name: Hacienda Barrios
+    place: Río Bigote (Morropón)
+    river: Bigote
+    river_id: piura
+    basin: Piura
+    segment: Cuenca alta (afluente)
+    lat: -5.2899
+    lon: -79.6992
+    variable: flow
+    order: 2
+    thresholds: null
+  - code: "47E08444"
+    name: San Pedro
+    place: Río Charanal (Chulucanas)
+    river: Charanal
+    river_id: piura
+    basin: Piura
+    segment: Cuenca alta (afluente)
+    lat: -5.07954
+    lon: -80.0162
+    variable: flow
+    order: 3
+    thresholds: null
+  - code: "47E0415A"
+    name: Puente Ñácara
+    place: Chulucanas
+    river: Piura
+    river_id: piura
+    basin: Piura
+    segment: Cuenca media
+    lat: -5.112894
+    lon: -80.172974
+    variable: flow
+    order: 4
+    thresholds: {yellow: 647, orange: 830, red: 1100}
+    key: true
+  - code: "47E0522C"
+    name: Tambogrande
+    place: Tambogrande
+    river: Piura
+    river_id: piura
+    basin: Piura
+    segment: Cuenca media
+    lat: -4.9369
+    lon: -80.3437
+    variable: flow
+    order: 5
+    thresholds: {yellow: 760, orange: 1100, red: 1600}
+    key: true
+    note: Tuvo meses sin dato en febrero-abril de 2026.
+  - code: "210503"
+    name: Puente Eguiguren
+    place: Ciudad de Piura
+    river: Piura
+    river_id: piura
+    basin: Piura
+    segment: Ciudad
+    lat: -5.18792
+    lon: -80.625
+    variable: flow
+    order: 6
+    thresholds: {yellow: 900, orange: 1290, red: 1900}
+    key: true
+    note: Última estación antes del Bajo Piura. Aguas abajo no hay medición.
+
+  # --- Cuenca del río Chira -------------------------------------------------
+  - code: "47E0C74E"
+    name: Pte. Int. Macará
+    place: Frontera Perú-Ecuador
+    river: Macará
+    river_id: chira
+    basin: Chira
+    segment: Cuenca alta binacional
+    lat: -4.3927
+    lon: -79.9644
+    variable: flow
+    order: 1
+    thresholds: null
+  - code: "47E9177A"
+    name: El Ciruelo
+    place: Suyo (Ayabaca)
+    river: Chira
+    river_id: chira
+    basin: Chira
+    segment: Cuenca alta binacional
+    lat: -4.299054
+    lon: -80.166993
+    variable: flow
+    order: 2
+    thresholds: null
+    key: true
+  - code: "47E0D438"
+    name: Alamor
+    place: Río Alamor (Lancones)
+    river: Alamor
+    river_id: chira
+    basin: Chira
+    segment: Afluente
+    lat: -4.47749
+    lon: -80.39788
+    variable: flow
+    order: 3
+    thresholds: null
+  - code: "47E09732"
+    name: La Ardilla
+    place: Lancones
+    river: Chira
+    river_id: chira
+    basin: Chira
+    segment: Entrada a Poechos
+    lat: -4.4899
+    lon: -80.3906
+    variable: flow
+    order: 4
+    thresholds: null
+    key: true
+  - code: "47E0F2D4"
+    name: Lagartera
+    place: Río Chipillico (Las Lomas)
+    river: Chipillico
+    river_id: chira
+    basin: Chira
+    segment: Afluente (sistema San Lorenzo)
+    lat: -4.7285
+    lon: -80.06956
+    variable: flow
+    order: 5
+    thresholds: null
+  - code: "47E0B1DE"
+    name: Pte. Simón Rodríguez
+    place: Amotape
+    river: Chira
+    river_id: chira
+    basin: Chira
+    segment: Bajo Chira
+    lat: -4.8801
+    lon: -81.0216
+    variable: flow
+    order: 6
+    thresholds: {yellow: 600, orange: 1000, red: 1300}
+    key: true
+
+  # --- Contexto: río Tumbes -------------------------------------------------
+  - code: "4724A3F6"
+    name: El Tigre
+    place: Tumbes
+    river: Tumbes
+    river_id: tumbes
+    basin: Tumbes
+    segment: Contexto
+    lat: -3.7688
+    lon: -80.4568
+    variable: flow
+    order: 1
+    thresholds: {yellow: 600, orange: 800, red: 1000}
+  - code: "47E01126"
+    name: Cabo Inga
+    place: Tumbes
+    river: Tumbes
+    river_id: tumbes
+    basin: Tumbes
+    segment: Contexto
+    lat: -3.9786
+    lon: -80.39925
+    variable: flow
+    order: 2
+    thresholds: {yellow: 600, orange: 800, red: 1000}
+
+reservoirs:
+  - name: POECHOS
+    label: Poechos
+    basin: Chira
+  - name: SAN LORENZO
+    label: San Lorenzo
+    basin: Chira
+
+# Puntos para consultar avisos meteorológicos vigentes de SENAMHI.
+warning_points:
+  - id: catacaos
+    label: Bajo Piura (Catacaos)
+    lat: -5.26
+    lon: -80.68
+  - id: chulucanas
+    label: Cuenca media y alta del Piura (Chulucanas)
+    lat: -5.0925
+    lon: -80.1625
+  - id: sullana
+    label: Bajo Chira (Sullana)
+    lat: -4.9039
+    lon: -80.6853

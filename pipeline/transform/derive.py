@@ -1,0 +1,158 @@
+"""Derivados por estación: estado, % al siguiente umbral, tendencia, pico, contexto y ETA.
+
+El estado usa solo los umbrales oficiales de SENAMHI. La tendencia y la ETA son
+estimaciones del observatorio y así se etiquetan en el sitio.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+from pipeline.models import (
+    DailyContext,
+    HistoricalPeak,
+    Peak,
+    Status,
+    Thresholds,
+    TransitLink,
+    Trend,
+)
+
+LEVEL_ORDER: list[Status] = ["normal", "amarillo", "naranja", "rojo"]
+_NEXT = {"normal": "yellow", "amarillo": "orange", "naranja": "red"}
+
+# Cambio mínimo en 3 h para hablar de "subiendo"/"bajando": el mayor entre
+# un porcentaje del valor actual y un piso absoluto por variable.
+TREND_REL = 0.05
+TREND_ABS = {"flow": 5.0, "level": 0.05}
+
+
+def status_for(value: float | None, th: Thresholds) -> Status | None:
+    if value is None or th.is_empty():
+        return None
+    if th.red is not None and value >= th.red:
+        return "rojo"
+    if th.orange is not None and value >= th.orange:
+        return "naranja"
+    if th.yellow is not None and value >= th.yellow:
+        return "amarillo"
+    return "normal"
+
+
+def next_threshold(value: float | None, th: Thresholds) -> tuple[str | None, float | None]:
+    """Nombre del siguiente umbral y % del valor actual respecto a él."""
+    status = status_for(value, th)
+    if status is None or status == "rojo" or value is None:
+        return None, None
+    name = _NEXT[status]
+    limit = getattr(th, name)
+    while limit is None and name != "red":
+        name = {"yellow": "orange", "orange": "red"}[name]
+        limit = getattr(th, name)
+    if not limit:
+        return None, None
+    return name, round(100 * value / limit, 1)
+
+
+def last_valid(series: list[tuple[datetime, float | None]]) -> tuple[datetime, float] | None:
+    for t, v in reversed(series):
+        if v is not None:
+            return t, v
+    return None
+
+
+def trend(series: list[tuple[datetime, float | None]], variable: str) -> Trend:
+    last = last_valid(series)
+    if last is None:
+        return Trend()
+    t0, v0 = last
+    by_time = {t: v for t, v in series if v is not None}
+
+    def delta(hours: int) -> float | None:
+        prev = by_time.get(t0 - timedelta(hours=hours))
+        return None if prev is None else round(v0 - prev, 3)
+
+    d1, d3, d6 = delta(1), delta(3), delta(6)
+    label = None
+    if d3 is not None:
+        floor = max(TREND_REL * abs(v0), TREND_ABS.get(variable, 0.0))
+        label = "subiendo" if d3 >= floor else "bajando" if d3 <= -floor else "estable"
+    return Trend(delta_1h=d1, delta_3h=d3, delta_6h=d6, label=label)
+
+
+def peak(series: list[tuple[datetime, float | None]]) -> Peak | None:
+    valid = [(t, v) for t, v in series if v is not None]
+    if not valid:
+        return None
+    t, v = max(valid, key=lambda tv: tv[1])
+    return Peak(value=v, time_local=t)
+
+
+def worst(statuses: list[Status | None]) -> Status | None:
+    known = [s for s in statuses if s is not None]
+    return max(known, key=LEVEL_ORDER.index) if known else None
+
+
+def daily_context(payload: dict, today: str, fetched_at: datetime) -> DailyContext | None:
+    rows = payload.get("daily") or []
+    if not rows:
+        return None
+    by_date = {r["date"]: r for r in rows}
+    row = by_date.get(today, {})
+    season = [r for r in rows if r["date"] <= today and r.get("maximum") is not None]
+    top = max(season, key=lambda r: r["maximum"]) if season else None
+    return DailyContext(
+        date=today,
+        current=row.get("current"),
+        previous_year=row.get("previous"),
+        historical_average=row.get("historicalAverage"),
+        season_max=top["maximum"] if top else None,
+        season_max_date=top["date"] if top else None,
+        fetched_at_utc=fetched_at,
+    )
+
+
+def historical_peaks(code: str, catalog: list[dict]) -> list[HistoricalPeak]:
+    peaks = []
+    for item in catalog:
+        if str(item.get("station_code")) != code or item.get("value") in (None, ""):
+            continue
+        peaks.append(
+            HistoricalPeak(
+                event=item["event"],
+                date=str(item["date"]),
+                value=float(item["value"]),
+                reference_station=item.get("reference_station", ""),
+                source=item.get("source", ""),
+                url=item.get("url"),
+                note=item.get("note"),
+            )
+        )
+    return sorted(peaks, key=lambda p: p.date)
+
+
+def downstream(code: str, links: list[dict], time_local: datetime | None) -> list[TransitLink]:
+    """Tiempos de tránsito con fuente desde esta estación hacia aguas abajo."""
+    result = []
+    for link in links:
+        if str(link.get("from_code")) != code:
+            continue
+        hmin, hmax = link.get("hours_min"), link.get("hours_max")
+        eta_from = eta_to = None
+        if time_local is not None and hmin is not None and hmax is not None:
+            eta_from = time_local + timedelta(hours=float(hmin))
+            eta_to = time_local + timedelta(hours=float(hmax))
+        result.append(
+            TransitLink(
+                to_code=link.get("to_code"),
+                to_name=link["to_name"],
+                hours_min=hmin,
+                hours_max=hmax,
+                source=link.get("source", ""),
+                url=link.get("url"),
+                status=link.get("status", "estimate"),
+                eta_from_local=eta_from,
+                eta_to_local=eta_to,
+            )
+        )
+    return result

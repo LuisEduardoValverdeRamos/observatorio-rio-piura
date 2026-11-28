@@ -1,0 +1,96 @@
+"""Boletín en texto plano para WhatsApp (plantilla de CLAUDE.md §10)."""
+
+from __future__ import annotations
+
+from pipeline import fmt
+from pipeline.models import Latest, StationState
+
+TREND_TEXT = {"subiendo": "subiendo", "estable": "estable", "bajando": "bajando", None: "sin dato de tendencia"}
+RAIN_WORDS = ("PRECIPITACI", "LLUVIA", "TORMENTA", "CHUBASCO")
+
+
+def is_rain_warning(title: str) -> bool:
+    return any(word in title.upper() for word in RAIN_WORDS)
+
+
+def _age_note(s: StationState, now) -> str:
+    if s.time_local is None:
+        return " (sin dato reciente)"
+    if s.quality == "stale":
+        hours = round((now - s.time_local).total_seconds() / 3600)
+        return f" ⚠️ dato de hace {hours} h ({fmt.day_hour(s.time_local)})"
+    return f" (dato de las {fmt.hour(s.time_local)})"
+
+
+def _status(s: StationState) -> str:
+    return fmt.STATUS_LABEL.get(s.status, "SIN UMBRAL") if s.status else "SIN UMBRAL"
+
+
+def _threshold_hint(s: StationState) -> str:
+    th = s.thresholds
+    if s.status == "rojo" and th.red is not None:
+        return f"Por encima del umbral rojo ({fmt.value(th.red, s.unit)})."
+    if s.next_threshold:
+        limit = getattr(th, s.next_threshold)
+        return f"Umbral {fmt.THRESHOLD_LABEL[s.next_threshold]} desde {fmt.num(limit)}."
+    return ""
+
+
+def _upstream_hint(s: StationState) -> str:
+    for link in s.downstream:
+        if link.status == "official" and link.hours_min is not None and link.hours_max is not None:
+            return f", {fmt.num(link.hours_min)}-{fmt.num(link.hours_max)} h aguas arriba de la ciudad"
+    return ""
+
+
+def render_bulletin(latest: Latest) -> str:
+    now = latest.generated_at_utc
+    st = {s.code: s for s in latest.stations}
+    lines = [f"🌊 OBSERVATORIO RÍO PIURA — {fmt.date_long(latest.generated_at_local)} {fmt.hour(now)}"]
+
+    city = st.get("210503")
+    if city:
+        lines.append(
+            f"Río Piura en la ciudad (Pte. Eguiguren): {fmt.value(city.value, city.unit)} — "
+            f"{_status(city)}{_age_note(city, now)}. {_threshold_hint(city)}".rstrip()
+        )
+        tr = city.trend
+        delta = f" ({fmt.signed(tr.delta_3h, city.unit)} en 3 h)" if tr.delta_3h is not None else ""
+        lines.append(f"Tendencia: {TREND_TEXT[tr.label]}{delta}.")
+
+    nacara = st.get("47E0415A")
+    if nacara:
+        lines.append(
+            f"Chulucanas (Ñácara{_upstream_hint(nacara)}): {fmt.value(nacara.value, nacara.unit)} — "
+            f"{_status(nacara)}, {TREND_TEXT[nacara.trend.label]}{_age_note(nacara, now)}."
+        )
+
+    tg = st.get("47E0522C")
+    if tg:
+        lines.append(f"Tambogrande: {fmt.value(tg.value, tg.unit)} — {_status(tg)}{_age_note(tg, now)}.")
+
+    chira = st.get("47E0B1DE")
+    if chira:
+        lines.append(
+            f"Río Chira en Amotape (Pte. Simón Rodríguez): {fmt.value(chira.value, chira.unit)} — "
+            f"{_status(chira)}, {TREND_TEXT[chira.trend.label]}{_age_note(chira, now)}. {_threshold_hint(chira)}".rstrip()
+        )
+
+    poechos = next((r for r in latest.reservoirs if r.name == "Poechos"), None)
+    if poechos:
+        lines.append(f"Poechos: {fmt.num(poechos.pct, 1)} % de llenado ({fmt.short_date(poechos.date)}).")
+
+    hydro = [w for w in latest.hydro_warnings if w.level]
+    if hydro:
+        for w in hydro[:3]:
+            lines.append(f"Aviso hidrológico SENAMHI N.° {w.number} ({w.level_text}): {w.title}.")
+    else:
+        lines.append("Aviso hidrológico SENAMHI vigente en Piura-Tumbes: ninguno.")
+    for w in [w for w in latest.weather_warnings if is_rain_warning(w.title)][:2]:
+        lines.append(f"Aviso meteorológico SENAMHI N.° {w.number} (nivel {w.level.lower()}): {w.title}.")
+
+    lines.append("El Bajo Piura no tiene estación de medición: el último dato es Eguiguren.")
+    lines.append("Tendencias calculadas por el observatorio; no son pronóstico oficial.")
+    url = latest.project.get("public_url") or latest.project.get("repo_url", "")
+    lines.append(f"Fuente: SENAMHI. Datos sujetos a revisión. Más: {url}")
+    return "\n".join(lines) + "\n"

@@ -1,0 +1,59 @@
+"""API del Observatorio SENAMHI (no documentada; ver docs/fuentes-datos-rio-piura.md §1).
+
+Las horas que devuelve la API son locales (America/Lima) sin zona horaria.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+from pipeline.client import Client, FetchError
+from pipeline.settings import LIMA, SENAMHI_API
+
+HYDRO = f"{SENAMHI_API}/hydrology"
+SOURCE = "SENAMHI"
+
+_API_VARIABLE = {"flow": "FLOW", "level": "LEVEL"}
+
+ALERT_LEVELS = {
+    "NORMAL": "normal",
+    "YELLOW": "amarillo",
+    "AMARILLO": "amarillo",
+    "ORANGE": "naranja",
+    "NARANJA": "naranja",
+    "RED": "rojo",
+    "ROJO": "rojo",
+}
+
+
+def _data(payload: Any) -> Any:
+    if not isinstance(payload, dict) or payload.get("status") is not True:
+        raise FetchError(f"Respuesta inesperada de SENAMHI: {str(payload)[:200]}")
+    return payload.get("data")
+
+
+def parse_local(value: str) -> datetime:
+    """'2026-11-28T15:00:00' (hora de Lima) → datetime con zona."""
+    return datetime.fromisoformat(value).replace(tzinfo=LIMA)
+
+
+def query_hour(at: datetime) -> str:
+    return at.astimezone(LIMA).strftime("%Y-%m-%dT%H:00")
+
+
+def monitoring_stations(client: Client) -> dict[str, dict]:
+    """Estado de todas las estaciones de monitoreo, indexado por código."""
+    data = _data(client.get_json(f"{HYDRO}/stations", {"product": "MONITORING"}))
+    return {row["code"]: row for row in data}
+
+
+def hydrogram(client: Client, code: str, variable: str, at: datetime, kind: str = "HOURLY") -> dict:
+    """Serie de una estación hacia atrás desde `at` (~80 h si kind=HOURLY) y sus umbrales."""
+    params = {"type": kind, "variable": _API_VARIABLE[variable], "date": query_hour(at)}
+    return _data(client.get_json(f"{HYDRO}/stations/{code}/hydrogram", params))
+
+
+def weather_warnings(client: Client, lat: float, lon: float) -> dict:
+    url = f"{SENAMHI_API}/risks/weather-warnings/by-location"
+    return _data(client.get_json(url, {"latitude": lat, "longitude": lon}))

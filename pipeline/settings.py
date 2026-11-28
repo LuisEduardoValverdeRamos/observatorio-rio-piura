@@ -1,0 +1,60 @@
+"""Rutas, constantes y carga de configuración."""
+
+from __future__ import annotations
+
+import os
+from datetime import timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import yaml
+
+from pipeline.models import Config
+
+ROOT = Path(__file__).resolve().parent.parent
+CONFIG_DIR = ROOT / "pipeline" / "config"
+DATA_DIR = ROOT / "data"
+HISTORY_DIR = DATA_DIR / "history"
+CACHE_DIR = DATA_DIR / "cache"
+AVISOS_DIR = DATA_DIR / "avisos"
+LATEST_PATH = DATA_DIR / "latest.json"
+BULLETIN_TXT = DATA_DIR / "boletin.txt"
+BULLETIN_PNG = DATA_DIR / "boletin.png"
+STATUS_PATH = DATA_DIR / "status.json"
+
+LIMA = ZoneInfo("America/Lima")
+
+VERSION = "0.1"
+REPO_URL = (
+    os.environ.get("OBSERVATORIO_REPO_URL")
+    or "https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura"
+)
+# Contacto del User-Agent: correo si se define OBSERVATORIO_CONTACT; si no, la URL del repositorio.
+CONTACT = os.environ.get("OBSERVATORIO_CONTACT") or REPO_URL
+USER_AGENT = f"ObservatorioPiura/{VERSION} (+{CONTACT})"
+PUBLIC_URL = os.environ.get("OBSERVATORIO_PUBLIC_URL") or ""
+
+STALE_AFTER = timedelta(hours=3)
+SERIES_HOURS = 72
+
+SENAMHI_API = "https://servicios.senamhi.gob.pe/api"
+SENAMHI_WFS = "https://idesep.senamhi.gob.pe/geoserver/g_dbphisis/ows"
+SENAMHI_OBSERVATORY_URL = (
+    "https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico"
+)
+
+
+def load_config(path: Path | None = None) -> Config:
+    path = path or CONFIG_DIR / "stations.yml"
+    with path.open(encoding="utf-8") as fh:
+        return Config.model_validate(yaml.safe_load(fh))
+
+
+def load_yaml_list(name: str) -> list[dict]:
+    """Lee un YAML opcional de config/ que contiene una lista; devuelve [] si no existe."""
+    path = CONFIG_DIR / name
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8") as fh:
+        data = yaml.safe_load(fh)
+    return data if isinstance(data, list) else []
