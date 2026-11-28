@@ -45,7 +45,12 @@ Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los 
 ### Hallazgos que importan
 
 1. **La API de SENAMHI sí devuelve histórico** si se le pasa una fecha pasada. Ñácara tiene datos horarios desde al menos 2023. Eguiguren, solo desde 2026.
-2. **Ñácara → ciudad: en las crecidas de 2026 el pico tardó más que las 8-12 h que cita SENAMHI DZ01.** Con picos emparejados, la mediana es de unas 20 h (rango intercuartil 18-28 h). La correlación cruzada da 19 h. Son crecidas moderadas: hay que validarlo con SENAMHI DZ01 antes de publicarlo como dato. Detalle en `analysis/output/transito_resumen.md`.
+2. **Ñácara → ciudad: la cifra de "8-12 h" de CLAUDE.md no tiene fuente oficial.** Solo aparece en una nota de prensa de 2023. Las demás cifras:
+   - aviso SENAMHI 089-2019: 24 h;
+   - jefe zonal de SENAMHI en Andina (feb-2026): ~36 h;
+   - picos emparejados en las crecidas de 2026: mediana de 20,5 h (rango intercuartil 18-28 h); la correlación cruzada da 19 h.
+
+   El sitio usa ahora 18-31 h (estimación del observatorio) y 24 h (aviso SENAMHI 2019). Hay que validarlo con SENAMHI DZ01. Detalle en `docs/tiempos-transito.md` y `analysis/output/transito_resumen.md`.
 3. **Marzo de 2026:** Tambogrande llegó a 1 177 m³/s el 14-mar a las 07:00 (por encima del umbral naranja, 1 100). Eguiguren llegó a 997 m³/s el 14-mar a las 21:00 (amarillo).
 4. **26-27 de noviembre de 2026:**
    - La Ardilla (Chira, entrada a Poechos) llegó a 2 465 m³/s (umbral rojo: 1 798).
@@ -70,5 +75,5 @@ Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los 
 2. Contacto público para el User-Agent y el pie de página (§12).
 3. Si se confirma Python para el pipeline y Tumbes como contexto (D02, D03).
 4. Si se valida y publica `impactos.html` (D23).
-5. Si se le pregunta a SENAMHI DZ01 por la diferencia entre su cifra (Ñácara → ciudad en 8-12 h) y lo observado en 2026 (mediana de unas 20 h). Es una buena entrada para la conversación con DZ01 (Fase 4).
-6. Si se corrige CLAUDE.md §10: son 24 piscinas por minuto, no 400 (D18).
+5. Si se le pide a SENAMHI DZ01 su tiempo de tránsito oficial Ñácara → ciudad. La cifra de 8-12 h no tiene fuente; en 2026 se observaron unas 20 h de mediana. Es una buena entrada para la conversación con DZ01 (Fase 4).
+6. Si se corrige CLAUDE.md: en §10, son 24 piscinas por minuto y no 400 (D18); en §5 y §10, se retira la cifra de 8-12 h (D25).

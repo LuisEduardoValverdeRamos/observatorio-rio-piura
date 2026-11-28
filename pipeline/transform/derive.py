@@ -151,10 +151,13 @@ def historical_peaks(code: str, catalog: list[dict]) -> list[HistoricalPeak]:
 
 
 def downstream(code: str, links: list[dict], time_local: datetime | None) -> list[TransitLink]:
-    """Tiempos de tránsito con fuente desde esta estación hacia aguas abajo."""
+    """Tiempos de tránsito con fuente desde esta estación hacia aguas abajo.
+
+    Solo los tramos marcados `use_for_eta` en transit.yml; el resto queda como documentación.
+    """
     result = []
     for link in links:
-        if str(link.get("from_code")) != code:
+        if str(link.get("from_code")) != code or not link.get("use_for_eta"):
             continue
         hmin, hmax = link.get("hours_min"), link.get("hours_max")
         eta_from = eta_to = None

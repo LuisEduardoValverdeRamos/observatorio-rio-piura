@@ -99,3 +99,19 @@ En los dos casos el daño no dependió solo del pico.
 
 **D24. No se publicó en GitHub.**
 Se intentó crear el repositorio público `observatorio-rio-piura`, y el sistema de permisos de Claude Code lo bloqueó por ser una acción externa. No se buscó otra vía. Los pasos están en `docs/publicar.md`. No se pudo probar si SENAMHI responde desde los servidores de GitHub Actions.
+
+**D25. Tiempos de tránsito: se retira la cifra de 8-12 h y se curan los tramos que se usan para estimar llegadas.**
+La investigación (`docs/tiempos-transito.md`) no encontró la cifra "8-12 h Ñácara → ciudad (SENAMHI DZ01)" en ningún documento de SENAMHI. Solo está en *El Tiempo*, 10-mar-2023, sin atribuir. La contradicen:
+- el aviso SENAMHI 089-2019 (24 h);
+- el jefe zonal de SENAMHI en Andina, 2026 (~36 h);
+- los datos horarios de 2026: 20,5 h de mediana en 10 crecidas, 30-31 h en las dos mayores.
+
+En `transit.yml`, el campo `use_for_eta: true` marca los únicos tramos que el sitio y el boletín usan:
+- Ñácara → Sánchez Cerro: 24 h (aviso SENAMHI 2019);
+- Ñácara → Eguiguren: 18-31 h (estimación del observatorio);
+- Tambogrande → Sánchez Cerro: 10-11 h (aviso SENAMHI 2019);
+- Tambogrande → Eguiguren: 14-18 h (estimación del observatorio).
+
+Nunca se usan las cifras de prensa. La tabla del PECHP que da el tiempo de Tambogrande a la ciudad según el caudal (tesis UNP 2019) queda documentada, pero no se usa: no se conoce su método y los desfases observados son más largos.
+
+El boletín dice "unas 18-31 h aguas arriba de la ciudad", que es el rango que cubre todos los tramos usados. CLAUDE.md §5 y §10 todavía citan la cifra de 8-12 h: corregirlo queda a criterio de Luis.

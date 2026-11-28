@@ -126,7 +126,9 @@ def test_latest_fixture_validates_and_renders_bulletin():
 def test_downstream_eta_uses_data_time():
     links = [
         {"from_code": "47E0415A", "to_code": "210503", "to_name": "Ciudad", "hours_min": 8, "hours_max": 12,
-         "source": "SENAMHI DZ01", "status": "official"},
+         "source": "SENAMHI DZ01", "status": "official", "use_for_eta": True},
+        {"from_code": "47E0415A", "to_code": None, "to_name": "Ciudad", "hours_min": 1, "hours_max": 2,
+         "source": "prensa", "status": "press"},
         {"from_code": "47E0522C", "to_code": "210503", "to_name": "Ciudad", "hours_min": 6, "hours_max": 9,
          "source": "otro", "status": "estimate"},
     ]

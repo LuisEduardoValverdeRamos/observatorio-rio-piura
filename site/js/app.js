@@ -505,18 +505,23 @@ function renderWarnings(data) {
 // ---------- Bajo Piura ----------
 
 const LINK_LABEL = {
-  official: "tiempo de tránsito oficial",
-  academic: "tiempo de tránsito de un estudio",
-  press: "tiempo citado en prensa",
+  official: "tiempo de un aviso de SENAMHI",
+  academic: "tiempo de un estudio",
   estimate: "tiempo observado por el observatorio",
 };
+// Eguiguren (SENAMHI) y Sánchez Cerro (PECHP) están en el mismo tramo urbano del río.
+const isCity = (l) => l.to_code === "210503" || /Sánchez Cerro|ciudad de Piura/i.test(l.to_name);
 
-function etaItems(from, toCode, toName) {
-  const links = from.downstream.filter((l) => l.to_code === toCode && (toCode || l.to_name === toName) && l.hours_min !== null && l.hours_max !== null);
+function etaItems(from, match, toName) {
+  const links = from.downstream.filter((l) => match(l) && l.hours_min !== null && l.hours_max !== null);
   if (!links.length || !from.time_local) return null;
-  const parts = links.map((l) =>
-    `entre las <strong>${hour(l.eta_from_local)}</strong> y las <strong>${hour(l.eta_to_local)}</strong> con el ${LINK_LABEL[l.status] || "tiempo de tránsito"} de ${num(l.hours_min)} a ${num(l.hours_max)} h (${esc(l.source)})`
-  );
+  const parts = links.map((l) => {
+    const span = l.hours_min === l.hours_max ? `${num(l.hours_min)} h` : `${num(l.hours_min)} a ${num(l.hours_max)} h`;
+    const when = l.hours_min === l.hours_max
+      ? `hacia las <strong>${dayHour(l.eta_from_local)}</strong>`
+      : `entre las <strong>${dayHour(l.eta_from_local)}</strong> y las <strong>${dayHour(l.eta_to_local)}</strong>`;
+    return `${when} con el ${LINK_LABEL[l.status] || "tiempo de tránsito"} (${span}; ${esc(l.source)})`;
+  });
   return `<li>Lo que pasó por <strong>${esc(from.name)}</strong> a las ${hour(from.time_local)} (${val(from.value, from.unit)}, ${status(from.status).label}) llegaría a ${esc(toName)} ${parts.join("; o ")}. <span class="estimate">Estimación del observatorio, no pronóstico oficial</span></li>`;
 }
 
@@ -529,13 +534,13 @@ function renderBajo(data) {
     items.push(`<li>El último punto medido antes del Bajo Piura es <strong>Puente Eguiguren</strong> (ciudad de Piura): ${val(city.value, city.unit)} a las ${hour(city.time_local)}, ${status(city.status).label}${next}. Tendencia: ${trendText(city.trend, city.unit)}.</li>`);
   }
   for (const code of ["47E0415A", "47E0522C"]) {
-    const item = by[code] && etaItems(by[code], "210503", "la ciudad");
+    const item = by[code] && etaItems(by[code], isCity, "la ciudad");
     if (item) items.push(item);
   }
   const toBajo = city && city.downstream.filter((l) => l.hours_min !== null);
   if (toBajo && toBajo.length) {
     const places = [...new Set(toBajo.map((l) => l.to_name))];
-    items.push(...places.map((name) => etaItems(city, toBajo.find((l) => l.to_name === name).to_code, name)).filter(Boolean));
+    items.push(...places.map((name) => etaItems(city, (l) => l.to_name === name, name)).filter(Boolean));
   } else {
     items.push(`<li>Ciudad → Catacaos y resto del Bajo Piura: <strong>sin tiempo de tránsito oficial</strong>. El observatorio lo está documentando con eventos pasados.</li>`);
   }

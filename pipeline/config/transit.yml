@@ -1,0 +1,138 @@
+# Tiempos de tránsito con fuente (capa 3). Evidencia y discusión en docs/tiempos-transito.md.
+# Investigación documental del 28-nov-2026.
+# status: official | academic | press | estimate
+#   estimate = cálculo del observatorio sobre datos con fuente; no es pronóstico oficial.
+# Horas en America/Lima. Números con punto decimal (YAML); en "note" se usa coma decimal.
+# distance_km: null en todas las entradas, porque ningún documento da la distancia por el río
+#   para estos tramos. En "note" va la distancia calculada sobre el eje del río de ANA 2014
+#   (progresivas oficiales), marcada como cálculo del observatorio.
+# Sánchez Cerro es estación del PECHP, no de SENAMHI. Por eso su to_code es null. Está en el
+#   mismo tramo urbano que Puente Eguiguren (210503), a ~1 km por el eje ANA.
+# No hay ninguna entrada para el Bajo Piura ni para el río Chira: no se encontró tiempo de
+#   tránsito con fuente.
+# use_for_eta: true marca los tramos que el sitio y el boletín usan para estimar horas de llegada
+#   (curado por el observatorio, D25). Nunca se usan las cifras de prensa.
+
+- from_code: "47E0415A"
+  from_name: "Puente Ñácara (Chulucanas)"
+  to_code: null
+  to_name: "Puente Sánchez Cerro (PECHP, ciudad de Piura)"
+  hours_min: 24
+  hours_max: 24
+  distance_km: null
+  source: "SENAMHI, Aviso hidrológico N° 089 (25-feb-2019, 12:00)"
+  url: "https://www.senamhi.gob.pe/?p=aviso-hidrologico-detalle&a=2019&b=089&c=026&d=SENA"
+  status: "official"
+  use_for_eta: true
+  note: "Pronóstico, no medición. Lectura en Ñácara a las 10:00 del 25-feb-2019 y ~1 100 m3/s previstos en Sánchez Cerro a las 10:00 del 26-feb. Valor único, no rango. Distancia Ñácara-Eguiguren por el eje ANA 2014: ~112 km (cálculo del observatorio)."
+
+- from_code: "47E0415A"
+  from_name: "Puente Ñácara (Chulucanas)"
+  to_code: null
+  to_name: "Ciudad de Piura (punto no especificado)"
+  hours_min: 36
+  hours_max: 36
+  distance_km: null
+  source: "Andina, 16-feb-2026, cita a Jorge Carranza, jefe zonal de SENAMHI"
+  url: "https://andina.pe/agencia/noticia-piuranos-alerta-rapida-crecida-del-caudal-del-rio-piura-y-advierten-mas-lluvias-1063286.aspx"
+  status: "press"
+  note: "Cita: 'descargas cercanas a 220 m³/s' en el 'puente de Chulucanas', que 'tardaría aproximadamente 36 horas en llegar a la ciudad de Piura'. Se asume que se refiere a Puente Ñácara. Crecida pequeña. No se pudo comprobar con datos: Tambogrande no tuvo datos desde el 16-feb-2026."
+
+- from_code: "47E0415A"
+  from_name: "Puente Ñácara (Chulucanas)"
+  to_code: "210503"
+  to_name: "Puente Eguiguren (ciudad de Piura)"
+  hours_min: 18
+  hours_max: 31
+  distance_km: null
+  source: "Observatorio, picos emparejados en series horarias de la API SENAMHI, crecidas de feb-nov 2026"
+  url: "https://servicios.senamhi.gob.pe/api/hydrology/stations/210503/hydrogram?type=HOURLY&variable=FLOW&date=2026-03-15T12:00"
+  status: "estimate"
+  use_for_eta: true
+  note: "Rango 18-31 h: desde el cuartil inferior de 10 crecidas emparejadas en 2026 (analysis/tiempos_transito.R: mediana 20,5 h, rango intercuartil 18-28 h, mín.-máx. 14-37 h) hasta las dos crecidas mayores revisadas a mano. Ñácara 627 m3/s (13-mar-2026, 14:00-15:00) -> Eguiguren 997 m3/s (14-mar, 21:00): 30-31 h. Ñácara 425 m3/s (27-nov-2026, 05:00) -> Eguiguren 539 m3/s (28-nov, 11:00): 30 h; tomando toda la meseta de Eguiguren (05:00-14:00), 24-33 h. Solo 2 crecidas, con Ñácara por debajo de 650 m3/s y aportes laterales grandes. SENAMHI puede corregir los datos."
+
+- from_code: "47E0415A"
+  from_name: "Puente Ñácara (Chulucanas)"
+  to_code: null
+  to_name: "Puentes de la ciudad de Piura"
+  hours_min: 8
+  hours_max: 12
+  distance_km: null
+  source: "El Tiempo (Piura), 10-mar-2023, 'Río Piura amenaza otra vez, pero con menos caudal que la inundación del marzo del 2017'"
+  url: "https://eltiempo.pe/local/rio-piura-amenaza-otra-vez-pero-con-menos-caudal-que-la-inundacion-del-marzo-del-2017-dp/"
+  status: "press"
+  note: "NO USAR COMO ETA. La nota no atribuye la cifra a ninguna institución. No se encontró en ningún documento de SENAMHI. La contradicen el aviso SENAMHI 089-2019 (24 h), la cita de SENAMHI en Andina 2026 (~36 h) y los datos de 2026 (30-31 h). Se conserva solo para rastrear de dónde salió la cifra de CLAUDE.md. Confirmar con SENAMHI DZ01."
+
+- from_code: "47E067B6"
+  from_name: "Salitral"
+  to_code: null
+  to_name: "Puente Sánchez Cerro (PECHP, ciudad de Piura)"
+  hours_min: 28
+  hours_max: 31
+  distance_km: null
+  source: "SENAMHI, Avisos hidrológicos N° 058 (30-mar-2017, 01:00) y N° 060 (31-mar-2017, 00:00)"
+  url: "https://www.senamhi.gob.pe/?p=aviso-hidrologico-detalle&a=2017&b=058&c=026&d=SENA"
+  status: "official"
+  note: "Salitral mide nivel (m), no caudal. Aviso 058: 3,40 m a las 20:20 del 29-mar -> pico en Sánchez Cerro entre 00:00 y 03:00 del 31-mar (~28-31 h). Aviso 060: 4,20 m a las 00:00 del 31-mar -> pico entre 05:00 y 07:00 del 01-abr (29-31 h); https://www.senamhi.gob.pe/?p=aviso-hidrologico-detalle&a=2017&b=060&c=026&d=SENA. Son pronósticos y no se pudieron comprobar. El aviso 088-2019 implica ~24 h ('al final del día'). Distancia Salitral-Eguiguren por el eje ANA 2014: ~171 km (cálculo del observatorio)."
+
+- from_code: "47E0522C"
+  from_name: "Tambogrande"
+  to_code: null
+  to_name: "Puente Sánchez Cerro (PECHP, ciudad de Piura)"
+  hours_min: 6.55
+  hours_max: 21.5
+  distance_km: null
+  source: "PECHP, tabla 'Tiempo de concentración Tambogrande-Piura', reproducida en Montero Torres (2019), tesis UNP, Tabla 3.3-9"
+  url: "https://repositorio.unp.edu.pe/server/api/core/bitstreams/4b950354-3015-4c4e-a599-4185119f8cb2/content"
+  status: "academic"
+  note: "Depende del caudal en Tambogrande: 100 m3/s 21,5 h; 300 m3/s 14,5 h; 500 m3/s 12,2 h; 700 m3/s 11 h; 1 000 m3/s 9,6 h; 1 400 m3/s 8,55 h; 2 000 m3/s 7,55 h; 3 000 m3/s 6,55 h. Ajuste de la tesis: t = 107,5·Q^-0,349. No se conoce el método, la fecha ni el punto exacto de llegada. Los desfases observados en 2017 y 2026 fueron más largos (ver entradas 'estimate'). Distancia por el eje ANA 2014: ~69 km; la tesis dice ~40 km, que corresponde a la línea recta (cálculo del observatorio)."
+
+- from_code: "47E0522C"
+  from_name: "Tambogrande"
+  to_code: null
+  to_name: "Puente Sánchez Cerro (PECHP, ciudad de Piura)"
+  hours_min: 10
+  hours_max: 11
+  distance_km: null
+  source: "SENAMHI, Aviso hidrológico N° 092 (25-feb-2019, 23:00)"
+  url: "https://www.senamhi.gob.pe/?p=aviso-hidrologico-detalle&a=2019&b=092&c=026&d=SENA"
+  status: "official"
+  use_for_eta: true
+  note: "Horas contadas desde la emisión del aviso (23:00 del 25-feb) hasta la hora prevista de caudales 'cercanos al umbral rojo' en Sánchez Cerro (09:00-10:00 del 26-feb). La hora de la lectura en Tambogrande estaba en un cuadro que ya no está en línea, así que el tránsito desde esa lectura es igual o mayor. Pronóstico, no medición."
+
+- from_code: "47E0522C"
+  from_name: "Tambogrande"
+  to_code: null
+  to_name: "Puente Sánchez Cerro (PECHP, ciudad de Piura)"
+  hours_min: 15.5
+  hours_max: 20
+  distance_km: null
+  source: "Observatorio, sobre las descargas cada 2 h del PECHP (26-28 mar 2017) publicadas en Montero Torres (2019), tesis UNP, Tablas 3.3-10 y 3.3-11"
+  url: "https://repositorio.unp.edu.pe/handle/UNP/1832"
+  status: "estimate"
+  note: "Crecida de 2017. Pico en Tambogrande 3 160 m3/s (26-mar, 16:00) -> pico en Sánchez Cerro 3 468 m3/s (27-mar, 12:00): 20 h. Cruce de 2 000 m3/s al subir: ~15,5 h; de 3 000 m3/s: ~19,5 h. En Sánchez Cerro pasó el doble de volumen que en Tambogrande (aportes intermedios). Los caudales de Sánchez Cerro salen de extrapolar la curva de descarga. La tesis dice ~7 h, cifra que no coincide con sus propias tablas. Las previsiones del COER y de SENAMHI de ese día se adelantaron ~12 h."
+
+- from_code: "47E0522C"
+  from_name: "Tambogrande"
+  to_code: "210503"
+  to_name: "Puente Eguiguren (ciudad de Piura)"
+  hours_min: 14
+  hours_max: 18
+  distance_km: null
+  source: "Observatorio, picos emparejados en series horarias de la API SENAMHI (crecidas de 14 mar 2026 y 27-28 nov 2026)"
+  url: "https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0522C/hydrogram?type=HOURLY&variable=FLOW&date=2026-03-15T12:00"
+  status: "estimate"
+  use_for_eta: true
+  note: "Tambogrande 1 177 m3/s (14-mar-2026, 07:00) -> Eguiguren 997 m3/s (14-mar, 21:00): 14 h. Tambogrande 626 m3/s (27-nov-2026, 17:00) -> Eguiguren 539 m3/s (28-nov, 11:00): 18 h; tomando toda la meseta, 12-21 h. Solo 2 crecidas. Distancia por el eje ANA 2014: ~69 km (cálculo del observatorio)."
+
+- from_code: "47E0415A"
+  from_name: "Puente Ñácara (Chulucanas)"
+  to_code: "47E0522C"
+  to_name: "Tambogrande"
+  hours_min: 12
+  hours_max: 18
+  distance_km: null
+  source: "Observatorio, picos emparejados en series horarias de la API SENAMHI (crecidas de mar 2023, mar 2026 y nov 2026)"
+  url: "https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0522C/hydrogram?type=HOURLY&variable=FLOW&date=2023-03-12T12:00"
+  status: "estimate"
+  note: "11-mar-2023 16:00 (1 082 m3/s) -> 12-mar 08:00-10:00 (995 m3/s): 16-18 h. 13-mar-2026 14:00-15:00 (627) -> 14-mar 07:00 (1 177): 16-17 h. 27-nov-2026 05:00 (425) -> 27-nov 17:00 (626): 12 h. En 2026 el pico de Tambogrande supera al de Ñácara (aportes laterales). Distancia por el eje ANA 2014: ~42 km (cálculo del observatorio). No hay cifra oficial; SENAMHI (X, 24-mar-2023) solo dice 'en las siguientes horas'."

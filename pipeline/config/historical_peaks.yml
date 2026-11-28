@@ -1,0 +1,427 @@
+# Máximos históricos de caudal con fuente verificable (capa 1: comparación con 1998, 2017, 2023).
+# Solo valores con fuente y URL. Cada valor discrepante va en una entrada aparte.
+# station_code: código SENAMHI cuando la estación de la API es la misma o una sección equivalente del
+# mismo tramo (se aclara en note); null si no hay equivalencia clara.
+# Detalle y contexto de cada valor: docs/impactos-historicos.md.
+# Borrador: 28-nov-2026.
+
+- station_code: "210503"
+  reference_station: "Puente Sánchez Cerro"
+  river: "Piura"
+  event: "El Niño 1997-98"
+  date: "1998"
+  value: 3367
+  unit: "m3/s"
+  kind: "unknown"
+  source: "CENEPRED, Potenciales impactos de inundaciones río Piura (escenarios de simulación), agosto 2015"
+  url: "https://sigrid.cenepred.gob.pe/sigridv3/documento/2654/descargar"
+  note: "La fuente dice 'Caudal máximo de 3367 m3/s en la estación Sánchez Cerro, para 1998', sin fecha ni tipo de registro. Sánchez Cerro es la estación del PECHP en la ciudad: otra sección del mismo tramo urbano que Puente Eguiguren (210503), no la misma estación."
+
+- station_code: null
+  reference_station: "Presa derivadora Los Ejidos"
+  river: "Piura"
+  event: "Niño costero 2017"
+  date: "2017-03-27"
+  value: 3468
+  show_at: ["210503"]
+  unit: "m3/s"
+  kind: "unknown"
+  source: "Reyes Salazar y Terrones Carrillo (UDEP), Determinación de los caudales máximos ocurridos en el río Piura durante El Niño 2017, LACCEI 2020, DOI 10.18687/LACCEI2020.1.1.275"
+  url: "https://laccei.org/LACCEI2020-VirtualEdition/full_papers/FP275.pdf"
+  note: "Valor registrado por el operador (PECHP) en la presa Los Ejidos, inmediatamente aguas arriba de la ciudad: 'el caudal medido en la presa fue de 3468 m3/s'. Hora del pico: 12:00 del 27-mar-2017, según LACCEI 2020 paper 276 (https://proyectofortalecimientodelsinacti.prociencia.gob.pe/wp-content/uploads/2020/10/LACCEI_2020_paper_276-Marina-Farias.pdf), que también registra el pronóstico previo del SAT: 2 900 m3/s para las 22:00 del 26-mar. El artículo de Reyes y Terrones pone en duda el valor (ver entrada siguiente). La prensa suele atribuir esta cifra al puente Sánchez Cerro."
+
+- station_code: null
+  reference_station: "Presa derivadora Los Ejidos"
+  river: "Piura"
+  event: "Niño costero 2017"
+  date: "2017-03-27"
+  value: 4023
+  unit: "m3/s"
+  kind: "unknown"
+  source: "Reyes Salazar y Terrones Carrillo (UDEP), Determinación de los caudales máximos ocurridos en el río Piura durante El Niño 2017, LACCEI 2020, DOI 10.18687/LACCEI2020.1.1.275"
+  url: "https://laccei.org/LACCEI2020-VirtualEdition/full_papers/FP275.pdf"
+  note: "Estimación: recálculo con las ecuaciones de diseño de la presa y los niveles registrados por el PECHP; 'asciende a 4023 m3/s y difiere en un 16% del valor registrado'. No es una medición directa."
+
+- station_code: "210503"
+  reference_station: "Puente Sánchez Cerro"
+  river: "Piura"
+  event: "Niño costero 2017"
+  date: "2017-03-27"
+  value: 2754.5
+  unit: "m3/s"
+  kind: "daily_mean"
+  source: "PECHP, Informe Hidrometeorológico Mes: Marzo 2017 (Informes Técnicos hidro N° 00003-2017), tabla Descargas medias diarias de los ríos Chira y Piura"
+  url: "https://cdn.www.gob.pe/uploads/document/file/3274125/Informes%20T%C3%A9cnicos%20hidro%20N%C2%B0%2000003-2017.pdf"
+  note: "Media diaria máxima del mes, medida por el PECHP. El pico instantáneo fue mayor (3 468 m3/s en Los Ejidos a las 12:00, ver arriba). Sánchez Cerro (PECHP) es otra sección del mismo tramo urbano que Puente Eguiguren (210503), no la misma estación. Medias vecinas: 26-mar 1 988,9; 28-mar 1 557,5."
+
+- station_code: null
+  reference_station: "Presa Los Ejidos (estación El Papayo)"
+  river: "Piura"
+  event: "Niño costero 2017"
+  date: "2017-03-27"
+  value: 2735.0
+  unit: "m3/s"
+  kind: "daily_mean"
+  source: "PECHP, Informe Hidrometeorológico Mes: Marzo 2017 (Informes Técnicos hidro N° 00003-2017), tabla Descargas medias diarias de los ríos Chira y Piura"
+  url: "https://cdn.www.gob.pe/uploads/document/file/3274125/Informes%20T%C3%A9cnicos%20hidro%20N%C2%B0%2000003-2017.pdf"
+  note: "Media diaria máxima del mes en la columna 'Presa Ejidos - R. Piura (2)', que el informe identifica como Estación El Papayo."
+
+- station_code: "210503"
+  reference_station: "Puente Sánchez Cerro"
+  river: "Piura"
+  event: "El Niño 1997-98"
+  date: "1998-03-12"
+  value: 4424
+  show_at: ["210503"]
+  unit: "m3/s"
+  kind: "instantaneous"
+  source: "CAF, Las lecciones de El Niño. Memorias del Fenómeno El Niño 1997-1998, Vol. V Perú (2000), p. 36-37"
+  url: "https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf"
+  note: "'El caudal máximo instantáneo para el período diciembre-marzo 1997-98 fue de 4.424 m3/s registrado el 12 de marzo', en el párrafo sobre la estación Puente Sánchez Cerro. La misma CAF advierte que la medición de caudales extraordinarios 'obligó al uso de métodos estimativos'. ANA-DEPHM (SIGRID doc. 972) lo llama 'caudal pico estimado: 4,424 m3/s'. Discrepa de CENEPRED 2015 (3 367). Sánchez Cerro es otra sección del mismo tramo urbano que Puente Eguiguren (210503)."
+
+- station_code: "210503"
+  reference_station: "Puente Sánchez Cerro"
+  river: "Piura"
+  event: "El Niño 1982-83"
+  date: "1983-03-30"
+  value: 2478
+  unit: "m3/s"
+  kind: "instantaneous"
+  source: "CAF, Las lecciones de El Niño. Memorias del Fenómeno El Niño 1997-1998, Vol. V Perú (2000), p. 37"
+  url: "https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf"
+  note: "'en 1982-83 fue de 2.478 m3/s registrado el 30 de marzo de 1983', en el párrafo sobre la estación Puente Sánchez Cerro. Discrepa de ANA-DEPHM (3 200, entrada siguiente). Sánchez Cerro es otra sección del mismo tramo urbano que Puente Eguiguren (210503)."
+
+- station_code: null
+  reference_station: "Puente Sánchez Cerro / Los Ejidos (la fuente no las separa)"
+  river: "Piura"
+  event: "El Niño 1982-83"
+  date: "1983"
+  value: 3200
+  unit: "m3/s"
+  kind: "unknown"
+  source: "ANA, Dirección de Estudios de Proyectos Hidráulicos Multisectoriales (coord. Tomás Alfaro Abanto), estudio de identificación de puntos críticos del río Piura, p. 74 (cita el Plan de defensas ribereñas y encauzamiento de ríos, 2007)"
+  url: "https://sigrid.cenepred.gob.pe/sigridv3/documento/972/descargar"
+  note: "'Las descarga máximas registradas en la Estación Puente Sánchez Cerro/los Ejidos fueron de 3,200 m3/s en 1,983; 4424 m3/s en 1,998 y 3,642 m3/s en 2,002'. Discrepa de CAF (2 478 el 30-mar-1983). station_code null porque la fuente no distingue la estación."
+
+- station_code: null
+  reference_station: "Puente Sánchez Cerro / Los Ejidos (la fuente no las separa)"
+  river: "Piura"
+  event: "Crecida 2002"
+  date: "2002"
+  value: 3642
+  unit: "m3/s"
+  kind: "unknown"
+  source: "ANA, Dirección de Estudios de Proyectos Hidráulicos Multisectoriales (coord. Tomás Alfaro Abanto), estudio de identificación de puntos críticos del río Piura, p. 74 (cita el Plan de defensas ribereñas y encauzamiento de ríos, 2007)"
+  url: "https://sigrid.cenepred.gob.pe/sigridv3/documento/972/descargar"
+  note: "Fuente única; no se encontró otra fuente que lo confirme. Tratar con cautela hasta verificar con el PECHP."
+
+- station_code: null
+  reference_station: "Río Piura (la fuente no indica estación)"
+  river: "Piura"
+  event: "Crecida 1999"
+  date: "1999"
+  value: 3100
+  unit: "m3/s"
+  kind: "unknown"
+  source: "ANA, Dirección de Estudios de Proyectos Hidráulicos Multisectoriales (coord. Tomás Alfaro Abanto), estudio de identificación de puntos críticos del río Piura, p. 73"
+  url: "https://sigrid.cenepred.gob.pe/sigridv3/documento/972/descargar"
+  note: "'en verano del año 1999 se produjo una crecida con 3,100 m3/s'. Sin estación ni fecha."
+
+- station_code: null
+  reference_station: "Presa Los Ejidos"
+  river: "Piura"
+  event: "Crecida febrero 2019"
+  date: "2019-02"
+  value: 1503
+  unit: "m3/s"
+  kind: "unknown"
+  source: "LACCEI 2020 paper 276, Pronóstico de caudales del río Piura calibrado con El Niño Costero 2017, p. 5"
+  url: "https://proyectofortalecimientodelsinacti.prociencia.gob.pe/wp-content/uploads/2020/10/LACCEI_2020_paper_276-Marina-Farias.pdf"
+  note: "'Se registró un caudal máximo de 1503 m3/s' en el evento de febrero de 2019 usado para validar el modelo (caudales horarios en Los Ejidos)."
+
+- station_code: "210503"
+  reference_station: "Puente Sánchez Cerro"
+  river: "Piura"
+  event: "Ciclón Yaku y Niño costero 2023"
+  date: "2023-03-16"
+  value: 1664
+  show_at: ["210503"]
+  unit: "m3/s"
+  kind: "unknown"
+  source: "UDEP Hoy, Jorge Reyes: La capacidad aproximada actual del río Piura es de 2000 m3/S (16-mar-2023), con dato del PECHP"
+  url: "https://www.udep.edu.pe/hoy/2023/03/jorge-reyes-la-capacidad-aproximada-actual-del-rio-piura-es-de-2000-m3-s/"
+  note: "Lectura del PECHP a las 06:00 del 16-mar-2023: 'A las 6:00 a. m., llegó a los 1664 m3/s'. Es el máximo documentado de la temporada, no un pico oficial publicado como tal. Sánchez Cerro es otra sección del mismo tramo urbano que Puente Eguiguren (210503). No se encontró caudal 2023 publicado para Eguiguren."
+
+- station_code: "47E0415A"
+  reference_station: "Puente Ñácara"
+  river: "Piura"
+  event: "Ciclón Yaku y Niño costero 2023"
+  date: "2023-03-14"
+  value: 1110.69
+  unit: "m3/s"
+  kind: "hourly"
+  source: "INDECI, Boletín Informativo de Aviso Hidrológico N° 986-2023 (14-mar-2023), con dato de SENAMHI"
+  url: "https://portal.indeci.gob.pe/wp-content/uploads/2023/03/BOLET%C3%8DN-INFORMATIVO-DE-AVISO-HIDROL%C3%93GICO-N%C2%B0986-2023-Del-14-03-2023.pdf"
+  note: "'Hoy, martes 14 de marzo de 2023 a las 07:00 h, la estación hidrológica Puente Ñacara, registró un caudal de 1110.69 m³/s, ubicándose en el umbral rojo'. Lectura de las 07:00; puede no ser el pico del día."
+
+- station_code: "47E0522C"
+  reference_station: "Tambogrande"
+  river: "Piura"
+  event: "Ciclón Yaku y Niño costero 2023"
+  date: "2023-03-14"
+  value: 1234
+  unit: "m3/s"
+  kind: "unknown"
+  source: "El Tiempo, Río Piura en alerta amarilla, en vivo 13-14 de marzo de 2023 (cita a SENAMHI)"
+  url: "https://eltiempo.pe/local/rio-piura-en-alerta-amarilla-en-vivo-y-ultimas-noticias-de-hoy-13-de-marzo-de-2023-senamhi-coer-piura-gore-piura-lluvias-en-piura-aj/"
+  note: "Versión de prensa de un dato de la estación automática de SENAMHI: 'A las 7:00 a. m … 14 de marzo … un caudal pico de hasta 1,234 m3/s'. El COER (red PECHP) reportó valores mayores en Tambogrande (entrada siguiente)."
+
+- station_code: null
+  reference_station: "Tambogrande (red PECHP/COER)"
+  river: "Piura"
+  event: "Ciclón Yaku y Niño costero 2023"
+  date: "2023-03-15"
+  value: 1482
+  unit: "m3/s"
+  kind: "unknown"
+  source: "Infomercado, Situación del río Piura en vivo: minuto a minuto del reporte del COER (14/15-mar-2023)"
+  url: "https://infomercado.pe/situacion-del-rio-piura-en-vivo-conoce-el-minuto-a-minuto-del-reporte-del-coer-14032023-esm/"
+  note: "Versión de prensa de un reporte del COER, 06:00 del 15-mar-2023. station_code null porque no consta que sea la misma estación que la automática de SENAMHI (47E0522C). El 14-mar a las 04:00 el COER reportó 1 249 m3/s, hora del desborde en Tambogrande (La Hora)."
+
+# --- Río Chira ---------------------------------------------------------------
+
+- station_code: null
+  reference_station: "Puente Sullana"
+  river: "Chira"
+  event: "El Niño 1982-83"
+  date: "1983"
+  value: 3227.08
+  unit: "m3/s"
+  kind: "daily_mean"
+  source: "JICA/MINAG, Appendix-5 Hydrologic Study of Chira River Basin, Table 4.4 Maximum Daily Discharge of station Puente Sullana and Ardilla (datos DGIH-MINAGRI), p. 47"
+  url: "https://openjicareport.jica.go.jp/pdf/12123360_04.pdf"
+  note: "Máximo medio diario anual. Sin estación SENAMHI equivalente en la API."
+
+- station_code: "47E09732"
+  reference_station: "Ardilla"
+  river: "Chira"
+  event: "El Niño 1982-83"
+  date: "1983"
+  value: 2469.30
+  unit: "m3/s"
+  kind: "daily_mean"
+  source: "JICA/MINAG, Appendix-5 Hydrologic Study of Chira River Basin, Table 4.4 (datos DGIH-MINAGRI), p. 47"
+  url: "https://openjicareport.jica.go.jp/pdf/12123360_04.pdf"
+  note: "Máximo medio diario anual. Se asume que la estación histórica Ardilla (Lancones) es la misma ubicación que La Ardilla de SENAMHI (47E09732); no verificado con SENAMHI."
+
+- station_code: null
+  reference_station: "Puente Sullana"
+  river: "Chira"
+  event: "El Niño 1997-98"
+  date: "1998"
+  value: 3005.0
+  unit: "m3/s"
+  kind: "daily_mean"
+  source: "JICA/MINAG, Appendix-5 Hydrologic Study of Chira River Basin, Table 4.4 (datos DGIH-MINAGRI), p. 47-48"
+  url: "https://openjicareport.jica.go.jp/pdf/12123360_04.pdf"
+  note: "Máximo medio diario anual. La tabla sale desalineada al extraer el texto; el valor se asignó a 1998 reconstruyendo el orden de la tabla. Revisar a mano en el PDF."
+
+- station_code: "47E09732"
+  reference_station: "Ardilla"
+  river: "Chira"
+  event: "El Niño 1997-98"
+  date: "1998"
+  value: 3620.8
+  unit: "m3/s"
+  kind: "daily_mean"
+  source: "JICA/MINAG, Appendix-5 Hydrologic Study of Chira River Basin, Table 4.4 (datos DGIH-MINAGRI), p. 47-48"
+  url: "https://openjicareport.jica.go.jp/pdf/12123360_04.pdf"
+  note: "Máximo medio diario anual, alineación reconstruida (ver entrada de Puente Sullana 1998); concuerda con la serie de ANA-DCPRH, Estudio de máximas avenidas costa norte, 2010 (https://sigrid.cenepred.gob.pe/sigridv3/documento/9242/descargar). Se asume equivalencia con La Ardilla de SENAMHI; no verificado."
+
+- station_code: "47E9177A"
+  reference_station: "El Ciruelo"
+  river: "Chira"
+  event: "Niño costero 2017"
+  date: "2017-03-31"
+  value: 2286.2
+  unit: "m3/s"
+  kind: "instantaneous"
+  source: "PECHP, Informe Hidrometeorológico Mes: Marzo 2017 (Informes Técnicos hidro N° 00003-2017), p. 2"
+  url: "https://cdn.www.gob.pe/uploads/document/file/3274125/Informes%20T%C3%A9cnicos%20hidro%20N%C2%B0%2000003-2017.pdf"
+  note: "'El río Chira en El Ciruelo registró descargas instantáneas de 2286.2 m3/s ... los días 31'. Estación del PECHP; se asume el mismo sitio que El Ciruelo de SENAMHI (47E9177A); no verificado. En abril de 2017 el máximo instantáneo fue 1 934,1 (10-abr)."
+
+- station_code: null
+  reference_station: "Reservorio Poechos, ingreso"
+  river: "Chira"
+  event: "Niño costero 2017"
+  date: "2017-03-22"
+  value: 2742.5
+  unit: "m3/s"
+  kind: "daily_mean"
+  source: "PECHP, Informe Hidrometeorológico Mes: Marzo 2017, tabla Descargas medias diarias del reservorio de Poechos"
+  url: "https://cdn.www.gob.pe/uploads/document/file/3274125/Informes%20T%C3%A9cnicos%20hidro%20N%C2%B0%2000003-2017.pdf"
+  note: "Ingreso medio diario máximo del mes."
+
+- station_code: null
+  reference_station: "Reservorio Poechos, aliviadero"
+  river: "Chira"
+  event: "Niño costero 2017"
+  date: "2017-03-31"
+  value: 2362.5
+  unit: "m3/s"
+  kind: "daily_mean"
+  source: "PECHP, Informe Hidrometeorológico Mes: Marzo 2017, tabla Descargas medias diarias del reservorio de Poechos"
+  url: "https://cdn.www.gob.pe/uploads/document/file/3274125/Informes%20T%C3%A9cnicos%20hidro%20N%C2%B0%2000003-2017.pdf"
+  note: "Descarga media diaria máxima por el aliviadero; salida total ese día 2 450,9 m3/s; cota 99,70 msnm (100,28 el 1-abr)."
+
+- station_code: null
+  reference_station: "Presa derivadora Sullana (río Chira)"
+  river: "Chira"
+  event: "Niño costero 2017"
+  date: "2017-03-31"
+  value: 2969.6
+  unit: "m3/s"
+  kind: "daily_mean"
+  source: "PECHP, Informe Hidrometeorológico Mes: Marzo 2017, tabla Descargas medias diarias de los ríos Chira y Piura"
+  url: "https://cdn.www.gob.pe/uploads/document/file/3274125/Informes%20T%C3%A9cnicos%20hidro%20N%C2%B0%2000003-2017.pdf"
+  note: "Media diaria máxima del mes aguas abajo de la presa Sullana (columna R. Chira)."
+
+- station_code: null
+  reference_station: "Reservorio Poechos, aliviadero"
+  river: "Chira"
+  event: "Niño costero 2023"
+  date: "2023-04-17"
+  value: 2945
+  unit: "m3/s"
+  kind: "unknown"
+  source: "INDECI, Informe de Emergencia N° 2186 (27-jul-2023), Lluvias intensas en el departamento de Piura, p. 1"
+  url: "https://portal.indeci.gob.pe/wp-content/uploads/2023/07/INFORME-DE-EMERGENCIA-N.%C2%BA-2186-27JUL2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-164-DEE.pdf"
+  note: "'El 16 y 17 de abril de 2023 ... descargó por el aliviadero de la represa de Poechos un volumen de agua de 2945 m3/s' (la fuente dice 'volumen' pero da m3/s). El Búho atribuye la misma cifra al PECHP para la noche del 17-abr. El 27-abr el COER (Alerta N° 20-2023, vía El Tiempo) informó un caudal de laminación de 3 200 m3/s; no se encontró el informe del PECHP de 2023."
+
+# --- Archivo horario SENAMHI 2023 (API del Observatorio, archivada el 28-nov-2026) ---
+# Máximos de la ventana 15-feb a 30-abr-2023 en data/history/2023-0{2,3,4}/{código}.csv.
+
+- station_code: "47E0415A"
+  reference_station: "Puente Ñácara"
+  river: "Piura"
+  event: "Ciclón Yaku y Niño costero 2023"
+  date: "2023-03-14"
+  value: 1361.24
+  show_at: ["47E0415A"]
+  unit: "m3/s"
+  kind: "hourly"
+  source: "SENAMHI, API del Observatorio (serie horaria), archivada por el observatorio el 28-nov-2026; datos sujetos a revisión"
+  url: "https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0415A/hydrogram?type=HOURLY&variable=FLOW&date=2023-03-14T13:00"
+  note: "Máximo horario de la ventana 21-feb a 30-abr-2023, a las 13:00 del 14-mar-2023. El valor de las 07:00 (1 110,69) coincide con el Boletín de Aviso Hidrológico 986-2023 de INDECI."
+
+- station_code: "47E0522C"
+  reference_station: "Tambogrande"
+  river: "Piura"
+  event: "Ciclón Yaku y Niño costero 2023"
+  date: "2023-03-15"
+  value: 1441.69
+  show_at: ["47E0522C"]
+  unit: "m3/s"
+  kind: "hourly"
+  source: "SENAMHI, API del Observatorio (serie horaria), archivada por el observatorio el 28-nov-2026; datos sujetos a revisión"
+  url: "https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0522C/hydrogram?type=HOURLY&variable=FLOW&date=2023-03-15T03:00"
+  note: "Máximo horario de la ventana 7-mar a 30-abr-2023 (la serie archivada empieza el 7-mar), a las 03:00 del 15-mar-2023. El valor de las 07:00 del 14-mar (1 233,98) coincide con el 1 234 publicado por El Tiempo. El COER reportó 1 482 a las 06:00 del 15-mar (red PECHP, otra fuente)."
+
+- station_code: "47E0B1DE"
+  reference_station: "Pte. Simón Rodríguez"
+  river: "Chira"
+  event: "Niño costero 2023"
+  date: "2023-04-17"
+  value: 2045.69
+  show_at: ["47E0B1DE"]
+  unit: "m3/s"
+  kind: "hourly"
+  source: "SENAMHI, API del Observatorio (serie horaria), archivada por el observatorio el 28-nov-2026; datos sujetos a revisión"
+  url: "https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0B1DE/hydrogram?type=HOURLY&variable=FLOW&date=2023-04-17T17:00"
+  note: "Máximo horario de la ventana 15-feb a 30-abr-2023, a las 17:00 y de nuevo a las 20:00 del 17-abr-2023, durante la descarga de 2 945 m3/s por el aliviadero de Poechos (16-17 abr, INDECI) y el desborde del Chira en Sullana y Paita. Otros valores: 28-abr 1 680,6 (14:00, desborde en Querecotillo la noche del 27 al 28); 29-abr 1 186,5 a las 16:00 (hora de la rotura del dique 1020)."
+
+- station_code: "47E09732"
+  reference_station: "La Ardilla"
+  river: "Chira"
+  event: "Niño costero 2023"
+  date: "2023-04-27"
+  value: 2767.85
+  unit: "m3/s"
+  kind: "hourly"
+  source: "SENAMHI, API del Observatorio (serie horaria), archivada por el observatorio el 28-nov-2026; datos sujetos a revisión"
+  url: "https://servicios.senamhi.gob.pe/api/hydrology/stations/47E09732/hydrogram?type=HOURLY&variable=FLOW&date=2023-04-27T03:00"
+  note: "Máximo horario de la ventana 15-feb a 30-abr-2023, a las 03:00 del 27-abr-2023 (entrada a Poechos). Ese día el COER informó una laminación de 3 200 m3/s. Sin show_at a la espera de decisión."
+
+# --- 2017: cuenca media y otras cifras discrepantes ---------------------------
+
+- station_code: null
+  reference_station: "Tambogrande (red PECHP)"
+  river: "Piura"
+  event: "Niño costero 2017"
+  date: "2017-03-26"
+  value: 2852
+  unit: "m3/s"
+  kind: "unknown"
+  source: "América TV, Piura: Ejecutivo toma medidas para evitar más daños por crecida del río (26-mar-2017), con tuit del COEN y datos del PECHP"
+  url: "https://www.americatv.com.pe/noticias/actualidad/piura-ejecutivo-toma-medidas-evitar-mas-danos-crecida-rio-n270503"
+  note: "Versión de prensa de un dato oficial: 'Caudal ascendió a 2,852 m3/seg en la estación Tambogrande (2 pm)'. El mismo tuit estimaba la llegada a Sánchez Cerro 'entre las 13:00 y 14:00 horas' (no dice el día; por contexto, el 27-mar). La nota no muestra fecha; los tuits incrustados son del 26-mar-2017. station_code null: no consta que sea la misma estación que la automática de SENAMHI."
+
+- station_code: null
+  reference_station: "Tambogrande (red PECHP)"
+  river: "Piura"
+  event: "Niño costero 2017"
+  date: "2017-03-26"
+  value: 2676.0
+  unit: "m3/s"
+  kind: "daily_mean"
+  source: "PECHP, Informe Hidrometeorológico Mes: Marzo 2017, tabla Río Piura (columnas Puente Ñácara y Tambogrande)"
+  url: "https://cdn.www.gob.pe/uploads/document/file/3274125/Informes%20T%C3%A9cnicos%20hidro%20N%C2%B0%2000003-2017.pdf"
+  note: "Caudal diario máximo del mes; la tabla no lo rotula como media, se asume media diaria como en las demás tablas del informe. 27-mar: 1 363,4. Puente Ñácara en la misma tabla: 26-mar 929,1; 27-mar 418,4; máximo del mes 940,3 el 4-mar."
+
+- station_code: null
+  reference_station: "Río Piura (la fuente no indica estación)"
+  river: "Piura"
+  event: "Niño costero 2017"
+  date: "2017-03-27"
+  value: 3800
+  unit: "m3/s"
+  kind: "unknown"
+  source: "INDECI, Compendio Estadístico del INDECI 2017 - Gestión Reactiva, p. 28"
+  url: "https://cdn.www.gob.pe/uploads/document/file/1048401/20180227171454120200726-15599-1ptpifw.pdf"
+  note: "'el rio Piura el 27 de marzo 2017, tuvo su máxima avenida con un caudal de 3,800 m3/seg por encima de los datos históricos'. Sin estación ni método; no coincide con el PECHP (3 468 en Los Ejidos) ni con CAF (4 424 en 1998)."
+
+- station_code: null
+  reference_station: "Río Piura (la fuente no indica estación)"
+  river: "Piura"
+  event: "Niño costero 2017"
+  date: "2017-03-27"
+  value: 3016
+  unit: "m3/s"
+  kind: "unknown"
+  source: "INGEMMET, Informe técnico A6787, Peligros geológicos y geohidrológicos detonados por el Niño Costero 2017 en la región Piura, p. 7"
+  url: "https://sigrid.cenepred.gob.pe/sigridv3/documento/3969/descargar"
+  note: "'El caudal del río Piura causante de los desbordes el día 27 de marzo, alcanzó 3 016 m3/seg y el máximo caudal soportado ... fue 3 468 m3/seg (presa Los Ejidos)'. Sin estación ni hora para el 3 016."
+
+- station_code: null
+  reference_station: "Ciudad de Piura (la fuente no indica estación)"
+  river: "Piura"
+  event: "Niño costero 2017"
+  date: "2017-03-27"
+  value: 3465
+  unit: "m3/s"
+  kind: "unknown"
+  source: "JICA / CTI Engineering, Estudio básico de la demanda de control de inundaciones en la República del Perú (2017), parte 03, p. 48"
+  url: "https://openjicareport.jica.go.jp/pdf/1000034201_03.pdf"
+  note: "Estimación a partir del nivel de agua: 'parece haber entrado un caudal de 3465 m3/s ... según los datos de monitoreo del nivel de agua'."
+
+- station_code: null
+  reference_station: "Río Piura (la fuente no indica estación)"
+  river: "Piura"
+  event: "El Niño 1982-83"
+  date: "1983"
+  value: 2300
+  unit: "m3/s"
+  kind: "unknown"
+  source: "OPS/OMS, Crónicas de desastres: Fenómeno El Niño 1997-1998 (2000), cap. 4, p. 35"
+  url: "https://eird.org/esp/cdcapra/pdf/spa/doc12863/doc12863-4.pdf"
+  note: "'En 1983 el máximo había sido de 2.300 m3/segundo', sin estación. Tercera cifra distinta para 1983 (CAF 2 478; ANA 3 200)."

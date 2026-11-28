@@ -15,7 +15,7 @@ Ojo: el hidrograma solo devuelve ~3 días. Hay que archivar desde el día uno pa
 ## 2. Estaciones relevantes y umbrales oficiales (m³/s)
 | Estación | Código | Río | Amarillo | Naranja | Rojo | Nota |
 |---|---|---|---|---|---|---|
-| Puente Ñácara (Chulucanas) | 47E0415A | Piura | 647 | 830 | 1100 | 8–12 h aguas arriba de la ciudad |
+| Puente Ñácara (Chulucanas) | 47E0415A | Piura | 647 | 830 | 1100 | aguas arriba de la ciudad; tiempo de tránsito en `docs/tiempos-transito.md` (la cifra de 8-12 h no tiene fuente oficial, ver §7) |
 | Tambogrande | 47E0522C | Piura | 760 | 1100 | 1600 | tuvo S/D en feb–abr 2026 |
 | Puente Eguiguren (ciudad de Piura) | 210503 | Piura | 900 | 1290 | 1900 | mismos umbrales que Sánchez Cerro (PECHP) |
 | Salitral | 47E067B6 | Piura | – | – | – | sin umbrales |
@@ -86,3 +86,10 @@ La inundación urbana de Piura del 26–28 nov fue por lluvia (117–163 mm) sin
 - **WFS `aviso_hidro_pub`** devuelve avisos de todo el país; se filtra con `cql_filter=cod_zonal='01'`. Campos: `num_aviso`, `nom_estacion`, `titulo`, `nivel` (1-3), `color_text`, `fecha_hora` (UTC), `peligro_nivel`, `recomendacion_nivel`.
 - **WFS `reservorios`:** 24 reservorios del país; Poechos (30,82 %) y San Lorenzo (68,81 %), ambos con fecha 27-nov.
 - **Avisos meteorológicos por punto:** devuelven `legends` (niveles 2 a 4: moderada, fuerte, extrema) y `weatherWarnings` con número, título, descripción, vigencia, nivel y mapas por día. El 28-nov había dos avisos de nivel extrema para Catacaos: N.° 485 (temperatura nocturna) y N.° 486 (precipitaciones en la costa norte y la sierra).
+
+**Corrección (28-nov-2026, 17:10).** La cifra "8-12 h de Puente Ñácara a la ciudad, según SENAMHI DZ01" (§6 de este documento y §5 y §10 de CLAUDE.md) no aparece en ningún documento de SENAMHI. Solo está en una nota de *El Tiempo* del 10-mar-2023, sin atribuir. Otras fuentes dan:
+- 24 h en el aviso hidrológico SENAMHI N.° 089-2019;
+- unas 36 h según el jefe zonal de SENAMHI citado por Andina en febrero de 2026;
+- entre 18 y 31 h en las crecidas de 2026 registradas por el observatorio.
+
+Detalle en `docs/tiempos-transito.md`. El sitio y el boletín ya no usan la cifra de 8-12 h.

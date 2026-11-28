@@ -17,6 +17,11 @@ def next_update(now: datetime) -> datetime:
     return candidate if candidate > now else candidate + timedelta(hours=1)
 
 
+def is_city(code: str | None, name: str) -> bool:
+    """Eguiguren (SENAMHI) y Sánchez Cerro (PECHP) están en el mismo tramo urbano del río."""
+    return code == "210503" or "Sánchez Cerro" in name or "ciudad de Piura" in name
+
+
 def is_rain_warning(title: str) -> bool:
     return any(word in title.upper() for word in RAIN_WORDS)
 
@@ -45,10 +50,17 @@ def _threshold_hint(s: StationState) -> str:
 
 
 def _upstream_hint(s: StationState) -> str:
-    for link in s.downstream:
-        if link.status == "official" and link.hours_min is not None and link.hours_max is not None:
-            return f", {fmt.num(link.hours_min)}-{fmt.num(link.hours_max)} h aguas arriba de la ciudad"
-    return ""
+    """Rango de horas hasta la ciudad que cubre todos los tramos con fuente (transit.yml, use_for_eta)."""
+    hours = [
+        (l.hours_min, l.hours_max)
+        for l in s.downstream
+        if l.hours_min is not None and l.hours_max is not None and is_city(l.to_code, l.to_name)
+    ]
+    if not hours:
+        return ""
+    low, high = min(h[0] for h in hours), max(h[1] for h in hours)
+    span = fmt.num(low) if low == high else f"{fmt.num(low)}-{fmt.num(high)}"
+    return f", unas {span} h aguas arriba de la ciudad"
 
 
 def render_bulletin(latest: Latest) -> str:
@@ -99,7 +111,7 @@ def render_bulletin(latest: Latest) -> str:
         lines.append(f"Aviso meteorológico SENAMHI N.° {w.number} (nivel {w.level.lower()}): {w.title}.")
 
     lines.append("El Bajo Piura no tiene estación de medición: el último dato es Eguiguren.")
-    lines.append("Tendencias calculadas por el observatorio; no son pronóstico oficial.")
+    lines.append("Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial.")
     url = latest.project.get("public_url") or latest.project.get("repo_url", "")
     lines.append(f"Fuente: SENAMHI. Datos sujetos a revisión. Más: {url}")
     lines.append(f"Próxima actualización: {fmt.hour(next_update(now))}.")
