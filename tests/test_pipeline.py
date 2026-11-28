@@ -121,3 +121,36 @@ def test_latest_fixture_validates_and_renders_bulletin():
     assert "Próxima actualización" in text
     assert "Pte. Eguiguren" in text and "Fuente: SENAMHI" in text
     assert len(text) < 2000
+
+
+def test_downstream_eta_uses_data_time():
+    links = [
+        {"from_code": "47E0415A", "to_code": "210503", "to_name": "Ciudad", "hours_min": 8, "hours_max": 12,
+         "source": "SENAMHI DZ01", "status": "official"},
+        {"from_code": "47E0522C", "to_code": "210503", "to_name": "Ciudad", "hours_min": 6, "hours_max": 9,
+         "source": "otro", "status": "estimate"},
+    ]
+    t = datetime(2026, 11, 28, 15, tzinfo=LIMA)
+    result = derive.downstream("47E0415A", links, t)
+    assert len(result) == 1
+    assert result[0].eta_from_local == t + timedelta(hours=8)
+    assert result[0].eta_to_local == t + timedelta(hours=12)
+    assert derive.downstream("47E0415A", links, None)[0].eta_from_local is None
+
+
+def test_hydro_year_and_season_peak():
+    assert derive.hydro_year_start(datetime(2026, 11, 28, tzinfo=LIMA)) == datetime(2026, 9, 1, tzinfo=LIMA)
+    assert derive.hydro_year_start(datetime(2026, 3, 14, tzinfo=LIMA)) == datetime(2025, 9, 1, tzinfo=LIMA)
+    sp = derive.season_peak(_series([None, 3, 9, 4]), "2026-2027")
+    assert sp and sp.value == 9 and sp.data_from == datetime(2026, 11, 28, 1, tzinfo=LIMA)
+    assert derive.season_peak(_series([None]), "2026-2027") is None
+
+
+def test_historical_peaks_only_shown_where_marked():
+    catalog = [
+        {"station_code": "210503", "event": "2017", "date": "2017-03-27", "value": 3468, "show_at": ["210503"],
+         "reference_station": "Los Ejidos", "source": "PECHP"},
+        {"station_code": "210503", "event": "1983", "date": "1983", "value": 2478, "source": "CAF"},
+    ]
+    shown = derive.historical_peaks("210503", catalog)
+    assert [p.event for p in shown] == ["2017"]
