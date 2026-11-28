@@ -48,7 +48,7 @@ La API acepta fechas pasadas en `date` y devuelve ~80 h hacia atrás. Eso contra
 2. 15-feb a 30-abr 2023 (ciclón Yaku) para Ñácara, Tambogrande, Simón Rodríguez, La Ardilla y El Ciruelo.
 3. 1-set-2026 a hoy para todas las estaciones.
 
-Disponibilidad comprobada: Ñácara tiene datos horarios desde al menos marzo de 2023; Eguiguren no tiene datos en marzo de 2025 pero sí en marzo de 2026. Total: unas 700 consultas en unas 2 h, una vez. Es una excepción documentada a la regla de una consulta por hora, que rige para producción.
+Disponibilidad comprobada: Ñácara tiene datos horarios desde al menos marzo de 2023; Eguiguren no tiene datos en marzo de 2025 pero sí en marzo de 2026. Total: unas 850 consultas en unos 45 minutos (16:29-17:13), una sola vez. Es una excepción documentada a la regla de una consulta por hora, que rige para producción.
 
 **D13. Formato de números: espacio como separador de miles y coma decimal.**
 Ejemplos: 1 900 m³/s; 30,8 %. Razón: CLAUDE.md escribe "1 900"; la coma decimal es la norma de Luis para textos públicos. El espacio es no separable para que la cifra no se parta en dos líneas.
