@@ -34,11 +34,16 @@ areas:
         flow: 3468
         reference: Presa Los Ejidos, pico a las 12:00 del 27-mar-2017 (PECHP); media diaria en Sánchez Cerro 2 754,5
         text: >-
-          El río salió del cauce en el centro de Piura y en Castilla entre las 06:00 y las 07:00, antes del pico.
-          El agua llegó a la plaza de Armas y alcanzó 1,50 m en el centro; pasó sobre el puente Cáceres y se
-          cerraron los puentes entre Piura y Castilla. En el mercado de Castilla llegó a 1,20 m.
-        confidence: testimony
+          Según INDECI, el río se desbordó hacia las 06:00 en la ciudad, seis horas antes del pico. La sección del
+          puente Cáceres no alcanzó: el agua represada inundó Los Cocos del Chipe, la Universidad Nacional de Piura
+          y el terminal de Castilla, pasó sobre el puente y salió por ambas márgenes. Llegó a la plaza de Armas
+          (1,50 m en el centro) y al mercado de Castilla (1,20 m). Se cerraron los puentes entre Piura y Castilla.
+        confidence: documented
         sources:
+          - label: INDECI, Compendio Estadístico 2017, p. 28 (hora)
+            url: https://cdn.www.gob.pe/uploads/document/file/1048401/20180227171454120200726-15599-1ptpifw.pdf
+          - label: INGEMMET, Informe técnico A6787, p. 38-40
+            url: https://sigrid.cenepred.gob.pe/sigridv3/documento/3969/descargar
           - label: PECHP, informe hidrometeorológico de marzo de 2017
             url: https://cdn.www.gob.pe/uploads/document/file/3274125/Informes%20T%C3%A9cnicos%20hidro%20N%C2%B0%2000003-2017.pdf
           - label: LACCEI 2020, paper 276 (hora del pico)
@@ -82,32 +87,58 @@ areas:
     title: Bajo Piura (Catacaos, Cura Mori, El Tallán, La Arena, La Unión)
     station_code: "210503"
     note: >-
-      No hay estación de medición en el Bajo Piura. Se compara con el caudal de la ciudad (Eguiguren), que
-      llega aquí horas después; no hay tiempo de tránsito oficial. Las horas de 2017 vienen de crónicas.
-    gaps: Bernal, Vice, Bellavista de la Unión, Rinconada Llicuar y Sechura en 2017; Pedregal Grande y La Legua en 2023; impactos de 1983.
+      No hay estación de medición en el Bajo Piura. Se compara con el caudal de la ciudad (Eguiguren). No hay
+      tiempo de tránsito oficial de la ciudad al Bajo Piura. En 2017 el Bajo Piura se inundó a la misma hora
+      que la ciudad: con el cauce lleno, el río se desborda por varios puntos a la vez y no hay que esperar
+      a que el agua "baje".
+    gaps: hora de cada rotura de defensa en 2017; Bernal, Vice, Bellavista de la Unión, Rinconada Llicuar y Sechura en 2017; Pedregal Grande y La Legua en 2023; impactos de 1983.
     rows:
       - kind: record
         year: "1998"
         flow: 4424
         reference: Puente Sánchez Cerro, 12-mar-1998, caudal estimado (CAF)
         text: >-
-          Inundaciones prolongadas de viviendas en Cura Mori, Chato Chico y El Tallán, entre otras localidades.
+          El río no se desbordó en la ciudad, pero hubo desbordes aguas abajo. Inundaciones prolongadas de
+          viviendas en Cura Mori, Chato Chico y El Tallán; 2 300 evacuados en Cura Mori y 700 en La Arena.
           La laguna Ramón creció hasta unirse con el río Motupe-La Leche y formó la laguna La Niña.
         confidence: documented
         sources:
-          - label: CAF, Las lecciones de El Niño, vol. V Perú (2000), p. 37 y 61-62
+          - label: CAF, Las lecciones de El Niño, vol. V Perú (2000), p. 37, 61-62 y 163-164
             url: https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf
+      - kind: impact
+        year: "2002"
+        flow: 3642
+        reference: Sánchez Cerro o Los Ejidos (la fuente no distingue), abril de 2002; fuente única (ANA)
+        text: >-
+          Desborde del río Piura el 6 y 7 de abril. Damnificados: 11 700 en Catacaos (en parte por cuenca ciega),
+          8 390 en Cura Mori, 5 895 en Bernal, 3 852 en Cristo Nos Valga, 1 655 en El Tallán y 86 en Sechura.
+          El caudal no tiene fecha exacta ni otra fuente que lo confirme.
+        confidence: documented
+        sources:
+          - label: ANA-DEPHM, estudio de puntos críticos del río Piura, p. 74 (caudal)
+            url: https://sigrid.cenepred.gob.pe/sigridv3/documento/972/descargar
+          - label: SENAMHI, Inventario de eventos de inundaciones, anexo C, p. 35 (damnificados)
+            url: https://www.senamhi.gob.pe/load/file/01401SENA-99.pdf
       - kind: impact
         year: "2017"
         flow: 3468
         reference: Presa Los Ejidos, pico a las 12:00 del 27-mar-2017 (PECHP)
         text: >-
-          El río rebasó los sacos del dique de Simbilá (Catacaos) a las 04:00 del 27-mar. El agua llegó al centro
-          de Catacaos entre las 10:00 y las 14:00. Diez de los 14 centros poblados de Catacaos quedaron bajo el
-          agua y Cura Mori se inundó por completo. Áreas inundadas: El Tallán 33,83 km², Cura Mori 32,51,
-          Catacaos 27,39, La Unión 14,53 y La Arena 1,73.
-        confidence: testimony
+          El Bajo Piura se inundó a la misma hora que la ciudad, no después: según INDECI, el desborde empezó
+          hacia las 06:00 en Catacaos, Cucungará (Cura Mori) y Pedregal, y a las 10:00 llegó a su punto crítico.
+          Antes, a las 04:00, el río ya rebasaba los sacos del dique de Simbilá. El muro de tierra de la margen
+          izquierda se rompió en cinco puntos (El Rancho, Pedregal, puente Independencia, Los Mores y Pan de
+          Azúcar), de 61 a 140 m cada uno. Diez de los 14 centros poblados de Catacaos quedaron bajo el agua y
+          Cura Mori se inundó por completo. Murieron 4 personas en Catacaos y Cura Mori, y 11 964 personas
+          pasaron a 34 albergues. Áreas inundadas: El Tallán 33,83 km², Cura Mori 32,51 y Catacaos 27,39.
+        confidence: documented
         sources:
+          - label: INDECI, Compendio Estadístico 2017, p. 28 (horas y albergues)
+            url: https://cdn.www.gob.pe/uploads/document/file/1048401/20180227171454120200726-15599-1ptpifw.pdf
+          - label: INGEMMET, Informe técnico A6787, p. 43-50 (roturas del muro)
+            url: https://sigrid.cenepred.gob.pe/sigridv3/documento/3969/descargar
+          - label: ISET-International, Learning from El Niño Costero 2017, p. 25 (fallecidos)
+            url: https://i-s-e-t.org/wp-content/uploads/Learning-from-El-Nino-Costero-2017-Opportunities-for-building-resilience-in-Peru.pdf
           - label: R. Zapata, UDEP Hoy, 27-abr-2017
             url: https://www.udep.edu.pe/hoy/2017/04/a-un-mes-de-la-inundacion-en-piura/
           - label: Testimonio en El Tiempo, 27-mar-2025

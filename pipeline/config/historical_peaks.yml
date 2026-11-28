@@ -3,6 +3,10 @@
 # station_code: código SENAMHI cuando la estación de la API es la misma o una sección equivalente del
 # mismo tramo (se aclara en note); null si no hay equivalencia clara.
 # Detalle y contexto de cada valor: docs/impactos-historicos.md.
+# show_at: lista de códigos de estación en cuya tarjeta del sitio se muestra el valor como comparación
+# histórica. Solo se muestran las entradas que lo tienen; puede apuntar a una estación distinta de
+# station_code (p. ej., Los Ejidos 2017 se muestra en 210503), y entonces el sitio debe mostrar
+# reference_station junto al valor.
 # Borrador: 28-nov-2026.
 
 - station_code: "210503"
@@ -236,7 +240,7 @@
   kind: "daily_mean"
   source: "JICA/MINAG, Appendix-5 Hydrologic Study of Chira River Basin, Table 4.4 (datos DGIH-MINAGRI), p. 47-48"
   url: "https://openjicareport.jica.go.jp/pdf/12123360_04.pdf"
-  note: "Máximo medio diario anual, alineación reconstruida (ver entrada de Puente Sullana 1998); concuerda con la serie de ANA-DCPRH, Estudio de máximas avenidas costa norte, 2010 (https://sigrid.cenepred.gob.pe/sigridv3/documento/9242/descargar). Se asume equivalencia con La Ardilla de SENAMHI; no verificado."
+  note: "Máximo medio diario anual, alineación reconstruida (ver entrada de Puente Sullana 1998); la serie de ANA-DCPRH, Estudio de máximas avenidas costa norte, 2010 (https://sigrid.cenepred.gob.pe/sigridv3/documento/9242/descargar), coincide en años vecinos, lo que respalda la alineación; revisar a mano. Se asume equivalencia con La Ardilla de SENAMHI; no verificado."
 
 - station_code: "47E9177A"
   reference_station: "El Ciruelo"
@@ -350,7 +354,8 @@
   kind: "hourly"
   source: "SENAMHI, API del Observatorio (serie horaria), archivada por el observatorio el 28-nov-2026; datos sujetos a revisión"
   url: "https://servicios.senamhi.gob.pe/api/hydrology/stations/47E09732/hydrogram?type=HOURLY&variable=FLOW&date=2023-04-27T03:00"
-  note: "Máximo horario de la ventana 15-feb a 30-abr-2023, a las 03:00 del 27-abr-2023 (entrada a Poechos). Ese día el COER informó una laminación de 3 200 m3/s. Sin show_at a la espera de decisión."
+  show_at: ["47E09732"]
+  note: "Máximo horario de la ventana 15-feb a 30-abr-2023, a las 03:00 del 27-abr-2023 (entrada a Poechos). Ese día el COER informó una laminación de 3 200 m3/s."
 
 # --- 2017: cuenca media y otras cifras discrepantes ---------------------------
 
