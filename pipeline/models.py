@@ -62,11 +62,20 @@ class WarningPoint(BaseModel):
     lon: float
 
 
+class RainStationConfig(BaseModel):
+    code: str
+    name: str
+    basin: str
+    lat: float
+    lon: float
+
+
 class Config(BaseModel):
     rivers: list[RiverConfig]
     stations: list[StationConfig]
     reservoirs: list[ReservoirConfig]
     warning_points: list[WarningPoint]
+    rain_stations: list[RainStationConfig] = []
 
 
 class Reading(BaseModel):
@@ -271,6 +280,37 @@ class PechpReport(BaseModel):
     fetched_at_utc: datetime | None
 
 
+class RainNow(BaseModel):
+    """Lluvia horaria de una estación automática y su acumulado archivado de 24 h."""
+
+    code: str
+    name: str
+    basin: str
+    time_local: datetime | None
+    last_hour_mm: float | None
+    sum_24h_mm: float | None
+    hours_24h: int
+    quality: Quality
+
+
+class RainDayStation(BaseModel):
+    code: str
+    name: str
+    district: str
+    value_mm: float
+    extreme: str | None = None
+    extreme_level: int | None = None
+
+
+class RainDay(BaseModel):
+    """Lluvia diaria por estación en el departamento de Piura (SENAMHI, observaciones)."""
+
+    date: str
+    stations: list[RainDayStation]
+    reporting: int
+    source: str
+
+
 class Contact(BaseModel):
     number: str
     label: str
@@ -288,6 +328,8 @@ class Latest(BaseModel):
     stations: list[StationState]
     reservoirs: list[Reservoir]
     pechp: PechpReport | None = None
+    rain_now: list[RainNow] = []
+    rain_day: RainDay | None = None
     hydro_warnings: list[HydroWarning]
     weather_warnings: list[WeatherWarning]
     sources: list[SourceStatus]

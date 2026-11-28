@@ -20,7 +20,9 @@ Caudal de los ríos Piura y Chira en tiempo casi real, con los umbrales oficiale
 
 - API del Observatorio SENAMHI: estado de estaciones, series horarias y umbrales.
 - GeoServer PHISIS de SENAMHI: avisos hidrológicos y llenado de reservorios.
-- Avisos meteorológicos de SENAMHI para Catacaos, Chulucanas y Sullana.
+- Avisos meteorológicos de SENAMHI para Catacaos, Chulucanas y Sullana, y los avisos de lluvia próximos que alcanzan a Piura.
+- Lluvia horaria de 8 estaciones automáticas de SENAMHI en la cuenca alta, y lluvia diaria de ayer en Piura.
+- Informe hidrometeorológico diario del PECHP (Gobierno Regional Piura): Puente Sánchez Cerro y Poechos.
 
 El detalle y las limitaciones están en [`docs/fuentes-datos-rio-piura.md`](docs/fuentes-datos-rio-piura.md). SENAMHI publica estos datos en tiempo casi real, sujetos a revisión y validación.
 

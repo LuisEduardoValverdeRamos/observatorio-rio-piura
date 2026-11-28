@@ -125,6 +125,13 @@ def render_bulletin(latest: Latest) -> str:
         tag = "próximo" if w.status == "Próximo" else "vigente"
         lines.append(f"Aviso meteorológico SENAMHI N.° {w.number} ({tag}, nivel {w.level.lower()}{when}): {w.title}.")
 
+    if latest.rain_day and latest.rain_day.stations:
+        top = latest.rain_day.stations[0]
+        extreme = f", {top.extreme.lower()}" if top.extreme else ""
+        lines.append(
+            f"Lluvia del {fmt.short_date(latest.rain_day.date)} en Piura: máximo {fmt.num(top.value_mm, 1)} mm "
+            f"en {top.name.title()} ({top.district.title()}){extreme}."
+        )
     lines.append("El Bajo Piura no tiene estación de medición: el último dato es Eguiguren.")
     phones = [c for c in latest.contacts if c.number in ("115", "116", "105", "106")]
     if phones:

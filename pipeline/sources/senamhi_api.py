@@ -66,3 +66,14 @@ def warning_detail(client: Client, warning_id: int) -> dict:
 def weather_warnings(client: Client, lat: float, lon: float) -> dict:
     url = f"{SENAMHI_API}/risks/weather-warnings/by-location"
     return _data(client.get_json(url, {"latitude": lat, "longitude": lon}))
+
+
+def rain_last_hour(client: Client) -> list[dict]:
+    """Última lectura horaria válida de lluvia (mm) de cada estación automática del país."""
+    return _data(client.get_json(f"{SENAMHI_API}/station/variables/LLUVIA/stations")) or []
+
+
+def rain_daily(client: Client, day: str, department: str = "PIURA") -> dict:
+    """Lluvia diaria por estación de un departamento, con calificación de extremos."""
+    params = {"variable": "PREC", "date": day, "department": department}
+    return _data(client.get_json(f"{SENAMHI_API}/meteorology/observations", params))

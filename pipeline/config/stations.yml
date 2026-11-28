@@ -224,3 +224,15 @@ warning_points:
     label: Bajo Chira (Sullana)
     lat: -4.9039
     lon: -80.6853
+
+# Estaciones automáticas de SENAMHI con lluvia horaria en la cuenca alta y media (indicador adelantado).
+# Códigos y coordenadas del catálogo /api/station/stations/actives (docs/fuentes-pendientes.md §2.1 y §5.2).
+rain_stations:
+  - {code: "472F6540", name: Chulucanas, basin: Piura, lat: -5.10844, lon: -80.16954}
+  - {code: "472F7636", name: Morropón, basin: Piura, lat: -5.19465, lon: -79.97107}
+  - {code: "472F86B2", name: Canchaque, basin: Piura, lat: -5.40055, lon: -79.6052}
+  - {code: "472761E6", name: Huarmaca, basin: Piura, lat: -5.56586, lon: -79.52544}
+  - {code: "472FB328", name: Chalaco, basin: Piura, lat: -5.03389, lon: -79.83}
+  - {code: "105145", name: Santo Domingo, basin: Piura, lat: -5.03827, lon: -79.87049}
+  - {code: "472FF022", name: Sapillica, basin: Chira, lat: -4.79639, lon: -79.99972}
+  - {code: "47E281B0", name: Hualcuy (Ayabaca), basin: Chira, lat: -4.74701, lon: -79.60729}

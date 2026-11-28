@@ -129,3 +129,9 @@ El servidor `servicios.regionpiura.gob.pe` no envía su certificado intermedio (
 
 **D27. Avisos meteorológicos de lluvia "próximos" para Piura.**
 La consulta por punto solo devuelve los avisos que ya rigen. El 28-nov, SENAMHI emitió el Aviso N.° 490 (nivel extremo, lluvias en la costa norte, del 30-nov al 2-dic), que esa consulta no mostraba. Ahora se consulta también `/api/risks/weather-warnings` (lista nacional con estado "Vigente" o "Próximo"). Por cada aviso de lluvia próximo se pide su detalle y se incluye solo si sus mapas abarcan el departamento de Piura. En el sitio y en el boletín se marca como "próximo", con su fecha de inicio. Costo: una consulta, más una por aviso de lluvia próximo.
+
+**D28. Lluvia: última hora en la cuenca alta y lluvia de ayer en Piura.**
+- `/api/station/variables/LLUVIA/stations` da la última lectura horaria de todas las estaciones automáticas del país en una sola consulta por corrida. Se filtran 8 estaciones de la cuenca alta (Chulucanas, Morropón, Canchaque, Huarmaca, Chalaco, Santo Domingo, Sapillica y Hualcuy), que se archivan como `rain`. El acumulado de 24 h sale del archivo, así que al principio está incompleto. El sitio dice cuántas horas suma.
+- `/api/meteorology/observations?variable=PREC&department=PIURA` da la lluvia diaria del día anterior con la calificación de extremos de SENAMHI (p. ej., "Día extremadamente lluvioso", P99). Se consulta una vez por día y se guarda en caché.
+
+Se descartó por ahora `time-series` por estación (48 h): son 8 consultas más por hora. Queda como mejora si el archivo pierde horas.

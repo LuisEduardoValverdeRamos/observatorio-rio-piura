@@ -32,6 +32,10 @@ from pipeline.models import (
     HydroWarning,
     Latest,
     PechpReport,
+    RainDay,
+    RainDayStation,
+    RainNow,
+    Reading,
     Reservoir,
     RiverSummary,
     SourceStatus,
@@ -343,6 +347,86 @@ def fetch_reservoirs(client: Client | None, cfg, now: datetime, tracker: SourceT
     return result
 
 
+def fetch_rain(client: Client | None, cfg, now: datetime, tracker: SourceTracker) -> list[RainNow]:
+    """Lluvia de la última hora en la cuenca alta (una consulta nacional) y acumulado de 24 h del archivo."""
+    if client and cfg.rain_stations:
+        try:
+            rows = {r["stationId"]: r for r in senamhi_api.rain_last_hour(client)}
+            readings = []
+            for st in cfg.rain_stations:
+                row = rows.get(st.code)
+                if not row or not row.get("lastValidAt"):
+                    continue
+                t = senamhi_api.parse_local(row["lastValidAt"])
+                value = row.get("value")
+                readings.append(
+                    Reading(
+                        source=senamhi_api.SOURCE, station_code=st.code, station_name=st.name, river="",
+                        basin=st.basin, lat=st.lat, lon=st.lon, variable="rain", unit="mm",
+                        time_local=t, time_utc=t.astimezone(UTC), value=value, fetched_at_utc=now,
+                        quality="ok" if value is not None and value >= 0 else "missing",
+                    )
+                )
+            history.upsert(readings)
+            tracker.record("senamhi_api_lluvia", True, detail=f"{len(readings)} estaciones de la cuenca alta")
+        except FetchError as exc:
+            tracker.record("senamhi_api_lluvia", False, str(exc))
+    now_local = now.astimezone(LIMA)
+    result = []
+    for st in cfg.rain_stations:
+        series = history.load_series(st.code, now_local - timedelta(hours=24), now_local)
+        valid = [(t, v) for t, v in series if v is not None]
+        last = valid[-1] if valid else None
+        result.append(
+            RainNow(
+                code=st.code,
+                name=st.name,
+                basin=st.basin,
+                time_local=last[0] if last else None,
+                last_hour_mm=last[1] if last else None,
+                sum_24h_mm=round(sum(v for _, v in valid), 1) if valid else None,
+                hours_24h=len(valid),
+                quality="missing" if not last else ("stale" if now - last[0] > STALE_AFTER else "ok"),
+            )
+        )
+    return result
+
+
+def fetch_rain_day(client: Client | None, now: datetime, tracker: SourceTracker) -> RainDay | None:
+    """Lluvia diaria de ayer en Piura. Se consulta una vez por día; el resto de corridas usa la caché."""
+    cache = CACHE_DIR / "rain_day.json"
+    cached = read_json(cache)
+    day = (now.astimezone(LIMA) - timedelta(days=1)).strftime("%Y-%m-%d")
+    if client and (not cached or cached.get("date") != day):
+        try:
+            data = senamhi_api.rain_daily(client, day)
+            stations = [
+                RainDayStation(
+                    code=str(s.get("code") or s.get("key")),
+                    name=s.get("name", ""),
+                    district=s.get("district") or "",
+                    value_mm=float(s["value"]),
+                    extreme=(s.get("extreme") or {}).get("label"),
+                    extreme_level=(s.get("extreme") or {}).get("level"),
+                )
+                for s in data.get("stations") or []
+                if s.get("value") is not None
+            ]
+            if stations:
+                report = RainDay(
+                    date=data.get("date", day),
+                    stations=sorted(stations, key=lambda s: -s.value_mm),
+                    reporting=len(stations),
+                    source="SENAMHI, observaciones diarias de precipitación",
+                )
+                cached = report.model_dump(mode="json")
+                write_json(cache, cached)
+            tracker.record("senamhi_api_lluvia_diaria", True, detail=f"{len(stations)} estaciones el {day}")
+        except FetchError as exc:
+            tracker.record("senamhi_api_lluvia_diaria", False, str(exc))
+    return RainDay.model_validate(cached) if cached else None
+
+
 def fetch_pechp(client: Client | None, now: datetime, tracker: SourceTracker) -> PechpReport | None:
     """Baja el informe diario del PECHP si hay uno nuevo y devuelve el último archivado."""
     archived = sorted(PECHP_DIR.glob("*.csv"))
@@ -537,6 +621,8 @@ def main(argv: list[str] | None = None) -> int:
     hydro = fetch_hydro_warnings(client, now, tracker, previous_latest.get("hydro_warnings", []))
     reservoirs = fetch_reservoirs(client, cfg, now, tracker, previous_latest.get("reservoirs", []))
     pechp_report = fetch_pechp(client, now, tracker)
+    rain_now = fetch_rain(client, cfg, now, tracker)
+    rain_day = fetch_rain_day(client, now, tracker)
     weather = fetch_weather_warnings(client, cfg, tracker, previous_latest.get("weather_warnings", []))
     if args.offline:
         for s in previous_latest.get("sources", []):
@@ -558,6 +644,8 @@ def main(argv: list[str] | None = None) -> int:
         stations=states,
         reservoirs=reservoirs,
         pechp=pechp_report,
+        rain_now=rain_now,
+        rain_day=rain_day,
         hydro_warnings=hydro,
         weather_warnings=weather,
         sources=tracker.all(),

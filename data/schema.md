@@ -46,6 +46,10 @@ Lo que lee el sitio. Un solo archivo por carga (≈45 KB, ≈10 KB comprimido). 
   - `downstream[]`: tiempos de tránsito con fuente hacia aguas abajo y hora estimada de llegada (`pipeline/config/transit.yml`) — estimación del observatorio;
   - `from_cache`: `true` si en esta corrida falló la consulta y se usa lo archivado.
 - `reservoirs[]`: porcentaje de llenado de Poechos y San Lorenzo (SENAMHI PHISIS).
+- `pechp`: informe diario del PECHP (fecha, y por punto: lectura de las 07:00, promedio y máximo de 24 h, lluvia de 24 h). Incluye Puente Sánchez Cerro y Poechos (volumen, cota y descarga total al Chira). El CSV crudo de cada día se guarda en `data/pechp/AAAA-MM-DD.csv`.
+- `rain_now[]`: lluvia de la última hora en 8 estaciones automáticas de la cuenca alta y su acumulado de 24 h, calculado con las horas archivadas (`hours_24h` dice cuántas). La serie horaria se archiva con `variable` = `rain` en `data/history/`.
+- `rain_day`: lluvia diaria del día anterior en las estaciones del departamento de Piura, con la calificación de extremos de SENAMHI.
+- `contacts[]`: teléfonos de emergencia nacionales verificados (`pipeline/config/contacts.yml`).
 - `hydro_warnings[]`: avisos hidrológicos vigentes de la Dirección Zonal 1 (texto oficial).
 - `weather_warnings[]`: avisos meteorológicos vigentes para Catacaos, Chulucanas y Sullana (texto oficial).
 - `sources[]`: resultado de la consulta a cada fuente y hora del último éxito.

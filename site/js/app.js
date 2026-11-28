@@ -578,6 +578,28 @@ function renderPechp(data) {
     }</tbody></table></div>`;
 }
 
+function renderRain(data) {
+  const now = data.rain_now || [];
+  const day = data.rain_day;
+  let html = "";
+  if (now.length) {
+    html += `<h3>Cuenca alta: última hora</h3>
+      <p class="small muted">Estaciones automáticas de SENAMHI. La lluvia en la cuenca alta llega al río horas después. El acumulado de 24 h suma solo las horas que el observatorio archivó.</p>
+      <div class="table-scroll" style="max-height:none"><table><thead><tr><th>Estación</th><th class="r">Última hora</th><th class="r">24 h</th></tr></thead><tbody>${
+        now.map((r) => `<tr><td>${esc(r.name)} <span class="small muted">(${esc(r.basin)}${r.time_local ? ", " + hour(r.time_local) : ""})</span></td><td class="r num">${r.last_hour_mm === null ? "s/d" : num(r.last_hour_mm, 1) + " mm"}</td><td class="r num">${r.sum_24h_mm === null ? "s/d" : num(r.sum_24h_mm, 1) + " mm"} <span class="small muted">${r.hours_24h < 24 ? "(" + r.hours_24h + " h)" : ""}</span></td></tr>`).join("")
+      }</tbody></table></div>`;
+  }
+  if (day && day.stations.length) {
+    html += `<h3 style="margin-top:1rem">Lluvia del ${dateLabel(day.date)} en el departamento de Piura</h3>
+      <p class="small muted">Las 8 estaciones con más lluvia de ${day.reporting} que reportaron. Calificación de SENAMHI frente a lo normal de cada estación.</p>
+      <div class="table-scroll" style="max-height:none"><table><thead><tr><th>Estación</th><th class="r">mm</th><th>Calificación</th></tr></thead><tbody>${
+        day.stations.slice(0, 8).map((s) => `<tr><td>${esc(s.name)} <span class="small muted">(${esc(s.district)})</span></td><td class="r num">${num(s.value_mm, 1)}</td><td class="small">${esc(s.extreme || "")}</td></tr>`).join("")
+      }</tbody></table></div>`;
+  }
+  $("rain").hidden = !html;
+  $("rain-body").innerHTML = html;
+}
+
 function renderContacts(data) {
   const list = data.contacts || [];
   $("contacts").hidden = !list.length;
@@ -592,6 +614,8 @@ function renderSources(data) {
     senamhi_wfs_reservorios: "SENAMHI PHISIS (reservorios)",
     senamhi_api_avisos_meteo: "SENAMHI (avisos meteorológicos)",
     pechp_csv: "PECHP (informe hidrometeorológico diario)",
+    senamhi_api_lluvia: "SENAMHI (lluvia horaria, cuenca alta)",
+    senamhi_api_lluvia_diaria: "SENAMHI (lluvia diaria, Piura)",
   };
   $("sources").innerHTML = data.sources.map((s) => `<li class="${s.ok ? "ok" : "fail"}">${esc(names[s.source] || s.source)}: ${
     s.ok ? "consultada " + dayHour(s.last_attempt_utc) : "FALLÓ " + dayHour(s.last_attempt_utc) + (s.last_success_utc ? "; último éxito " + dayHour(s.last_success_utc) : "")
@@ -636,6 +660,7 @@ function render(data, fromCache) {
   renderBajo(data);
   renderReservoirs(data);
   renderPechp(data);
+  renderRain(data);
   renderSources(data);
   renderContacts(data);
   setupSeason();
