@@ -19,9 +19,12 @@ if __package__ in (None, ""):
 
 import argparse
 import html
+import json
 import shutil
 
-from pipeline.settings import BULLETIN_TXT, DATA_DIR, LATEST_PATH, PUBLIC_URL, ROOT
+import yaml
+
+from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, LATEST_PATH, PUBLIC_URL, ROOT
 
 PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "status.json", "schema.md", "avisos", "history"]
 MARKER = "<!--SNAPSHOT-->"
@@ -57,6 +60,9 @@ def build(out: Path) -> Path:
             shutil.copytree(src, out / "data" / name)
         elif src.exists():
             shutil.copy2(src, out / "data" / name)
+
+    impacts = yaml.safe_load((CONFIG_DIR / "impacts.yml").read_text(encoding="utf-8"))
+    (out / "data" / "impactos.json").write_text(json.dumps(impacts, ensure_ascii=False), encoding="utf-8")
 
     index = out / "index.html"
     page = index.read_text(encoding="utf-8")

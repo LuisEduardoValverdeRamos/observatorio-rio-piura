@@ -1,0 +1,56 @@
+"use strict";
+
+// Declaraciones de impacto por zona (capa 2), estilo NWS: filas ordenadas de mayor a menor caudal,
+// con los umbrales oficiales y el caudal de hoy intercalados. Todo viene de data/impactos.json y data/latest.json.
+const NBSP = "\u00a0";
+const TH = [["red", "UMBRAL ROJO", "s-rojo"], ["orange", "UMBRAL NARANJA", "s-naranja"], ["yellow", "UMBRAL AMARILLO", "s-amarillo"]];
+const KIND = { record: "MÁXIMO", impact: "IMPACTO", nodamage: "SIN DESBORDE", reference: "REFERENCIA" };
+const CONF = { documented: "documentado", press: "versión de prensa", testimony: "testimonio o crónica", estimate: "estimación" };
+const hourFmt = new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const num = (v) => (v === null || v === undefined ? "s/d" : Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, NBSP));
+
+function rowHtml(r) {
+  if (r.type === "threshold") {
+    return `<tr class="th-row"><td class="r num"><strong>${num(r.flow)}</strong></td><td><span class="pill ${r.cls}">${r.label}</span> <span class="small muted">SENAMHI</span></td></tr>`;
+  }
+  if (r.type === "now") {
+    return `<tr class="now-row"><td class="r num"><strong>${num(r.flow)}</strong></td><td><strong>HOY</strong>: ${esc(r.text)}</td></tr>`;
+  }
+  const sources = (r.sources || []).map((s) => (s.url ? `<a href="${esc(s.url)}" rel="noopener">${esc(s.label)}</a>` : esc(s.label))).join("; ");
+  return `<tr><td class="r num">${r.flow_approx ? "~" : ""}${num(r.flow)}</td><td>
+      <div><span class="pill s-none">${KIND[r.kind] || "IMPACTO"}</span> <strong>${esc(r.year)}</strong> · ${esc(r.reference)}</div>
+      <p>${esc(r.text)}</p>
+      <div class="small muted">Fuente: ${sources}. Confianza: ${CONF[r.confidence] || esc(r.confidence)}.</div>
+    </td></tr>`;
+}
+
+function render(impacts, latest) {
+  const stations = Object.fromEntries((latest?.stations || []).map((s) => [s.code, s]));
+  $("intro").textContent = latest
+    ? `Caudal de hoy según SENAMHI, ${hourFmt.format(new Date(latest.generated_at_utc))} (hora de Perú). Las filas comparan ese caudal con lo que pasó en años anteriores.`
+    : "No se pudo leer el caudal de hoy; se muestran solo los registros históricos.";
+  $("areas").innerHTML = impacts.areas.map((area) => {
+    const st = stations[area.station_code];
+    const rows = area.rows.map((r) => ({ ...r, type: "impact" }));
+    if (st) {
+      for (const [k, label, cls] of TH) if (st.thresholds[k]) rows.push({ type: "threshold", flow: st.thresholds[k], label, cls });
+      if (st.value !== null) rows.push({ type: "now", flow: st.value, text: `${st.name}, dato de las ${hourFmt.format(new Date(st.time_local)).split(" ").pop()}` });
+    }
+    rows.sort((a, b) => b.flow - a.flow);
+    return `<section class="panel">
+      <h2>${esc(area.title)}</h2>
+      <p class="small">${esc(area.note)}</p>
+      <div class="table-scroll" style="max-height:none"><table class="impacts"><thead><tr><th class="r">m³/s</th><th>Qué pasó</th></tr></thead><tbody>${rows.map(rowHtml).join("")}</tbody></table></div>
+      ${area.gaps ? `<p class="small muted">Sin dato verificado: ${esc(area.gaps)}</p>` : ""}
+    </section>`;
+  }).join("");
+}
+
+Promise.all([
+  fetch("data/impactos.json", { cache: "no-cache" }).then((r) => r.json()),
+  fetch("data/latest.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
+]).then(([impacts, latest]) => render(impacts, latest))
+  .catch(() => { $("intro").textContent = "No se pudieron cargar las declaraciones de impacto."; });

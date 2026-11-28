@@ -1,0 +1,254 @@
+# Declaraciones de impacto por zona (capa 2). BORRADOR para revisión de Luis.
+# Fuente de cada fila: docs/impactos-historicos.md (investigación del 28-nov-2026), salvo los
+# caudales marcados "archivo SENAMHI", que vienen de la serie horaria de la API recuperada por el observatorio.
+# Reglas: una fila = un hecho fechado con fuente. Sin fuente, no hay fila. El caudal es el de la
+# estación que cita la fuente (reference); station_code es la estación del observatorio con la que se compara.
+# kind: record | impact | nodamage | reference. confidence: documented | press | testimony | estimate.
+
+areas:
+  - id: ciudad
+    title: Ciudad de Piura, Castilla y Veintiséis de Octubre
+    station_code: "210503"
+    note: >-
+      Se compara con Puente Eguiguren, la estación de SENAMHI en la ciudad. Las fuentes históricas
+      miden en Puente Sánchez Cerro o en la presa Los Ejidos (PECHP): son otras secciones del mismo río,
+      y sus caudales no son intercambiables con los de Eguiguren sin calibración.
+    gaps: impactos de 1983 por distrito; caudal de 2023 en Eguiguren.
+    rows:
+      - kind: record
+        year: "1998"
+        flow: 4424
+        reference: Puente Sánchez Cerro, 12-mar-1998, caudal estimado (CAF)
+        text: >-
+          El encauzamiento urbano, diseñado para 4 000 m³/s, contuvo el río en la ciudad. Colapsaron los
+          puentes Bolognesi, San Miguel de Piura e Independencia por erosión en las bases. La ciudad se inundó
+          sobre todo por lluvia, con los drenes cerrados durante la crecida.
+        confidence: documented
+        sources:
+          - label: CAF, Las lecciones de El Niño, vol. V Perú (2000), p. 36-37 y 61
+            url: https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf
+          - label: ANA-DEPHM, estudio de puntos críticos del río Piura, p. 73
+            url: https://sigrid.cenepred.gob.pe/sigridv3/documento/972/descargar
+      - kind: impact
+        year: "2017"
+        flow: 3468
+        reference: Presa Los Ejidos, pico a las 12:00 del 27-mar-2017 (PECHP); media diaria en Sánchez Cerro 2 754,5
+        text: >-
+          El río salió del cauce en el centro de Piura y en Castilla entre las 06:00 y las 07:00, antes del pico.
+          El agua llegó a la plaza de Armas y alcanzó 1,50 m en el centro; pasó sobre el puente Cáceres y se
+          cerraron los puentes entre Piura y Castilla. En el mercado de Castilla llegó a 1,20 m.
+        confidence: testimony
+        sources:
+          - label: PECHP, informe hidrometeorológico de marzo de 2017
+            url: https://cdn.www.gob.pe/uploads/document/file/3274125/Informes%20T%C3%A9cnicos%20hidro%20N%C2%B0%2000003-2017.pdf
+          - label: LACCEI 2020, paper 276 (hora del pico)
+            url: https://proyectofortalecimientodelsinacti.prociencia.gob.pe/wp-content/uploads/2020/10/LACCEI_2020_paper_276-Marina-Farias.pdf
+          - label: Andina, 27-mar-2017
+            url: https://andina.pe/agencia/noticia-se-desborda-rio-piura-y-aguas-inundan-hasta-plaza-armas-660105.aspx
+          - label: R. Zapata, UDEP Hoy, 27-abr-2017
+            url: https://www.udep.edu.pe/hoy/2017/04/a-un-mes-de-la-inundacion-en-piura/
+          - label: Mongabay, 1-abr-2017
+            url: https://es.mongabay.com/2017/04/emergencia-piura-balance-mes-funesto-norte-del-peru/
+      - kind: reference
+        year: "2023"
+        flow: 2000
+        flow_approx: true
+        reference: Cauce urbano, estimación de la UDEP con ecosondaje (marzo de 2023)
+        text: >-
+          Capacidad aproximada del cauce urbano según el Instituto de Hidráulica de la UDEP. Es una estimación
+          técnica, no una cifra oficial, y es anterior a la temporada 2026-2027.
+        confidence: estimate
+        sources:
+          - label: UDEP Hoy, 16-mar-2023
+            url: https://www.udep.edu.pe/hoy/2023/03/jorge-reyes-la-capacidad-aproximada-actual-del-rio-piura-es-de-2000-m3-s/
+      - kind: nodamage
+        year: "2023"
+        flow: 1664
+        reference: Puente Sánchez Cerro, 06:00 del 16-mar-2023 (PECHP)
+        text: >-
+          El río no se desbordó en Piura ni en Castilla según las fuentes revisadas. Los daños de la ciudad
+          vinieron de la lluvia: cuencas ciegas y aniegos (unos 1,50 m en la av. Los Algarrobos, Veintiséis de
+          Octubre, el 24-mar).
+        confidence: documented
+        sources:
+          - label: UDEP Hoy, 16-mar-2023
+            url: https://www.udep.edu.pe/hoy/2023/03/jorge-reyes-la-capacidad-aproximada-actual-del-rio-piura-es-de-2000-m3-s/
+          - label: Municipalidad de Castilla, 16-mar-2023
+            url: https://www.gob.pe/institucion/municastilla-piura/noticias/726990-caudal-en-estacion-puente-sanchez-cerro-continua-descendiendo-progresivamente
+          - label: INDECI, Informe de Emergencia N.° 763 (2023), p. 26
+            url: https://portal.indeci.gob.pe/wp-content/uploads/2023/03/INFORME-DE-EMERGENCIA-N%C2%BA-763-27MAR2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-55.pdf
+
+  - id: bajo-piura
+    title: Bajo Piura (Catacaos, Cura Mori, El Tallán, La Arena, La Unión)
+    station_code: "210503"
+    note: >-
+      No hay estación de medición en el Bajo Piura. Se compara con el caudal de la ciudad (Eguiguren), que
+      llega aquí horas después; no hay tiempo de tránsito oficial. Las horas de 2017 vienen de crónicas.
+    gaps: Bernal, Vice, Bellavista de la Unión, Rinconada Llicuar y Sechura en 2017; Pedregal Grande y La Legua en 2023; impactos de 1983.
+    rows:
+      - kind: record
+        year: "1998"
+        flow: 4424
+        reference: Puente Sánchez Cerro, 12-mar-1998, caudal estimado (CAF)
+        text: >-
+          Inundaciones prolongadas de viviendas en Cura Mori, Chato Chico y El Tallán, entre otras localidades.
+          La laguna Ramón creció hasta unirse con el río Motupe-La Leche y formó la laguna La Niña.
+        confidence: documented
+        sources:
+          - label: CAF, Las lecciones de El Niño, vol. V Perú (2000), p. 37 y 61-62
+            url: https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf
+      - kind: impact
+        year: "2017"
+        flow: 3468
+        reference: Presa Los Ejidos, pico a las 12:00 del 27-mar-2017 (PECHP)
+        text: >-
+          El río rebasó los sacos del dique de Simbilá (Catacaos) a las 04:00 del 27-mar. El agua llegó al centro
+          de Catacaos entre las 10:00 y las 14:00. Diez de los 14 centros poblados de Catacaos quedaron bajo el
+          agua y Cura Mori se inundó por completo. Áreas inundadas: El Tallán 33,83 km², Cura Mori 32,51,
+          Catacaos 27,39, La Unión 14,53 y La Arena 1,73.
+        confidence: testimony
+        sources:
+          - label: R. Zapata, UDEP Hoy, 27-abr-2017
+            url: https://www.udep.edu.pe/hoy/2017/04/a-un-mes-de-la-inundacion-en-piura/
+          - label: Testimonio en El Tiempo, 27-mar-2025
+            url: https://eltiempo.pe/local/catacaos-desborde-del-rio-piura-2017-una-casona-y-el-techo-de-una-casa-deshabitada-salvo-vidas-lr/
+          - label: Mongabay, 1-abr-2017
+            url: https://es.mongabay.com/2017/04/emergencia-piura-balance-mes-funesto-norte-del-peru/
+          - label: INDECI 2017, citado en el PPRRD de Cura Mori 2019-2021, p. 37
+            url: https://sigrid.cenepred.gob.pe/sigridv3/documento/6211/descargar
+      - kind: impact
+        year: "2017"
+        flow: 1909
+        reference: Puente Sánchez Cerro, media diaria del 31-mar-2017 (PECHP)
+        text: >-
+          Nuevo desborde cuatro días después del pico, con menos caudal: el agua volvió a varios centros poblados
+          de Catacaos por las brechas abiertas en las defensas de Viduque, Narihualá y Tres Marías.
+        confidence: press
+        sources:
+          - label: Mongabay, 1-abr-2017
+            url: https://es.mongabay.com/2017/04/emergencia-piura-balance-mes-funesto-norte-del-peru/
+          - label: PECHP, informe hidrometeorológico de marzo de 2017 (media diaria)
+            url: https://cdn.www.gob.pe/uploads/document/file/3274125/Informes%20T%C3%A9cnicos%20hidro%20N%C2%B0%2000003-2017.pdf
+      - kind: nodamage
+        year: "2023"
+        flow: 1664
+        reference: Puente Sánchez Cerro, 06:00 del 16-mar-2023 (PECHP)
+        text: >-
+          No se encontró desborde del río en el Bajo Piura. El 15-mar se filtró agua del río por la base del dique
+          en el sector Rinconada de Catacaos, sin rotura. Los daños vinieron sobre todo de la lluvia: el COER
+          contó unas 50 cuencas ciegas activadas en Cura Mori, 35 en Catacaos y 12 en El Tallán (23-mar).
+        confidence: documented
+        sources:
+          - label: Correo, 15-mar-2023
+            url: https://diariocorreo.pe/peru/lluvias-piura-cultivos-inundan-desborde-rio-medio-piura-noticia/
+          - label: INDECI, Informe de Emergencia N.° 763 (2023), p. 29
+            url: https://portal.indeci.gob.pe/wp-content/uploads/2023/03/INFORME-DE-EMERGENCIA-N%C2%BA-763-27MAR2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-55.pdf
+
+  - id: medio-piura
+    title: Tambogrande y Medio Piura
+    station_code: "47E0522C"
+    note: Se compara con la estación Tambogrande de SENAMHI. El COER usa además una estación del PECHP con valores distintos.
+    gaps: impactos de 2026 en Tambogrande; caudales de 1998 y 2017 en Tambogrande.
+    rows:
+      - kind: record
+        year: "2023"
+        flow: 1442
+        reference: Tambogrande (SENAMHI), 03:00 del 15-mar-2023, archivo SENAMHI
+        text: Máximo horario de la temporada 2023 en la estación de SENAMHI.
+        confidence: documented
+        sources:
+          - label: SENAMHI, API del Observatorio (serie horaria archivada por el observatorio)
+            url: https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0522C/hydrogram?type=HOURLY&variable=FLOW&date=2023-03-15T12:00
+      - kind: impact
+        year: "2023"
+        flow: 1249
+        reference: Tambogrande (COER), 04:00 del 14-mar-2023
+        text: Desborde del río Piura en sectores del distrito de Tambogrande en la madrugada del 14-mar.
+        confidence: press
+        sources:
+          - label: La Hora, 14-mar-2023 (caudal y hora)
+            url: https://lahora.pe/hora-local/2023/03/14/ultimas-noticias-del-rio-piura-hoy-donde-se-desbordo-y-cual-es-el-caudal-del-puente-sanchez-cerro-senamhi-coer-peru-aj
+          - label: INDECI, Informe de Emergencia N.° 2186 (2023), p. 144 (desborde)
+            url: https://portal.indeci.gob.pe/wp-content/uploads/2023/07/INFORME-DE-EMERGENCIA-N.%C2%BA-2186-27JUL2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-164-DEE.pdf
+      - kind: record
+        year: "2026"
+        flow: 1177
+        reference: Tambogrande (SENAMHI), 07:00 del 14-mar-2026, archivo SENAMHI
+        text: Mayor caudal horario archivado de la temporada 2025-2026, por encima del umbral naranja. Impactos en Tambogrande, sin dato verificado.
+        confidence: documented
+        sources:
+          - label: SENAMHI, API del Observatorio (serie horaria archivada por el observatorio)
+            url: https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0522C/hydrogram?type=HOURLY&variable=FLOW&date=2026-03-15T12:00
+
+  - id: bajo-chira
+    title: Bajo Chira (Sullana, Marcavelica, Querecotillo, Amotape, Tamarindo, La Huaca, Vichayal, Colán)
+    station_code: "47E0B1DE"
+    note: >-
+      Se compara con Puente Simón Rodríguez (Amotape). Los caudales de 2023 en esa estación vienen del archivo
+      SENAMHI recuperado por el observatorio. Los de 1983 y 1998 son de Puente Sullana, otra estación.
+      El Chira está regulado por Poechos: importa también cuánto tiempo se mantiene el caudal alto.
+    gaps: fallecidos por desborde del Chira en cualquier evento; viviendas afectadas solo por el Chira en 2017 y 2023.
+    rows:
+      - kind: record
+        year: "1983"
+        flow: 3227
+        reference: Puente Sullana, máximo medio diario anual (DGIH-MINAGRI, vía JICA)
+        text: >-
+          Daños catastróficos, sin cifras, en Sullana, Ignacio Escudero, Marcavelica, Querecotillo, Salitral,
+          Amotape, Colán, La Huaca y Tamarindo. Según una crónica, Defensa Civil de Sullana declaró 1 700 casas inhabitables.
+        confidence: press
+        sources:
+          - label: JICA/MINAG, Appendix-5 Hydrologic Study of Chira River Basin, tabla 4.4 y p. 1
+            url: https://openjicareport.jica.go.jp/pdf/12123360_04.pdf
+          - label: J. A. Vadillo, El Peruano, 9-abr-2023
+            url: https://www.elperuano.pe/noticia/209618-el-nino-mas-majadero-fue-el-de-1983-cronica
+      - kind: impact
+        year: "1998"
+        flow: 3005
+        reference: Puente Sullana, máximo medio diario anual (JICA)
+        text: >-
+          Colapsó el puente Simón Rodríguez por erosión en las bases y se cortó el agua a Talara, Amotape y
+          Vichayal. Inundación prolongada de viviendas en El Arenal, Amotape, Miramar, La Soledad, Tamarindo,
+          Vichayal y La Huaca.
+        confidence: documented
+        sources:
+          - label: CAF, Las lecciones de El Niño, vol. V Perú (2000), p. 61-63
+            url: https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf
+      - kind: impact
+        year: "2023"
+        flow: 2046
+        reference: Pte. Simón Rodríguez, 17-abr-2023, archivo SENAMHI (descarga de Poechos de 2 945 m³/s, 16-17 abr)
+        text: >-
+          Desborde del Chira con daños a viviendas y cultivos en Miguel Checa, Querecotillo, Lancones, Salitral,
+          Marcavelica, La Huaca, Amotape, El Arenal, Tamarindo y Vichayal.
+        confidence: documented
+        sources:
+          - label: INDECI, Informe de Emergencia N.° 2186 (2023), p. 1
+            url: https://portal.indeci.gob.pe/wp-content/uploads/2023/07/INFORME-DE-EMERGENCIA-N.%C2%BA-2186-27JUL2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-164-DEE.pdf
+          - label: SENAMHI, API del Observatorio (serie horaria archivada por el observatorio)
+            url: https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0B1DE/hydrogram?type=HOURLY&variable=FLOW&date=2023-04-18T12:00
+      - kind: impact
+        year: "2023"
+        flow: 1681
+        reference: Pte. Simón Rodríguez, 14:00 del 28-abr-2023, archivo SENAMHI
+        text: Desborde por la margen derecha en Querecotillo la noche del 27 y la madrugada del 28 de abril, con daños a 4 000 ha de cultivos.
+        confidence: documented
+        sources:
+          - label: INDECI, Informe de Emergencia N.° 2186 (2023)
+            url: https://portal.indeci.gob.pe/wp-content/uploads/2023/07/INFORME-DE-EMERGENCIA-N.%C2%BA-2186-27JUL2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-164-DEE.pdf
+      - kind: impact
+        year: "2023"
+        flow: 1187
+        reference: Pte. Simón Rodríguez, 16:00 del 29-abr-2023, archivo SENAMHI
+        text: >-
+          Rotura de más de 100 m del dique 1020 (margen izquierda) desde las 16:00 del 29-abr, con el caudal ya en
+          descenso tras dos semanas altas. Más de 1 000 familias en riesgo en Isla San Lorenzo y La Bocana de Colán;
+          el COER pidió evacuar.
+        confidence: press
+        sources:
+          - label: Correo, 2023
+            url: https://diariocorreo.pe/peru/piura-mas-de-mil-familias-estan-en-riesgo-al-colapsar-el-dique-1020-en-el-bajo-chira-peru-noticia/
+          - label: El Tiempo, 2023
+            url: https://eltiempo.pe/local/rotura-de-dique-en-el-bajo-chira-pone-en-riesgo-de-inundacion-a-pobladores/
+          - label: SENAMHI, API del Observatorio (serie horaria archivada por el observatorio)
+            url: https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0B1DE/hydrogram?type=HOURLY&variable=FLOW&date=2023-04-30T12:00

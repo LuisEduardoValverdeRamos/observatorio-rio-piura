@@ -260,6 +260,15 @@ footer ul { padding-left: 1.2rem; }
 .ok { color: var(--ink-2); }
 .fail { color: var(--s-rojo); font-weight: 600; }
 
+/* Declaraciones de impacto */
+table.impacts td { vertical-align: top; padding: 8px 6px; }
+table.impacts td:first-child { white-space: nowrap; width: 4.2rem; }
+table.impacts p { margin: .3rem 0; }
+tr.th-row td { background: var(--bg); }
+tr.now-row td { background: var(--s-normal); color: var(--s-normal-ink); }
+.panel h2 { margin-top: 0; }
+section.panel { margin-bottom: 1rem; }
+
 /* Glosario y páginas de texto */
 .prose { max-width: 680px; }
 .prose dt { font-weight: 700; margin-top: 1rem; }

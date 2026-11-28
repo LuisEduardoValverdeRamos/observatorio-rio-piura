@@ -5,7 +5,7 @@ const DATA_URL = "data/latest.json";
 const BULLETIN_URL = "data/boletin.txt";
 const CACHE_KEY = "observatorio-piura:latest";
 const REFRESH_MS = 10 * 60 * 1000;
-const NBSP = " ";
+const NBSP = "\u00a0";
 
 const STATUS = {
   normal: { label: "NORMAL", cls: "s-normal" },
@@ -539,7 +539,7 @@ function renderBajo(data) {
     items.push(`<li>Ciudad → Catacaos y resto del Bajo Piura: <strong>sin tiempo de tránsito oficial</strong>. El observatorio lo está documentando con eventos pasados.</li>`);
   }
   items.push(`<li>No hay estación hidrométrica aguas abajo de la ciudad. El nivel del río en Catacaos, Cura Mori o El Tallán no se mide.</li>`);
-  $("bajo-body").innerHTML = `<ul>${items.join("")}</ul><p class="small muted">Qué pasó en cada localidad en 1983, 1998, 2017 y 2023 según el caudal: en preparación, con fuente por cada afirmación.</p>`;
+  $("bajo-body").innerHTML = `<ul>${items.join("")}</ul><p class="small"><a href="impactos.html">Qué pasó en cada zona en 1983, 1998, 2017 y 2023, y con qué caudal</a> <span class="muted">(borrador en revisión, con fuente por cada afirmación)</span>.</p>`;
 }
 
 function renderReservoirs(data) {
