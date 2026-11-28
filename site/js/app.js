@@ -512,17 +512,23 @@ const LINK_LABEL = {
 // Eguiguren (SENAMHI) y Sánchez Cerro (PECHP) están en el mismo tramo urbano del río.
 const isCity = (l) => l.to_code === "210503" || /Sánchez Cerro|ciudad de Piura/i.test(l.to_name);
 
+function windowText(fromIso, toIso) {
+  const day = (iso) => dayFmt.format(new Date(iso)).replace(".", "");
+  if (fromIso === toIso) return `el ${day(fromIso)} hacia las ${hour(fromIso)}`;
+  if (day(fromIso) === day(toIso)) return `el ${day(fromIso)}, entre las ${hour(fromIso)} y las ${hour(toIso)}`;
+  return `entre el ${day(fromIso)} a las ${hour(fromIso)} y el ${day(toIso)} a las ${hour(toIso)}`;
+}
+
 function etaItems(from, match, toName) {
-  const links = from.downstream.filter((l) => match(l) && l.hours_min !== null && l.hours_max !== null);
-  if (!links.length || !from.time_local) return null;
-  const parts = links.map((l) => {
-    const span = l.hours_min === l.hours_max ? `${num(l.hours_min)} h` : `${num(l.hours_min)} a ${num(l.hours_max)} h`;
-    const when = l.hours_min === l.hours_max
-      ? `hacia las <strong>${dayHour(l.eta_from_local)}</strong>`
-      : `entre las <strong>${dayHour(l.eta_from_local)}</strong> y las <strong>${dayHour(l.eta_to_local)}</strong>`;
-    return `${when} con el ${LINK_LABEL[l.status] || "tiempo de tránsito"} (${span}; ${esc(l.source)})`;
+  const links = from.downstream.filter((l) => match(l) && l.eta_from_local && l.eta_to_local);
+  if (!links.length) return null;
+  const first = links.map((l) => l.eta_from_local).sort()[0];
+  const last = links.map((l) => l.eta_to_local).sort().pop();
+  const basis = links.map((l) => {
+    const span = l.hours_min === l.hours_max ? `${num(l.hours_min)} h` : `${num(l.hours_min)}-${num(l.hours_max)} h`;
+    return `${span}, ${LINK_LABEL[l.status] || "tiempo de tránsito"} (${esc(l.source)})`;
   });
-  return `<li>Lo que pasó por <strong>${esc(from.name)}</strong> a las ${hour(from.time_local)} (${val(from.value, from.unit)}, ${status(from.status).label}) llegaría a ${esc(toName)} ${parts.join("; o ")}. <span class="estimate">Estimación del observatorio, no pronóstico oficial</span></li>`;
+  return `<li>El agua que pasó por <strong>${esc(from.name)}</strong> a las ${hour(from.time_local)} (${val(from.value, from.unit)}, ${status(from.status).label}) llegaría a ${esc(toName)} <strong>${windowText(first, last)}</strong>. <span class="estimate">Estimación del observatorio, no pronóstico oficial</span><br><span class="small muted">Base: ${basis.join("; ")}.</span></li>`;
 }
 
 function renderBajo(data) {
