@@ -23,7 +23,7 @@ import shutil
 
 from pipeline.settings import BULLETIN_TXT, DATA_DIR, ROOT
 
-PUBLIC_DATA = ["latest.json", "boletin.txt", "boletin.png", "status.json", "schema.md", "avisos", "history"]
+PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "status.json", "schema.md", "avisos", "history"]
 MARKER = "<!--SNAPSHOT-->"
 
 

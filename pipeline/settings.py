@@ -21,6 +21,7 @@ LATEST_PATH = DATA_DIR / "latest.json"
 BULLETIN_TXT = DATA_DIR / "boletin.txt"
 BULLETIN_PNG = DATA_DIR / "boletin.png"
 STATUS_PATH = DATA_DIR / "status.json"
+SEASON_PATH = DATA_DIR / "season.json"
 
 LIMA = ZoneInfo("America/Lima")
 

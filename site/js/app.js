@@ -397,6 +397,84 @@ function renderChartSelect(data) {
   select(state.selected || ref);
 }
 
+// ---------- Temporada (máximo diario, carga diferida) ----------
+
+let season = null;
+
+function drawDaily(box, station, points) {
+  const W = Math.max(300, box.clientWidth || 600), H = 220;
+  const m = { l: 44, r: 62, t: 12, b: 26 };
+  if (points.length < 2) { box.innerHTML = `<p class="muted">Sin datos archivados.</p>`; return; }
+  const t = points.map(([d]) => new Date(d + "T12:00:00-05:00").getTime());
+  const v = points.map(([, x]) => x);
+  const th = station ? station.thresholds : {};
+  let hi = Math.max(...v, ...["yellow", "orange", "red"].map((k) => th[k] || 0).filter((x) => x && x < Math.max(...v) * 1.6)) * 1.08;
+  const step = niceStep(hi);
+  hi = Math.ceil(hi / step) * step;
+  const x = (u) => m.l + (u - t[0]) / (t[t.length - 1] - t[0]) * (W - m.l - m.r);
+  const y = (u) => H - m.b - u / hi * (H - m.t - m.b);
+  let grid = "";
+  for (let g = 0; g <= hi + 1e-9; g += step) grid += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(g)}" y2="${y(g)}"/><text x="${m.l - 6}" y="${y(g) + 4}" text-anchor="end">${num(g)}</text>`;
+  let months = "";
+  for (let i = 0; i < points.length; i++) {
+    if (points[i][0].endsWith("-01")) {
+      const label = new Intl.DateTimeFormat("es-PE", { month: "short", timeZone: TZ }).format(t[i]).replace(".", "");
+      months += `<line x1="${x(t[i])}" x2="${x(t[i])}" y1="${m.t}" y2="${H - m.b}"/><text x="${x(t[i])}" y="${H - 8}" text-anchor="middle">${label}</text>`;
+    }
+  }
+  let ths = "";
+  for (const k of ["yellow", "orange", "red"]) {
+    if (th[k] && th[k] <= hi) ths += `<g class="th th-${k}"><line x1="${m.l}" x2="${W - m.r}" y1="${y(th[k])}" y2="${y(th[k])}"/><text x="${W - m.r + 4}" y="${y(th[k]) + 4}">${TH_NAME[k]}</text></g>`;
+  }
+  let d = "", prev = null;
+  points.forEach(([day], i) => {
+    const gap = prev !== null && t[i] - t[prev] > 1.5 * 86400e3;
+    d += `${prev === null || gap ? "M" : "L"}${x(t[i]).toFixed(1)},${y(v[i]).toFixed(1)}`;
+    prev = i;
+  });
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Máximo diario de ${esc(station ? station.name : "")}"><g class="grid axis">${grid}</g><g class="axis">${months}</g>${ths}<path class="series" d="${d}"/></svg>`;
+}
+
+function dateLabel(isoDay) {
+  const [y, mo, d] = isoDay.split("-").map(Number);
+  return `${d} ${["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"][mo - 1]} ${y}`;
+}
+
+function renderSeason() {
+  const sel = $("season-station");
+  const code = sel.value;
+  const item = season.stations.find((s) => s.code === code) || season.stations[0];
+  const station = state.data.stations.find((s) => s.code === item.code);
+  const pts = item.daily_max;
+  const top = pts.reduce((a, b) => (b[1] > a[1] ? b : a), pts[0] || ["", null]);
+  $("season-note").textContent = pts.length
+    ? `Máximo horario de cada día archivado desde el ${dateLabel(pts[0][0])}. Mayor valor: ${val(top[1], item.unit)} el ${dateLabel(top[0])}. Los huecos son periodos sin dato archivado.`
+    : "Sin datos archivados.";
+  drawDaily($("season-chart"), station, pts);
+}
+
+function setupSeason() {
+  const box = $("season");
+  box.hidden = false;
+  box.ontoggle = async () => {
+    if (!box.open) return;
+    if (!season) {
+      try {
+        const res = await fetch("data/season.json", { cache: "no-cache" });
+        season = await res.json();
+      } catch (_) {
+        $("season-note").textContent = "No se pudo cargar la temporada.";
+        return;
+      }
+      const sel = $("season-station");
+      sel.innerHTML = season.stations.map((s) => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join("");
+      sel.value = "210503";
+      sel.onchange = renderSeason;
+    }
+    renderSeason();
+  };
+}
+
 // ---------- Avisos ----------
 
 function renderWarnings(data) {
@@ -504,6 +582,7 @@ function render(data, fromCache) {
   renderBajo(data);
   renderReservoirs(data);
   renderSources(data);
+  setupSeason();
 }
 
 async function load() {

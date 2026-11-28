@@ -48,6 +48,7 @@ from pipeline.settings import (
     LIMA,
     PUBLIC_URL,
     REPO_URL,
+    SEASON_PATH,
     SENAMHI_OBSERVATORY_URL,
     SERIES_HOURS,
     STALE_AFTER,
@@ -380,6 +381,32 @@ def fetch_weather_warnings(client: Client | None, cfg, tracker: SourceTracker, p
     return warnings
 
 
+def season_overview(cfg, now: datetime) -> dict:
+    """Máximo diario archivado por estación clave desde el año hidrológico anterior (data/season.json)."""
+    now_local = now.astimezone(LIMA)
+    start = derive.hydro_year_start(now_local)
+    start = start.replace(year=start.year - 1)
+    stations = []
+    for st in cfg.stations:
+        if not st.key:
+            continue
+        daily: dict[str, float] = {}
+        for t, v in history.load_series(st.code, start, now_local):
+            if v is not None:
+                day = t.strftime("%Y-%m-%d")
+                daily[day] = max(v, daily.get(day, v))
+        stations.append(
+            {
+                "code": st.code,
+                "name": st.name,
+                "river_id": st.river_id,
+                "unit": UNITS[st.variable],
+                "daily_max": [[d, round(v, 1)] for d, v in sorted(daily.items())],
+            }
+        )
+    return {"generated_at_utc": now.isoformat(), "from": start.strftime("%Y-%m-%d"), "stations": stations}
+
+
 def summarize(cfg, states: list[StationState]) -> list[RiverSummary]:
     by_code = {s.code: s for s in states}
     summary = []
@@ -459,6 +486,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     write_json(LATEST_PATH, latest.model_dump(mode="json"), compact=True)
     write_json(STATUS_PATH, {"generated_at_utc": now.isoformat(), "sources": [s.model_dump(mode="json") for s in tracker.all()]})
+    write_json(SEASON_PATH, season_overview(cfg, now), compact=True)
     BULLETIN_TXT.write_text(render_bulletin(latest), encoding="utf-8", newline="\n")
     try:
         render_png(latest, BULLETIN_PNG)

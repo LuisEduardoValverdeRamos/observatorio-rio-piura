@@ -200,6 +200,9 @@ section { margin: 1.4rem 0; }
 .cross { stroke: var(--muted); stroke-width: 1; }
 .dot { fill: var(--series); stroke: var(--surface); stroke-width: 2; }
 .legend-note { font-size: .82rem; color: var(--muted); margin-top: 4px; }
+details#season { margin: 1.4rem 0; }
+details#season summary { cursor: pointer; }
+details#season .chart svg { height: 220px; }
 details.table summary { cursor: pointer; font-size: .9rem; color: var(--accent); margin-top: 8px; }
 table { border-collapse: collapse; width: 100%; font-size: .88rem; }
 th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
