@@ -46,7 +46,7 @@ def build(out: Path) -> Path:
         end = page.index("</pre>", start)
         snapshot = html.escape(BULLETIN_TXT.read_text(encoding="utf-8").strip())
         page = page[:start] + snapshot + page[end:]
-        index.write_text(page, encoding="utf-8")
+        index.write_text(page, encoding="utf-8", newline="\n")
     (out / ".nojekyll").touch()
     return out
 

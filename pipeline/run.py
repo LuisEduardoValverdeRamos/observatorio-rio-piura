@@ -75,7 +75,7 @@ def write_json(path: Path, data: object, compact: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
     layout = {"separators": (",", ":")} if compact else {"indent": 1}
-    tmp.write_text(json.dumps(data, ensure_ascii=False, **layout) + "\n", encoding="utf-8")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, **layout) + "\n", encoding="utf-8", newline="\n")
     tmp.replace(path)
 
 
@@ -445,7 +445,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     write_json(LATEST_PATH, latest.model_dump(mode="json"), compact=True)
     write_json(STATUS_PATH, {"generated_at_utc": now.isoformat(), "sources": [s.model_dump(mode="json") for s in tracker.all()]})
-    BULLETIN_TXT.write_text(render_bulletin(latest), encoding="utf-8")
+    BULLETIN_TXT.write_text(render_bulletin(latest), encoding="utf-8", newline="\n")
 
     for s in tracker.all():
         log.info("%s: %s %s", s.source, "OK" if s.ok else "FALLO", s.detail or s.error or "")
