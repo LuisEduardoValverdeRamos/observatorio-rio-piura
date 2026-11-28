@@ -335,6 +335,7 @@ function renderChart(station, data) {
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hidrograma de ${esc(station.name)} en las últimas 72 horas">
       <g class="grid axis">${grid}</g><g class="axis">${xAxis}</g>${ths}
       <path class="series" d="${d}"/>
+      <g class="axis"><line class="now" x1="${x(now)}" x2="${x(now)}" y1="${m.t}" y2="${H - m.b}"/><text x="${x(now) - 3}" y="${m.t + 10}" text-anchor="end">ahora</text></g>
       <line class="cross" id="cross" y1="${m.t}" y2="${H - m.b}" visibility="hidden"/>
       <circle class="dot" id="dot" r="4" visibility="hidden"/>
       <rect id="hit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/>
