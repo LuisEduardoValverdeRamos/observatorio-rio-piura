@@ -1,11 +1,11 @@
-*🌊 OBSERVATORIO RÍO PIURA · 28 nov, 19:34*
-*Bajo Piura y ciudad de Piura: río Piura en NORMAL (483 m³/s, bajando). Río Chira en ROJO en Amotape.*
+*🌊 OBSERVATORIO RÍO PIURA · 28 nov, 20:20*
+*Bajo Piura y ciudad de Piura: río Piura en NORMAL (466 m³/s, bajando). Río Chira en ROJO en Amotape.*
 Lluvias: SENAMHI tiene avisos de nivel extremo para la costa norte (N.° 486 vigente; N.° 490 desde el 30 nov). El 27 nov cayeron 62,3 mm en San Miguel (Catacaos).
-Río Piura en la ciudad (Puente Eguiguren): 483 m³/s, NORMAL, bajando (dato de las 19:00). El umbral amarillo empieza en 900 m³/s.
+Río Piura en la ciudad (Puente Eguiguren): 466 m³/s, NORMAL, bajando (dato de las 20:00). El umbral amarillo empieza en 900 m³/s.
 Aguas arriba: Puente Ñácara 162 m³/s y Tambogrande 318 m³/s, en NORMAL y bajando.
-Río Chira en Amotape (Puente Simón Rodríguez): 1 606 m³/s, ROJO, bajando (dato de las 19:00). Está por encima del umbral rojo (1 300 m³/s). Poechos descargó 1 045 m³/s al Chira a las 07:00 del 27 nov (PECHP).
+Río Chira en Amotape (Puente Simón Rodríguez): 1 579 m³/s, ROJO, bajando (dato de las 20:00). Está por encima del umbral rojo (1 300 m³/s). Poechos descargó 1 045 m³/s al Chira a las 07:00 del 27 nov (PECHP).
 Aviso hidrológico de SENAMHI N.° 1754 (rojo), estación Puente Simón Rodríguez: probable desborde del río.
 El Bajo Piura no tiene estación de medición: el último punto medido es Puente Eguiguren, en la ciudad.
 La alerta y la orden de evacuar las dan su municipalidad o el COER. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 SAMU (urgencias médicas).
 Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial. Fuente: SENAMHI y PECHP, datos sujetos a revisión. Más: https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura
-Próxima actualización: 20:20.
+Próxima actualización: 21:20.
