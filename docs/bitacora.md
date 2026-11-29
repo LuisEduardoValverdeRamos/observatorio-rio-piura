@@ -108,9 +108,9 @@ Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los 
 3. Si se confirma Python para el pipeline y Tumbes como contexto (D02, D03).
 4. Si se valida y publica `impactos.html` (D23).
 5. Si se le pide a SENAMHI DZ01 su tiempo de tránsito oficial Ñácara → ciudad. La cifra de 8-12 h no tiene fuente; en 2026 se observaron 21 h de mediana. Es una buena entrada para la conversación con DZ01 (Fase 4), junto con los huecos de las estaciones (hallazgo 6).
-7. Si se pide acceso a la API oficial de SENAMHI (apikey) y a Google Flood Forecasting (§12).
-8. Si se llama a los números de emergencia antes de publicarlos, como recomienda `docs/acciones-contactos.md`.
-6. Si se corrige CLAUDE.md: en §10, son 24 piscinas por minuto y no 400 (D18); en §5 y §10, se retira la cifra de 8-12 h (D25).
+6. Si se pide acceso a la API oficial de SENAMHI (apikey) y a Google Flood Forecasting (§12).
+7. Si se llama a los números de emergencia antes de publicarlos, como recomienda `docs/acciones-contactos.md`.
+8. Si se corrige CLAUDE.md: en §10, son 24 piscinas por minuto y no 400 (D18); en §5 y §10, se retira la cifra de 8-12 h (D25).
 
 ### Cierre de sesión (18:20)
 
@@ -126,3 +126,24 @@ Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los 
   python -m http.server -d dist 8000
   ```
 - **Qué sigue:** publicar (`docs/publicar.md`), revisar `impactos.html`, confirmar los teléfonos, y llevar a SENAMHI DZ01 el tiempo de tránsito y los huecos de las estaciones.
+
+## 2026-11-28 (sábado), 19:00-20:00 — sesión 1, continuación: auditoría
+
+Luis pidió auditar el proyecto con agentes. Seis auditores revisaron desarrollo, experiencia de usuario, relevancia, rigor, metodología y redacción, sin modificar archivos. Se corrigió lo grave y lo alto. El detalle está en `docs/auditoria-2026-11-28.md`, y las decisiones, en D29 (corrección) y D31-D35.
+
+Lo principal:
+- el pipeline ya no se cae por un dato raro;
+- las horas de llegada son más anchas y solo aparecen cuando hay subida;
+- la tendencia usa 6 h;
+- los desbordes del Chira de 2023 quedaron asociados al caudal real del momento del daño;
+- la página y el boletín empiezan por el Bajo Piura;
+- hay un bloque "Qué hacer" con citas oficiales.
+
+Tests: 32, todos pasan.
+
+Quedó sin hacer: repetir la recuperación histórica con pasos de 60 h para llenar los huecos de madrugada. Son unas 600 consultas en serie, una cada 3 s, y no se lanzó para no cargar a SENAMHI ni al equipo, que se quedó sin memoria durante la sesión. Comando, cuando Luis decida:
+
+```bash
+python pipeline/backfill.py --start 2026-01-01 --end 2026-05-31 --stations key --pace 3
+python pipeline/backfill.py --start 2026-09-01 --stations key --pace 3
+```
