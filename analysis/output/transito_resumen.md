@@ -1,6 +1,6 @@
 # Tiempos de tránsito: estimación empírica del observatorio
 
-Generado: 2026-11-28 17:16 (hora de Lima). Script: `analysis/tiempos_transito.R`.
+Generado: 2026-11-28 19:27 (hora de Lima). Script: `analysis/tiempos_transito.R`.
 
 **Estimación del observatorio, no cifra oficial.** Se basa en las series horarias de SENAMHI archivadas por el observatorio (datos sujetos a revisión).
 
@@ -8,9 +8,9 @@ Generado: 2026-11-28 17:16 (hora de Lima). Script: `analysis/tiempos_transito.R`
 
 | Estación | Desde (UTC) | Hasta (UTC) | Horas con dato |
 |---|---|---|---|
-| Puente Ñácara | 2023-02-21 | 2026-11-28 | 5 089 |
-| Tambogrande | 2023-03-07 | 2026-11-28 | 4 103 |
-| Puente Eguiguren | 2026-02-16 | 2026-11-28 | 3 268 |
+| Puente Ñácara | 2023-02-21 | 2026-11-28 | 5 091 |
+| Tambogrande | 2023-03-07 | 2026-11-28 | 4 105 |
+| Puente Eguiguren | 2026-02-16 | 2026-11-29 | 3 270 |
 
 ## Picos emparejados
 
@@ -37,9 +37,9 @@ Por tamaño de la crecida aguas arriba:
 
 | Tramo | Desfase con mayor correlación (h) | Correlación | Horas en crecida |
 |---|---|---|---|
-| Puente Ñácara → Puente Eguiguren | 19 | 0,48 | 198 |
-| Puente Ñácara → Tambogrande | 5 | 0,41 | 829 |
-| Tambogrande → Puente Eguiguren | 16 | 0,51 | 195 |
+| Puente Ñácara → Puente Eguiguren | 33 | 0,24 | 829 |
+| Puente Ñácara → Tambogrande | 9 | 0,45 | 829 |
+| Tambogrande → Puente Eguiguren | 10 | 0,64 | 1 036 |
 
 ## Detalle de crecidas emparejadas
 
@@ -91,7 +91,8 @@ Por tamaño de la crecida aguas arriba:
 
 ## Limitaciones
 
-- Entre estaciones entran quebradas y afluentes, y la lluvia local puede producir un pico aguas abajo que no viene de arriba. Un pico emparejado no prueba que sea la misma onda.
+- Entre estaciones entran quebradas y afluentes, y la lluvia local puede producir un pico aguas abajo que no viene de arriba. Un pico emparejado no prueba que sea la misma onda. En casi todas las crecidas Ñácara → Eguiguren el pico de la ciudad supera 1,2 veces al de Ñácara: el desfase entre picos mide sobre todo la llegada de los aportes laterales, no el viaje del agua de Ñácara.
+- Algunos pares tienen horas faltantes cerca de un pico (en 15 de 43, según la auditoría metodológica del 28-nov-2026); el par Tambogrande 640 → Eguiguren 45 m³/s del 18-may-2026 es espurio.
 - Las crecidas de 2026 son moderadas (Eguiguren no pasó de ~1 000 m³/s). En crecidas grandes la onda viaja a otra velocidad y el desborde la atenúa: no extrapolar a eventos como 1998 o 2017 sin validación.
 - Eguiguren solo tiene datos horarios desde 2026 en la API. Ñácara y Tambogrande tienen años anteriores.
 - Ciudad → Bajo Piura: sin estación aguas abajo, este método no puede estimarlo.

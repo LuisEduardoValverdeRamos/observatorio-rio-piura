@@ -1,112 +1,112 @@
 from,to,lag_h,cor,n_hours
-Puente Ñácara,Tambogrande,0,0.031764907343936485,829
-Puente Ñácara,Tambogrande,1,0.10750414341130453,829
-Puente Ñácara,Tambogrande,2,0.20492976082813555,829
-Puente Ñácara,Tambogrande,3,0.28003593048444897,829
-Puente Ñácara,Tambogrande,4,0.3842732352356678,829
-Puente Ñácara,Tambogrande,5,0.4125335820294136,829
-Puente Ñácara,Tambogrande,6,0.38904322539115466,829
-Puente Ñácara,Tambogrande,7,0.3748391612700893,829
-Puente Ñácara,Tambogrande,8,0.36078304773274844,829
-Puente Ñácara,Tambogrande,9,0.3398429457556996,829
-Puente Ñácara,Tambogrande,10,0.31824503067958454,829
-Puente Ñácara,Tambogrande,11,0.2909196774580407,829
-Puente Ñácara,Tambogrande,12,0.2594898396611541,829
-Puente Ñácara,Tambogrande,13,0.23303904434224854,829
-Puente Ñácara,Tambogrande,14,0.20725051165659444,829
-Puente Ñácara,Tambogrande,15,0.1737300763704233,829
-Puente Ñácara,Tambogrande,16,0.1194651952025049,829
-Puente Ñácara,Tambogrande,17,0.07928101736619113,829
-Puente Ñácara,Tambogrande,18,0.0403723869669806,829
-Puente Ñácara,Tambogrande,19,0.008741888985133197,829
-Puente Ñácara,Tambogrande,20,-0.03890717848538806,829
-Puente Ñácara,Tambogrande,21,-0.08650140782518055,829
-Puente Ñácara,Tambogrande,22,-0.09404791920027893,829
-Puente Ñácara,Tambogrande,23,-0.1069740661245859,829
-Puente Ñácara,Tambogrande,24,-0.09499010838139668,829
-Puente Ñácara,Tambogrande,25,-0.09493041947403902,829
-Puente Ñácara,Tambogrande,26,-0.07990249885753989,829
-Puente Ñácara,Tambogrande,27,-0.09581638588822425,829
-Puente Ñácara,Tambogrande,28,-0.10333612390979423,829
-Puente Ñácara,Tambogrande,29,-0.11183254539145672,829
-Puente Ñácara,Tambogrande,30,-0.11264680545081807,829
-Puente Ñácara,Tambogrande,31,-0.11650000675061915,829
-Puente Ñácara,Tambogrande,32,-0.11209744194532245,829
-Puente Ñácara,Tambogrande,33,-0.10916626929133112,829
-Puente Ñácara,Tambogrande,34,-0.10547751700640152,829
-Puente Ñácara,Tambogrande,35,-0.10793469734290714,829
-Puente Ñácara,Tambogrande,36,-0.11818652818507927,829
-Tambogrande,Puente Eguiguren,0,-0.40966477425764036,195
-Tambogrande,Puente Eguiguren,1,-0.33915366718060735,195
-Tambogrande,Puente Eguiguren,2,-0.27090447664315603,195
-Tambogrande,Puente Eguiguren,3,-0.24067447923830354,195
-Tambogrande,Puente Eguiguren,4,-0.23233763125287335,195
-Tambogrande,Puente Eguiguren,5,-0.21908488960907307,195
-Tambogrande,Puente Eguiguren,6,-0.23936309371094808,195
-Tambogrande,Puente Eguiguren,7,-0.23374043059602445,195
-Tambogrande,Puente Eguiguren,8,-0.23293784855832428,195
-Tambogrande,Puente Eguiguren,9,-0.23575699040754233,195
-Tambogrande,Puente Eguiguren,10,-0.2422806924423447,195
-Tambogrande,Puente Eguiguren,11,-0.25696346539398274,195
-Tambogrande,Puente Eguiguren,12,-0.2659111748608945,195
-Tambogrande,Puente Eguiguren,13,-0.27213242792158326,195
-Tambogrande,Puente Eguiguren,14,-0.30790586216034616,195
-Tambogrande,Puente Eguiguren,15,-0.3639563322842927,195
-Tambogrande,Puente Eguiguren,16,0.5080280787965221,195
-Tambogrande,Puente Eguiguren,17,0.3991933322570063,195
-Tambogrande,Puente Eguiguren,18,0.2054391785654739,195
-Tambogrande,Puente Eguiguren,19,-0.09217569626829406,195
-Tambogrande,Puente Eguiguren,20,-0.0010906200433890827,195
-Tambogrande,Puente Eguiguren,21,-0.31962593561370023,195
-Tambogrande,Puente Eguiguren,22,-0.285050012554555,195
-Tambogrande,Puente Eguiguren,23,-0.23075494980081318,195
-Tambogrande,Puente Eguiguren,24,-0.21711685698595734,195
-Tambogrande,Puente Eguiguren,25,-0.22387913401659246,195
-Tambogrande,Puente Eguiguren,26,-0.25167734473314735,195
-Tambogrande,Puente Eguiguren,27,-0.3065464294114611,195
-Tambogrande,Puente Eguiguren,28,-0.38325921657034545,195
-Tambogrande,Puente Eguiguren,29,-0.4415206926617299,195
-Tambogrande,Puente Eguiguren,30,-0.4919023630542262,195
-Tambogrande,Puente Eguiguren,31,-0.49201461029082255,195
-Tambogrande,Puente Eguiguren,32,-0.4862256856480778,195
-Tambogrande,Puente Eguiguren,33,-0.48828214688539556,195
-Tambogrande,Puente Eguiguren,34,-0.4837162101292763,195
-Tambogrande,Puente Eguiguren,35,-0.5582982908599607,195
-Tambogrande,Puente Eguiguren,36,-0.5621536765221151,195
-Puente Ñácara,Puente Eguiguren,0,-0.16022605776968898,198
-Puente Ñácara,Puente Eguiguren,1,-0.028792028128822245,198
-Puente Ñácara,Puente Eguiguren,2,-0.11199283598324,198
-Puente Ñácara,Puente Eguiguren,3,-0.15165440704788616,198
-Puente Ñácara,Puente Eguiguren,4,-0.07185103507207946,198
-Puente Ñácara,Puente Eguiguren,5,-0.08433801893973204,198
-Puente Ñácara,Puente Eguiguren,6,-0.08174823915430274,198
-Puente Ñácara,Puente Eguiguren,7,-0.06341202530088486,198
-Puente Ñácara,Puente Eguiguren,8,-0.035673870307922746,198
-Puente Ñácara,Puente Eguiguren,9,-0.00595578151993097,198
-Puente Ñácara,Puente Eguiguren,10,0.04280029887236736,198
-Puente Ñácara,Puente Eguiguren,11,0.08704381325537827,198
-Puente Ñácara,Puente Eguiguren,12,0.12780948949937393,198
-Puente Ñácara,Puente Eguiguren,13,0.15972661444497266,198
-Puente Ñácara,Puente Eguiguren,14,0.19309033248882868,198
-Puente Ñácara,Puente Eguiguren,15,0.1828384708086233,198
-Puente Ñácara,Puente Eguiguren,16,0.1491265429452431,198
-Puente Ñácara,Puente Eguiguren,17,0.2893011129223699,198
-Puente Ñácara,Puente Eguiguren,18,0.4682806985438207,198
-Puente Ñácara,Puente Eguiguren,19,0.4768375909311847,198
-Puente Ñácara,Puente Eguiguren,20,0.4528396669767706,198
-Puente Ñácara,Puente Eguiguren,21,0.39854523806525416,198
-Puente Ñácara,Puente Eguiguren,22,0.35268155136463536,198
-Puente Ñácara,Puente Eguiguren,23,0.28344065954480685,198
-Puente Ñácara,Puente Eguiguren,24,0.22288272997802336,198
-Puente Ñácara,Puente Eguiguren,25,0.17921659299256937,198
-Puente Ñácara,Puente Eguiguren,26,0.1875872201296747,198
-Puente Ñácara,Puente Eguiguren,27,0.20041918063917416,198
-Puente Ñácara,Puente Eguiguren,28,0.2594714258252049,198
-Puente Ñácara,Puente Eguiguren,29,0.2966841827425505,198
-Puente Ñácara,Puente Eguiguren,30,0.3122862452599325,198
-Puente Ñácara,Puente Eguiguren,31,0.2950977744730851,198
-Puente Ñácara,Puente Eguiguren,32,0.30782166218764184,198
-Puente Ñácara,Puente Eguiguren,33,0.2834882337754124,198
-Puente Ñácara,Puente Eguiguren,34,0.24868852952578702,198
-Puente Ñácara,Puente Eguiguren,35,0.21517497277987435,198
-Puente Ñácara,Puente Eguiguren,36,0.2078874056675565,198
+Puente Ñácara,Tambogrande,0,0.1353451009214976,829
+Puente Ñácara,Tambogrande,1,0.14769646225394695,829
+Puente Ñácara,Tambogrande,2,0.20295975025788313,829
+Puente Ñácara,Tambogrande,3,0.2851367560188025,829
+Puente Ñácara,Tambogrande,4,0.3375292742503022,829
+Puente Ñácara,Tambogrande,5,0.3651379889991874,829
+Puente Ñácara,Tambogrande,6,0.3875465075184646,829
+Puente Ñácara,Tambogrande,7,0.4331206254632589,829
+Puente Ñácara,Tambogrande,8,0.41797122334146475,829
+Puente Ñácara,Tambogrande,9,0.4515843514269036,829
+Puente Ñácara,Tambogrande,10,0.42140305191205385,829
+Puente Ñácara,Tambogrande,11,0.3790990647137085,829
+Puente Ñácara,Tambogrande,12,0.3508141598481169,829
+Puente Ñácara,Tambogrande,13,0.3071564992228528,829
+Puente Ñácara,Tambogrande,14,0.26973174942131545,829
+Puente Ñácara,Tambogrande,15,0.21241016629745293,829
+Puente Ñácara,Tambogrande,16,0.1927614892920621,829
+Puente Ñácara,Tambogrande,17,0.16497744115514348,829
+Puente Ñácara,Tambogrande,18,0.11483782175990268,829
+Puente Ñácara,Tambogrande,19,0.09454799717098607,829
+Puente Ñácara,Tambogrande,20,0.06303432679212141,829
+Puente Ñácara,Tambogrande,21,0.05405108440132307,829
+Puente Ñácara,Tambogrande,22,0.012435406583112959,829
+Puente Ñácara,Tambogrande,23,-0.01107119701525072,829
+Puente Ñácara,Tambogrande,24,-0.043880696074681654,829
+Puente Ñácara,Tambogrande,25,-0.12151232234981219,829
+Puente Ñácara,Tambogrande,26,-0.14256086766632434,829
+Puente Ñácara,Tambogrande,27,-0.16224852279747926,829
+Puente Ñácara,Tambogrande,28,-0.15629237318927458,829
+Puente Ñácara,Tambogrande,29,-0.12965345625480673,829
+Puente Ñácara,Tambogrande,30,-0.13431983548660345,829
+Puente Ñácara,Tambogrande,31,-0.13097324330520865,829
+Puente Ñácara,Tambogrande,32,-0.11945570674513951,829
+Puente Ñácara,Tambogrande,33,-0.10683069483089568,829
+Puente Ñácara,Tambogrande,34,-0.10917740337892268,829
+Puente Ñácara,Tambogrande,35,-0.1257475345606077,829
+Puente Ñácara,Tambogrande,36,-0.11683008906430628,829
+Tambogrande,Puente Eguiguren,0,-0.11325373652062685,1036
+Tambogrande,Puente Eguiguren,1,-0.06587754902357804,1036
+Tambogrande,Puente Eguiguren,2,0.002983963793765057,1036
+Tambogrande,Puente Eguiguren,3,0.12487421266633784,1036
+Tambogrande,Puente Eguiguren,4,0.2620790422173984,1036
+Tambogrande,Puente Eguiguren,5,0.3864190303584745,1036
+Tambogrande,Puente Eguiguren,6,0.49599128884333576,1036
+Tambogrande,Puente Eguiguren,7,0.5772373886405571,1036
+Tambogrande,Puente Eguiguren,8,0.632310230311452,1036
+Tambogrande,Puente Eguiguren,9,0.6326903931295604,1036
+Tambogrande,Puente Eguiguren,10,0.6444546092420174,1036
+Tambogrande,Puente Eguiguren,11,0.6358065055266129,1036
+Tambogrande,Puente Eguiguren,12,0.6329124483742578,1036
+Tambogrande,Puente Eguiguren,13,0.5770056838044333,1036
+Tambogrande,Puente Eguiguren,14,0.5552056312082482,1036
+Tambogrande,Puente Eguiguren,15,0.5414216936340941,1036
+Tambogrande,Puente Eguiguren,16,0.49778096023595947,1036
+Tambogrande,Puente Eguiguren,17,0.46064577958022374,1036
+Tambogrande,Puente Eguiguren,18,0.44436672852120995,1036
+Tambogrande,Puente Eguiguren,19,0.45220914270382695,1036
+Tambogrande,Puente Eguiguren,20,0.485295222416049,1036
+Tambogrande,Puente Eguiguren,21,0.45546957031735924,1036
+Tambogrande,Puente Eguiguren,22,0.3978495614566091,1036
+Tambogrande,Puente Eguiguren,23,0.3532036187408066,1036
+Tambogrande,Puente Eguiguren,24,0.2894205339581691,1036
+Tambogrande,Puente Eguiguren,25,0.24172215848874673,1036
+Tambogrande,Puente Eguiguren,26,0.18822199205951906,1036
+Tambogrande,Puente Eguiguren,27,0.0917426097474462,1036
+Tambogrande,Puente Eguiguren,28,-3.8864369453500984e-4,1036
+Tambogrande,Puente Eguiguren,29,-0.07914146080463595,1036
+Tambogrande,Puente Eguiguren,30,-0.14048808120522688,1036
+Tambogrande,Puente Eguiguren,31,-0.1802892885564467,1036
+Tambogrande,Puente Eguiguren,32,-0.19858353807232013,1036
+Tambogrande,Puente Eguiguren,33,-0.1863113531686932,1036
+Tambogrande,Puente Eguiguren,34,-0.18632430436132058,1036
+Tambogrande,Puente Eguiguren,35,-0.17057236098806808,1036
+Tambogrande,Puente Eguiguren,36,-0.14268050445198896,1036
+Puente Ñácara,Puente Eguiguren,0,-0.14177673440575547,829
+Puente Ñácara,Puente Eguiguren,1,-0.1711085396996232,829
+Puente Ñácara,Puente Eguiguren,2,-0.15125377337022222,829
+Puente Ñácara,Puente Eguiguren,3,-0.1540166540391443,829
+Puente Ñácara,Puente Eguiguren,4,-0.15657368950985837,829
+Puente Ñácara,Puente Eguiguren,5,-0.14609138558449733,829
+Puente Ñácara,Puente Eguiguren,6,-0.16610662223148423,829
+Puente Ñácara,Puente Eguiguren,7,-0.13400011836850867,829
+Puente Ñácara,Puente Eguiguren,8,-0.14551838984917959,829
+Puente Ñácara,Puente Eguiguren,9,-0.10891630984357609,829
+Puente Ñácara,Puente Eguiguren,10,-0.046352900190131253,829
+Puente Ñácara,Puente Eguiguren,11,0.031307693759299364,829
+Puente Ñácara,Puente Eguiguren,12,0.100179811426171,829
+Puente Ñácara,Puente Eguiguren,13,0.15305272799620104,829
+Puente Ñácara,Puente Eguiguren,14,0.18974851054403397,829
+Puente Ñácara,Puente Eguiguren,15,0.2037331449653144,829
+Puente Ñácara,Puente Eguiguren,16,0.1963910523853401,829
+Puente Ñácara,Puente Eguiguren,17,0.19688803672812327,829
+Puente Ñácara,Puente Eguiguren,18,0.18497410323263863,829
+Puente Ñácara,Puente Eguiguren,19,0.15964642132683118,829
+Puente Ñácara,Puente Eguiguren,20,0.1246850306189467,829
+Puente Ñácara,Puente Eguiguren,21,0.12144786139496223,829
+Puente Ñácara,Puente Eguiguren,22,0.10569858730946338,829
+Puente Ñácara,Puente Eguiguren,23,0.09982708017645175,829
+Puente Ñácara,Puente Eguiguren,24,0.10973303141370697,829
+Puente Ñácara,Puente Eguiguren,25,0.11463191056820014,829
+Puente Ñácara,Puente Eguiguren,26,0.18893517601250778,829
+Puente Ñácara,Puente Eguiguren,27,0.19097541879442856,829
+Puente Ñácara,Puente Eguiguren,28,0.2003925235634818,829
+Puente Ñácara,Puente Eguiguren,29,0.12026329340685388,829
+Puente Ñácara,Puente Eguiguren,30,0.1637107437559691,829
+Puente Ñácara,Puente Eguiguren,31,0.18291754042667016,829
+Puente Ñácara,Puente Eguiguren,32,0.2143201991585252,829
+Puente Ñácara,Puente Eguiguren,33,0.24231673792319025,829
+Puente Ñácara,Puente Eguiguren,34,0.18013809196079583,829
+Puente Ñácara,Puente Eguiguren,35,0.15188627891384823,829
+Puente Ñácara,Puente Eguiguren,36,0.13983174280558164,829

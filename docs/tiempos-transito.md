@@ -1,5 +1,13 @@
 # Tiempos de tránsito: ríos Piura y Chira (capa 3: impacto → tiempo)
 
+> **Revisión del 28-nov-2026, después de las auditorías de rigor y de metodología** (decisiones D32 y D33).
+> - La cifra de 3 468 m³/s de 2017 es de la presa Los Ejidos, no de Sánchez Cerro. El pico de Tambogrande de 2017 tiene dos versiones: 3 160 m³/s a las 16:00 (tabla del PECHP en la tesis UNP) y 2 852 m³/s a las 14:00 (América TV).
+> - Ñácara → ciudad: la lectura de "30-31 h" de este documento se basa en dos crecidas. Con 11 crecidas, la mediana entre picos es 21 h (extremos 14-37 h). La ciudad empieza a subir desde unas 10 h después de Ñácara. El sitio usa 10-36 h.
+> - Ñácara → Tambogrande: el análisis de 27 crecidas da mediana 9 h (extremos 3-26 h), no 12-18 h.
+> - Tambogrande → ciudad: lo observado es 7-18 h (5 crecidas, 2 de ellas en 7 h).
+> - Los avisos SENAMHI 089-2019 y 092-2019 son pronósticos puntuales, no tiempos de tránsito medidos: el sitio ya no los usa para estimar llegadas.
+
+
 Investigación documental cerrada el 28-nov-2026. Todas las fuentes se consultaron ese día. Las cifras van marcadas por tipo:
 
 - **[oficial]**: documento de SENAMHI, ANA, PECHP, INDECI, COER u otra entidad pública.

@@ -102,15 +102,20 @@ match_peaks <- function(from, to, min_up, window_h) {
 }
 
 xcorr_lag <- function(from, to, min_up, max_lag = 36) {
-  joined <- inner_join(series[[from]], series[[to]], by = "time", suffix = c("_up", "_down"))
+  # Las variaciones horarias se calculan sobre la grilla horaria completa, antes de filtrar:
+  # así ninguna diferencia cruza un hueco de datos (corrección de la auditoría metodológica).
+  joined <- full_join(series[[from]], series[[to]], by = "time", suffix = c("_up", "_down")) |>
+    arrange(time) |>
+    complete(time = seq(min(time), max(time), by = "1 hour")) |>
+    mutate(d_up = value_up - lag(value_up), d_down = value_down - lag(value_down))
   active <- joined |> filter(!is.na(value_up), value_up >= min_up)
   if (nrow(active) < 48) return(NULL)
   lags <- 0:max_lag
   cors <- map_dbl(lags, \(k) {
     shifted <- joined |>
-      mutate(down_k = lead(value_down, k)) |>
-      filter(time %in% active$time, !is.na(value_up), !is.na(down_k))
-    if (nrow(shifted) < 24) NA_real_ else cor(diff(shifted$value_up), diff(shifted$down_k))
+      mutate(d_down_k = lead(d_down, k)) |>
+      filter(time %in% active$time, !is.na(d_up), !is.na(d_down_k))
+    if (nrow(shifted) < 24) NA_real_ else cor(shifted$d_up, shifted$d_down_k)
   })
   tibble(from = stations[[from]], to = stations[[to]], lag_h = lags, cor = cors, n_hours = nrow(active))
 }
@@ -188,7 +193,8 @@ lines <- c(
   "",
   "## Limitaciones",
   "",
-  "- Entre estaciones entran quebradas y afluentes, y la lluvia local puede producir un pico aguas abajo que no viene de arriba. Un pico emparejado no prueba que sea la misma onda.",
+  "- Entre estaciones entran quebradas y afluentes, y la lluvia local puede producir un pico aguas abajo que no viene de arriba. Un pico emparejado no prueba que sea la misma onda. En casi todas las crecidas Ñácara → Eguiguren el pico de la ciudad supera 1,2 veces al de Ñácara: el desfase entre picos mide sobre todo la llegada de los aportes laterales, no el viaje del agua de Ñácara.",
+  "- Algunos pares tienen horas faltantes cerca de un pico (en 15 de 43, según la auditoría metodológica del 28-nov-2026); el par Tambogrande 640 → Eguiguren 45 m³/s del 18-may-2026 es espurio.",
   "- Las crecidas de 2026 son moderadas (Eguiguren no pasó de ~1 000 m³/s). En crecidas grandes la onda viaja a otra velocidad y el desborde la atenúa: no extrapolar a eventos como 1998 o 2017 sin validación.",
   "- Eguiguren solo tiene datos horarios desde 2026 en la API. Ñácara y Tambogrande tienen años anteriores.",
   "- Ciudad → Bajo Piura: sin estación aguas abajo, este método no puede estimarlo."

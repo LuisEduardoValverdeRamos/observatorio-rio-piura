@@ -6,91 +6,14 @@
 # kind: record | impact | nodamage | reference. confidence: documented | press | testimony | estimate.
 
 areas:
-  - id: ciudad
-    title: Ciudad de Piura, Castilla y Veintiséis de Octubre
-    station_code: "210503"
-    note: >-
-      Se compara con Puente Eguiguren, la estación de SENAMHI en la ciudad. Las fuentes históricas
-      miden en Puente Sánchez Cerro o en la presa Los Ejidos (PECHP): son otras secciones del mismo río,
-      y sus caudales no son intercambiables con los de Eguiguren sin calibración.
-    gaps: impactos de 1983 por distrito; caudal de 2023 en Eguiguren.
-    rows:
-      - kind: record
-        year: "1998"
-        flow: 4424
-        reference: Puente Sánchez Cerro, 12-mar-1998, caudal estimado (CAF)
-        text: >-
-          El encauzamiento urbano, diseñado para 4 000 m³/s, contuvo el río en la ciudad. Colapsaron los
-          puentes Bolognesi, San Miguel de Piura e Independencia por erosión en las bases. La ciudad se inundó
-          sobre todo por lluvia, con los drenes cerrados durante la crecida.
-        confidence: documented
-        sources:
-          - label: CAF, Las lecciones de El Niño, vol. V Perú (2000), p. 36-37 y 61
-            url: https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf
-          - label: ANA-DEPHM, estudio de puntos críticos del río Piura, p. 73
-            url: https://sigrid.cenepred.gob.pe/sigridv3/documento/972/descargar
-      - kind: impact
-        year: "2017"
-        flow: 3468
-        reference: Presa Los Ejidos, pico a las 12:00 del 27-mar-2017 (PECHP); media diaria en Sánchez Cerro 2 754,5
-        text: >-
-          Según INDECI, el río se desbordó hacia las 06:00 en la ciudad, seis horas antes del pico. La sección del
-          puente Cáceres no alcanzó: el agua represada inundó Los Cocos del Chipe, la Universidad Nacional de Piura
-          y el terminal de Castilla, pasó sobre el puente y salió por ambas márgenes. Llegó a la plaza de Armas
-          (1,50 m en el centro) y al mercado de Castilla (1,20 m). Se cerraron los puentes entre Piura y Castilla.
-        confidence: documented
-        sources:
-          - label: INDECI, Compendio Estadístico 2017, p. 28 (hora)
-            url: https://cdn.www.gob.pe/uploads/document/file/1048401/20180227171454120200726-15599-1ptpifw.pdf
-          - label: INGEMMET, Informe técnico A6787, p. 38-40
-            url: https://sigrid.cenepred.gob.pe/sigridv3/documento/3969/descargar
-          - label: PECHP, informe hidrometeorológico de marzo de 2017
-            url: https://cdn.www.gob.pe/uploads/document/file/3274125/Informes%20T%C3%A9cnicos%20hidro%20N%C2%B0%2000003-2017.pdf
-          - label: LACCEI 2020, paper 276 (hora del pico)
-            url: https://proyectofortalecimientodelsinacti.prociencia.gob.pe/wp-content/uploads/2020/10/LACCEI_2020_paper_276-Marina-Farias.pdf
-          - label: Andina, 27-mar-2017
-            url: https://andina.pe/agencia/noticia-se-desborda-rio-piura-y-aguas-inundan-hasta-plaza-armas-660105.aspx
-          - label: R. Zapata, UDEP Hoy, 27-abr-2017
-            url: https://www.udep.edu.pe/hoy/2017/04/a-un-mes-de-la-inundacion-en-piura/
-          - label: Mongabay, 1-abr-2017
-            url: https://es.mongabay.com/2017/04/emergencia-piura-balance-mes-funesto-norte-del-peru/
-      - kind: reference
-        year: "2023"
-        flow: 2000
-        flow_approx: true
-        reference: Cauce urbano, estimación de la UDEP con ecosondaje (marzo de 2023)
-        text: >-
-          Capacidad aproximada del cauce urbano según el Instituto de Hidráulica de la UDEP. Es una estimación
-          técnica, no una cifra oficial, y es anterior a la temporada 2026-2027.
-        confidence: estimate
-        sources:
-          - label: UDEP Hoy, 16-mar-2023
-            url: https://www.udep.edu.pe/hoy/2023/03/jorge-reyes-la-capacidad-aproximada-actual-del-rio-piura-es-de-2000-m3-s/
-      - kind: nodamage
-        year: "2023"
-        flow: 1664
-        reference: Puente Sánchez Cerro, 06:00 del 16-mar-2023 (PECHP)
-        text: >-
-          El río no se desbordó en Piura ni en Castilla según las fuentes revisadas. Los daños de la ciudad
-          vinieron de la lluvia: cuencas ciegas y aniegos (unos 1,50 m en la av. Los Algarrobos, Veintiséis de
-          Octubre, el 24-mar).
-        confidence: documented
-        sources:
-          - label: UDEP Hoy, 16-mar-2023
-            url: https://www.udep.edu.pe/hoy/2023/03/jorge-reyes-la-capacidad-aproximada-actual-del-rio-piura-es-de-2000-m3-s/
-          - label: Municipalidad de Castilla, 16-mar-2023
-            url: https://www.gob.pe/institucion/municastilla-piura/noticias/726990-caudal-en-estacion-puente-sanchez-cerro-continua-descendiendo-progresivamente
-          - label: INDECI, Informe de Emergencia N.° 763 (2023), p. 26
-            url: https://portal.indeci.gob.pe/wp-content/uploads/2023/03/INFORME-DE-EMERGENCIA-N%C2%BA-763-27MAR2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-55.pdf
-
   - id: bajo-piura
     title: Bajo Piura (Catacaos, Cura Mori, El Tallán, La Arena, La Unión)
     station_code: "210503"
     note: >-
       No hay estación de medición en el Bajo Piura. Se compara con el caudal de la ciudad (Eguiguren). No hay
       tiempo de tránsito oficial de la ciudad al Bajo Piura. En 2017 el Bajo Piura se inundó a la misma hora
-      que la ciudad: con el cauce lleno, el río se desborda por varios puntos a la vez y no hay que esperar
-      a que el agua "baje".
+      que la ciudad: con el cauce lleno, el río se desborda por varios puntos a la vez, y el desborde puede
+      empezar en el Bajo Piura a la misma hora que en la ciudad.
     gaps: hora de cada rotura de defensa en 2017; Bernal, Vice, Bellavista de la Unión, Rinconada Llicuar y Sechura en 2017; Pedregal Grande y La Legua en 2023; impactos de 1983.
     rows:
       - kind: record
@@ -174,7 +97,82 @@ areas:
             url: https://diariocorreo.pe/peru/lluvias-piura-cultivos-inundan-desborde-rio-medio-piura-noticia/
           - label: INDECI, Informe de Emergencia N.° 763 (2023), p. 29
             url: https://portal.indeci.gob.pe/wp-content/uploads/2023/03/INFORME-DE-EMERGENCIA-N%C2%BA-763-27MAR2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-55.pdf
-
+  - id: ciudad
+    title: Ciudad de Piura, Castilla y Veintiséis de Octubre
+    station_code: "210503"
+    note: >-
+      Se compara con Puente Eguiguren, la estación de SENAMHI en la ciudad. Las cifras históricas se
+      midieron en Puente Sánchez Cerro o en la presa Los Ejidos (PECHP): son otros puntos del mismo río y
+      sus cifras no se comparan una a una con las de Eguiguren.
+    gaps: impactos de 1983 por distrito; caudal de 2023 en Eguiguren.
+    rows:
+      - kind: record
+        year: "1998"
+        flow: 4424
+        reference: Puente Sánchez Cerro, 12-mar-1998, caudal estimado (CAF)
+        text: >-
+          Las defensas del río en la ciudad, diseñadas para 4 000 m³/s, contuvieron el río. Colapsaron los
+          puentes Bolognesi, San Miguel de Piura e Independencia por erosión en las bases. La ciudad se inundó
+          sobre todo por lluvia, con los drenes cerrados durante la crecida.
+        confidence: documented
+        sources:
+          - label: CAF, Las lecciones de El Niño, vol. V Perú (2000), p. 36-37 y 61
+            url: https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf
+          - label: ANA-DEPHM, estudio de puntos críticos del río Piura, p. 73
+            url: https://sigrid.cenepred.gob.pe/sigridv3/documento/972/descargar
+      - kind: impact
+        year: "2017"
+        flow: 3468
+        reference: Presa Los Ejidos, pico a las 12:00 del 27-mar-2017 (PECHP); media diaria en Sánchez Cerro 2 754,5
+        text: >-
+          Según INDECI, el río se desbordó hacia las 06:00 en la ciudad, seis horas antes del pico. El agua no
+          cabía bajo el puente Cáceres: el agua represada inundó Los Cocos del Chipe, la Universidad Nacional de Piura
+          y el terminal de Castilla, pasó sobre el puente y salió por ambas márgenes. Llegó a la plaza de Armas
+          (1,50 m en el centro) y al mercado de Castilla (1,20 m). Se cerraron los puentes entre Piura y Castilla.
+        confidence: documented
+        sources:
+          - label: INDECI, Compendio Estadístico 2017, p. 28 (hora)
+            url: https://cdn.www.gob.pe/uploads/document/file/1048401/20180227171454120200726-15599-1ptpifw.pdf
+          - label: INGEMMET, Informe técnico A6787, p. 38-40
+            url: https://sigrid.cenepred.gob.pe/sigridv3/documento/3969/descargar
+          - label: PECHP, informe hidrometeorológico de marzo de 2017
+            url: https://cdn.www.gob.pe/uploads/document/file/3274125/Informes%20T%C3%A9cnicos%20hidro%20N%C2%B0%2000003-2017.pdf
+          - label: LACCEI 2020, paper 276 (hora del pico)
+            url: https://proyectofortalecimientodelsinacti.prociencia.gob.pe/wp-content/uploads/2020/10/LACCEI_2020_paper_276-Marina-Farias.pdf
+          - label: Andina, 27-mar-2017
+            url: https://andina.pe/agencia/noticia-se-desborda-rio-piura-y-aguas-inundan-hasta-plaza-armas-660105.aspx
+          - label: R. Zapata, UDEP Hoy, 27-abr-2017
+            url: https://www.udep.edu.pe/hoy/2017/04/a-un-mes-de-la-inundacion-en-piura/
+          - label: Mongabay, 1-abr-2017
+            url: https://es.mongabay.com/2017/04/emergencia-piura-balance-mes-funesto-norte-del-peru/
+      - kind: reference
+        year: "2023"
+        flow: 2000
+        flow_approx: true
+        reference: Cauce urbano, estimación de la UDEP con ecosondaje (marzo de 2023)
+        text: >-
+          Capacidad aproximada del cauce urbano según el Instituto de Hidráulica de la UDEP. Es una estimación
+          técnica, no una cifra oficial, y es anterior a la temporada 2026-2027.
+        confidence: estimate
+        sources:
+          - label: UDEP Hoy, 16-mar-2023
+            url: https://www.udep.edu.pe/hoy/2023/03/jorge-reyes-la-capacidad-aproximada-actual-del-rio-piura-es-de-2000-m3-s/
+      - kind: nodamage
+        year: "2023"
+        flow: 1664
+        reference: Puente Sánchez Cerro, 06:00 del 16-mar-2023 (PECHP)
+        text: >-
+          El río no se desbordó en Piura ni en Castilla según las fuentes revisadas. Los daños de la ciudad
+          vinieron de la lluvia: cuencas ciegas y aniegos (unos 1,50 m en la av. Los Algarrobos, Veintiséis de
+          Octubre, el 24-mar).
+        confidence: documented
+        sources:
+          - label: UDEP Hoy, 16-mar-2023
+            url: https://www.udep.edu.pe/hoy/2023/03/jorge-reyes-la-capacidad-aproximada-actual-del-rio-piura-es-de-2000-m3-s/
+          - label: Municipalidad de Castilla, 17-mar-2023
+            url: https://www.gob.pe/institucion/municastilla-piura/noticias/726990-caudal-en-estacion-puente-sanchez-cerro-continua-descendiendo-progresivamente
+          - label: INDECI, Informe de Emergencia N.° 763 (2023), p. 26
+            url: https://portal.indeci.gob.pe/wp-content/uploads/2023/03/INFORME-DE-EMERGENCIA-N%C2%BA-763-27MAR2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-55.pdf
   - id: medio-piura
     title: Tambogrande y Medio Piura
     station_code: "47E0522C"
@@ -210,7 +208,6 @@ areas:
         sources:
           - label: SENAMHI, API del Observatorio (serie horaria archivada por el observatorio)
             url: https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0522C/hydrogram?type=HOURLY&variable=FLOW&date=2026-03-15T12:00
-
   - id: bajo-chira
     title: Bajo Chira (Sullana, Marcavelica, Querecotillo, Amotape, Tamarindo, La Huaca, Vichayal, Colán)
     station_code: "47E0B1DE"
@@ -247,11 +244,14 @@ areas:
             url: https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf
       - kind: impact
         year: "2023"
-        flow: 2046
-        reference: Pte. Simón Rodríguez, 17-abr-2023, archivo SENAMHI (descarga de Poechos de 2 945 m³/s, 16-17 abr)
+        flow: 1529
+        reference: >-
+          Puente Simón Rodríguez, archivo SENAMHI: 1 529 m³/s a las 23:00 del 16-abr-2023 y hasta 2 046 m³/s el 17-abr
+          (descarga de Poechos de 2 945 m³/s, 16-17 abr)
         text: >-
           Desborde del Chira con daños a viviendas y cultivos en Miguel Checa, Querecotillo, Lancones, Salitral,
-          Marcavelica, La Huaca, Amotape, El Arenal, Tamarindo y Vichayal.
+          Marcavelica, La Huaca, Amotape, El Arenal, Tamarindo y Vichayal. Lancones, Miguel Checa, Querecotillo,
+          Salitral y Marcavelica están aguas arriba de la estación: allí el agua pasó antes de llegar a ella.
         confidence: documented
         sources:
           - label: INDECI, Informe de Emergencia N.° 2186 (2023), p. 1
@@ -260,9 +260,13 @@ areas:
             url: https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0B1DE/hydrogram?type=HOURLY&variable=FLOW&date=2023-04-18T12:00
       - kind: impact
         year: "2023"
-        flow: 1681
-        reference: Pte. Simón Rodríguez, 14:00 del 28-abr-2023, archivo SENAMHI
-        text: Desborde por la margen derecha en Querecotillo la noche del 27 y la madrugada del 28 de abril, con daños a 4 000 ha de cultivos.
+        flow: 1247
+        reference: >-
+          Puente Simón Rodríguez, archivo SENAMHI: entre 1 247 m³/s (20:00 del 27-abr-2023) y 1 517 m³/s
+          (06:00 del 28-abr), las horas del desborde
+        text: >-
+          Desborde por la margen derecha en Querecotillo la noche del 27 y la madrugada del 28 de abril, con daños
+          a 4 000 ha de cultivos. Querecotillo está aguas arriba de la estación.
         confidence: documented
         sources:
           - label: INDECI, Informe de Emergencia N.° 2186 (2023)
@@ -270,11 +274,11 @@ areas:
       - kind: impact
         year: "2023"
         flow: 1187
-        reference: Pte. Simón Rodríguez, 16:00 del 29-abr-2023, archivo SENAMHI
+        reference: Puente Simón Rodríguez, 16:00 del 29-abr-2023, archivo SENAMHI
         text: >-
           Rotura de más de 100 m del dique 1020 (margen izquierda) desde las 16:00 del 29-abr, con el caudal ya en
-          descenso tras dos semanas altas. Más de 1 000 familias en riesgo en Isla San Lorenzo y La Bocana de Colán;
-          el COER pidió evacuar.
+          descenso tras dos semanas de caudal alto. Más de 1 000 familias en riesgo en Isla San Lorenzo y La Bocana
+          de Colán; según Correo, los alcaldes de Colán y Vichayal dispusieron la evacuación y habilitaron albergues.
         confidence: press
         sources:
           - label: Correo, 2023
