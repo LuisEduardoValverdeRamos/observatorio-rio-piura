@@ -11,29 +11,36 @@
 <!--OPENGRAPH-->
 </head>
 <body>
-<header class="masthead">
+<a class="skip" href="#contenido">Ir al contenido</a>
+<header class="site-header">
   <div class="wrap">
-    <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#fff" fill-opacity=".12"/><path d="M5 18c2.75 0 2.75-3 5.5-3s2.75 3 5.5 3 2.75-3 5.5-3 2.75 3 5.5 3M5 24c2.75 0 2.75-3 5.5-3s2.75 3 5.5 3 2.75-3 5.5-3 2.75 3 5.5 3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M16 5v7m-3-3 3 3 3-3" fill="none" stroke="#f2b705" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <div>
-        <h1>Observatorio Río Piura</h1>
-        <div class="sub">Ríos Piura y Chira · datos de SENAMHI y del PECHP · El Niño costero 2026-2027</div>
-      </div>
-    </div>
-    <nav class="quicknav" aria-label="Secciones">
-      <a href="#bajo">Bajo Piura</a>
-      <a href="#actions">Qué hacer</a>
-      <a href="#contacts">Teléfonos</a>
-      <a href="#warnings">Avisos</a>
-      <a href="#stations">Estaciones</a>
-    </nav>
+    <a class="site-name" href="./">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 19c3.25 0 3.25-3.5 6.5-3.5S12.75 19 16 19s3.25-3.5 6.5-3.5S25.75 19 29 19M3 26c3.25 0 3.25-3.5 6.5-3.5S12.75 26 16 26s3.25-3.5 6.5-3.5S25.75 26 29 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M16 3v8m-3.5-3.5L16 11l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Observatorio Río Piura
+    </a>
   </div>
 </header>
-<div class="wrap status-area">
-  <div class="updated" id="updated">Cargando datos…</div>
+<nav class="service-nav" aria-label="Secciones">
+  <div class="wrap">
+    <ul>
+      <li><a href="#bajo">Bajo Piura</a></li>
+      <li><a href="#actions">Qué hacer</a></li>
+      <li><a href="#contacts">Teléfonos</a></li>
+      <li><a href="#warnings">Avisos</a></li>
+      <li><a href="#rain">Lluvia</a></li>
+      <li><a href="#stations">Estaciones</a></li>
+      <li><a href="glosario.html">Glosario</a></li>
+    </ul>
+  </div>
+</nav>
+<div class="wrap">
+  <p class="phase"><strong class="tag">Piloto</strong> Servicio ciudadano, no oficial. Datos, umbrales y avisos de SENAMHI y del PECHP.</p>
+</div>
+<div class="wrap" id="contenido">
+  <h1>Situación de los ríos Piura y Chira</h1>
+  <p class="updated" id="updated">Cargando datos…</p>
   <div class="banner" id="stale" role="alert" hidden></div>
-  <div class="headline" id="headline" aria-live="polite"></div>
-  <div class="bands" id="bands"></div>
+  <div id="situation" aria-live="polite"></div>
 </div>
 
 <main class="wrap">
@@ -44,12 +51,12 @@
 
   <section id="bajo" aria-label="Qué significa para el Bajo Piura" hidden>
     <h2>Qué significa para el Bajo Piura</h2>
-    <div class="bajo" id="bajo-body"></div>
+    <div id="bajo-body"></div>
   </section>
 
   <section id="actions" aria-label="Qué hacer" hidden>
     <h2>Qué hacer</h2>
-    <p class="small"><strong>La alerta, la alarma y la orden de evacuar las da su municipalidad, el COER Piura o INDECI.</strong> Este observatorio no da esas órdenes. Abajo, recomendaciones oficiales citadas tal cual.</p>
+    <p class="inset"><strong>La alerta, la alarma y la orden de evacuar las da su municipalidad, el COER Piura o INDECI.</strong> Este observatorio no da esas órdenes. Abajo van recomendaciones oficiales, citadas tal cual.</p>
     <div id="actions-body"></div>
   </section>
 
@@ -61,7 +68,7 @@
 
   <section id="share" aria-label="Compartir">
     <h2>Compartir por WhatsApp</h2>
-    <p class="small muted">Texto listo para pegar. Se genera con cada actualización.</p>
+    <p>Texto listo para pegar. Se genera con cada actualización.</p>
     <div class="share">
       <button class="btn primary" id="copy" type="button">Copiar boletín</button>
       <a class="btn" id="wa" href="data/boletin.txt" rel="noopener">Abrir en WhatsApp</a>
@@ -83,38 +90,39 @@
   </section>
 
   <section id="stations" aria-label="Estaciones" hidden>
+    <h2>Estaciones de medición</h2>
+    <p class="lead">En el sentido del agua, de aguas arriba hacia aguas abajo. El nombre de cada estación abre su gráfico.</p>
     <div id="cards"></div>
   </section>
 
-  <section id="hydro" class="panel" aria-label="Hidrograma" hidden>
-    <div class="chart-head">
-      <h2 id="chart-title" tabindex="-1">Últimas 72 horas</h2>
-      <label class="small">Estación
-        <select id="chart-station"></select>
-      </label>
+  <section id="hydro" aria-label="Gráfico de la estación" hidden>
+    <h2 id="chart-title" tabindex="-1">Últimas 72 horas</h2>
+    <p><label for="chart-station">Estación</label> <select id="chart-station"></select></p>
+    <div class="chart-layout">
+      <div>
+        <div class="chart" id="chart"></div>
+        <p class="legend-note" id="chart-note"></p>
+        <p><a class="download" id="chart-csv" href="#" download hidden>Descargar los datos del mes (CSV)</a></p>
+        <details class="table">
+          <summary><span>Ver los datos en tabla</span></summary>
+          <div class="table-scroll" id="chart-table"></div>
+        </details>
+        <div id="chart-refs"></div>
+      </div>
+      <aside class="levels-box" id="chart-legend" aria-label="Umbrales de la estación"></aside>
     </div>
-    <div class="chart" id="chart"></div>
-    <div class="legend-note" id="chart-note"></div>
-    <details class="table">
-      <summary>Ver los datos en tabla</summary>
-      <div class="table-scroll" id="chart-table"></div>
-    </details>
   </section>
 
-  <details id="season" class="panel" hidden>
-    <summary><strong>Temporada: máximo de cada día</strong> <span class="small muted">(se carga al abrir)</span></summary>
-    <div class="chart-head">
-      <p class="small muted" id="season-note"></p>
-      <label class="small">Estación
-        <select id="season-station"></select>
-      </label>
-    </div>
+  <details id="season" class="fold" hidden>
+    <summary><span>Temporada: máximo de cada día</span></summary>
+    <p><label for="season-station">Estación</label> <select id="season-station"></select></p>
+    <p class="small muted" id="season-note"></p>
     <div class="chart" id="season-chart"></div>
   </details>
 
   <section id="reservoirs" aria-label="Reservorios" hidden>
     <h2>Reservorios</h2>
-    <div class="res" id="res-body"></div>
+    <div class="table-wrap" id="res-body"></div>
     <div id="pechp"></div>
   </section>
 </main>

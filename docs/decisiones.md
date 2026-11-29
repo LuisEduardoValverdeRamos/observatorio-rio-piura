@@ -188,3 +188,23 @@ Además, se comparó una simulación, no pronósticos con plazo. No se muestra h
 **D35. El archivo guarda el primer valor publicado.**
 - Columna `value_first` en los CSV de `data/history/`.
 - Razón: SENAMHI revisa valores (13-mar-2026 22:00: de 943 a 812 m³/s, de amarillo a normal) y el archivo debe poder mostrar lo que vio el público en su momento.
+
+**D36. Rediseño con patrones de servicios hidrológicos públicos.**
+Se revisaron en el navegador, el 28-nov-2026:
+- Environment Agency, «Check for flooding» (ficha de estación del río Ouse);
+- hydrodaten.admin.ch, la oficina hidrológica suiza (ficha de la estación Aare-Bern);
+- NOAA National Water Prediction Service (ficha del Mississippi en Memphis);
+- Bureau of Meteorology de Australia (lluvias y ríos de Queensland);
+- gob.pe/senamhi.
+
+Patrones adoptados:
+- Fondo blanco, texto casi negro, esquinas rectas, sin tarjetas ni sombras. El color queda reservado para el estado del río.
+- Barra de identidad, navegación del servicio y franja «Piloto: servicio ciudadano, no oficial» (como la franja «Beta» del Reino Unido).
+- Por río, una fila de tres datos: estado, caudal y tendencia, con la estación, la hora y el umbral debajo (ficha de estación británica).
+- Estaciones en tabla, no en tarjetas. En el celular cada fila se lee como un bloque de tres líneas.
+- Junto al gráfico, una caja con los umbrales de SENAMHI de la estación (como los «danger levels» suizos), el enlace para descargar el CSV del mes y una tabla «Para comparar» con máximos (como los «flood impacts» y récords de NOAA).
+- Umbrales rotulados dentro del gráfico con su valor, área bajo la curva y marca de «ahora».
+- Teléfonos como lista simple con el número grande; recomendaciones oficiales como desplegables con cita.
+- Foco de teclado amarillo, enlace «Ir al contenido» y miga de pan en las páginas internas.
+
+Se descartó usar tipografías externas (GDS Transport, Public Sans): pesan y la página debe cargar con 3G. Se usa Roboto, que ya viene en Android, con Arial de respaldo.

@@ -4,7 +4,7 @@
 // con los umbrales oficiales y el caudal de hoy intercalados. Todo viene de data/impactos.json y data/latest.json.
 const NBSP = "\u00a0";
 const TH = [["red", "UMBRAL ROJO", "s-rojo"], ["orange", "UMBRAL NARANJA", "s-naranja"], ["yellow", "UMBRAL AMARILLO", "s-amarillo"]];
-const KIND = { record: "MÁXIMO DE LA TEMPORADA", impact: "QUÉ PASÓ", nodamage: "SIN DESBORDE", reference: "REFERENCIA" };
+const KIND = { record: "MÁXIMO REGISTRADO", impact: "QUÉ PASÓ", nodamage: "SIN DESBORDE", reference: "REFERENCIA" };
 const CONF = { documented: "documentado", press: "versión de prensa", testimony: "testimonio o crónica", estimate: "estimación" };
 const hourFmt = new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
@@ -41,10 +41,10 @@ function render(impacts, latest) {
       if (st.value !== null) rows.push({ type: "now", flow: st.value, text: `${st.name}, dato de las ${hourFmt.format(new Date(st.time_local)).split(" ").pop()}` });
     }
     rows.sort((a, b) => b.flow - a.flow);
-    return `<section class="panel">
+    return `<section class="zone">
       <h2>${esc(area.title)}</h2>
       <p class="small">${esc(area.note)}</p>
-      <div class="table-scroll" style="max-height:none"><table class="impacts"><thead><tr><th class="r">m³/s</th><th>Qué pasó</th></tr></thead><tbody>${rows.map(rowHtml).join("")}</tbody></table></div>
+      <div class="table-wrap"><table class="impacts"><thead><tr><th class="r">m³/s</th><th>Qué pasó</th></tr></thead><tbody>${rows.map(rowHtml).join("")}</tbody></table></div>
       ${area.gaps ? `<p class="small muted">Sin dato verificado: ${esc(area.gaps)}</p>` : ""}
     </section>`;
   }).join("");
