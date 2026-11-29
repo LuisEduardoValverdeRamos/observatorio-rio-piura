@@ -176,7 +176,7 @@ function headline(data) {
     const parts = rain.map((w) => w.status === "Próximo"
       ? `N.° ${esc(w.number)}, nivel ${warningLevel(w.level)}, desde el ${senamhiDate(w.start)}`
       : `N.° ${esc(w.number)}, nivel ${warningLevel(w.level)}, vigente hasta el ${senamhiDate(w.end)}`);
-    out.push(`<strong>Lluvias: SENAMHI tiene ${rain.length === 1 ? "un aviso" : rain.length + " avisos"} para la costa norte</strong> (${parts.join("; ")}). En 2023 la lluvia local, no el río, inundó unas 50 cuencas ciegas en Cura Mori y 35 en Catacaos (INDECI).`);
+    out.push(`<p class="h-rain"><strong>Lluvias: SENAMHI tiene ${rain.length === 1 ? "un aviso" : rain.length + " avisos"} para la costa norte</strong> (${parts.join("; ")}). En 2023 la lluvia local, no el río, inundó unas 50 cuencas ciegas en Cura Mori y 35 en Catacaos (INDECI).</p>`);
   }
 
   const city = by["210503"];
@@ -191,7 +191,8 @@ function headline(data) {
       const limit = city.thresholds[city.next_threshold];
       text = `<strong>Río Piura en NORMAL en la ciudad:</strong> ${val(city.value, city.unit)}, ${esc(city.trend.label || "sin dato de tendencia")}. El umbral ${TH_NAME[city.next_threshold]} empieza en ${val(limit, city.unit)}.`;
     }
-    if (text) out.push(text + " " + upstreamText(by, data));
+    const tone = cityOk ? city.status || "none" : "none";
+    if (text) out.push(`<p class="h-${tone}">${text} ${upstreamText(by, data)}</p>`);
   }
 
   const amotape = by["47E0B1DE"];
@@ -199,9 +200,9 @@ function headline(data) {
     let text = `<strong>Río Chira en ${status(amotape.status).label} en Amotape</strong> (${val(amotape.value, amotape.unit)}, ${esc(amotape.trend.label || "sin dato de tendencia")}). El Chira pasa por Sullana y Amotape, no por el Bajo Piura.`;
     const warn = data.hydro_warnings.find((w) => /SIM[OÓ]N RODR[IÍ]GUEZ/i.test(w.station));
     if (warn && warn.danger) text += ` Aviso SENAMHI N.° ${esc(warn.number)}: «${esc(warn.danger.split(". ")[0].replace(/\.$/, ""))}».`;
-    out.push(text);
+    out.push(`<p class="h-${amotape.status}">${text}</p>`);
   }
-  const html = out.map((t) => `<p>${t}</p>`).join("");
+  const html = out.join("");
   // Solo se reemplaza si cambió, para que el lector de pantalla no lo repita en cada refresco.
   if ($("headline").innerHTML !== html) $("headline").innerHTML = html;
 }
@@ -291,7 +292,8 @@ function card(s, data) {
   if (s.status_official && s.status && s.status_official !== s.status) {
     mismatch = `<div class="mismatch">Según los umbrales de SENAMHI está en ${status(s.status).label}; el mapa de SENAMHI la marca en ${status(s.status_official).label}.</div>`;
   }
-  return `<article class="card" data-code="${esc(s.code)}">
+  const tone = s.value === null ? "none" : s.status || "none";
+  return `<article class="card st-${tone}" data-code="${esc(s.code)}">
     <div class="head"><div><h3 class="name">${esc(s.name)}</h3><div class="place">${esc(s.place)} · ${esc(s.segment)}</div></div>${pill(s.status, s.value)}</div>
     <div class="row"><span class="value num${stale ? " old" : ""}">${val(s.value, s.unit)}</span><span class="trend">${trendText(s.trend, s.unit)}</span></div>
     ${meter(s)}

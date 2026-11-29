@@ -9,18 +9,30 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header class="wrap top">
-  <h1>Qué significa para su zona</h1>
-  <div class="sub"><a href="./">← Volver al observatorio</a></div>
-  <div class="banner">Borrador en revisión. Cada fila dice qué pasó en un año concreto, con su fuente. El mismo caudal no produce siempre el mismo daño: el cauce, las defensas y los drenes cambian de un año a otro. Además, las cifras de cada fila se midieron en la estación que se indica, que no siempre es la de hoy: no las compare una a una.</div>
+<header class="masthead">
+  <div class="wrap">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#fff" fill-opacity=".12"/><path d="M5 18c2.75 0 2.75-3 5.5-3s2.75 3 5.5 3 2.75-3 5.5-3 2.75 3 5.5 3M5 24c2.75 0 2.75-3 5.5-3s2.75 3 5.5 3 2.75-3 5.5-3 2.75 3 5.5 3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M16 5v7m-3-3 3 3 3-3" fill="none" stroke="#f2b705" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div>
+        <div class="sub"><a href="./">Observatorio Río Piura</a></div>
+        <h1>Qué significa para su zona</h1>
+      </div>
+    </div>
+    <nav class="quicknav" aria-label="Navegación"><a href="./">← Volver al observatorio</a></nav>
+  </div>
 </header>
+<div class="wrap page-lead">
+  <div class="banner">Borrador en revisión. Cada fila dice qué pasó en un año concreto, con su fuente. El mismo caudal no produce siempre el mismo daño: el cauce, las defensas y los drenes cambian de un año a otro. Además, las cifras de cada fila se midieron en la estación que se indica, que no siempre es la de hoy: no las compare una a una.</div>
+</div>
 <main class="wrap">
   <p class="small muted" id="intro">Cargando…</p>
   <div id="areas"></div>
 </main>
-<footer class="wrap">
+<footer>
+<div class="wrap">
   <p>Las filas de umbral son las oficiales de SENAMHI. Las de impacto vienen de informes de INDECI, PECHP, CAF, ANA, UDEP y de la prensa, como se indica en cada una. Nada de esta página es pronóstico. Detalle y vacíos en <a href="https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura/blob/main/docs/impactos-historicos.md">docs/impactos-historicos.md</a>.</p>
   <p><a href="./">Volver al observatorio</a></p>
+</div>
 </footer>
 <script src="js/impactos.js" defer></script>
 </body>

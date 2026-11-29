@@ -11,14 +11,30 @@
 <!--OPENGRAPH-->
 </head>
 <body>
-<header class="wrap top">
-  <h1>Observatorio Río Piura</h1>
-  <div class="sub">Ríos Piura y Chira · datos de SENAMHI y del PECHP · El Niño costero 2026-2027</div>
+<header class="masthead">
+  <div class="wrap">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#fff" fill-opacity=".12"/><path d="M5 18c2.75 0 2.75-3 5.5-3s2.75 3 5.5 3 2.75-3 5.5-3 2.75 3 5.5 3M5 24c2.75 0 2.75-3 5.5-3s2.75 3 5.5 3 2.75-3 5.5-3 2.75 3 5.5 3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M16 5v7m-3-3 3 3 3-3" fill="none" stroke="#f2b705" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div>
+        <h1>Observatorio Río Piura</h1>
+        <div class="sub">Ríos Piura y Chira · datos de SENAMHI y del PECHP · El Niño costero 2026-2027</div>
+      </div>
+    </div>
+    <nav class="quicknav" aria-label="Secciones">
+      <a href="#bajo">Bajo Piura</a>
+      <a href="#actions">Qué hacer</a>
+      <a href="#contacts">Teléfonos</a>
+      <a href="#warnings">Avisos</a>
+      <a href="#stations">Estaciones</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap status-area">
   <div class="updated" id="updated">Cargando datos…</div>
   <div class="banner" id="stale" role="alert" hidden></div>
   <div class="headline" id="headline" aria-live="polite"></div>
   <div class="bands" id="bands"></div>
-</header>
+</div>
 
 <main class="wrap">
   <section id="snapshot" aria-label="Resumen en texto">
@@ -103,13 +119,15 @@
   </section>
 </main>
 
-<footer class="wrap">
+<footer>
+<div class="wrap">
   <p><strong>Esto no es una fuente de alerta oficial.</strong> Los umbrales y avisos son los de SENAMHI. Las tendencias y los tiempos de llegada son estimaciones del observatorio y no son pronóstico oficial. Ante una emergencia, siga las indicaciones de Defensa Civil y del COER Piura.</p>
   <p>Enlaces oficiales: <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico" rel="noopener">Observatorio SENAMHI (monitoreo hidrológico)</a> · <a href="https://www.senamhi.gob.pe/" rel="noopener">SENAMHI</a> · <a href="https://www.gob.pe/indeci" rel="noopener">INDECI</a> · <a href="https://www.gob.pe/institucion/regionpiura/contacto-y-numeros-de-emergencias" rel="noopener">Gobierno Regional Piura (del que depende el COER Piura)</a></p>
   <h3>Fuentes y última consulta</h3>
   <ul class="sources" id="sources"><li>Sin datos todavía.</li></ul>
   <p><a href="glosario.html">Glosario: qué es caudal, umbral, tendencia, cuenca</a> · <a href="impactos.html">Qué significa para su zona</a> · <a href="estado.html">Estado del sistema</a></p>
   <p id="about">Proyecto abierto. Código con licencia MIT; datos derivados con licencia CC BY 4.0. <a id="repo-link" href="https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura">Código, datos y cómo contribuir</a>.</p>
+</div>
 </footer>
 
 <script src="js/app.js" defer></script>
