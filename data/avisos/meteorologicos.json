@@ -1,41 +1,5 @@
 [
  {
-  "id": 29402,
-  "number": 484,
-  "title": "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA",
-  "description": "El SENAMHI informa que, desde miércoles 25 al sábado 28 de noviembre, continuará el incremento de la temperatura diurna, de moderada a extrema intensidad en la costa y de moderada a fuerte intensidad en la sierra del país. Se prevé escasa nubosidad hacia el mediodía, lo que contribuirá al aumento de los niveles de radiación ultravioleta (UV). Asimismo, se esperan ráfagas de viento con velocidades cercanas a los 40 km/h, principalmente durante las horas de la tarde. No se descarta lluvias  dispersas en la costa norte.",
-  "level": "Extrema",
-  "level_code": 4,
-  "start": "miércoles, 25 de noviembre de 2026 a las 10:00 horas",
-  "end": "sábado, 28 de noviembre de 2026 a las 23:59 horas",
-  "published": "23/11/2026 16:01 horas",
-  "points": [
-   "Bajo Piura (Catacaos)",
-   "Cuenca media y alta del Piura (Chulucanas)",
-   "Bajo Chira (Sullana)"
-  ],
-  "status": "Vigente",
-  "source": "SENAMHI"
- },
- {
-  "id": 29403,
-  "number": 485,
-  "title": "INCREMENTO DE TEMPERATURA NOCTURNA EN LA COSTA Y SIERRA",
-  "description": "El SENAMHI informa que, desde el miércoles 25 al sábado 28 de noviembre, se prevé el incremento de la temperatura nocturna, de moderada a extrema intensidad, en la costa y sierra del país. Asimismo, se esperan ráfagas de viento con velocidades cercanas a los 45 km/h durante la tarde, así como precipitaciones, principalmente en el sector norte del país.",
-  "level": "Extrema",
-  "level_code": 4,
-  "start": "miércoles, 25 de noviembre de 2026 a las 00:00 horas",
-  "end": "sábado, 28 de noviembre de 2026 a las 23:59 horas",
-  "published": "24/11/2026 15:58 horas",
-  "points": [
-   "Bajo Piura (Catacaos)",
-   "Cuenca media y alta del Piura (Chulucanas)",
-   "Bajo Chira (Sullana)"
-  ],
-  "status": "Vigente",
-  "source": "SENAMHI"
- },
- {
   "id": 29404,
   "number": 486,
   "title": "PRECIPITACIONES EN LA COSTA NORTE Y SIERRA",
@@ -45,6 +9,42 @@
   "start": "viernes, 27 de noviembre de 2026 a las 00:00 horas",
   "end": "domingo, 29 de noviembre de 2026 a las 23:59 horas",
   "published": "25/11/2026 15:02 horas",
+  "points": [
+   "Bajo Piura (Catacaos)",
+   "Cuenca media y alta del Piura (Chulucanas)",
+   "Bajo Chira (Sullana)"
+  ],
+  "status": "Vigente",
+  "source": "SENAMHI"
+ },
+ {
+  "id": 29406,
+  "number": 488,
+  "title": "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA",
+  "description": "El SENAMHI informa que, desde domingo 29 de noviembre hasta el miércoles 2 de diciembre, continuará el incremento de la temperatura diurna, de moderada a extrema intensidad en la costa y de moderada a fuerte intensidad en la sierra del país. Se prevé escasa nubosidad hacia el mediodía, lo que contribuirá al aumento de los niveles de radiación ultravioleta (UV). Asimismo, se esperan ráfagas de viento con velocidades cercanas a los 40 km/h, principalmente durante las horas de la tarde. No se descarta lluvias  dispersas en la costa norte.",
+  "level": "Extrema",
+  "level_code": 4,
+  "start": "domingo, 29 de noviembre de 2026 a las 10:00 horas",
+  "end": "miércoles, 02 de diciembre de 2026 a las 23:59 horas",
+  "published": "27/11/2026 17:30 horas",
+  "points": [
+   "Bajo Piura (Catacaos)",
+   "Cuenca media y alta del Piura (Chulucanas)",
+   "Bajo Chira (Sullana)"
+  ],
+  "status": "Vigente",
+  "source": "SENAMHI"
+ },
+ {
+  "id": 29407,
+  "number": 489,
+  "title": "INCREMENTO DE TEMPERATURA NOCTURNA EN LA COSTA Y SIERRA",
+  "description": "El SENAMHI informa que, desde el domingo 29 de noviembre hasta el miércoles 2 de diciembre, continuará el incremento de la temperatura nocturna, de moderada a extrema intensidad, en la costa y sierra del país. Asimismo, se esperan ráfagas de viento con velocidades cercanas a los 45 km/h durante la tarde, así como precipitaciones, principalmente en el sector norte del país.",
+  "level": "Extrema",
+  "level_code": 4,
+  "start": "domingo, 29 de noviembre de 2026 a las 00:00 horas",
+  "end": "miércoles, 02 de diciembre de 2026 a las 23:59 horas",
+  "published": "27/11/2026 17:30 horas",
   "points": [
    "Bajo Piura (Catacaos)",
    "Cuenca media y alta del Piura (Chulucanas)",
