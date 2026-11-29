@@ -60,8 +60,9 @@ Para publicar en GitHub Pages, ver [`docs/publicar.md`](docs/publicar.md).
 ## Licencia
 
 - Código: MIT ([`LICENSE`](LICENSE)).
-- Datos derivados: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). Al usarlos, cite "Observatorio Río Piura, con datos de SENAMHI".
-- Los datos primarios son de SENAMHI. Se rigen por las condiciones de esa institución.
+- Datos derivados: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). Al usarlos, cite "Observatorio Río Piura, con datos de SENAMHI y del PECHP".
+- Los datos primarios son de SENAMHI y del Proyecto Especial Chira-Piura (PECHP, `data/pechp/`). La licencia CC BY 4.0 del observatorio no los relicencia: se rigen por las condiciones de cada institución.
+- `analysis/output/glofas_vs_observado.*` usa datos de GloFAS vía Open-Meteo.com (CC BY 4.0) y del Copernicus Emergency Management Service.
 
 ## Contribuir
 

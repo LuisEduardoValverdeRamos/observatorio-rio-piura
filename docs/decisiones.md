@@ -148,3 +148,43 @@ Propuesta para la Fase 3: mostrar en el Piura solo la dirección del pronóstico
 
 **D30. El estado de cada aviso meteorológico sale de la lista nacional.**
 A las 19:00 del 28-nov, la consulta por punto ya devolvía el aviso N.° 490 (que empieza el 30-nov) sin decir que todavía no rige; a las 16:47 no lo devolvía. Ahora el pipeline toma el estado de `/api/risks/weather-warnings` para todos los avisos. SENAMHI usa "Vigente", "Próximo" y "Emitido"; los dos últimos significan que el aviso está publicado pero no empezó, y el sitio los muestra como "próximo".
+
+## 2026-11-28, tras la auditoría (detalle en `docs/auditoria-2026-11-28.md`)
+
+**D29 (corrección). GloFAS no sirve todavía ni como señal de tendencia.**
+La auditoría metodológica mostró que la correlación de 0,88-0,92 viene del ciclo de la temporada:
+- los cambios diarios correlacionan solo 0,26-0,38;
+- la dirección a 3 días acierta el 58-66 % de las veces;
+- NSE: −0,46 en Ñácara, 0,47 en Eguiguren y −1,04 en Simón Rodríguez;
+- en Ñácara, GloFAS va 1-2 días atrasado.
+
+Además, se comparó una simulación, no pronósticos con plazo. No se muestra hasta evaluar pronósticos archivados a 1-5 días.
+
+**D31. Aislamiento de fuentes y validación de entradas.**
+- Cada fuente y cada estación corren protegidas: un dato inesperado registra la fuente como fallida y usa su último dato, pero no aborta la corrida.
+- El CSV del PECHP se valida antes de archivarse.
+- Los umbrales deben ser positivos y crecientes.
+- La lluvia negativa o no numérica se descarta.
+- Los 5xx y los timeouts abren el cortacircuito; los 4xx no se reintentan.
+- Razón: la API de SENAMHI no tiene contrato y la publicación no puede depender de que todas las fuentes respondan bien.
+
+**D32. Tiempos de llegada más anchos y solo cuando hay subida.**
+- Ñácara → Eguiguren: 10-36 h. La ciudad puede empezar a subir desde ~10 h y el pico llega entre 20 y 36 h.
+- Tambogrande → Eguiguren: 7-18 h.
+- Los avisos SENAMHI de 2019 (pronósticos puntuales) ya no se usan.
+- La hora de llegada se muestra solo si la estación está sobre un umbral o subiendo, con datos al día y con la ventana aún por delante.
+- Razón: el rango anterior (18-31 h) era más estrecho que lo observado (14-37 h, y la subida empieza antes). El desfase entre picos mide sobre todo la llegada de los aportes laterales, y mostrar una hora de llegada con el río bajando se leía como amenaza.
+
+**D33. Tendencia con la variación de 6 h.**
+- La etiqueta sale de Δ6h ≥ max(5 %, 5 m³/s); si falta el dato de hace 6 h, de Δ3h.
+- Razón: con 3 h, el 40 % de las horas de subida decían "estable". El 14-mar-2026, con Eguiguren en amarillo, la etiqueta dijo "estable" durante 13 horas. Con 6 h la detección sube del 49 % al 66 %.
+- Pendiente: mediana móvil para Tambogrande, cuyas falsas alarmas llegan al 27 %.
+
+**D34. Orden de la página y del boletín centrado en el Bajo Piura.**
+- La página empieza por la lluvia, el río Piura y el Chira (que no pasa por el Bajo Piura). Siguen el Bajo Piura, qué hacer y los teléfonos; las estaciones van después y los afluentes, plegados.
+- El boletín tiene 11 líneas y empieza por el Bajo Piura.
+- Razón: las auditorías de UX y relevancia mostraron que lo que importa a Catacaos aparecía a 9 000 px y que el único rojo visible era el del Chira.
+
+**D35. El archivo guarda el primer valor publicado.**
+- Columna `value_first` en los CSV de `data/history/`.
+- Razón: SENAMHI revisa valores (13-mar-2026 22:00: de 943 a 812 m³/s, de amarillo a normal) y el archivo debe poder mostrar lo que vio el público en su momento.

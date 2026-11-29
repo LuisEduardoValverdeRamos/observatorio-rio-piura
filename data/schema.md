@@ -22,8 +22,9 @@ Una fila = una lectura horaria de una estación. El mes de la carpeta es el mes 
 | `threshold_yellow`, `threshold_orange`, `threshold_red` | número | Umbrales oficiales vigentes al momento de la consulta. Vacíos si la estación no tiene. |
 | `fetched_at_utc` | ISO 8601 | Hora de la consulta que escribió o actualizó la fila. |
 | `quality` | texto | `ok`, `missing` (sin valor) o `suspect` (negativo, no finito o mayor que 10 veces el umbral rojo). |
+| `value_first` | número | Primer valor publicado por SENAMHI para esa hora. Difiere de `value` si SENAMHI lo revisó después. Vacío en filas escritas antes del 28-nov-2026 a las 19:30. |
 
-Si SENAMHI corrige un valor ya archivado, la fila se actualiza y el valor anterior queda en el historial de git.
+Si SENAMHI corrige un valor ya archivado, `value` se actualiza y `value_first` conserva el primero que se publicó.
 
 ## 2. Estado actual: `data/latest.json`
 
