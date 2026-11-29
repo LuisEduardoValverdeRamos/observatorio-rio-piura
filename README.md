@@ -6,10 +6,9 @@ Caudal de los ríos Piura y Chira en tiempo casi real, con los umbrales oficiale
 
 ## Cómo leer la página
 
-- **Franja de color.** Muestra el estado del río en la ciudad de Piura (Puente Eguiguren) y en Amotape (Puente Simón Rodríguez). Los colores son los niveles oficiales de SENAMHI: normal, amarillo, naranja y rojo.
-- **Tarjetas.** Van de aguas arriba hacia aguas abajo. Cada tarjeta muestra el último valor medido, el porcentaje del siguiente umbral, la tendencia en 3 horas y la hora del dato. Si un dato tiene más de 3 horas, la tarjeta lo marca como desactualizado.
-- **Hidrograma.** Muestra las últimas 72 horas, con las líneas de umbral.
-- **Bajo Piura.** Aguas abajo de la ciudad no hay ninguna estación de medición. Lo último que se mide es Puente Eguiguren.
+- **Dos paneles, uno por río.** Muestran el estado en la ciudad de Piura (Puente Eguiguren) y en Amotape (Puente Simón Rodríguez): caudal, tendencia y un gráfico de 72 horas con el umbral. Los colores son los niveles de SENAMHI: normal, amarillo, naranja y rojo.
+- **Bajo Piura.** Aguas abajo de la ciudad no hay ninguna estación. La sección muestra lo que viene de aguas arriba y, si hay una crecida en camino, cuándo llegaría a la ciudad.
+- **Ríos y estaciones.** Un gráfico con las tres estaciones del río Piura, una tabla con todas las estaciones y el detalle de cada una (72 horas o temporada), con sus umbrales y la descarga en CSV. Si un dato tiene más de 3 horas, se marca como desactualizado.
 - **Boletín.** Es texto listo para pegar en WhatsApp y se genera en cada actualización (`data/boletin.txt`).
 - **Imagen del boletín** (`data/boletin.png`): una pantalla para compartir. Al pegar el enlace del sitio en WhatsApp, la vista previa muestra esta imagen.
 - **Temporada**: el máximo de cada día desde el inicio del año hidrológico anterior, para comparar con marzo de 2026.

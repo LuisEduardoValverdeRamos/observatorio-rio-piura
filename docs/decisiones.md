@@ -208,3 +208,16 @@ Patrones adoptados:
 - Foco de teclado amarillo, enlace «Ir al contenido» y miga de pan en las páginas internas.
 
 Se descartó usar tipografías externas (GDS Transport, Public Sans): pesan y la página debe cargar con 3G. Se usa Roboto, que ya viene en Android, con Arial de respaldo.
+
+**D37. Segunda pasada de diseño: franjas, menos texto y gráficos nuevos (29-nov-2026).**
+Pedido de Luis: que se vea más profesional, que no esté todo junto, revisar si el texto se justifica y mejorar los gráficos.
+- **Estructura:** cada sección es una franja de ancho completo, alternando blanco y gris claro, con dos columnas en escritorio.
+- **Situación:** un panel por río con el estado, el caudal en grande, la tendencia y un gráfico de 72 horas con el umbral más cercano.
+- **Texto:** el bloque del Bajo Piura pasó de seis párrafos a una frase, una tabla de tres filas y tres datos; el aviso de lluvias quedó en una línea; se quitaron las notas largas bajo los gráficos.
+- **Gráficos:**
+  - nuevo gráfico con Ñácara, Tambogrande y Eguiguren en el mismo eje, para ver bajar la crecida;
+  - franjas de color sobre cada umbral, eje con días de la semana y cursor con valores;
+  - el detalle de estación tiene dos vistas, 72 horas y temporada, en vez de dos gráficos separados;
+  - la lluvia por estación y el llenado de reservorios van como barras.
+- **Colores de las series:** verde, magenta y azul (paleta comprobada para daltonismo con el validador de la guía de visualización). No se usan amarillo, naranja ni rojo en las series porque están reservados para los niveles de SENAMHI.
+- Se quitó la franja «Piloto» como bloque aparte; el rótulo va en la cabecera.
