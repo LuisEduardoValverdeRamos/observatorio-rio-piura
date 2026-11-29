@@ -43,13 +43,24 @@ def test_breaker_opens_after_unreachable_host():
     assert session.calls == calls
 
 
-def test_http_errors_do_not_open_breaker():
-    session = FakeSession(status=500)
+def test_client_errors_are_not_retried_and_do_not_open_breaker():
+    session = FakeSession(status=404)
     client = _client(session)
     for _ in range(3):
         with pytest.raises(FetchError):
             client.get_json("https://servicios.example/a")
-    assert session.calls == 6
+    assert session.calls == 3
+
+
+def test_server_errors_open_breaker():
+    session = FakeSession(status=503)
+    client = _client(session)
+    for _ in range(2):
+        with pytest.raises(FetchError):
+            client.get_json("https://servicios.example/a")
+    with pytest.raises(FetchError, match="no responde"):
+        client.get_json("https://servicios.example/b")
+    assert session.calls == 4
 
 
 def test_success_returns_json():

@@ -174,3 +174,45 @@ def test_short_date_from_senamhi_text():
     assert fmt.short_from_text("lunes, 30 de noviembre de 2026 a las 00:00 horas") == "30 nov"
     assert fmt.short_from_text("martes, 01 de septiembre de 2026") == "1 set"
     assert fmt.short_from_text("sin fecha") == "sin fecha"
+
+
+def test_revision_keeps_first_published_value(tmp_path):
+    payload = json.loads((FIXTURES / "hydrogram_210503.json").read_text(encoding="utf-8"))["data"]
+    readings = readings_from_hydrogram(payload, STATION, TH, datetime(2026, 11, 28, 21, tzinfo=UTC))
+    history.upsert(readings, tmp_path)
+    first = readings[-1]
+    history.upsert([first.model_copy(update={"value": first.value + 10})], tmp_path)
+    history.upsert([first.model_copy(update={"value": first.value + 20})], tmp_path)
+    month = first.time_local.strftime("%Y-%m")
+    rows = (tmp_path / month / "210503.csv").read_text(encoding="utf-8").splitlines()
+    header, last = rows[0].split(","), rows[-1].split(",")
+    assert float(last[header.index("value_first")]) == pytest.approx(first.value)
+    assert float(last[header.index("value")]) == pytest.approx(first.value + 20)
+
+
+def test_trend_uses_six_hours_when_available():
+    # Subida lenta: +30 m³/s en 3 h no llega al piso (5 % de 960 = 48), +60 en 6 h sí.
+    series = _series([900, 910, 920, 930, 940, 950, 960])
+    assert derive.trend(series, "flow").label == "subiendo"
+
+
+def test_invalid_thresholds_are_discarded():
+    assert thresholds_from_api({"thresholds": {"yellow": 900, "orange": 1290, "red": 1900}}).red == 1900
+    assert thresholds_from_api({"thresholds": {"yellow": 0, "orange": 1, "red": 2}}).is_empty()
+    assert thresholds_from_api({"thresholds": {"yellow": 900, "orange": 800, "red": 1900}}).is_empty()
+    assert thresholds_from_api({"thresholds": {"yellow": "S/D", "red": 1900}}).is_empty()
+
+
+def test_parse_local_respects_explicit_zone():
+    from pipeline.sources.senamhi_api import parse_local
+
+    assert parse_local("2026-11-28T15:00:00").hour == 15
+    assert parse_local("2026-11-28T20:00:00Z").hour == 15
+
+
+def test_pechp_rejects_html():
+    from pipeline.sources import pechp
+
+    assert pechp.is_valid((FIXTURES / "pechp_2026-11-27.csv").read_text(encoding="utf-8"))
+    assert not pechp.is_valid("<html><body>Mantenimiento</body></html>\n<p>vuelva luego</p>")
+    assert not pechp.is_valid("")

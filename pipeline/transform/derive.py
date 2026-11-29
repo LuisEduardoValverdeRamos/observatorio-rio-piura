@@ -22,8 +22,8 @@ from pipeline.models import (
 LEVEL_ORDER: list[Status] = ["normal", "amarillo", "naranja", "rojo"]
 _NEXT = {"normal": "yellow", "amarillo": "orange", "naranja": "red"}
 
-# Cambio mínimo en 3 h para hablar de "subiendo"/"bajando": el mayor entre
-# un porcentaje del valor actual y un piso absoluto por variable.
+# Cambio mínimo en 6 h (o en 3 h si falta el dato de hace 6 h) para hablar de "subiendo"/"bajando":
+# el mayor entre un porcentaje del valor actual y un piso absoluto por variable (D09, D31).
 TREND_REL = 0.05
 TREND_ABS = {"flow": 5.0, "level": 0.05}
 
@@ -75,9 +75,10 @@ def trend(series: list[tuple[datetime, float | None]], variable: str) -> Trend:
 
     d1, d3, d6 = delta(1), delta(3), delta(6)
     label = None
-    if d3 is not None:
+    reference = d6 if d6 is not None else d3
+    if reference is not None:
         floor = max(TREND_REL * abs(v0), TREND_ABS.get(variable, 0.0))
-        label = "subiendo" if d3 >= floor else "bajando" if d3 <= -floor else "estable"
+        label = "subiendo" if reference >= floor else "bajando" if reference <= -floor else "estable"
     return Trend(delta_1h=d1, delta_3h=d3, delta_6h=d6, label=label)
 
 

@@ -40,7 +40,9 @@ def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.I
 
 
 def _status_label(s: StationState | None) -> str:
-    if s is None or s.status is None:
+    if s is None or s.value is None:
+        return "SIN DATO"
+    if s.status is None:
         return "SIN UMBRAL"
     return fmt.STATUS_LABEL[s.status]
 

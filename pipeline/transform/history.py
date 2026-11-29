@@ -1,7 +1,7 @@
 """Archivo histórico append-only: data/history/YYYY-MM/{station_code}.csv.
 
-Una fila por hora y estación. Si SENAMHI revisa un valor, se guarda el nuevo;
-el valor anterior queda en el historial de git.
+Una fila por hora y estación. Si SENAMHI revisa un valor, se guarda el nuevo en `value`
+y el primero que se publicó queda en `value_first` (lo que vio el público en su momento).
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pathlib import Path
 from pipeline.models import Reading
 from pipeline.settings import HISTORY_DIR, LIMA
 
-FIELDS = list(Reading.model_fields)
+FIELDS = [*Reading.model_fields, "value_first"]
 
 
 def _path(code: str, month: str, root: Path) -> Path:
@@ -30,6 +30,7 @@ def _read(path: Path) -> dict[str, dict[str, str]]:
 
 def _row(reading: Reading) -> dict[str, str]:
     data = reading.model_dump(mode="json")
+    data["value_first"] = data["value"]
     return {k: "" if data[k] is None else str(data[k]) for k in FIELDS}
 
 
@@ -53,6 +54,7 @@ def upsert(readings: list[Reading], root: Path = HISTORY_DIR) -> tuple[int, int]
                 added += 1
                 changed = True
             elif new["value"] and old["value"] != new["value"]:
+                new["value_first"] = old.get("value_first") or old["value"]
                 rows[key] = new
                 revised += 1
                 changed = True

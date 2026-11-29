@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import atexit
 import logging
+import os
 import tempfile
 import time
 from pathlib import Path
@@ -30,17 +32,19 @@ def ca_bundle() -> str:
     extra = sorted((CONFIG_DIR / "certs").glob("*.pem"))
     if not extra:
         return certifi.where()
-    bundle = Path(tempfile.gettempdir()) / "observatorio-piura-ca.pem"
     parts = [Path(certifi.where()).read_text(encoding="utf-8")] + [p.read_text(encoding="utf-8") for p in extra]
-    bundle.write_text("\n".join(parts), encoding="utf-8")
-    return str(bundle)
+    fd, bundle = tempfile.mkstemp(prefix="observatorio-piura-ca-", suffix=".pem")
+    with open(fd, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(parts))
+    atexit.register(os.remove, bundle)
+    return bundle
 
 
 class Client:
-    """Si un servidor no acepta conexión o no responde en `breaker` consultas seguidas
-    (cada una con sus reintentos), las demás consultas a ese servidor en la misma corrida
-    fallan sin conectarse. Así una caída de SENAMHI no alarga la corrida más allá de unos
-    minutos. Un error HTTP de una estación puntual no cuenta: el servidor sí respondió."""
+    """Si un servidor no acepta conexión, no responde o responde 5xx en `breaker` consultas
+    seguidas (cada una con sus reintentos), las demás consultas a ese servidor en la misma
+    corrida fallan sin conectarse. Así una caída de SENAMHI no alarga la corrida más allá de
+    unos minutos. Un 4xx o una respuesta ilegible no cuentan: el servidor sí respondió."""
 
     def __init__(
         self,
@@ -83,19 +87,28 @@ class Client:
             self._pace()
             try:
                 resp = self.session.get(url, params=params, timeout=self.timeout)
-                if resp.status_code >= 500 or resp.status_code == 429:
-                    raise FetchError(f"HTTP {resp.status_code}")
-                resp.raise_for_status()
-                data = parse(resp)
-            except (requests.RequestException, ValueError, FetchError) as exc:
+            except (requests.ConnectionError, requests.Timeout) as exc:
                 last_error = exc
-                if not isinstance(exc, (requests.ConnectionError, requests.Timeout)):
-                    unreachable = False
-                log.warning("Fallo %s (intento %d/%d): %s", url, attempt, self.retries, exc)
-                if attempt < self.retries:
-                    time.sleep(self.backoff * 2 ** (attempt - 1))
-                continue
-            self._failures[host] = 0
-            return data
+            except requests.RequestException as exc:
+                last_error, unreachable = exc, False
+            else:
+                if 400 <= resp.status_code < 500 and resp.status_code != 429:
+                    # Un 4xx no se arregla reintentando (cortesía con la fuente); el servidor sí respondió.
+                    self._failures[host] = 0
+                    raise FetchError(f"{url}: HTTP {resp.status_code}")
+                if resp.status_code < 400:
+                    try:
+                        data = parse(resp)
+                    except ValueError as exc:
+                        last_error, unreachable = exc, False
+                    else:
+                        self._failures[host] = 0
+                        return data
+                else:
+                    # 5xx o 429: el servidor está caído o saturado; cuenta para el corte.
+                    last_error = FetchError(f"HTTP {resp.status_code}")
+            log.warning("Fallo %s (intento %d/%d): %s", url, attempt, self.retries, last_error)
+            if attempt < self.retries:
+                time.sleep(self.backoff * 2 ** (attempt - 1))
         self._failures[host] = self._failures.get(host, 0) + 1 if unreachable else 0
         raise FetchError(f"{url}: {last_error}")

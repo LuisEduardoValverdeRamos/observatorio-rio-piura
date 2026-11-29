@@ -10,8 +10,13 @@ from pipeline.sources.senamhi_api import SOURCE, parse_local
 
 
 def thresholds_from_api(payload: dict) -> Thresholds:
+    """Umbrales de la API; si alguno no es un número positivo o no crecen, se descartan todos."""
     raw = payload.get("thresholds") or {}
-    return Thresholds(yellow=raw.get("yellow"), orange=raw.get("orange"), red=raw.get("red"))
+    values = [raw.get(k) for k in ("yellow", "orange", "red")]
+    present = [v for v in values if v is not None]
+    if any(not isinstance(v, (int, float)) or v <= 0 for v in present) or present != sorted(present):
+        return Thresholds()
+    return Thresholds(yellow=values[0], orange=values[1], red=values[2])
 
 
 def reading_quality(value: float | None, thresholds: Thresholds) -> Quality:

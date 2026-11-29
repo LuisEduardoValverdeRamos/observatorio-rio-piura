@@ -67,6 +67,14 @@ def parse(text: str) -> list[dict]:
     return result
 
 
+def is_valid(text: str) -> bool:
+    """True si el texto es un CSV del PECHP con sus columnas y al menos una fila clave."""
+    try:
+        return bool(parse(text)) and report_date(text) is not None
+    except (KeyError, ValueError, csv.Error):
+        return False
+
+
 def report_date(text: str) -> str | None:
     """Fecha del informe en ISO a partir de la columna FECHA (dd/mm/aaaa)."""
     for row in csv.DictReader(io.StringIO(text.lstrip("﻿"))):

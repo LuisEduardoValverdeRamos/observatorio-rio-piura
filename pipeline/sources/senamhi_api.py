@@ -34,8 +34,9 @@ def _data(payload: Any) -> Any:
 
 
 def parse_local(value: str) -> datetime:
-    """'2026-11-28T15:00:00' (hora de Lima) → datetime con zona."""
-    return datetime.fromisoformat(value).replace(tzinfo=LIMA)
+    """'2026-11-28T15:00:00' (hora de Lima) → datetime con zona. Si la API envía zona, se respeta."""
+    t = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return t.astimezone(LIMA) if t.tzinfo else t.replace(tzinfo=LIMA)
 
 
 def query_hour(at: datetime) -> str:

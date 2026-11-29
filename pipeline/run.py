@@ -20,6 +20,7 @@ if __package__ in (None, ""):
 import argparse
 import json
 import logging
+import re
 from datetime import UTC, datetime, timedelta
 
 from pipeline import fmt
@@ -42,6 +43,7 @@ from pipeline.models import (
     StationConfig,
     StationState,
     Thresholds,
+    Trend,
     WeatherWarning,
 )
 from pipeline.settings import (
@@ -117,12 +119,32 @@ class SourceTracker:
             detail=detail,
         )
 
-    def last_success(self, source: str) -> datetime | None:
-        item = self.items.get(source)
-        return item.last_success_utc if item else None
-
     def all(self) -> list[SourceStatus]:
         return list(self.items.values())
+
+
+def safely(tracker: SourceTracker, source: str, fallback, fn, *args):
+    """Ejecuta una fuente; si sus datos traen algo inesperado, registra el fallo y devuelve el respaldo.
+
+    Una fuente rara (un "S/D" donde va un número, un campo nulo) no debe impedir publicar las demás.
+    """
+    try:
+        return fn(*args)
+    except Exception as exc:  # datos externos sin contrato: cualquier error se trata como fuente caída
+        log.exception("Fuente %s: error inesperado", source)
+        tracker.record(source, False, f"error inesperado: {type(exc).__name__}: {exc}")
+        return fallback
+
+
+def cached(model, items: list) -> list:
+    """Valida lo guardado en la corrida anterior y descarta lo que ya no cumple el esquema."""
+    result = []
+    for item in items or []:
+        try:
+            result.append(model.model_validate(item))
+        except ValueError:
+            continue
+    return result
 
 
 def daily_cache_path(code: str) -> Path:
@@ -222,13 +244,13 @@ def build_state(
         status_official=status_official,
         next_threshold=nxt,
         pct_next=pct,
-        trend=derive.trend(series, st.variable),
+        trend=derive.trend(series, st.variable) if quality == "ok" else Trend(),
         peak_72h=derive.peak(series),
         series_72h=[(t.strftime("%Y-%m-%dT%H:%M"), None if v is None else round(v, 2)) for t, v in series],
         daily=daily,
         season_peaks=season_peaks,
         historical_peaks=derive.historical_peaks(st.code, peaks_catalog),
-        downstream=derive.downstream(st.code, transit_links, time_local),
+        downstream=derive.downstream(st.code, transit_links, time_local if quality == "ok" else None),
         source=senamhi_api.SOURCE,
         source_url=SENAMHI_OBSERVATORY_URL,
         fetched_at_utc=fetched_at,
@@ -251,7 +273,8 @@ def fetch_stations(
         try:
             monitoring = senamhi_api.monitoring_stations(client)
             tracker.record("senamhi_api_stations", True, detail=f"{len(monitoring)} estaciones")
-        except FetchError as exc:
+        except Exception as exc:  # una lista rara no debe frenar las series de cada estación
+            log.exception("Lista de estaciones")
             tracker.record("senamhi_api_stations", False, str(exc))
 
     today = now.astimezone(LIMA).strftime("%Y-%m-%d")
@@ -277,8 +300,8 @@ def fetch_stations(
                     a, r = history.upsert(readings_from_hydrogram(payload, st, thresholds, now))
                     added, revised = added + a, revised + r
                     fetched_at, from_cache = now, False
-            except FetchError as exc:
-                log.error("%s (%s): %s", st.name, st.code, exc)
+            except Exception as exc:  # una estación con datos raros no debe frenar a las demás
+                log.error("%s (%s): %s: %s", st.name, st.code, type(exc).__name__, exc)
                 failed.append(st.code)
         states.append(
             build_state(
@@ -295,25 +318,25 @@ def fetch_stations(
 
 def fetch_hydro_warnings(client: Client | None, now: datetime, tracker: SourceTracker, previous: list) -> list[HydroWarning]:
     if not client:
-        return [HydroWarning.model_validate(w) for w in previous]
+        return cached(HydroWarning, previous)
     try:
         rows = senamhi_wfs.hydro_warnings(client)
     except FetchError as exc:
         tracker.record("senamhi_wfs_avisos", False, str(exc))
-        return [HydroWarning.model_validate(w) for w in previous]
+        return cached(HydroWarning, previous)
     warnings = []
     for p in rows:
         issued = p.get("fecha_hora")
         warnings.append(
             HydroWarning(
                 number=p.get("num_aviso"),
-                station=p.get("nom_estacion", ""),
-                title=p.get("titulo", ""),
+                station=p.get("nom_estacion") or "",
+                title=p.get("titulo") or "",
                 level=WARNING_LEVEL.get(p.get("nivel")),
-                level_text=p.get("color_text", ""),
+                level_text=p.get("color_text") or "",
                 issued_utc=datetime.fromisoformat(issued.replace("Z", "+00:00")) if issued else None,
-                danger=p.get("peligro_nivel", ""),
-                recommendation=p.get("recomendacion_nivel", ""),
+                danger=p.get("peligro_nivel") or "",
+                recommendation=p.get("recomendacion_nivel") or "",
                 source=senamhi_wfs.SOURCE,
             )
         )
@@ -323,28 +346,31 @@ def fetch_hydro_warnings(client: Client | None, now: datetime, tracker: SourceTr
 
 
 def fetch_reservoirs(client: Client | None, cfg, now: datetime, tracker: SourceTracker, previous: list) -> list[Reservoir]:
-    cached = [Reservoir.model_validate({**r, "from_cache": True}) for r in previous]
+    old = {r.name: r for r in cached(Reservoir, [{**r, "from_cache": True} for r in previous])}
     if not client:
-        return cached
+        return list(old.values())
     try:
         rows = {r.get("nom_reservorio"): r for r in senamhi_wfs.reservoirs(client)}
     except FetchError as exc:
         tracker.record("senamhi_wfs_reservorios", False, str(exc))
-        return cached
+        return list(old.values())
     result = []
     for rc in cfg.reservoirs:
         row = rows.get(rc.name)
-        if row and row.get("porcentaje") is not None:
-            result.append(
-                Reservoir(
-                    name=rc.label,
-                    basin=rc.basin,
-                    pct=float(row["porcentaje"]),
-                    date=str(row.get("fecha", "")).rstrip("Z"),
-                    source=senamhi_wfs.SOURCE,
-                    fetched_at_utc=now,
-                )
+        if not row or row.get("porcentaje") is None:
+            if rc.label in old:
+                result.append(old[rc.label])
+            continue
+        result.append(
+            Reservoir(
+                name=rc.label,
+                basin=rc.basin,
+                pct=float(row["porcentaje"]),
+                date=str(row.get("fecha") or "").rstrip("Z"),
+                source=senamhi_wfs.SOURCE,
+                fetched_at_utc=now,
             )
+        )
     tracker.record("senamhi_wfs_reservorios", True, detail=f"{len(result)} reservorios")
     return result
 
@@ -361,12 +387,13 @@ def fetch_rain(client: Client | None, cfg, now: datetime, tracker: SourceTracker
                     continue
                 t = senamhi_api.parse_local(row["lastValidAt"])
                 value = row.get("value")
+                value = float(value) if isinstance(value, (int, float)) and value >= 0 else None
                 readings.append(
                     Reading(
                         source=senamhi_api.SOURCE, station_code=st.code, station_name=st.name, river="",
                         basin=st.basin, lat=st.lat, lon=st.lon, variable="rain", unit="mm",
                         time_local=t, time_utc=t.astimezone(UTC), value=value, fetched_at_utc=now,
-                        quality="ok" if value is not None and value >= 0 else "missing",
+                        quality="ok" if value is not None else "missing",
                     )
                 )
             history.upsert(readings)
@@ -441,20 +468,25 @@ def fetch_pechp(client: Client | None, now: datetime, tracker: SourceTracker) ->
                 prev = local.replace(day=1) - timedelta(days=1)
                 days = pechp.report_days(client, prev.year, prev.month)
             newest = days[-1] if days else None
+            if newest and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", newest):
+                raise FetchError(f"Fecha de informe del PECHP inesperada: {newest!r}")
             if newest and not (PECHP_DIR / f"{newest}.csv").exists():
-                PECHP_DIR.mkdir(parents=True, exist_ok=True)
                 text = pechp.report_csv(client, newest)
+                if not pechp.is_valid(text):
+                    raise FetchError(f"El informe {newest} del PECHP no tiene el formato CSV esperado")
+                PECHP_DIR.mkdir(parents=True, exist_ok=True)
                 (PECHP_DIR / f"{newest}.csv").write_text(text, encoding="utf-8", newline="")
                 fetched_at = now
                 archived = sorted(PECHP_DIR.glob("*.csv"))
             tracker.record("pechp_csv", True, detail=f"último informe publicado: {newest or 'ninguno'}")
         except FetchError as exc:
             tracker.record("pechp_csv", False, str(exc))
-    if not archived:
+    valid = [p for p in archived if pechp.is_valid(p.read_text(encoding="utf-8"))]
+    if not valid:
         return None
-    text = archived[-1].read_text(encoding="utf-8")
+    text = valid[-1].read_text(encoding="utf-8")
     return PechpReport(
-        date=pechp.report_date(text) or archived[-1].stem,
+        date=pechp.report_date(text) or valid[-1].stem,
         rows=pechp.parse(text),
         source=pechp.SOURCE,
         url=pechp.REPORT_PAGE,
@@ -580,7 +612,7 @@ def summarize(cfg, states: list[StationState]) -> list[RiverSummary]:
     summary = []
     for river in cfg.rivers:
         ref = by_code[river.reference_station]
-        members = [s for s in states if s.river_id == river.id]
+        members = [s for s in states if s.river_id == river.id and s.quality == "ok"]
         worst = derive.worst([s.status for s in members])
         worst_station = next((s.name for s in members if worst and s.status == worst), None)
         summary.append(
@@ -625,12 +657,15 @@ def main(argv: list[str] | None = None) -> int:
     daily_mode = args.daily or now_local.hour in DAILY_HOURS
 
     states = fetch_stations(client, cfg, now, previous_states, tracker, daily_mode, peaks_catalog, transit_links)
-    hydro = fetch_hydro_warnings(client, now, tracker, previous_latest.get("hydro_warnings", []))
-    reservoirs = fetch_reservoirs(client, cfg, now, tracker, previous_latest.get("reservoirs", []))
-    pechp_report = fetch_pechp(client, now, tracker)
-    rain_now = fetch_rain(client, cfg, now, tracker)
-    rain_day = fetch_rain_day(client, now, tracker)
-    weather = fetch_weather_warnings(client, cfg, tracker, previous_latest.get("weather_warnings", []))
+    prev_hydro = previous_latest.get("hydro_warnings", [])
+    prev_weather = previous_latest.get("weather_warnings", [])
+    prev_res = previous_latest.get("reservoirs", [])
+    hydro = safely(tracker, "senamhi_wfs_avisos", cached(HydroWarning, prev_hydro), fetch_hydro_warnings, client, now, tracker, prev_hydro)
+    reservoirs = safely(tracker, "senamhi_wfs_reservorios", cached(Reservoir, prev_res), fetch_reservoirs, client, cfg, now, tracker, prev_res)
+    pechp_report = safely(tracker, "pechp_csv", None, fetch_pechp, client, now, tracker)
+    rain_now = safely(tracker, "senamhi_api_lluvia", [], fetch_rain, client, cfg, now, tracker)
+    rain_day = safely(tracker, "senamhi_api_lluvia_diaria", None, fetch_rain_day, client, now, tracker)
+    weather = safely(tracker, "senamhi_api_avisos_meteo", cached(WeatherWarning, prev_weather), fetch_weather_warnings, client, cfg, tracker, prev_weather)
     if args.offline:
         for s in previous_latest.get("sources", []):
             tracker.items[s["source"]] = SourceStatus.model_validate(s)

@@ -1,7 +1,7 @@
-"""Recuperación del histórico horario de SENAMHI hacia atrás, por ventanas de 72 h.
+"""Recuperación del histórico horario de SENAMHI hacia atrás, por ventanas de 60 h.
 
 La API devuelve ~80 h hacia atrás desde el parámetro `date`, también para fechas
-pasadas. Este script recorre un periodo con una consulta cada `--pace` segundos,
+pasadas. Este script recorre un periodo por ventanas de 60 h, con una consulta cada `--pace` segundos,
 en serie, y guarda todo en data/history/ con el mismo esquema del pipeline.
 
 Uso:
@@ -31,7 +31,8 @@ from pipeline.transform import history
 from pipeline.transform.normalize import readings_from_hydrogram, thresholds_from_api
 
 log = logging.getLogger("backfill")
-STEP = timedelta(hours=72)
+# La API devuelve ~78-80 h hacia atrás, pero con 72 h quedaban huecos de 01:00-05:00 cada 3 días.
+STEP = timedelta(hours=60)
 
 
 def main(argv: list[str] | None = None) -> int:

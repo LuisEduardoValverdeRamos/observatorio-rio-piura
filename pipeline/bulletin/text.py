@@ -36,6 +36,8 @@ def _age_note(s: StationState, now) -> str:
 
 
 def _status(s: StationState) -> str:
+    if s.value is None:
+        return "SIN DATO"
     return fmt.STATUS_LABEL.get(s.status, "SIN UMBRAL") if s.status else "SIN UMBRAL"
 
 

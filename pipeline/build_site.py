@@ -35,7 +35,7 @@ def open_graph(bulletin: str, version: str) -> str:
     """Vista previa al compartir el enlace (WhatsApp, redes): imagen del boletín y primeras líneas."""
     lines = [ln.strip("*") for ln in bulletin.splitlines()[1:3]]
     description = html.escape(" ".join(lines), quote=True)
-    base = PUBLIC_URL.rstrip("/") + "/"
+    base = html.escape(PUBLIC_URL.rstrip("/") + "/", quote=True)
     return "\n".join(
         [
             '<meta property="og:type" content="website">',
@@ -50,6 +50,10 @@ def open_graph(bulletin: str, version: str) -> str:
 
 
 def build(out: Path) -> Path:
+    out = out.resolve()
+    protected = [ROOT, ROOT / "site", ROOT / "data", ROOT / "pipeline", ROOT.parent]
+    if out in protected or ROOT.is_relative_to(out):
+        raise SystemExit(f"Carpeta de salida no permitida: {out}")
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(ROOT / "site", out)
@@ -74,6 +78,8 @@ def build(out: Path) -> Path:
         if PUBLIC_URL:
             version = LATEST_PATH.stat().st_mtime_ns if LATEST_PATH.exists() else 0
             page = page.replace(OG_MARKER, open_graph(bulletin, str(version)))
+        else:
+            page = page.replace(OG_MARKER, "")
         index.write_text(page, encoding="utf-8", newline="\n")
     (out / ".nojekyll").touch()
     return out
