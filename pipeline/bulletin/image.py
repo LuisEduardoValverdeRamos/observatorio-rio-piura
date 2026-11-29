@@ -27,7 +27,6 @@ FONT_CANDIDATES = {
     False: ["DejaVuSans.ttf", "segoeui.ttf", "arial.ttf"],
     True: ["DejaVuSans-Bold.ttf", "segoeuib.ttf", "arialbd.ttf"],
 }
-STATION_ROWS = ["47E0415A", "47E0522C", "210503", "47E09732", "47E0B1DE"]
 
 
 def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -61,67 +60,92 @@ def _band(draw: ImageDraw.ImageDraw, y: int, title: str, s: StationState | None)
     return y + h + 20
 
 
+def _wrapped(draw: ImageDraw.ImageDraw, y: int, text: str, size: int, bold: bool = False, fill=INK) -> int:
+    """Escribe el texto en líneas que caben en el ancho útil y devuelve la y siguiente."""
+    font = _font(size, bold)
+    line = ""
+    for word in text.split():
+        candidate = f"{line} {word}".strip()
+        if line and draw.textlength(candidate, font=font) > W - 2 * MARGIN:
+            draw.text((MARGIN, y), line, font=font, fill=fill)
+            y += int(size * 1.35)
+            line = word
+        else:
+            line = candidate
+    if line:
+        draw.text((MARGIN, y), line, font=font, fill=fill)
+        y += int(size * 1.35)
+    return y
+
+
+def _row(draw: ImageDraw.ImageDraw, y: int, s: StationState) -> int:
+    fill, ink = STATUS_COLORS[s.status]
+    draw.line((MARGIN, y - 10, W - MARGIN, y - 10), fill=LINE, width=2)
+    draw.text((MARGIN, y), s.name, font=_font(34, True), fill=INK)
+    trend = s.trend.label or "sin tendencia"
+    draw.text((MARGIN, y + 44), f"{s.place} · {trend}", font=_font(26), fill=MUTED)
+    value = fmt.value(s.value, s.unit)
+    vw = draw.textlength(value, font=_font(34, True))
+    draw.text((W - MARGIN - vw, y), value, font=_font(34, True), fill=INK)
+    label = _status_label(s)
+    lw = draw.textlength(label, font=_font(24, True))
+    draw.rounded_rectangle((W - MARGIN - lw - 28, y + 44, W - MARGIN, y + 80), radius=18, fill=fill)
+    draw.text((W - MARGIN - lw - 14, y + 48), label, font=_font(24, True), fill=ink)
+    return y + 96
+
+
 def render_png(latest: Latest, path: Path) -> None:
+    """Una pantalla: primero el río Piura y el Bajo Piura, después el Chira, separados."""
     img = Image.new("RGB", (W, H), BG)
     draw = ImageDraw.Draw(img)
     st = {s.code: s for s in latest.stations}
 
-    draw.text((MARGIN, 50), "OBSERVATORIO RÍO PIURA", font=_font(50, True), fill=INK)
+    draw.text((MARGIN, 44), "OBSERVATORIO RÍO PIURA", font=_font(50, True), fill=INK)
     draw.text(
-        (MARGIN, 115),
+        (MARGIN, 106),
         f"{fmt.date_long(latest.generated_at_local)} · {fmt.hour(latest.generated_at_utc)} (hora de Perú)",
-        font=_font(32),
+        font=_font(30),
         fill=MUTED,
     )
-    y = 185
-    y = _band(draw, y, "Río Piura en la ciudad (Puente Eguiguren)", st.get("210503"))
-    y = _band(draw, y, "Río Chira en Amotape (Puente Simón Rodríguez)", st.get("47E0B1DE"))
-
-    draw.text((MARGIN, y + 6), "Estaciones, aguas arriba → aguas abajo", font=_font(32, True), fill=INK)
-    y += 60
-    for code in STATION_ROWS:
-        s = st.get(code)
-        if s is None:
-            continue
-        fill, ink = STATUS_COLORS[s.status]
-        draw.line((MARGIN, y - 10, W - MARGIN, y - 10), fill=LINE, width=2)
-        draw.text((MARGIN, y), s.name, font=_font(34, True), fill=INK)
-        draw.text((MARGIN, y + 44), f"{s.river} · {s.place}", font=_font(26), fill=MUTED)
-        value = fmt.value(s.value, s.unit)
-        vw = draw.textlength(value, font=_font(34, True))
-        draw.text((W - MARGIN - vw, y), value, font=_font(34, True), fill=INK)
-        label = _status_label(s)
-        lw = draw.textlength(label, font=_font(24, True))
-        draw.rounded_rectangle((W - MARGIN - lw - 28, y + 44, W - MARGIN, y + 80), radius=18, fill=fill)
-        draw.text((W - MARGIN - lw - 14, y + 48), label, font=_font(24, True), fill=ink)
-        y += 96
-
-    warnings = [w for w in latest.hydro_warnings if w.level]
-    text = f"Avisos hidrológicos SENAMHI: {len(warnings)}" if warnings else "Sin avisos hidrológicos SENAMHI"
-    poechos = next((r for r in latest.reservoirs if r.name == "Poechos"), None)
-    if poechos:
-        text = f"Poechos: {fmt.num(poechos.pct, 1)} % ({fmt.short_date(poechos.date)}) · {text}"
-    draw.text((MARGIN, y + 4), text, font=_font(26), fill=INK)
+    y = 162
     rain = [w for w in latest.weather_warnings if is_rain_warning(w.title) and (w.level_code or 0) >= 3]
     if rain:
         parts = [
-            f"N.° {w.number} desde el {fmt.short_from_text(w.start)}" if w.status == "Próximo"
-            else f"N.° {w.number} vigente"
+            f"N.° {w.number} desde el {fmt.short_from_text(w.start)}" if w.status == "Próximo" else f"N.° {w.number} vigente"
             for w in rain[:2]
         ]
-        draw.text((MARGIN, y + 42), "Lluvias, avisos SENAMHI: " + "; ".join(parts) + f" (nivel {rain[0].level.lower()})", font=_font(26, True), fill=INK)
+        y = _wrapped(draw, y, f"Lluvias de nivel {fmt.warning_level(rain[0].level)} (avisos de SENAMHI): {'; '.join(parts)}.", 28, True) + 12
 
-    sources = "SENAMHI/PECHP" if latest.pechp else "SENAMHI"
-    footer = [
-        "El Bajo Piura no tiene estación de medición: el último dato es Eguiguren.",
-        f"Fuente: {sources}. Datos sujetos a revisión. No es pronóstico oficial.",
-    ]
+    y = _band(draw, y, "Río Piura en la ciudad (Puente Eguiguren)", st.get("210503"))
+    draw.text((MARGIN, y - 8), "Bajo Piura: sin estación propia; depende de este dato.", font=_font(28, True), fill=INK)
+    y += 46
+    draw.text((MARGIN, y), "Aguas arriba de la ciudad", font=_font(28, True), fill=MUTED)
+    y += 50
+    for code in ("47E0415A", "47E0522C"):
+        if code in st:
+            y = _row(draw, y, st[code])
+
+    y += 6
+    y = _band(draw, y, "Río Chira en Amotape (Puente Simón Rodríguez)", st.get("47E0B1DE"))
+    text = "El Chira pasa por Sullana y Amotape, no por el Bajo Piura."
+    outflow = next((r for r in (latest.pechp.rows if latest.pechp else []) if r.label == "Poechos: descarga total al Chira"), None)
+    if outflow and outflow.at_07h is not None:
+        text += f" Poechos: {fmt.value(outflow.at_07h, outflow.unit)} al Chira."
+    y = _wrapped(draw, y - 8, text, 26) + 24
+
+    phones = [c for c in latest.contacts if c.number in ("115", "116", "105", "106")]
+    if phones:
+        y = _wrapped(draw, y, "Emergencias: " + " · ".join(f"{c.number} {c.label}" for c in phones) + ".", 30, True)
+        _wrapped(draw, y + 4, "La alerta y la orden de evacuar las dan su municipalidad o el COER Piura.", 28, True)
+
+    sources = "SENAMHI y PECHP" if latest.pechp else "SENAMHI"
+    footer = [f"Fuente: {sources}. Datos sujetos a revisión. No es pronóstico oficial."]
     url = latest.project.get("public_url") or latest.project.get("repo_url", "")
     if url:
         footer.append(url.replace("https://", ""))
-    fy = H - 40 - 36 * len(footer)
+    fy = H - 36 - 36 * len(footer)
     for line in footer:
-        draw.text((MARGIN, fy), line, font=_font(26), fill=MUTED)
+        draw.text((MARGIN, fy), line, font=_font(25), fill=MUTED)
         fy += 36
 
     path.parent.mkdir(parents=True, exist_ok=True)
