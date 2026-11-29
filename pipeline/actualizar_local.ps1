@@ -6,13 +6,15 @@
 #   Register-ScheduledTask -TaskName "ObservatorioRioPiura" -Action $a -Trigger $t
 # Para quitarlo: Unregister-ScheduledTask -TaskName "ObservatorioRioPiura"
 
-$ErrorActionPreference = "Stop"
+# En Windows PowerShell 5.1, el registro de Python va por stderr; si se redirige desde PowerShell con
+# $ErrorActionPreference = "Stop", la primera línea corta el script. Por eso la corrida va por cmd.
 $repo = Split-Path -Parent $PSScriptRoot
 Set-Location $repo
 $log = Join-Path $repo "data\cache\actualizar_local.log"
 
 git pull --rebase --quiet
-python pipeline\run.py *>> $log
+cmd /c "python pipeline\run.py >> `"$log`" 2>&1"
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 git add data
 git diff --cached --quiet
 if ($LASTEXITCODE -ne 0) {
