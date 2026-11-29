@@ -101,7 +101,7 @@ stations:
 
   # --- Cuenca del río Chira -------------------------------------------------
   - code: "47E0C74E"
-    name: Pte. Int. Macará
+    name: Puente Internacional Macará
     place: Frontera Perú-Ecuador
     river: Macará
     river_id: chira
@@ -163,7 +163,7 @@ stations:
     order: 5
     thresholds: null
   - code: "47E0B1DE"
-    name: Pte. Simón Rodríguez
+    name: Puente Simón Rodríguez
     place: Amotape
     river: Chira
     river_id: chira

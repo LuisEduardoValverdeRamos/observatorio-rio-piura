@@ -72,8 +72,8 @@ def render_png(latest: Latest, path: Path) -> None:
         fill=MUTED,
     )
     y = 185
-    y = _band(draw, y, "Río Piura en la ciudad (Pte. Eguiguren)", st.get("210503"))
-    y = _band(draw, y, "Río Chira en Amotape (Pte. Simón Rodríguez)", st.get("47E0B1DE"))
+    y = _band(draw, y, "Río Piura en la ciudad (Puente Eguiguren)", st.get("210503"))
+    y = _band(draw, y, "Río Chira en Amotape (Puente Simón Rodríguez)", st.get("47E0B1DE"))
 
     draw.text((MARGIN, y + 6), "Estaciones, aguas arriba → aguas abajo", font=_font(32, True), fill=INK)
     y += 60

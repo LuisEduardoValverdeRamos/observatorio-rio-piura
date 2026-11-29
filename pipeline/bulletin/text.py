@@ -42,10 +42,10 @@ def _status(s: StationState) -> str:
 def _threshold_hint(s: StationState) -> str:
     th = s.thresholds
     if s.status == "rojo" and th.red is not None:
-        return f"Por encima del umbral rojo ({fmt.value(th.red, s.unit)})."
+        return f"Está por encima del umbral rojo ({fmt.value(th.red, s.unit)})."
     if s.next_threshold:
         limit = getattr(th, s.next_threshold)
-        return f"Umbral {fmt.THRESHOLD_LABEL[s.next_threshold]} desde {fmt.num(limit)}."
+        return f"El umbral {fmt.THRESHOLD_LABEL[s.next_threshold]} empieza en {fmt.value(limit, s.unit)}."
     return ""
 
 
@@ -59,8 +59,8 @@ def _upstream_hint(s: StationState) -> str:
     if not hours:
         return ""
     low, high = min(h[0] for h in hours), max(h[1] for h in hours)
-    span = fmt.num(low) if low == high else f"{fmt.num(low)}-{fmt.num(high)}"
-    return f", unas {span} h aguas arriba de la ciudad"
+    span = f"unas {fmt.num(low)} h" if low == high else f"entre {fmt.num(low)} y {fmt.num(high)} h"
+    return f" De aquí a la ciudad el agua tarda {span}."
 
 
 def _pechp_row(latest: Latest, label: str):
@@ -69,39 +69,45 @@ def _pechp_row(latest: Latest, label: str):
     return next((r for r in latest.pechp.rows if r.label == label), None)
 
 
+def _station_line(label: str, s: StationState, now) -> str:
+    trend = TREND_TEXT[s.trend.label]
+    return f"{label}: {fmt.value(s.value, s.unit)}, {_status(s)}, {trend}{_age_note(s, now)}."
+
+
+def _headline(latest: Latest) -> str:
+    """Segunda línea: el estado de cada río, el más grave primero."""
+    order = {"rojo": 0, "naranja": 1, "amarillo": 2, "normal": 3, None: 4}
+    rivers = sorted((r for r in latest.summary if not r.context_only), key=lambda r: order.get(r.status, 4))
+    parts = [f"{r.name} en {fmt.STATUS_LABEL.get(r.status, 'SIN DATO')} en {r.label.split(' en ')[-1]}" for r in rivers]
+    return "*" + ". ".join(parts) + ".*"
+
+
 def render_bulletin(latest: Latest) -> str:
     now = latest.generated_at_utc
     st = {s.code: s for s in latest.stations}
-    # Primera línea en negrita de WhatsApp (*…*), autosuficiente.
-    lines = [f"*🌊 OBSERVATORIO RÍO PIURA — {fmt.date_long(latest.generated_at_local)} {fmt.hour(now)}*"]
+    # Las dos primeras líneas se entienden solas (vista previa de WhatsApp).
+    lines = [
+        f"*🌊 OBSERVATORIO RÍO PIURA · {fmt.short_date(latest.generated_at_local.isoformat())}, {fmt.hour(now)}*",
+        _headline(latest),
+    ]
 
     city = st.get("210503")
     if city:
-        lines.append(
-            f"Río Piura en la ciudad (Pte. Eguiguren): {fmt.value(city.value, city.unit)} — "
-            f"{_status(city)}{_age_note(city, now)}. {_threshold_hint(city)}".rstrip()
-        )
-        tr = city.trend
-        delta = f" ({fmt.signed(tr.delta_3h, city.unit)} en 3 h)" if tr.delta_3h is not None else ""
-        lines.append(f"Tendencia: {TREND_TEXT[tr.label]}{delta}.")
+        lines.append(f"{_station_line('Río Piura en la ciudad (Puente Eguiguren)', city, now)} {_threshold_hint(city)}".rstrip())
+        if city.trend.delta_3h is not None:
+            lines.append(f"En las últimas 3 h cambió {fmt.signed(city.trend.delta_3h, city.unit)}.")
 
     nacara = st.get("47E0415A")
     if nacara:
-        lines.append(
-            f"Chulucanas (Ñácara{_upstream_hint(nacara)}): {fmt.value(nacara.value, nacara.unit)} — "
-            f"{_status(nacara)}, {TREND_TEXT[nacara.trend.label]}{_age_note(nacara, now)}."
-        )
+        lines.append(f"{_station_line('Chulucanas (Puente Ñácara)', nacara, now)}{_upstream_hint(nacara)}")
 
     tg = st.get("47E0522C")
     if tg:
-        lines.append(f"Tambogrande: {fmt.value(tg.value, tg.unit)} — {_status(tg)}{_age_note(tg, now)}.")
+        lines.append(_station_line("Tambogrande", tg, now))
 
     chira = st.get("47E0B1DE")
     if chira:
-        lines.append(
-            f"Río Chira en Amotape (Pte. Simón Rodríguez): {fmt.value(chira.value, chira.unit)} — "
-            f"{_status(chira)}, {TREND_TEXT[chira.trend.label]}{_age_note(chira, now)}. {_threshold_hint(chira)}".rstrip()
-        )
+        lines.append(f"{_station_line('Río Chira en Amotape (Puente Simón Rodríguez)', chira, now)} {_threshold_hint(chira)}".rstrip())
 
     poechos = next((r for r in latest.reservoirs if r.name == "Poechos"), None)
     outflow = _pechp_row(latest, "Poechos: descarga total al Chira")
@@ -109,7 +115,7 @@ def render_bulletin(latest: Latest) -> str:
         text = f"Poechos: {fmt.num(poechos.pct, 1)} % de llenado ({fmt.short_date(poechos.date)})"
         if outflow and outflow.at_07h is not None:
             text += (
-                f"; descarga al Chira {fmt.value(outflow.at_07h, outflow.unit)} "
+                f"; descarga al Chira de {fmt.value(outflow.at_07h, outflow.unit)} "
                 f"a las 07:00 del {fmt.short_date(latest.pechp.date)} (PECHP)"
             )
         lines.append(text + ".")
@@ -117,28 +123,34 @@ def render_bulletin(latest: Latest) -> str:
     hydro = [w for w in latest.hydro_warnings if w.level]
     if hydro:
         for w in hydro[:3]:
-            lines.append(f"Aviso hidrológico SENAMHI N.° {w.number} ({w.level_text}): {w.title}.")
+            danger = w.danger.split(". ")[0].rstrip(".")
+            lines.append(
+                f"Aviso hidrológico de SENAMHI N.° {w.number} ({w.level}), estación {w.station.title()}: {danger}."
+            )
     else:
-        lines.append("Aviso hidrológico SENAMHI vigente en Piura-Tumbes: ninguno.")
+        lines.append(f"En la consulta de las {fmt.hour(now)} no apareció ningún aviso hidrológico de SENAMHI para Piura y Tumbes.")
     for w in [w for w in latest.weather_warnings if is_rain_warning(w.title)][:3]:
         when = f", desde el {fmt.short_from_text(w.start)}" if w.status == "Próximo" else ""
         tag = "próximo" if w.status == "Próximo" else "vigente"
-        lines.append(f"Aviso meteorológico SENAMHI N.° {w.number} ({tag}, nivel {w.level.lower()}{when}): {w.title}.")
+        lines.append(
+            f"Aviso meteorológico de SENAMHI N.° {w.number} ({tag}, nivel {fmt.warning_level(w.level)}{when}): "
+            f"{w.title.capitalize()}."
+        )
 
     if latest.rain_day and latest.rain_day.stations:
         top = latest.rain_day.stations[0]
         extreme = f", {top.extreme.lower()}" if top.extreme else ""
         lines.append(
-            f"Lluvia del {fmt.short_date(latest.rain_day.date)} en Piura: máximo {fmt.num(top.value_mm, 1)} mm "
-            f"en {top.name.title()} ({top.district.title()}){extreme}."
+            f"La estación de SENAMHI con más lluvia el {fmt.short_date(latest.rain_day.date)} fue "
+            f"{top.name.title()} ({top.district.title()}): {fmt.num(top.value_mm, 1)} mm{extreme}."
         )
-    lines.append("El Bajo Piura no tiene estación de medición: el último dato es Eguiguren.")
+    lines.append("El Bajo Piura no tiene estación de medición: el último punto medido es Puente Eguiguren, en la ciudad.")
     phones = [c for c in latest.contacts if c.number in ("115", "116", "105", "106")]
     if phones:
         lines.append("Emergencias: " + " · ".join(f"{c.number} {c.label}" for c in phones) + ".")
     lines.append("Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial.")
     url = latest.project.get("public_url") or latest.project.get("repo_url", "")
-    sources = "SENAMHI/PECHP" if latest.pechp else "SENAMHI"
+    sources = "SENAMHI y PECHP" if latest.pechp else "SENAMHI"
     lines.append(f"Fuente: {sources}. Datos sujetos a revisión. Más: {url}")
     lines.append(f"Próxima actualización: {fmt.hour(next_update(now))}.")
     return "\n".join(lines) + "\n"

@@ -119,7 +119,7 @@ def test_latest_fixture_validates_and_renders_bulletin():
     text = render_bulletin(latest)
     assert text.startswith("*🌊 OBSERVATORIO RÍO PIURA")
     assert "Próxima actualización" in text
-    assert "Pte. Eguiguren" in text and "Fuente: SENAMHI" in text
+    assert "Puente Eguiguren" in text and "Fuente: SENAMHI" in text
     assert len(text) < 2000
 
 
@@ -171,6 +171,6 @@ def test_pechp_csv_parsing():
 
 
 def test_short_date_from_senamhi_text():
-    assert fmt.short_from_text("lunes, 30 de noviembre de 2026 a las 00:00 horas") == "30-nov"
-    assert fmt.short_from_text("martes, 01 de septiembre de 2026") == "1-set"
+    assert fmt.short_from_text("lunes, 30 de noviembre de 2026 a las 00:00 horas") == "30 nov"
+    assert fmt.short_from_text("martes, 01 de septiembre de 2026") == "1 set"
     assert fmt.short_from_text("sin fecha") == "sin fecha"
