@@ -318,6 +318,15 @@ class Contact(BaseModel):
     url: str
 
 
+class Action(BaseModel):
+    """Recomendación oficial citada literalmente (capa 4)."""
+
+    title: str
+    quote: str
+    source: str
+    url: str
+
+
 class Latest(BaseModel):
     schema_version: int = 1
     generated_at_utc: datetime
@@ -334,4 +343,5 @@ class Latest(BaseModel):
     weather_warnings: list[WeatherWarning]
     sources: list[SourceStatus]
     contacts: list[Contact] = []
+    actions: list[Action] = []
     notes: list[str]

@@ -600,6 +600,15 @@ function renderRain(data) {
   $("rain-body").innerHTML = html;
 }
 
+function renderActions(data) {
+  const list = data.actions || [];
+  $("actions").hidden = !list.length;
+  $("actions-body").innerHTML = list.map((a) => `<details class="action"><summary>${esc(a.title)}</summary>
+      <blockquote>«${esc(a.quote)}»</blockquote>
+      <p class="small muted"><a href="${esc(a.url)}" rel="noopener">${esc(a.source)}</a></p>
+    </details>`).join("");
+}
+
 function renderContacts(data) {
   const list = data.contacts || [];
   $("contacts").hidden = !list.length;
@@ -662,6 +671,7 @@ function render(data, fromCache) {
   renderPechp(data);
   renderRain(data);
   renderSources(data);
+  renderActions(data);
   renderContacts(data);
   setupSeason();
 }

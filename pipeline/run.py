@@ -657,6 +657,7 @@ def main(argv: list[str] | None = None) -> int:
         weather_warnings=weather,
         sources=tracker.all(),
         contacts=load_yaml_list("contacts.yml"),
+        actions=load_yaml_list("actions.yml"),
         notes=FIXED_NOTES,
     )
     write_json(LATEST_PATH, latest.model_dump(mode="json"), compact=True)

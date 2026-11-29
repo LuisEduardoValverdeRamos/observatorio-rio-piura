@@ -229,6 +229,11 @@ td.r, th.r { text-align: right; }
 .res { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .res .panel strong { font-size: 1.3rem; }
 
+/* Qué hacer */
+details.action { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; }
+details.action summary { cursor: pointer; font-weight: 600; }
+details.action blockquote { margin: .5rem 0; padding-left: .8rem; border-left: 3px solid var(--line); }
+
 /* Teléfonos */
 .phones { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .phones li { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
