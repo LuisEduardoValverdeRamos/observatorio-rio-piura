@@ -70,6 +70,8 @@ log = logging.getLogger("pipeline")
 
 DAILY_HOURS = {4, 5, 6}
 WARNING_LEVEL = {1: "amarillo", 2: "naranja", 3: "rojo"}
+# SENAMHI marca "Próximo" o "Emitido" un aviso publicado que todavía no empieza.
+WARNING_STATUS = {"Vigente": "Vigente", "Próximo": "Próximo", "Emitido": "Próximo"}
 
 FIXED_NOTES = [
     "Los umbrales y avisos son los oficiales de SENAMHI. La tendencia y los tiempos de "
@@ -460,11 +462,12 @@ def fetch_pechp(client: Client | None, now: datetime, tracker: SourceTracker) ->
     )
 
 
-def upcoming_rain_warnings(client: Client, known: set[int]) -> dict[int, WeatherWarning]:
-    """Avisos de lluvia emitidos que aún no empiezan ("Próximo") y que incluyen al departamento de Piura.
+def complete_with_national(client: Client, known: dict[int, WeatherWarning]) -> dict[int, WeatherWarning]:
+    """Corrige el estado de los avisos con la lista nacional y agrega los de lluvia próximos para Piura.
 
-    La consulta por punto solo devuelve avisos vigentes; un aviso rojo que empieza en dos días
-    también debe verse. Una consulta a la lista nacional y una por aviso de lluvia próximo.
+    La consulta por punto a veces devuelve avisos que todavía no empiezan, sin decirlo, y a veces
+    no los devuelve. La lista nacional trae el estado ("Vigente" o "Próximo"). Una consulta a esa
+    lista y una más por cada aviso de lluvia próximo que no vino en la consulta por punto.
     """
     found: dict[int, WeatherWarning] = {}
     try:
@@ -473,7 +476,11 @@ def upcoming_rain_warnings(client: Client, known: set[int]) -> dict[int, Weather
         log.warning("Lista nacional de avisos: %s", exc)
         return found
     for item in national:
-        if item.get("status") != "Próximo" or item["id"] in known or not is_rain_warning(item.get("title", "")):
+        status = WARNING_STATUS.get(item.get("status") or "", item.get("status") or "")
+        if item["id"] in known and status:
+            known[item["id"]].status = status
+            continue
+        if status != "Próximo" or not is_rain_warning(item.get("title", "")):
             continue
         try:
             w = senamhi_api.warning_detail(client, item["id"])
@@ -533,7 +540,7 @@ def fetch_weather_warnings(client: Client | None, cfg, tracker: SourceTracker, p
     if len(failures) == len(cfg.warning_points):
         tracker.record("senamhi_api_avisos_meteo", False, "; ".join(failures))
         return [WeatherWarning.model_validate(w) for w in previous]
-    merged.update(upcoming_rain_warnings(client, set(merged)))
+    merged.update(complete_with_national(client, merged))
     tracker.record(
         "senamhi_api_avisos_meteo", True, "; ".join(failures) or None, f"{len(merged)} avisos (vigentes y próximos de lluvia)"
     )

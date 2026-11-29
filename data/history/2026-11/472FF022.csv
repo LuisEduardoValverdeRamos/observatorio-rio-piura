@@ -1,2 +1,3 @@
 source,station_code,station_name,river,basin,lat,lon,variable,unit,time_local,time_utc,value,threshold_yellow,threshold_orange,threshold_red,fetched_at_utc,quality
 SENAMHI,472FF022,Sapillica,,Chira,-4.79639,-79.99972,rain,mm,2026-11-28T17:00:00-05:00,2026-11-28T22:00:00Z,0.0,,,,2026-11-28T23:10:26Z,ok
+SENAMHI,472FF022,Sapillica,,Chira,-4.79639,-79.99972,rain,mm,2026-11-28T18:00:00-05:00,2026-11-28T23:00:00Z,0.5,,,,2026-11-28T23:59:24Z,ok

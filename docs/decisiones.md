@@ -145,3 +145,6 @@ Ene-nov 2026, caudal diario de GloFAS en la celda del cauce frente a la media di
 Conclusión: en el Piura sirve como señal de tendencia para los próximos días, no como cifra. En el Chira no sirve.
 
 Propuesta para la Fase 3: mostrar en el Piura solo la dirección del pronóstico ("GloFAS prevé que suba en los próximos 3 días"), o cuantiles relativos a su propia climatología. Siempre con la etiqueta "pronóstico de un modelo global (Copernicus), no oficial" y con la atribución de Open-Meteo (CC BY 4.0). Antes hay que validarlo con más crecidas.
+
+**D30. El estado de cada aviso meteorológico sale de la lista nacional.**
+A las 19:00 del 28-nov, la consulta por punto ya devolvía el aviso N.° 490 (que empieza el 30-nov) sin decir que todavía no rige; a las 16:47 no lo devolvía. Ahora el pipeline toma el estado de `/api/risks/weather-warnings` para todos los avisos. SENAMHI usa "Vigente", "Próximo" y "Emitido"; los dos últimos significan que el aviso está publicado pero no empezó, y el sitio los muestra como "próximo".
