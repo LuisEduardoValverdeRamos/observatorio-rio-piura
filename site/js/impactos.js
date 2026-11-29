@@ -4,7 +4,7 @@
 // con los umbrales oficiales y el caudal de hoy intercalados. Todo viene de data/impactos.json y data/latest.json.
 const NBSP = "\u00a0";
 const TH = [["red", "UMBRAL ROJO", "s-rojo"], ["orange", "UMBRAL NARANJA", "s-naranja"], ["yellow", "UMBRAL AMARILLO", "s-amarillo"]];
-const KIND = { record: "MÁXIMO", impact: "IMPACTO", nodamage: "SIN DESBORDE", reference: "REFERENCIA" };
+const KIND = { record: "MÁXIMO DE LA TEMPORADA", impact: "QUÉ PASÓ", nodamage: "SIN DESBORDE", reference: "REFERENCIA" };
 const CONF = { documented: "documentado", press: "versión de prensa", testimony: "testimonio o crónica", estimate: "estimación" };
 const hourFmt = new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
@@ -19,7 +19,8 @@ function rowHtml(r) {
   if (r.type === "now") {
     return `<tr class="now-row"><td class="r num"><strong>${num(r.flow)}</strong></td><td><strong>HOY</strong>: ${esc(r.text)}</td></tr>`;
   }
-  const sources = (r.sources || []).map((s) => (s.url ? `<a href="${esc(s.url)}" rel="noopener">${esc(s.label)}</a>` : esc(s.label))).join("; ");
+  const link = (u) => (/^https:/i.test(String(u || "")) ? esc(u) : "#");
+  const sources = (r.sources || []).map((s) => (s.url ? `<a href="${link(s.url)}" rel="noopener">${esc(s.label)}</a>` : esc(s.label))).join("; ");
   return `<tr><td class="r num">${r.flow_approx ? "~" : ""}${num(r.flow)}</td><td>
       <div><span class="pill s-none">${KIND[r.kind] || "IMPACTO"}</span> <strong>${esc(r.year)}</strong> · ${esc(r.reference)}</div>
       <p>${esc(r.text)}</p>
