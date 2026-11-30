@@ -147,3 +147,13 @@ Quedó sin hacer: repetir la recuperación histórica con pasos de 60 h para lle
 python pipeline/backfill.py --start 2026-01-01 --end 2026-05-31 --stations key --pace 3
 python pipeline/backfill.py --start 2026-09-01 --stations key --pace 3
 ```
+
+## 2026-11-29 (domingo) — página «Acerca del observatorio»
+
+Nueva página `acerca.html` con la autoría y la explicación del proyecto (D38), enlazada desde el menú y el pie de la portada. Ajuste de alineación de las páginas internas en escritorio. Verificado a 390 y 1280 px; tests: 32, pasan. Revisión de estructura: cinco correcciones (D39), entre ellas la tendencia del glosario (decía 3 h; mide 6 h desde D33) y «Morropon» repetido en la lluvia diaria.
+
+Página `rio.html` «Cómo funciona el río» (D40): dos esquemas (río Piura de la sierra al mar; Chira con Poechos y el canal Daniel Escobar), texto con fuentes oficiales comprobadas en los PDF y dos videos de instituciones públicas enlazados. Enlazada desde el menú, la franja Bajo Piura, las notas de lluvia y reservorios, y el pie. Verificado a 390 y 1280 px, en modo claro y oscuro, sin errores de JavaScript; tests: 32, pasan. Sin commit: había otra sesión abierta en el repo.
+
+Bloque «Cómo leer esta página» en la portada (D41): cuatro pasos de la sierra al Bajo Piura y la nota de Poechos, con enlace a `rio.html`. Verificado a 390 y 1280 px, en modo claro y oscuro; los dos videos enlazados en `rio.html` existen (comprobado en YouTube). Tests: 32, pasan. Sin commit: siguen pendientes los cambios de D38-D40 de la otra sesión en los mismos archivos.
+
+Revisión de centrado y alineación (D42): páginas internas en columna centrada, tabla de estaciones sin desborde, gráfico de detalle a todo el ancho, reservorios y PECHP repartidos por río. Verificado a 1536, 940 y 390 px en las seis páginas. Tests: 32, pasan. Sin commit (siguen pendientes D38-D41 en los mismos archivos).

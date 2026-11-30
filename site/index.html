@@ -29,7 +29,9 @@
       <li><a href="#warnings">Avisos</a></li>
       <li><a href="#rivers">Ríos</a></li>
       <li><a href="#rain">Lluvia</a></li>
+      <li><a href="rio.html">Cómo funciona el río</a></li>
       <li><a href="glosario.html">Glosario</a></li>
+      <li><a href="acerca.html">Acerca</a></li>
     </ul>
   </div>
 </nav>
@@ -51,6 +53,18 @@
         <a class="btn" id="wa" href="data/boletin.txt" rel="noopener">Abrir en WhatsApp</a>
         <a class="btn" href="data/boletin.png" download="observatorio-rio-piura.png">Descargar imagen</a>
         <span class="small" id="copy-msg" role="status"></span>
+      </div>
+
+      <div class="howto" id="como-leer">
+        <h2>Cómo leer esta página</h2>
+        <p class="chart-sub">El río Piura crece con la lluvia de la sierra, y esa agua tarda horas en bajar.</p>
+        <ol class="steps">
+          <li><strong>Llueve en la sierra</strong><span>Canchaque, Chalaco, Santo Domingo, Huarmaca. Ahí empieza la crecida. <a href="#rain">Ver lluvia</a></span></li>
+          <li><strong>El río sube aguas arriba</strong><span>Puente Ñácara (Chulucanas) y Tambogrande lo miden primero. <a href="#rivers">Ver estaciones</a></span></li>
+          <li><strong>Llega a la ciudad de Piura</strong><span>Entre 10 y 36 horas después de Ñácara, según el cálculo del observatorio.</span></li>
+          <li><strong>Sigue al Bajo Piura</strong><span>124 km sin estaciones, hasta la laguna La Niña. <a href="#bajo">Ver Bajo Piura</a></span></li>
+        </ol>
+        <p class="howto-note"><strong>Poechos está en otro río, el Chira.</strong> Sus descargas van hacia Sullana y el Bajo Chira, no al Bajo Piura. <a href="rio.html">Explicación completa, con esquemas, fuentes y videos</a></p>
       </div>
     </div>
   </section>
@@ -118,20 +132,16 @@
             <button type="button" class="tab" id="tab-season" aria-pressed="false">Temporada</button>
           </div>
         </div>
-        <div class="chart-layout">
-          <div>
-            <div class="chart" id="chart"></div>
-            <p class="legend-note" id="chart-note"></p>
-            <p class="chart-links"><a class="download" id="chart-csv" href="#" download hidden>Descargar los datos del mes (CSV)</a></p>
-            <details class="table">
-              <summary><span>Ver los datos en tabla</span></summary>
-              <div class="table-scroll" id="chart-table"></div>
-            </details>
-          </div>
-          <aside id="chart-side">
-            <div class="levels-box" id="chart-legend"></div>
-            <div id="chart-refs"></div>
-          </aside>
+        <div class="chart" id="chart"></div>
+        <p class="legend-note" id="chart-note"></p>
+        <p class="chart-links"><a class="download" id="chart-csv" href="#" download hidden>Descargar los datos del mes (CSV)</a></p>
+        <details class="table">
+          <summary><span>Ver los datos en tabla</span></summary>
+          <div class="table-scroll" id="chart-table"></div>
+        </details>
+        <div class="cols detail-cols">
+          <div class="levels-box" id="chart-legend"></div>
+          <div id="chart-refs"></div>
         </div>
       </div>
     </div>
@@ -161,8 +171,8 @@
     <div>
       <p><strong>Este observatorio no es una fuente de alerta oficial.</strong> Los umbrales y avisos son de SENAMHI. Las tendencias y los tiempos de llegada son estimaciones propias, no pronóstico oficial.</p>
       <p><a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico" rel="noopener">Observatorio SENAMHI</a> · <a href="https://www.gob.pe/indeci" rel="noopener">INDECI</a> · <a href="https://www.gob.pe/institucion/regionpiura/contacto-y-numeros-de-emergencias" rel="noopener">Gobierno Regional Piura (COER)</a></p>
-      <p><a href="impactos.html">Qué pasó en cada zona</a> · <a href="glosario.html">Glosario</a> · <a href="estado.html">Estado del sistema</a></p>
-      <p id="about">Código con licencia MIT; datos derivados con licencia CC BY 4.0. <a id="repo-link" href="https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura">Código y datos</a>.</p>
+      <p><a href="impactos.html">Qué pasó en cada zona</a> · <a href="glosario.html">Glosario</a> · <a href="estado.html">Estado del sistema</a> · <a href="rio.html">Cómo funciona el río</a> · <a href="acerca.html">Acerca del observatorio</a></p>
+      <p id="about">Un proyecto personal de Luis Valverde Ramos. Código con licencia MIT; datos derivados con licencia CC BY 4.0. <a id="repo-link" href="https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura">Código y datos</a>.</p>
     </div>
     <div>
       <h3>Fuentes y última consulta</h3>

@@ -14,6 +14,8 @@ Caudal de los ríos Piura y Chira en tiempo casi real, con los umbrales oficiale
 - **Temporada**: el máximo de cada día desde el inicio del año hidrológico anterior, para comparar con marzo de 2026.
 - **Qué significa para tu zona** (`impactos.html`): qué pasó en 1983, 1998, 2017 y 2023 en cada zona, con qué caudal y con qué fuente. Es un borrador en revisión.
 - **Estado del sistema** (`estado.html`): resultado de la última consulta a cada fuente.
+- **Cómo funciona el río** (`rio.html`): de la lluvia en la sierra al Bajo Piura, cuánto tarda el agua en llegar a la ciudad y por qué Poechos está en el Chira. Con fuentes de la ANA, el PECHP, INDECI e INGEMMET.
+- **Acerca del observatorio** (`acerca.html`): qué es, cómo funciona, quién lo hace y cómo usar los datos.
 
 ## Fuentes
 

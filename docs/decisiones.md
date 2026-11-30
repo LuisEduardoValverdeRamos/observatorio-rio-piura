@@ -221,3 +221,47 @@ Pedido de Luis: que se vea más profesional, que no esté todo junto, revisar si
   - la lluvia por estación y el llenado de reservorios van como barras.
 - **Colores de las series:** verde, magenta y azul (paleta comprobada para daltonismo con el validador de la guía de visualización). No se usan amarillo, naranja ni rojo en las series porque están reservados para los niveles de SENAMHI.
 - Se quitó la franja «Piloto» como bloque aparte; el rótulo va en la cabecera.
+
+**D38. Página «Acerca del observatorio» con autoría (29-nov-2026).**
+Pedido de Luis: que el sitio diga quién lo hace y explique el proyecto, al estilo de la página «Quiénes somos» de hechosynopalabras.pe (GIES-PUCP).
+- `site/acerca.html` (menú: «Acerca»; pie: «Acerca del observatorio»), con las secciones: qué no es (arriba), por qué existe, qué hace, cómo funciona, quién lo hace, datos abiertos, errores y aportes.
+- Autoría: proyecto personal de Luis Valverde Ramos, politólogo por la PUCP, de Pedregal Grande (Catacaos), con su tesis sobre la reconstrucción de locales escolares en Piura tras El Niño costero de 2017 y un enlace a su página personal. No se menciona su empleo ni se dice nada sobre financiamiento. Pie de la portada: «Un proyecto personal de Luis Valverde Ramos».
+- Alternativas: «Quiénes somos» (descartado: es una sola persona); foto del autor (descartada: el sitio no usa imágenes, para cargar en 3G).
+- CSS: `.prose > *` en vez de `.prose`, para que el texto de las páginas internas (Acerca y Glosario) se alinee con el título en escritorio. Antes la columna quedaba centrada y el título, a la izquierda.
+- Por confirmar con Luis: el correo de contacto (D04); por ahora, los errores se reportan en los *issues* del repositorio.
+
+**D39. Cinco correcciones de la revisión de estructura (29-nov-2026).**
+- Glosario: la tendencia se mide en 6 h (3 h si falta el dato de hace 6), como hace el código desde D33. Antes decía 3 h.
+- Lluvia del día anterior: SENAMHI publica algunas estaciones dos veces con las mismas coordenadas (`MORROPON` y `MORROPON-2`). El sitio muestra una sola, la de mayor lluvia, y el conteo de estaciones ya no cuenta las repetidas.
+- Aviso de lluvias: «Dos avisos de SENAMHI: uno vigente hasta el 29 nov y otro del 30 nov al 2 dic». Antes: «2 avisos de SENAMHI: vigente hasta el 29 nov; desde el 30 nov».
+- Tabla de estaciones: «22 % del umbral amarillo» en vez de «22 % del amarillo».
+- PECHP: el título es «Último informe del PECHP: 27 nov» y, si el informe es de días anteriores, se avisa «Es de hace N días. Los datos de SENAMHI de esta página son más recientes». Sus caudales pueden diferir mucho de los de hoy (La Ardilla: 2 789 m³/s el 27-nov frente a 275 m³/s el 29-nov).
+
+**D40. Página «Cómo funciona el río» (29-nov-2026).**
+Pedido de Luis: explicar de forma clara y directa cómo funciona el río Piura, para que tenga sentido mirar la lluvia en la sierra y el caudal de Poechos, con información oficial. «Es lo primero que no se entiende».
+- `site/rio.html`, con dos esquemas en SVG (sin imágenes ni librerías; colores del sitio, se leen en modo claro y oscuro):
+  - río Piura de la sierra al mar, con las tres estaciones, Curumuy, el tramo de 124 km sin estaciones y el tiempo Ñácara → ciudad de 10 a 36 h, marcado como estimación;
+  - río Chira con Poechos, la presa Sullana, Amotape y el canal Daniel Escobar hacia Curumuy.
+- Texto: temporada del río, por qué la lluvia de la cuenca alta hace la crecida, qué mirar en el sitio (lluvia → Ñácara y Tambogrande → ciudad → Bajo Piura), y por qué Poechos sirve para seguir al Chira y no para anticipar el Bajo Piura.
+- Fuentes oficiales: ANA (Diagnóstico Chira-Piura, 2012; Tratamiento del cauce, 2014), PECHP (Informe hidrometeorológico, marzo 2017), INDECI (Informe de emergencia N.° 2028, 2023) e INGEMMET (2017). Las citas se comprobaron en el texto de cada PDF. El tiempo de tránsito no tiene fuente oficial: se presenta como cálculo del observatorio (D32, `docs/tiempos-transito.md`).
+- Nombre oficial del canal: **Daniel Escobar** (ANA, PECHP, SENAMHI).
+- Videos: no hay ninguno oficial que explique el mecanismo lluvia → crecida. Se enlazan, sin incrustar (para cargar rápido en 3G), dos de instituciones públicas: ARCC, «Plan maestro define la salida del río Piura al mar» (2023, 1 min), y PECHP, «Recorrido virtual del sistema hidráulico Poechos» (2016, 15 min).
+- Enlaces desde la portada: menú («Cómo funciona el río»), cierre de la franja Bajo Piura, nota de la lluvia, nota de reservorios («Poechos y San Lorenzo están en la cuenca del Chira…») y pie.
+- Alternativas descartadas: incrustar un video (peso y dependencia externa); poner el esquema en la portada (alarga la página de emergencia).
+
+**D41. «Cómo leer esta página» en la portada (29-nov-2026).**
+Luis repitió el pedido de D40 después de ver el sitio: la explicación existía en `rio.html`, pero en la portada solo había un enlace y no se veía.
+- Bloque fijo al final de la primera franja, debajo de los paneles y del boletín: cuatro pasos sobre una línea (llueve en la sierra → el río sube en Ñácara y Tambogrande → llega a la ciudad entre 10 y 36 h después → sigue al Bajo Piura, 124 km sin estaciones), con enlaces a Lluvia, Estaciones y Bajo Piura.
+- Una línea sobre Poechos («está en otro río, el Chira») y el enlace a la explicación completa con esquemas, fuentes y videos.
+- Es HTML sin JavaScript: se ve aunque fallen los datos. Los datos son los mismos de `rio.html`; el tiempo de 10 a 36 h va rotulado como cálculo del observatorio.
+- Corrige la alternativa descartada en D40 («poner el esquema en la portada»): no va el esquema, va un resumen de cuatro pasos.
+
+**D42. Revisión de centrado y alineación (29-nov-2026).**
+Pedido de Luis: revisar que todo esté centrado; había cosas «de lado». Revisión con capturas de las seis páginas a 1536, 940 y 390 px.
+- **Páginas internas** (`rio`, `acerca`, `glosario`, `impactos`, `estado`): el texto ocupaba una columna pegada a la izquierda y dejaba vacía la mitad derecha. Ahora `body.inner` limita cabecera, título, texto y pie a una misma columna centrada de 820 px. Los esquemas del río y sus pies van centrados en esa columna.
+- **Tabla de estaciones:** la columna «Dato» se salía del margen derecho y «Respecto al umbral» se partía en tres líneas. Nuevos anchos, «Dato» alineado a la derecha y el umbral en dos líneas («22 %» y «del umbral amarillo, 647 m³/s»).
+- **Detalle de estación:** el gráfico va a todo el ancho, igual que el de las tres estaciones; debajo, en dos columnas, los umbrales de SENAMHI y «Para comparar». Antes la columna derecha era mucho más larga que el gráfico.
+- **Reservorios y PECHP:** las dos columnas quedaban muy desiguales. A la izquierda va el sistema del Chira (llenado y datos de Poechos del PECHP) y a la derecha, el río Piura según el PECHP.
+- **Gráfico de las tres estaciones:** la marca de color de cada etiqueta final va a la izquierda del nombre; antes iba encima y tocaba la etiqueta vecina.
+- **«Cómo leer esta página»:** la línea sigue punteada después del paso 4 (tramo sin estaciones) y ya no termina a tres cuartos del ancho.
+- Se quitó el enlace suelto al final de la franja Bajo Piura: repetía el del bloque «Cómo leer esta página».

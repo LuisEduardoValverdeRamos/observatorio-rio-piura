@@ -263,7 +263,7 @@ function lineChart(box, o) {
     labels.forEach((l, i) => { if (i && l.y - labels[i - 1].y < 34) l.y = labels[i - 1].y + 34; });
     const over = labels.length ? labels[labels.length - 1].y - (yBase - 16) : 0;
     if (over > 0) labels.forEach((l) => { l.y -= over; });
-    endText = labels.map((l) => `<g class="endlabel"><rect class="swatch ${l.cls}" x="${x1 + 12}" y="${(l.y - 10).toFixed(1)}" width="12" height="3"/><text x="${x1 + 12}" y="${(l.y + 6).toFixed(1)}">${esc(l.name)}</text><text class="v" x="${x1 + 12}" y="${(l.y + 21).toFixed(1)}">${val(l.value, o.unit)}</text></g>`).join("");
+    endText = labels.map((l) => `<g class="endlabel"><rect class="swatch ${l.cls}" x="${x1 + 12}" y="${(l.y + 0.5).toFixed(1)}" width="10" height="3"/><text x="${x1 + 27}" y="${(l.y + 6).toFixed(1)}">${esc(l.name)}</text><text class="v" x="${x1 + 27}" y="${(l.y + 21).toFixed(1)}">${val(l.value, o.unit)}</text></g>`).join("");
   }
   const nowLine = o.now ? `<g class="now"><line x1="${x(o.now).toFixed(1)}" x2="${x(o.now).toFixed(1)}" y1="${m.t - 6}" y2="${yBase}"/><text x="${(x(o.now) - 4).toFixed(1)}" y="${m.t - 9}" text-anchor="end">ahora</text></g>` : "";
 
@@ -326,8 +326,14 @@ function renderHeader(data, fromCache) {
 function renderRainNotice(data) {
   const rain = data.weather_warnings.filter((w) => isRain(w.title) && (w.level_code || 0) >= 3);
   if (!rain.length) { $("rain-notice").innerHTML = ""; return; }
-  const parts = rain.map((w) => (w.status === "Próximo" ? `desde el ${senamhiDate(w.start)}` : `vigente hasta el ${senamhiDate(w.end)}`));
-  $("rain-notice").innerHTML = `<p class="notice"><strong>Lluvias de nivel ${warningLevel(rain[0].level)} en la costa norte.</strong> ${rain.length === 1 ? "Aviso" : rain.length + " avisos"} de SENAMHI: ${parts.join("; ")}. <a href="#warnings">Ver avisos</a></p>`;
+  const span = (w) => (w.status === "Próximo" ? `del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}` : `vigente hasta el ${senamhiDate(w.end)}`);
+  // "Aviso de SENAMHI vigente hasta el 29 nov." / "Dos avisos de SENAMHI: uno vigente hasta el 29 nov y otro del 30 nov al 2 dic."
+  const parts = rain.map((w, i) => `${i ? "otro" : "uno"} ${span(w)}`);
+  const count = { 2: "Dos", 3: "Tres", 4: "Cuatro" }[rain.length] || rain.length;
+  const text = rain.length === 1
+    ? `Aviso de SENAMHI ${span(rain[0])}.`
+    : `${count} avisos de SENAMHI: ${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}.`;
+  $("rain-notice").innerHTML = `<p class="notice"><strong>Lluvias de nivel ${warningLevel(rain[0].level)} en la costa norte.</strong> ${text} <a href="#warnings">Ver avisos</a></p>`;
 }
 
 // Qué viene de aguas arriba, en una línea. No basta la tendencia de las últimas horas: se mira si en las
@@ -527,7 +533,7 @@ function thresholdCell(s) {
   if (s.value === null) return "—";
   if (s.status === "rojo" && s.thresholds.red) return `Sobre el rojo<span class="cell-note">${val(s.thresholds.red, s.unit)}</span>`;
   if (!s.next_threshold || s.pct_next === null) return `<span class="muted">Sin umbrales</span>`;
-  return `${num(s.pct_next)} % del ${TH_NAME[s.next_threshold]}<span class="cell-note">${val(s.thresholds[s.next_threshold], s.unit)}</span>`;
+  return `${num(s.pct_next)}${NBSP}%<span class="cell-note">del umbral ${TH_NAME[s.next_threshold]}, ${val(s.thresholds[s.next_threshold], s.unit)}</span>`;
 }
 
 function stationRow(s, data) {
@@ -544,13 +550,13 @@ function stationRow(s, data) {
     <td class="c-state">${pill(s.status, s.value)}${official}</td>
     <td class="c-th">${thresholdCell(s)}</td>
     <td class="c-spark">${sparkline(s)}</td>
-    <td class="c-when${stale ? " stale" : ""}">${when}</td>
+    <td class="c-when r${stale ? " stale" : ""}">${when}</td>
   </tr>`;
 }
 
 function stationTable(list, data, gapRow) {
   return `<table class="stations">
-    <thead><tr><th scope="col">Estación</th><th scope="col" class="r">Caudal o nivel</th><th scope="col">Tendencia</th><th scope="col">Estado</th><th scope="col">Respecto al umbral</th><th scope="col">72 horas</th><th scope="col">Dato</th></tr></thead>
+    <thead><tr><th scope="col">Estación</th><th scope="col" class="r">Caudal o nivel</th><th scope="col">Tendencia</th><th scope="col">Estado</th><th scope="col">Respecto al umbral</th><th scope="col">72 horas</th><th scope="col" class="r">Dato</th></tr></thead>
     <tbody>${list.map((s) => stationRow(s, data)).join("")}${gapRow || ""}</tbody>
   </table>`;
 }
@@ -704,17 +710,26 @@ function renderRain(data) {
   const yesterday = data.rain_day;
   let html = "";
   if (yesterday && yesterday.stations.length) {
-    const items = yesterday.stations.slice(0, 8).map((s) => ({ name: titleCase(s.name), note: titleCase(s.district) + (s.extreme ? ` · ${s.extreme.toLowerCase()}` : ""), value: s.value_mm, text: `${num(s.value_mm, 1)}${NBSP}mm`, flag: (s.extreme_level || 0) >= 3 }));
+    // SENAMHI publica algunas estaciones dos veces con las mismas coordenadas (MORROPON y MORROPON-2):
+    // se muestra una sola, la de mayor lluvia (la lista viene ordenada de mayor a menor).
+    const seen = new Set();
+    const unique = yesterday.stations.filter((s) => {
+      const key = String(s.code).split("_").slice(0, 2).join("_");
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    const items = unique.slice(0, 8).map((s) => ({ name: titleCase(s.name), note: titleCase(s.district) + (s.extreme ? ` · ${s.extreme.toLowerCase()}` : ""), value: s.value_mm, text: `${num(s.value_mm, 1)}${NBSP}mm`, flag: (s.extreme_level || 0) >= 3 }));
     html += `<div><h3>${dateLabel(yesterday.date)}: dónde llovió más</h3>
       <table class="bars"><tbody>${barRows(items)}</tbody></table>
-      <p class="small muted">Las 8 primeras de ${yesterday.reporting} estaciones de SENAMHI en Piura. La barra oscura marca un día extremadamente lluvioso para esa estación.</p></div>`;
+      <p class="small muted">Las 8 primeras de ${unique.length} estaciones de SENAMHI en Piura. La barra oscura marca un día extremadamente lluvioso para esa estación.</p></div>`;
   }
   if (now.length) {
     html += `<div><h3>Última hora en la cuenca media y alta</h3>
       <div class="table-wrap"><table><thead><tr><th scope="col">Estación</th><th scope="col" class="r">Última hora</th><th scope="col" class="r">24 horas</th></tr></thead><tbody>${
         now.map((r) => `<tr><th scope="row">${esc(r.name)}<span class="cell-note">${esc(r.basin)}${r.time_local ? " · " + hour(r.time_local) : ""}</span></th><td class="r num">${r.last_hour_mm === null ? "s/d" : num(r.last_hour_mm, 1) + NBSP + "mm"}</td><td class="r num">${r.sum_24h_mm === null || r.hours_24h < 20 ? `<span class="muted">—</span>` : num(r.sum_24h_mm, 1) + NBSP + "mm"}</td></tr>`).join("")
       }</tbody></table></div>
-      <p class="small muted">Esta lluvia llega al río horas después. El acumulado de 24 horas aparece cuando hay 20 horas o más de datos archivados.</p></div>`;
+      <p class="small muted">Esta lluvia llega al río horas después (<a href="rio.html">cómo funciona el río</a>). El acumulado de 24 horas aparece cuando hay 20 horas o más de datos archivados.</p></div>`;
   }
   $("rain").hidden = !html;
   $("rain-body").innerHTML = html;
@@ -722,18 +737,30 @@ function renderRain(data) {
 
 function renderReservoirs(data) {
   const items = data.reservoirs.map((r) => ({ name: r.name, note: `Cuenca del ${r.basin} · ${dateLabel(r.date)}`, value: r.pct, max: 100, text: `${num(r.pct, 1)}${NBSP}%` }));
-  $("res-body").innerHTML = items.length
-    ? `<h3>Llenado</h3><table class="bars"><tbody>${barRows(items)}</tbody></table><p class="small muted">Fuente: SENAMHI.</p>`
-    : `<p class="muted">Sin datos de reservorios.</p>`;
-
-  const r = data.pechp;
+  const r = data.pechp && data.pechp.rows.length ? data.pechp : null;
   const cell = (v, unit) => (v === null ? "—" : num(v, unit === "m3/s" ? 0 : 2));
-  $("pechp").innerHTML = r && r.rows.length
-    ? `<h3>Informe del PECHP del ${dateLabel(r.date)}</h3>
-      <div class="table-wrap"><table><thead><tr><th scope="col">Punto</th><th scope="col" class="r">07:00</th><th scope="col" class="r">Máx. 24 h</th></tr></thead><tbody>${
-        r.rows.map((row) => `<tr><th scope="row">${esc(row.label)}<span class="cell-note">${unitLabel(row.unit)}</span></th><td class="r num">${cell(row.at_07h, row.unit)}</td><td class="r num">${cell(row.max_24h, row.unit)}</td></tr>`).join("")
-      }</tbody></table></div>
-      <p class="small muted">Proyecto Especial Chira-Piura. Puente Sánchez Cerro y Puente Eguiguren son estaciones distintas de la ciudad. <a href="${safeUrl(r.url)}" rel="noopener">Fuente</a></p>`
+  const table = (rows) => `<div class="table-wrap"><table><thead><tr><th scope="col">Punto</th><th scope="col" class="r">07:00</th><th scope="col" class="r">Máx. 24 h</th></tr></thead><tbody>${
+    rows.map((row) => `<tr><th scope="row">${esc(row.label)}<span class="cell-note">${unitLabel(row.unit)}</span></th><td class="r num">${cell(row.at_07h, row.unit)}</td><td class="r num">${cell(row.max_24h, row.unit)}</td></tr>`).join("")
+  }</tbody></table></div>`;
+  const isChira = (row) => /Poechos|Chira|Ardilla|Sullana/i.test(row.label);
+  const chira = r ? r.rows.filter(isChira) : [];
+  const piura = r ? r.rows.filter((row) => !isChira(row)) : [];
+  // Si el último informe publicado es de días anteriores, se dice antes de la tabla: sus caudales
+  // pueden ser mucho más altos o más bajos que los de SENAMHI de hoy.
+  const days = r ? Math.round((Date.parse(data.generated_at_local.slice(0, 10)) - Date.parse(r.date)) / 86400000) : 0;
+  const age = days >= 1
+    ? `<p class="small"><strong>El informe es de hace ${days === 1 ? "1 día" : days + " días"}.</strong> Los datos de SENAMHI de esta página son más recientes.</p>`
+    : "";
+
+  $("res-body").innerHTML = (items.length
+    ? `<h3>Llenado de los reservorios</h3><table class="bars"><tbody>${barRows(items)}</tbody></table>
+      <p class="small muted">Fuente: SENAMHI. Poechos y San Lorenzo están en la cuenca del Chira: las descargas de Poechos van al río Chira, no al Bajo Piura. <a href="rio.html#poechos">Por qué</a></p>`
+    : `<p class="muted">Sin datos de reservorios.</p>`)
+    + (chira.length ? `<h3 class="spaced">Poechos y el río Chira según el PECHP: ${dateLabel(r.date)}</h3>${table(chira)}` : "");
+
+  $("pechp").innerHTML = r
+    ? `<h3>Río Piura según el PECHP: ${dateLabel(r.date)}</h3>${age}${piura.length ? table(piura) : ""}
+      <p class="small muted">Informe diario del Proyecto Especial Chira-Piura. Puente Sánchez Cerro y Puente Eguiguren son estaciones distintas de la ciudad. <a href="${safeUrl(r.url)}" rel="noopener">Fuente</a></p>`
     : "";
 }
 
