@@ -164,5 +164,5 @@ Commits de D38 a D42 hechos (la otra sesión no tocaba el repo desde la noche de
 
 La primera corrida de Actions confirmó que SENAMHI no responde desde GitHub (tiempo de espera agotado en todas sus consultas). Se pasó al plan B: `fetch.yml` solo arma y publica con cada commit a `main`, y los datos se suben desde el laptop con `pipeline/actualizar_local.ps1`.
 
-Pendiente de Luis: decidir si se programa la tarea horaria en este laptop (comando en los comentarios del script) o si los datos se actualizan a mano. Sin la tarea, la línea «Próxima actualización» del boletín no se cumple.
+Luis aprobó «por ahora» la tarea horaria: quedó registrada en el Programador de tareas de Windows como `ObservatorioRioPiura` (minuto 20 de cada hora, también con batería; si el equipo estaba apagado, corre al encender). Solo funciona con el laptop encendido, con sesión iniciada y con internet. Para quitarla: `Unregister-ScheduledTask -TaskName "ObservatorioRioPiura"`.
 
