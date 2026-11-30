@@ -1,69 +1,69 @@
 {
- "generated_at_utc": "2026-11-30T12:33:13+00:00",
+ "generated_at_utc": "2026-11-30T12:38:46+00:00",
  "sources": [
   {
    "source": "senamhi_api_stations",
-   "ok": false,
-   "last_attempt_utc": "2026-11-30T12:33:13Z",
-   "last_success_utc": "2026-11-29T19:54:42Z",
-   "error": "https://servicios.senamhi.gob.pe/api/hydrology/stations: HTTPSConnectionPool(host='servicios.senamhi.gob.pe', port=443): Max retries exceeded with url: /api/hydrology/stations?product=MONITORING (Caused by ConnectTimeoutError(<HTTPSConnection(host='servicios.senamhi.gob.pe', port=443) at 0x7d7032986360>, 'Connection to servicios.senamhi.gob.pe timed out. (connect timeout=10.0)'))",
-   "detail": null
+   "ok": true,
+   "last_attempt_utc": "2026-11-30T12:38:46Z",
+   "last_success_utc": "2026-11-30T12:38:46Z",
+   "error": null,
+   "detail": "139 estaciones"
   },
   {
    "source": "senamhi_api_hydrogram",
-   "ok": false,
-   "last_attempt_utc": "2026-11-30T12:33:13Z",
-   "last_success_utc": "2026-11-29T19:54:42Z",
-   "error": "47E067B6, 47E074C0, 47E08444, 47E0415A, 47E0522C, 210503, 47E0C74E, 47E9177A, 47E0D438, 47E09732, 47E0F2D4, 47E0B1DE, 4724A3F6, 47E01126",
-   "detail": "0/14 estaciones; 0 lecturas nuevas, 0 revisadas"
+   "ok": true,
+   "last_attempt_utc": "2026-11-30T12:38:46Z",
+   "last_success_utc": "2026-11-30T12:38:46Z",
+   "error": null,
+   "detail": "14/14 estaciones; 221 lecturas nuevas, 30 revisadas"
   },
   {
    "source": "senamhi_wfs_avisos",
-   "ok": false,
-   "last_attempt_utc": "2026-11-30T12:33:13Z",
-   "last_success_utc": "2026-11-29T19:54:42Z",
-   "error": "https://idesep.senamhi.gob.pe/geoserver/g_dbphisis/ows: HTTPSConnectionPool(host='idesep.senamhi.gob.pe', port=443): Max retries exceeded with url: /geoserver/g_dbphisis/ows?service=WFS&version=1.0.0&request=GetFeature&outputFormat=application%2Fjson&typeName=g_dbphisis%3Aaviso_hidro_pub&cql_filter=cod_zonal%3D%2701%27 (Caused by ConnectTimeoutError(<HTTPSConnection(host='idesep.senamhi.gob.pe', port=443) at 0x7d70329c0230>, 'Connection to idesep.senamhi.gob.pe timed out. (connect timeout=10.0)'))",
-   "detail": null
+   "ok": true,
+   "last_attempt_utc": "2026-11-30T12:38:46Z",
+   "last_success_utc": "2026-11-30T12:38:46Z",
+   "error": null,
+   "detail": "1 avisos vigentes en la DZ01"
   },
   {
    "source": "senamhi_wfs_reservorios",
-   "ok": false,
-   "last_attempt_utc": "2026-11-30T12:33:13Z",
-   "last_success_utc": "2026-11-29T19:54:42Z",
-   "error": "https://idesep.senamhi.gob.pe/geoserver/g_dbphisis/ows: HTTPSConnectionPool(host='idesep.senamhi.gob.pe', port=443): Max retries exceeded with url: /geoserver/g_dbphisis/ows?service=WFS&version=1.0.0&request=GetFeature&outputFormat=application%2Fjson&typeName=g_dbphisis%3Areservorios (Caused by ConnectTimeoutError(<HTTPSConnection(host='idesep.senamhi.gob.pe', port=443) at 0x7d70329c1b20>, 'Connection to idesep.senamhi.gob.pe timed out. (connect timeout=10.0)'))",
-   "detail": null
+   "ok": true,
+   "last_attempt_utc": "2026-11-30T12:38:46Z",
+   "last_success_utc": "2026-11-30T12:38:46Z",
+   "error": null,
+   "detail": "2 reservorios"
   },
   {
    "source": "pechp_csv",
    "ok": true,
-   "last_attempt_utc": "2026-11-30T12:33:13Z",
-   "last_success_utc": "2026-11-30T12:33:13Z",
+   "last_attempt_utc": "2026-11-30T12:38:46Z",
+   "last_success_utc": "2026-11-30T12:38:46Z",
    "error": null,
    "detail": "último informe publicado: 2026-11-27"
   },
   {
    "source": "senamhi_api_lluvia",
-   "ok": false,
-   "last_attempt_utc": "2026-11-30T12:33:13Z",
-   "last_success_utc": "2026-11-29T19:54:42Z",
-   "error": "servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta",
-   "detail": null
+   "ok": true,
+   "last_attempt_utc": "2026-11-30T12:38:46Z",
+   "last_success_utc": "2026-11-30T12:38:46Z",
+   "error": null,
+   "detail": "8 estaciones de la cuenca alta"
   },
   {
    "source": "senamhi_api_lluvia_diaria",
-   "ok": false,
-   "last_attempt_utc": "2026-11-30T12:33:13Z",
-   "last_success_utc": "2026-11-29T19:54:42Z",
-   "error": "servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta",
-   "detail": null
+   "ok": true,
+   "last_attempt_utc": "2026-11-30T12:38:46Z",
+   "last_success_utc": "2026-11-30T12:38:46Z",
+   "error": null,
+   "detail": "13 estaciones el 2026-11-29"
   },
   {
    "source": "senamhi_api_avisos_meteo",
-   "ok": false,
-   "last_attempt_utc": "2026-11-30T12:33:13Z",
-   "last_success_utc": "2026-11-29T19:54:42Z",
-   "error": "catacaos: servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta; chulucanas: servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta; sullana: servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta",
-   "detail": null
+   "ok": true,
+   "last_attempt_utc": "2026-11-30T12:38:46Z",
+   "last_success_utc": "2026-11-30T12:38:46Z",
+   "error": null,
+   "detail": "3 avisos (vigentes y próximos de lluvia)"
   }
  ]
 }
