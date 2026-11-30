@@ -1,11 +1,11 @@
-*🌊 OBSERVATORIO RÍO PIURA · 30 nov, 09:20*
-*Bajo Piura y ciudad de Piura: río Piura en NORMAL (209 m³/s, bajando). Río Chira en NARANJA en Amotape.*
+*🌊 OBSERVATORIO RÍO PIURA · 30 nov, 10:20*
+*Bajo Piura y ciudad de Piura: río Piura en NORMAL (208 m³/s, bajando). Río Chira en NARANJA en Amotape.*
 Lluvias: SENAMHI tiene avisos de nivel extremo para la costa norte (N.° 490 vigente). El 29 nov cayeron 81,0 mm en Bocatoma Chipillico (Las Lomas).
-Río Piura en la ciudad (Puente Eguiguren): 209 m³/s, NORMAL, bajando (dato de las 09:00). El umbral amarillo empieza en 900 m³/s.
-Aguas arriba: Puente Ñácara 115 m³/s y Tambogrande 115 m³/s.
-Río Chira en Amotape (Puente Simón Rodríguez): 1 291 m³/s, NARANJA, subiendo (dato de las 09:00). El umbral rojo empieza en 1 300 m³/s. Poechos descargó 945 m³/s al Chira a las 07:00 del 30 nov (PECHP).
+Río Piura en la ciudad (Puente Eguiguren): 208 m³/s, NORMAL, bajando (dato de las 10:00). El umbral amarillo empieza en 900 m³/s.
+Aguas arriba: Puente Ñácara 113 m³/s y Tambogrande 113 m³/s.
+Río Chira en Amotape (Puente Simón Rodríguez): 1 269 m³/s, NARANJA, subiendo (dato de las 10:00). El umbral rojo empieza en 1 300 m³/s. Poechos descargó 945 m³/s al Chira a las 07:00 del 30 nov (PECHP).
 Aviso hidrológico de SENAMHI N.° 1758 (naranja), estación Puente Simón Rodríguez: probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.
 El Bajo Piura no tiene estación de medición: el último punto medido es Puente Eguiguren, en la ciudad.
 La alerta y la orden de evacuar las dan su municipalidad o el COER. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 SAMU (urgencias médicas).
 Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial. Fuente: SENAMHI y PECHP, datos sujetos a revisión. Más: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
-Próxima actualización: 10:20.
+Próxima actualización: 11:20.
