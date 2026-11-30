@@ -1,12 +1,12 @@
-*🌊 OBSERVATORIO RÍO PIURA · 30 nov, 18:15*
-*Bajo Piura y ciudad de Piura: río Piura en NORMAL (197 m³/s, estable). Río Chira en NARANJA en Amotape.*
+*🌊 OBSERVATORIO RÍO PIURA · 30 nov, 18:20*
+*Bajo Piura y ciudad de Piura: río Piura en NORMAL (197 m³/s, estable). Río Chira en AMARILLO en Amotape.*
 Lluvias: SENAMHI tiene avisos de nivel extremo para la costa norte (N.° 490 vigente). El 29 nov cayeron 81,0 mm en Bocatoma Chipillico (Las Lomas).
 Río Piura en la ciudad (Puente Eguiguren): 197 m³/s, NORMAL, estable (dato de las 18:00). El umbral amarillo empieza en 900 m³/s.
 Puente Ñácara: 143 m³/s, NORMAL, subiendo (dato de las 17:00). De aquí a la ciudad el agua tarda entre 10 y 36 h. (estimación) Tambogrande: 192 m³/s, NORMAL, subiendo (dato de las 17:00). De aquí a la ciudad el agua tarda entre 7 y 18 h. (estimación)
-Río Chira en Amotape (Puente Simón Rodríguez): 1 010 m³/s, NARANJA, bajando (dato de las 17:00). El umbral rojo empieza en 1 300 m³/s. Poechos descargó 945 m³/s al Chira a las 07:00 del 30 nov (PECHP).
+Río Chira en Amotape (Puente Simón Rodríguez): 992 m³/s, AMARILLO, bajando (dato de las 18:00). El umbral naranja empieza en 1 000 m³/s. Poechos descargó 945 m³/s al Chira a las 07:00 del 30 nov (PECHP).
 Aviso hidrológico de SENAMHI N.° 1760 (amarillo), estación Cabo Inga: probables condiciones que podrían afectar las actividades en el río y zonas aledañas.
 Aviso hidrológico de SENAMHI N.° 1758 (naranja), estación Puente Simón Rodríguez: probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.
 El Bajo Piura no tiene estación de medición: el último punto medido es Puente Eguiguren, en la ciudad.
 La alerta y la orden de evacuar las dan su municipalidad o el COER. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 SAMU (urgencias médicas).
 Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial. Fuente: SENAMHI y PECHP, datos sujetos a revisión. Más: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
-Próxima actualización: 18:20.
+Próxima actualización: 19:20.
