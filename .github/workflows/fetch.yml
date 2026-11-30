@@ -1,24 +1,27 @@
-name: Actualizar datos y publicar
+name: Publicar el sitio
 
+# SENAMHI no responde desde los servidores de GitHub (comprobado el 30-nov-2026: tiempo de espera
+# agotado en servicios.senamhi.gob.pe e idesep.senamhi.gob.pe). Por eso los datos se consultan desde
+# un equipo en el Perú (pipeline/actualizar_local.ps1) y aquí solo se arma y se publica el sitio
+# cada vez que llega un commit a main. Ver docs/publicar.md y la decisión D43.
 on:
-  schedule:
-    # Minuto 20 de cada hora: SENAMHI publica la lectura de la hora en punto con algunos minutos de demora.
-    - cron: "20 * * * *"
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
 concurrency:
-  group: fetch
-  cancel-in-progress: false
+  group: pages
+  cancel-in-progress: true
 
 jobs:
-  fetch:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -30,29 +33,16 @@ jobs:
 
       - run: pip install -r pipeline/requirements.txt
 
-      - name: Consultar fuentes y generar data/
-        run: python pipeline/run.py
-        env:
-          OBSERVATORIO_PUBLIC_URL: ${{ vars.OBSERVATORIO_PUBLIC_URL }}
-          OBSERVATORIO_CONTACT: ${{ vars.OBSERVATORIO_CONTACT }}
-
-      - name: Guardar data/ en el repositorio
+      - name: Generar la imagen del boletín
+        # data/boletin.png no se versiona; se dibuja aquí con los datos ya guardados en data/latest.json.
         run: |
-          git config user.name "observatorio-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/
-          if git diff --cached --quiet; then
-            echo "Sin cambios en data/"
-            exit 0
-          fi
-          git commit -m "Actualizar datos $(date -u +%Y-%m-%dT%H:%MZ)"
-          # Si alguien más escribió data/ (otro run, el plan B), gana lo recién consultado.
-          # Un fallo aquí no debe impedir publicar: el sitio se arma igual con estos datos.
-          for attempt in 1 2 3; do
-            git push && exit 0
-            git pull --rebase -X theirs || { git rebase --abort; git fetch origin; git reset --soft origin/main; git commit -m "Actualizar datos $(date -u +%Y-%m-%dT%H:%MZ)"; }
-          done
-          echo "::warning::No se pudo guardar data/ en el repositorio; se publica igual."
+          python - <<'PY'
+          import json
+          from pipeline.bulletin.image import render_png
+          from pipeline.models import Latest
+          from pipeline.settings import BULLETIN_PNG, LATEST_PATH
+          render_png(Latest.model_validate(json.loads(LATEST_PATH.read_text(encoding="utf-8"))), BULLETIN_PNG)
+          PY
 
       - name: Armar el sitio
         run: python pipeline/build_site.py --out _site
@@ -64,7 +54,7 @@ jobs:
           path: _site
 
   deploy:
-    needs: fetch
+    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages

@@ -157,3 +157,12 @@ Página `rio.html` «Cómo funciona el río» (D40): dos esquemas (río Piura de
 Bloque «Cómo leer esta página» en la portada (D41): cuatro pasos de la sierra al Bajo Piura y la nota de Poechos, con enlace a `rio.html`. Verificado a 390 y 1280 px, en modo claro y oscuro; los dos videos enlazados en `rio.html` existen (comprobado en YouTube). Tests: 32, pasan. Sin commit: siguen pendientes los cambios de D38-D40 de la otra sesión en los mismos archivos.
 
 Revisión de centrado y alineación (D42): páginas internas en columna centrada, tabla de estaciones sin desborde, gráfico de detalle a todo el ancho, reservorios y PECHP repartidos por río. Verificado a 1536, 940 y 390 px en las seis páginas. Tests: 32, pasan. Sin commit (siguen pendientes D38-D41 en los mismos archivos).
+
+## 2026-11-30 (lunes) — publicación en GitHub Pages
+
+Commits de D38 a D42 hechos (la otra sesión no tocaba el repo desde la noche del 29). Repositorio público creado y sitio publicado: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/ (D43). Las seis páginas, `data/latest.json`, el boletín y la imagen responden 200.
+
+La primera corrida de Actions confirmó que SENAMHI no responde desde GitHub (tiempo de espera agotado en todas sus consultas). Se pasó al plan B: `fetch.yml` solo arma y publica con cada commit a `main`, y los datos se suben desde el laptop con `pipeline/actualizar_local.ps1`.
+
+Pendiente de Luis: decidir si se programa la tarea horaria en este laptop (comando en los comentarios del script) o si los datos se actualizan a mano. Sin la tarea, la línea «Próxima actualización» del boletín no se cumple.
+

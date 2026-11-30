@@ -265,3 +265,12 @@ Pedido de Luis: revisar que todo esté centrado; había cosas «de lado». Revis
 - **Gráfico de las tres estaciones:** la marca de color de cada etiqueta final va a la izquierda del nombre; antes iba encima y tocaba la etiqueta vecina.
 - **«Cómo leer esta página»:** la línea sigue punteada después del paso 4 (tramo sin estaciones) y ya no termina a tres cuartos del ancho.
 - Se quitó el enlace suelto al final de la franja Bajo Piura: repetía el del bloque «Cómo leer esta página».
+
+**D43. Publicación en GitHub Pages y datos consultados desde el laptop (30-nov-2026).**
+Pedido de Luis: subir a GitHub Pages. Repositorio público `LuisEduardoValverdeRamos/observatorio-rio-piura`; sitio en https://luiseduardovalverderamos.github.io/observatorio-rio-piura/.
+- **SENAMHI no responde desde los servidores de GitHub.** En la primera corrida de Actions (12:33 UTC) las siete consultas a `servicios.senamhi.gob.pe` e `idesep.senamhi.gob.pe` agotaron el tiempo de espera; solo respondió el CSV del PECHP. Era el riesgo anotado en `docs/publicar.md`.
+- **Se aplica el plan B.** Los datos se consultan desde un equipo en el Perú con `pipeline/actualizar_local.ps1`, que corre el pipeline, hace commit de `data/` y lo sube. El workflow `fetch.yml` ya no consulta fuentes ni tiene cron: arma y publica el sitio con cada commit a `main`.
+- `data/boletin.png` sigue sin versionarse (unos 150 KB por hora inflarían el repositorio). El workflow la dibuja con `data/latest.json` antes de armar el sitio.
+- Consecuencia: el sitio se actualiza solo mientras ese equipo esté encendido y con la tarea programada. Si no, la portada avisa que los datos están atrasados, como en cualquier caída de fuente.
+- Alternativas no tomadas: un VPS en el Perú o un proxy (costo y mantenimiento); pedir a SENAMHI la API oficial con IP registrada (sigue pendiente, D04).
+

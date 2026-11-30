@@ -1,6 +1,6 @@
 # Cómo publicar el observatorio (GitHub Pages)
 
-Estado al 28-nov-2026: el repositorio existe solo en el laptop (`C:\60_Observatorio_Rio_Piura`, rama `main`). Claude Code no creó el repositorio en GitHub: el sistema de permisos bloqueó la creación de un repositorio público. Publicar es decisión de Luis.
+Estado al 30-nov-2026: publicado en https://luiseduardovalverderamos.github.io/observatorio-rio-piura/ (repositorio público `LuisEduardoValverdeRamos/observatorio-rio-piura`). SENAMHI no responde desde los servidores de GitHub, así que rige el plan B descrito abajo: los datos se suben desde un equipo en el Perú con `pipeline/actualizar_local.ps1` y Actions solo publica (D43). Los pasos que siguen quedan como registro de cómo se hizo.
 
 ## Antes de publicar, decidir
 

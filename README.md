@@ -35,7 +35,7 @@ El detalle y las limitaciones están en [`docs/fuentes-datos-rio-piura.md`](docs
 
 - `pipeline/`: consulta las fuentes una vez por hora y por estación, normaliza, valida, calcula estado y tendencia, y escribe `data/`.
 - `site/`: HTML, CSS y JavaScript sin dependencias externas. Lee solo `data/latest.json`.
-- `.github/workflows/fetch.yml`: corre el pipeline cada hora, guarda `data/` en el repositorio y publica el sitio.
+- `.github/workflows/fetch.yml`: arma y publica el sitio en GitHub Pages con cada commit a `main`. Los datos se consultan desde un equipo en el Perú con `pipeline/actualizar_local.ps1`, porque SENAMHI no responde desde los servidores de GitHub.
 
 ### Correrlo en su computadora
 
