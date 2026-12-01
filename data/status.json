@@ -1,10 +1,10 @@
 {
- "generated_at_utc": "2026-12-01T00:32:53+00:00",
+ "generated_at_utc": "2026-12-01T01:23:33+00:00",
  "sources": [
   {
    "source": "senamhi_api_stations",
    "ok": false,
-   "last_attempt_utc": "2026-12-01T00:32:53Z",
+   "last_attempt_utc": "2026-12-01T01:23:33Z",
    "last_success_utc": "2026-11-30T23:20:06Z",
    "error": "https://servicios.senamhi.gob.pe/api/hydrology/stations: HTTPSConnectionPool(host='servicios.senamhi.gob.pe', port=443): Max retries exceeded with url: /api/hydrology/stations?product=MONITORING (Caused by NameResolutionError(\"HTTPSConnection(host='servicios.senamhi.gob.pe', port=443): Failed to resolve 'servicios.senamhi.gob.pe' ([Errno 11001] getaddrinfo failed)\"))",
    "detail": null
@@ -12,48 +12,48 @@
   {
    "source": "senamhi_api_hydrogram",
    "ok": true,
-   "last_attempt_utc": "2026-12-01T00:32:53Z",
-   "last_success_utc": "2026-12-01T00:32:53Z",
+   "last_attempt_utc": "2026-12-01T01:23:33Z",
+   "last_success_utc": "2026-12-01T01:23:33Z",
    "error": null,
-   "detail": "14/14 estaciones; 14 lecturas nuevas, 38 revisadas"
+   "detail": "14/14 estaciones; 8 lecturas nuevas, 0 revisadas"
   },
   {
    "source": "senamhi_wfs_avisos",
    "ok": true,
-   "last_attempt_utc": "2026-12-01T00:32:53Z",
-   "last_success_utc": "2026-12-01T00:32:53Z",
+   "last_attempt_utc": "2026-12-01T01:23:33Z",
+   "last_success_utc": "2026-12-01T01:23:33Z",
    "error": null,
-   "detail": "2 avisos vigentes en la DZ01"
+   "detail": "0 avisos vigentes en la DZ01"
   },
   {
    "source": "senamhi_wfs_reservorios",
    "ok": true,
-   "last_attempt_utc": "2026-12-01T00:32:53Z",
-   "last_success_utc": "2026-12-01T00:32:53Z",
+   "last_attempt_utc": "2026-12-01T01:23:33Z",
+   "last_success_utc": "2026-12-01T01:23:33Z",
    "error": null,
    "detail": "2 reservorios"
   },
   {
    "source": "pechp_csv",
    "ok": true,
-   "last_attempt_utc": "2026-12-01T00:32:53Z",
-   "last_success_utc": "2026-12-01T00:32:53Z",
+   "last_attempt_utc": "2026-12-01T01:23:33Z",
+   "last_success_utc": "2026-12-01T01:23:33Z",
    "error": null,
    "detail": "último informe publicado: 2026-11-30"
   },
   {
    "source": "senamhi_api_lluvia",
    "ok": true,
-   "last_attempt_utc": "2026-12-01T00:32:53Z",
-   "last_success_utc": "2026-12-01T00:32:53Z",
+   "last_attempt_utc": "2026-12-01T01:23:33Z",
+   "last_success_utc": "2026-12-01T01:23:33Z",
    "error": null,
    "detail": "8 estaciones de la cuenca alta"
   },
   {
    "source": "senamhi_api_avisos_meteo",
    "ok": true,
-   "last_attempt_utc": "2026-12-01T00:32:53Z",
-   "last_success_utc": "2026-12-01T00:32:53Z",
+   "last_attempt_utc": "2026-12-01T01:23:33Z",
+   "last_success_utc": "2026-12-01T01:23:33Z",
    "error": null,
    "detail": "3 avisos (vigentes y próximos de lluvia)"
   }
