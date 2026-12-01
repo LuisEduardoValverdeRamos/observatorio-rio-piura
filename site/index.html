@@ -11,30 +11,7 @@
 <!--OPENGRAPH-->
 </head>
 <body>
-<a class="skip" href="#contenido">Ir al contenido</a>
-<header class="site-header">
-  <div class="wrap">
-    <a class="site-name" href="./">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 19c3.25 0 3.25-3.5 6.5-3.5S12.75 19 16 19s3.25-3.5 6.5-3.5S25.75 19 29 19M3 26c3.25 0 3.25-3.5 6.5-3.5S12.75 26 16 26s3.25-3.5 6.5-3.5S25.75 26 29 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M16 3v8m-3.5-3.5L16 11l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Observatorio Río Piura
-    </a>
-    <span class="site-tag">Piloto · servicio ciudadano, no oficial</span>
-  </div>
-</header>
-<nav class="service-nav" aria-label="Secciones">
-  <div class="wrap">
-    <ul>
-      <li><a href="#bajo">Bajo Piura</a></li>
-      <li><a href="#actions">Qué hacer</a></li>
-      <li><a href="#warnings">Avisos</a></li>
-      <li><a href="#rivers">Ríos</a></li>
-      <li><a href="#rain">Lluvia</a></li>
-      <li><a href="rio.html">Cómo funciona el río</a></li>
-      <li><a href="glosario.html">Glosario</a></li>
-      <li><a href="acerca.html">Acerca</a></li>
-    </ul>
-  </div>
-</nav>
+<!--@include header.html-->
 
 <main id="contenido">
   <section class="band band-top" aria-label="Situación actual">
@@ -44,9 +21,7 @@
       <div class="banner" id="stale" role="alert" hidden></div>
       <div id="rain-notice"></div>
       <div class="river-grid" id="situation" aria-live="polite"></div>
-      <div id="snapshot">
-        <pre class="bulletin"><!--SNAPSHOT-->Si este texto no cambia en unos segundos, revise su conexión. El resumen más reciente está en <a href="data/boletin.txt">data/boletin.txt</a>.</pre>
-      </div>
+
       <div class="share-bar" id="share">
         <span class="share-label">Compartir por WhatsApp</span>
         <button class="btn primary" id="copy" type="button">Copiar boletín</button>
@@ -54,134 +29,62 @@
         <a class="btn" href="data/boletin.png" download="observatorio-rio-piura.png">Descargar imagen</a>
         <span class="small" id="copy-msg" role="status"></span>
       </div>
-
-      <div class="howto" id="como-leer">
-        <h2>Cómo leer esta página</h2>
-        <p class="chart-sub">El río Piura crece con la lluvia de la sierra, y esa agua tarda horas en bajar.</p>
-        <ol class="steps">
-          <li><strong>Llueve en la sierra</strong><span>Canchaque, Chalaco, Santo Domingo, Huarmaca. Ahí empieza la crecida. <a href="#rain">Ver lluvia</a></span></li>
-          <li><strong>El río sube aguas arriba</strong><span>Puente Ñácara (Chulucanas) y Tambogrande lo miden primero. <a href="#rivers">Ver estaciones</a></span></li>
-          <li><strong>Llega a la ciudad de Piura</strong><span>Entre 10 y 36 horas después de Ñácara, según el cálculo del observatorio.</span></li>
-          <li><strong>Sigue al Bajo Piura</strong><span>124 km sin estaciones, hasta la laguna La Niña. <a href="#bajo">Ver Bajo Piura</a></span></li>
-        </ol>
-        <p class="howto-note"><strong>Poechos está en otro río, el Chira.</strong> Sus descargas van hacia Sullana y el Bajo Chira, no al Bajo Piura. <a href="rio.html">Explicación completa, con esquemas, fuentes y videos</a></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="band alt" id="bajo" hidden>
-    <div class="wrap">
-      <h2>Bajo Piura</h2>
-      <div class="cols">
-        <div id="bajo-body"></div>
-        <aside class="facts" id="bajo-facts" aria-label="Datos del Bajo Piura"></aside>
-      </div>
-    </div>
-  </section>
-
-  <section class="band" id="actions" hidden>
-    <div class="wrap">
-      <div class="cols">
-        <div>
-          <h2>Qué hacer</h2>
-          <p class="inset">La alerta y la orden de evacuar las dan su municipalidad, el COER Piura o INDECI. Estas son sus recomendaciones, citadas tal cual.</p>
-          <div id="actions-body"></div>
-        </div>
-        <div id="contacts">
-          <h2>Teléfonos de emergencia</h2>
-          <ul class="phones" id="phones"></ul>
-          <p class="small muted" id="phones-sources"></p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="band alt" id="warnings" hidden>
-    <div class="wrap">
-      <h2>Avisos de SENAMHI</h2>
-      <div class="cols">
-        <div id="hydro-warnings"></div>
-        <div id="weather-warnings"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="band" id="rivers" hidden>
-    <div class="wrap">
-      <h2>Ríos y estaciones</h2>
-
-      <h3>Río Piura: de Chulucanas a la ciudad</h3>
-      <p class="chart-sub">Caudal de las últimas 72 horas en las tres estaciones del cauce, en m³/s.</p>
-      <div class="legend" id="flow-legend"></div>
-      <div class="chart" id="flow-chart"></div>
-      <details class="table">
-        <summary><span>Ver estos datos en tabla</span></summary>
-        <div class="table-scroll" id="flow-table"></div>
+      <details class="fold" id="snapshot" open>
+        <summary><span>Ver el boletín en texto</span></summary>
+        <pre class="bulletin"><!--SNAPSHOT-->Si este texto no cambia en unos segundos, revise su conexión. El resumen más reciente está en <a href="data/boletin.txt">data/boletin.txt</a>.</pre>
       </details>
+    </div>
+  </section>
 
-      <h3 class="spaced">Todas las estaciones</h3>
-      <p class="chart-sub">De aguas arriba hacia aguas abajo. El nombre de cada estación abre su gráfico.</p>
-      <div id="cards"></div>
+  <section class="band alt" id="mapa">
+    <div class="wrap">
+      <h2>Dónde está cada estación</h2>
+      <div class="map-cols">
+        <figure class="map-fig">
+          <!--@include mapa.svg-->
+          <div class="map-info" id="map-info" aria-live="polite"></div>
+          <figcaption>
+            <span class="map-key"><span class="dot s-normal"></span>Normal</span>
+            <span class="map-key"><span class="dot s-amarillo"></span>Amarillo</span>
+            <span class="map-key"><span class="dot s-naranja"></span>Naranja</span>
+            <span class="map-key"><span class="dot s-rojo"></span>Rojo</span>
+            <span class="map-key"><span class="dot s-none"></span>Sin dato</span>
+            <span class="map-credit">Niveles de SENAMHI. Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.</span>
+          </figcaption>
+        </figure>
 
-      <div id="hydro">
-        <h3 class="spaced" id="chart-title" tabindex="-1">Detalle de una estación</h3>
-        <div class="chart-controls">
-          <p><label for="chart-station">Estación</label><select id="chart-station"></select></p>
-          <div class="tabs" role="group" aria-label="Periodo">
-            <button type="button" class="tab" id="tab-72" aria-pressed="true">72 horas</button>
-            <button type="button" class="tab" id="tab-season" aria-pressed="false">Temporada</button>
-          </div>
-        </div>
-        <div class="chart" id="chart"></div>
-        <p class="legend-note" id="chart-note"></p>
-        <p class="chart-links"><a class="download" id="chart-csv" href="#" download hidden>Descargar los datos del mes (CSV)</a></p>
-        <details class="table">
-          <summary><span>Ver los datos en tabla</span></summary>
-          <div class="table-scroll" id="chart-table"></div>
-        </details>
-        <div class="cols detail-cols">
-          <div class="levels-box" id="chart-legend"></div>
-          <div id="chart-refs"></div>
+        <div class="howto" id="como-leer">
+          <h3>Cómo leer el mapa</h3>
+          <ol class="steps">
+            <li><strong>Llueve en la sierra</strong><span>Canchaque, Chalaco, Huarmaca. Ahí empieza la crecida. <a href="lluvia.html">Ver lluvia</a></span></li>
+            <li><strong>El río sube aguas arriba</strong><span>Chulucanas (Puente Ñácara) y Tambogrande lo miden primero.</span></li>
+            <li><strong>Llega a la ciudad de Piura</strong><span>Entre 10 y 36 horas después de Chulucanas, según el cálculo del observatorio.</span></li>
+            <li><strong>Sigue al Bajo Piura</strong><span>124 km sin estaciones, hasta la laguna La Niña. <a href="bajo-piura.html">Ver Bajo Piura</a></span></li>
+          </ol>
+          <p class="howto-note"><strong>Poechos está en otro río, el Chira.</strong> Sus descargas van hacia Sullana y Amotape, no al Bajo Piura. <a href="rio.html">Cómo funciona el río</a></p>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="band alt" id="rain" hidden>
+  <section class="band" id="mas">
     <div class="wrap">
-      <h2>Lluvia</h2>
-      <div class="cols" id="rain-body"></div>
-    </div>
-  </section>
-
-  <section class="band" id="reservoirs" hidden>
-    <div class="wrap">
-      <h2>Reservorios y datos del PECHP</h2>
-      <div class="cols">
-        <div id="res-body"></div>
-        <div id="pechp"></div>
-      </div>
+      <h2>Ver más</h2>
+      <ul class="tiles" id="tiles">
+        <li><a class="tile" href="bajo-piura.html"><strong>Bajo Piura</strong><span id="t-bajo">Qué viene de aguas arriba y cuándo llegaría.</span></a></li>
+        <li><a class="tile" href="avisos.html"><strong>Avisos de SENAMHI</strong><span id="t-avisos">Avisos de ríos y de lluvia vigentes.</span></a></li>
+        <li><a class="tile" href="rios.html"><strong>Ríos y estaciones</strong><span id="t-rios">Gráficos de 72 horas y de la temporada.</span></a></li>
+        <li><a class="tile" href="lluvia.html"><strong>Lluvia</strong><span id="t-lluvia">Dónde llovió más y cuánto llueve ahora en la sierra.</span></a></li>
+        <li><a class="tile" href="poechos.html"><strong>Poechos y reservorios</strong><span id="t-poechos">Llenado y descargas, según el PECHP.</span></a></li>
+        <li><a class="tile" href="que-hacer.html"><strong>Qué hacer y teléfonos</strong><span>Recomendaciones de INDECI. Defensa Civil: 115.</span></a></li>
+        <li><a class="tile" href="impactos.html"><strong>Qué pasó en cada zona</strong><span>Crecidas de 1983, 1998, 2017 y 2023, con su caudal.</span></a></li>
+        <li><a class="tile" href="rio.html"><strong>Cómo funciona el río</strong><span>De la sierra al mar, y cuánto aguanta el cauce.</span></a></li>
+      </ul>
     </div>
   </section>
 </main>
 
-<footer>
-<div class="wrap">
-  <div class="cols">
-    <div>
-      <p><strong>Este observatorio no es una fuente de alerta oficial.</strong> Los umbrales y avisos son de SENAMHI. Las tendencias y los tiempos de llegada son estimaciones propias, no pronóstico oficial.</p>
-      <p><a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico" rel="noopener">Observatorio SENAMHI</a> · <a href="https://www.gob.pe/indeci" rel="noopener">INDECI</a> · <a href="https://www.gob.pe/institucion/regionpiura/contacto-y-numeros-de-emergencias" rel="noopener">Gobierno Regional Piura (COER)</a></p>
-      <p><a href="impactos.html">Qué pasó en cada zona</a> · <a href="glosario.html">Glosario</a> · <a href="estado.html">Estado del sistema</a> · <a href="rio.html">Cómo funciona el río</a> · <a href="acerca.html">Acerca del observatorio</a></p>
-      <p id="about">Un proyecto personal de Luis Valverde Ramos. Código con licencia MIT; datos derivados con licencia CC BY 4.0. <a id="repo-link" href="https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura">Código y datos</a>.</p>
-    </div>
-    <div>
-      <h3>Fuentes y última consulta</h3>
-      <ul class="sources" id="sources"><li>Sin datos todavía.</li></ul>
-    </div>
-  </div>
-</div>
-</footer>
-
+<!--@include footer.html-->
 <script src="js/app.js" defer></script>
 </body>
 </html>

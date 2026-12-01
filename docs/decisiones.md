@@ -274,3 +274,26 @@ Pedido de Luis: subir a GitHub Pages. Repositorio público `LuisEduardoValverdeR
 - Consecuencia: el sitio se actualiza solo mientras ese equipo esté encendido y con la tarea programada. Si no, la portada avisa que los datos están atrasados, como en cualquier caída de fuente.
 - Alternativas no tomadas: un VPS en el Perú o un proxy (costo y mantenimiento); pedir a SENAMHI la API oficial con IP registrada (sigue pendiente, D04).
 
+**D44. Portada corta y una página por tema (1-dic-2026).**
+Comentarios de tres personas que probaron el sitio publicado: «muchos datos para la gente», «veo todo de golpe», «con que muestres el estado del río, ya; si quieren indagar más, que den clic». Luis propuso una página de inicio general y botones.
+- La portada queda en tres bloques: el estado de los dos ríos, el mapa con «Cómo leer el mapa» y ocho accesos. Cada acceso lleva una línea con lo último de su tema (por ejemplo, «Vigentes: 1 de ríos (naranja) y 1 de lluvia»).
+- Lo demás pasa a páginas propias: `rios.html`, `bajo-piura.html`, `avisos.html`, `lluvia.html`, `poechos.html` y `que-hacer.html`. El contenido y los cálculos no cambian. `rios.html#e-CÓDIGO` abre el gráfico de una estación.
+- El boletín en texto queda plegado en la portada («Ver el boletín en texto»); sin JavaScript sigue visible.
+- La cabecera, el menú y el pie son los mismos en las doce páginas: están en `site/_inc/` y `build_site.py` los inserta y marca la página actual. El pie ya no lista las fuentes; eso está en `estado.html`.
+- El menú, en pantallas angostas, va en una sola línea que se desliza.
+- Alternativa descartada: dejar todo en una página con secciones plegadas. Las páginas separadas dan enlaces que se pueden compartir y cargan menos en el teléfono.
+
+**D45. Mapa de estaciones y barra de umbrales (1-dic-2026).**
+Comentarios: «me pierdo con nombres y zonas; un mapa o alguna forma de georreferenciar» y «no queda claro cuál es la capacidad máxima de cada río».
+- **Mapa.** Dibujo propio en SVG con la geometría de OpenStreetMap (ríos Piura y Chira, afluentes, costa, lagunas, Poechos, canal Daniel Escobar y ciudades), simplificada con `analysis/mapa/build_map.py`. Pesa 23 KB, no carga teselas ni bibliotecas y se ve sin conexión, como pide el criterio de 3G. Las estaciones se ponen encima con los datos de la hora y el color de su nivel; al tocar una, se ve su dato y el enlace a su gráfico. El tramo sin estaciones va punteado. Las dos estaciones del Tumbes quedan fuera del marco.
+- Crédito en la figura y en `acerca.html`: © colaboradores de OpenStreetMap (ODbL).
+- Alternativa descartada: Leaflet con teselas. Pesa más, depende de un servidor externo y no funciona sin conexión.
+- **Barra de umbrales.** Cada río muestra una barra con los cuatro niveles de SENAMHI y una marca en el caudal actual; reemplaza al gráfico pequeño de la portada (los gráficos están en `rios.html`). La escala llega un 30 % más allá del umbral rojo.
+- **«¿Cuánto aguanta el río?»** en `rio.html#capacidad`: no hay cifra oficial vigente de capacidad del cauce; se dan los umbrales de SENAMHI, los caudales de 1998 (CAF) y 2017 (PECHP, UDEP) y la estimación de la UDEP de 2023 (unos 2 000 m³/s), cada uno con su fuente (docs/impactos-historicos.md §1.7). No se fija una «capacidad» propia.
+
+**D46. Boletín de WhatsApp en bloques con viñetas (1-dic-2026).**
+Comentario: «más concreto, con bullets y más legible; que no sea puro párrafo».
+- Un bloque por río (titular con el nivel, caudal y tendencia, umbral siguiente, aguas arriba), uno de avisos de SENAMHI y el cierre (quién da la alerta, teléfonos, fuente, enlace). El contenido es el mismo de antes.
+- Cada titular lleva un círculo del color del nivel junto al nombre del nivel, nunca solo.
+- La descripción de la vista previa del enlace (Open Graph) usa los titulares de los ríos: «Río Piura en la ciudad: NORMAL. Río Chira en Amotape: NARANJA.»
+

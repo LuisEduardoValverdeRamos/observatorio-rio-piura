@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bajo Piura · Observatorio Río Piura</title>
+<meta name="description" content="Qué viene de aguas arriba hacia Catacaos, Cura Mori, El Tallán, La Arena, La Unión y Sechura, y cuándo llegaría a la ciudad de Piura.">
+<meta name="theme-color" content="#0e2f47">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!--@include header.html-->
+
+<main id="contenido">
+  <section class="band band-top">
+    <div class="wrap">
+      <h1>Bajo Piura</h1>
+      <p class="updated" id="updated">Cargando datos…</p>
+      <div class="banner" id="stale" role="alert" hidden></div>
+      <p class="lead">Catacaos, Cura Mori, El Tallán, La Arena, La Unión, Vice, Bernal y Sechura. <a href="./#mapa">Ver en el mapa</a></p>
+      <div id="bajo" hidden>
+        <div class="cols">
+          <div id="bajo-body"></div>
+          <aside class="facts" id="bajo-facts" aria-label="Datos del Bajo Piura"></aside>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!--@include footer.html-->
+<script src="js/app.js" defer></script>
+</body>
+</html>

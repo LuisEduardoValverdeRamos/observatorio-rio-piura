@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from pipeline import fmt
-from pipeline.bulletin.text import render_bulletin
+from pipeline.bulletin.text import headlines, render_bulletin
 from pipeline.models import Latest, StationConfig, Thresholds
 from pipeline.settings import LIMA, load_config
 from pipeline.transform import derive, history
@@ -121,6 +121,23 @@ def test_latest_fixture_validates_and_renders_bulletin():
     assert "Próxima actualización" in text
     assert "Puente Eguiguren" in text and "Fuente: SENAMHI" in text
     assert len(text) < 2000
+    # Bloques cortos con viñetas, y un titular por río que también sirve para la vista previa del enlace.
+    assert "\n• " in text and "\n\n" in text
+    assert headlines(text) == ["Río Piura en la ciudad: NORMAL", "Río Chira en Amotape: ROJO"]
+
+
+def test_site_build_expands_shared_parts(tmp_path):
+    from pipeline.build_site import build
+
+    out = build(tmp_path / "sitio")
+    pages = sorted(p.name for p in out.glob("*.html"))
+    assert {"index.html", "rios.html", "bajo-piura.html", "avisos.html", "lluvia.html", "poechos.html", "que-hacer.html"} <= set(pages)
+    for name in pages:
+        page = (out / name).read_text(encoding="utf-8")
+        assert "<!--@include" not in page and "<footer>" in page and 'class="service-nav"' in page
+    assert 'href="rios.html" aria-current="page"' in (out / "rios.html").read_text(encoding="utf-8")
+    assert 'class="basin-map"' in (out / "index.html").read_text(encoding="utf-8")
+    assert not (out / "_inc").exists()
 
 
 def test_downstream_eta_uses_data_time():

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qué hacer y teléfonos · Observatorio Río Piura</title>
+<meta name="description" content="Recomendaciones oficiales de INDECI ante una alerta de inundación y teléfonos de emergencia.">
+<meta name="theme-color" content="#0e2f47">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!--@include header.html-->
+
+<main id="contenido">
+  <section class="band band-top">
+    <div class="wrap">
+      <h1>Qué hacer</h1>
+      <p class="updated" id="updated">Cargando datos…</p>
+      <div class="banner" id="stale" role="alert" hidden></div>
+      <div id="actions" hidden>
+        <div class="cols">
+          <div>
+            <p class="inset">La alerta y la orden de evacuar las dan su municipalidad, el COER Piura o INDECI. Estas son sus recomendaciones, citadas tal cual.</p>
+            <div id="actions-body"></div>
+          </div>
+          <div id="contacts">
+            <h2>Teléfonos de emergencia</h2>
+            <ul class="phones" id="phones"></ul>
+            <p class="small muted" id="phones-sources"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!--@include footer.html-->
+<script src="js/app.js" defer></script>
+</body>
+</html>

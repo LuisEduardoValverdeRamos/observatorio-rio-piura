@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avisos de SENAMHI · Observatorio Río Piura</title>
+<meta name="description" content="Avisos hidrológicos y de lluvia de SENAMHI vigentes para Piura.">
+<meta name="theme-color" content="#0e2f47">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!--@include header.html-->
+
+<main id="contenido">
+  <section class="band band-top">
+    <div class="wrap">
+      <h1>Avisos de SENAMHI</h1>
+      <p class="updated" id="updated">Cargando datos…</p>
+      <div class="banner" id="stale" role="alert" hidden></div>
+      <div id="warnings" hidden>
+        <div class="cols">
+          <div id="hydro-warnings"></div>
+          <div id="weather-warnings"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!--@include footer.html-->
+<script src="js/app.js" defer></script>
+</body>
+</html>

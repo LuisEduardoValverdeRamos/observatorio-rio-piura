@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poechos y reservorios · Observatorio Río Piura</title>
+<meta name="description" content="Llenado de los reservorios Poechos y San Lorenzo, descargas de Poechos al río Chira y datos diarios del PECHP.">
+<meta name="theme-color" content="#0e2f47">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!--@include header.html-->
+
+<main id="contenido">
+  <section class="band band-top">
+    <div class="wrap">
+      <h1>Poechos y reservorios</h1>
+      <p class="updated" id="updated">Cargando datos…</p>
+      <div class="banner" id="stale" role="alert" hidden></div>
+      <p class="lead">Poechos está en el río Chira. Sus descargas van hacia Sullana y Amotape, no al Bajo Piura. <a href="rio.html#poechos">Por qué</a></p>
+      <div id="reservoirs" hidden>
+        <div class="cols">
+          <div id="res-body"></div>
+          <div id="pechp"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!--@include footer.html-->
+<script src="js/app.js" defer></script>
+</body>
+</html>

@@ -34,7 +34,8 @@ const dayFmt = new Intl.DateTimeFormat("es-PE", { timeZone: TZ, day: "numeric", 
 const weekdayFmt = new Intl.DateTimeFormat("es-PE", { timeZone: TZ, weekday: "short", day: "numeric" });
 const monthFmt = new Intl.DateTimeFormat("es-PE", { timeZone: TZ, month: "short" });
 
-const state = { data: null, selected: null, mode: "72", season: null, situationHtml: "" };
+const state = { data: null, selected: null, mode: "72", season: null, situationHtml: "", mapCode: null, jumped: false };
+const RED_NOTE = `Sobre el nivel rojo, SENAMHI advierte probable desborde. <a href="rio.html#capacidad">¿Cuánto aguanta el río?</a>`;
 
 const $ = (id) => document.getElementById(id);
 
@@ -333,7 +334,7 @@ function renderRainNotice(data) {
   const text = rain.length === 1
     ? `Aviso de SENAMHI ${span(rain[0])}.`
     : `${count} avisos de SENAMHI: ${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}.`;
-  $("rain-notice").innerHTML = `<p class="notice"><strong>Lluvias de nivel ${warningLevel(rain[0].level)} en la costa norte.</strong> ${text} <a href="#warnings">Ver avisos</a></p>`;
+  $("rain-notice").innerHTML = `<p class="notice"><strong>Lluvias de nivel ${warningLevel(rain[0].level)} en la costa norte.</strong> ${text} <a href="avisos.html">Ver avisos</a></p>`;
 }
 
 // Qué viene de aguas arriba, en una línea. No basta la tendencia de las últimas horas: se mira si en las
@@ -344,7 +345,7 @@ function upstreamLine(by) {
   const noData = up.filter((s) => s.quality !== "ok");
   const names = (list) => list.map((s) => esc(s.name)).join(" y ");
   const alert = ok.filter((s) => s.status && s.status !== "normal");
-  if (alert.length) return `Aguas arriba: ${names(alert)} en ${status(alert[0].status).label.toLowerCase()}. <a href="#bajo">Ver llegada estimada</a>`;
+  if (alert.length) return `Aguas arriba: ${names(alert)} en ${status(alert[0].status).label.toLowerCase()}. <a href="bajo-piura.html">Ver llegada estimada</a>`;
   const rising = ok.filter((s) => s.trend.label === "subiendo");
   if (rising.length) return `Aguas arriba: el caudal sube en ${names(rising)}.`;
   const now = Date.now();
@@ -359,21 +360,33 @@ function upstreamLine(by) {
   return "Aguas arriba no viene una crecida.";
 }
 
-function riverPanel(id, river, place, s, lines) {
+// Barra de umbrales: dónde está el caudal respecto de los niveles de SENAMHI. La escala llega un 30 %
+// más allá del umbral rojo (o del caudal actual, si es mayor), para que el rojo también se vea.
+function gauge(s) {
+  const th = s.thresholds;
+  if (!th || th.yellow === null || th.orange === null || th.red === null) return "";
+  const max = Math.max(th.red * 1.3, (s.value || 0) * 1.08);
+  const pct = (v) => Math.max(0, Math.min(100, 100 * v / max));
+  const zones = [["normal", 0, th.yellow], ["amarillo", th.yellow, th.orange], ["naranja", th.orange, th.red], ["rojo", th.red, max]];
+  const mark = s.value === null ? "" : `<span class="g-mark" style="left:${pct(s.value).toFixed(1)}%"></span>`;
+  const text = `Umbrales de SENAMHI en ${s.name}: amarillo desde ${val(th.yellow, s.unit)}, naranja desde ${val(th.orange, s.unit)} y rojo desde ${val(th.red, s.unit)}.${s.value === null ? "" : ` Ahora: ${val(s.value, s.unit)}.`}`;
+  return `<div class="gauge" role="img" aria-label="${esc(text)}">
+    <div class="g-bar">${zones.map(([name, a, b]) => `<span class="g-zone s-${name}" style="left:${pct(a).toFixed(1)}%;width:${(pct(b) - pct(a)).toFixed(1)}%"></span>`).join("")}${mark}</div>
+    <div class="g-scale" aria-hidden="true">${zones.slice(1).map(([name, a]) => `<span style="left:${pct(a).toFixed(1)}%">${name}<b class="num">${num(a, decimals(s.unit))}</b></span>`).join("")}</div>
+  </div>`;
+}
+
+function riverPanel(river, place, s, lines) {
   const stale = s.quality !== "ok";
   const tone = s.value === null || stale ? "none" : s.status || "none";
   const st = status(s.status, s.value);
-  const th = s.thresholds;
-  let ref = "";
-  if (s.value !== null && s.status === "rojo" && th.red) ref = `sobre el umbral rojo (${val(th.red, s.unit)})`;
-  else if (s.value !== null && s.next_threshold) ref = `umbral ${TH_NAME[s.next_threshold]} en ${val(th[s.next_threshold], s.unit)}`;
   const when = s.time_local ? `dato de las ${hour(s.time_local)}${stale ? `, ${ago(s.time_local)}` : ""}` : "sin dato en 72 horas";
   const trend = stale || !s.trend.label ? "Sin dato de tendencia" : `${TREND_WORD[s.trend.label]}${s.trend.delta_6h !== null ? ` · ${signed(s.trend.delta_6h, s.unit)} en 6 h` : ""}`;
   return `<article class="river-panel st-${tone}">
     <div class="panel-head"><h2>${river} <span>${place}</span></h2><span class="pill ${st.cls}">${st.label}</span></div>
     <div class="panel-value"><span class="big num">${num(s.value, decimals(s.unit))}</span><span class="unit">${unitLabel(s.unit)}</span><span class="panel-trend">${trend}</span></div>
-    <div class="chart mini" id="mini-${id}"></div>
-    <p class="panel-note">${esc(s.name)} · ${when}${ref ? " · " + ref : ""}</p>
+    ${gauge(s)}
+    <p class="panel-note">${esc(s.name)} · ${when} · <a href="rios.html#e-${encodeURIComponent(s.code)}">gráfico de 72 horas</a></p>
     ${lines.filter(Boolean).map((t) => `<p class="panel-line">${t}</p>`).join("")}
   </article>`;
 }
@@ -382,11 +395,11 @@ function renderSituation(data) {
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
   const city = by[CITY], amotape = by[AMOTAPE];
   let html = "";
-  if (city) html += riverPanel("piura", "Río Piura", "en la ciudad de Piura", city, [upstreamLine(by)]);
+  if (city) html += riverPanel("Río Piura", "en la ciudad de Piura", city, [upstreamLine(by), RED_NOTE]);
   if (amotape) {
     const warn = data.hydro_warnings.find((w) => /SIM[OÓ]N RODR[IÍ]GUEZ/i.test(w.station));
-    html += riverPanel("chira", "Río Chira", "en Amotape", amotape, [
-      warn && warn.danger ? `<strong>Aviso SENAMHI N.° ${esc(warn.number)}:</strong> ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}. <a href="#warnings">Ver aviso</a>` : "",
+    html += riverPanel("Río Chira", "en Amotape", amotape, [
+      warn && warn.danger ? `<strong>Aviso SENAMHI N.° ${esc(warn.number)}:</strong> ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}. <a href="avisos.html">Ver aviso</a>` : "",
       "El Chira no pasa por el Bajo Piura.",
     ]);
   }
@@ -395,16 +408,83 @@ function renderSituation(data) {
     state.situationHtml = html;
     $("situation").innerHTML = html;
   }
-  drawMinis(data);
 }
 
-function drawMinis(data) {
+// ---------- Mapa ----------
+
+// Las estaciones se dibujan sobre el mapa base (site/_inc/mapa.svg) con su misma proyección.
+function renderMap(data) {
+  const svg = document.querySelector(".basin-map");
+  const layer = $("map-stations");
+  const { lon0, lat0, kx, ky } = svg.dataset;
+  const [, , width, height] = svg.getAttribute("viewBox").split(" ").map(Number);
+  const spots = data.stations
+    .map((s) => ({ s, x: (s.lon - lon0) * kx, y: (lat0 - s.lat) * ky }))
+    .filter((p) => p.x > 4 && p.x < width - 4 && p.y > 4 && p.y < height - 4)
+    .sort((a, b) => a.s.key - b.s.key); // las estaciones principales van encima
+  const tone = (s) => (s.value === null || s.quality !== "ok" ? "none" : s.status || "none");
+  const picked = state.mapCode || CITY;
+  layer.innerHTML = spots.map(({ s, x, y }) => `<g class="m-st${s.key ? " key" : ""}${s.code === picked ? " on" : ""}" data-code="${esc(s.code)}" tabindex="0" role="button" aria-label="${esc(s.name)}: ${val(s.value, s.unit)}, ${status(s.status, s.value).label.toLowerCase()}">
+      <circle class="hit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12"/>
+      <circle class="ring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s.key ? 9.5 : 7.5}"/>
+      <circle class="dot m-${tone(s)}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s.key ? 6 : 4}"/>
+    </g>`).join("");
+  const show = (code) => {
+    const s = data.stations.find((x) => x.code === code);
+    if (!s) return;
+    state.mapCode = code;
+    layer.querySelectorAll(".m-st").forEach((el) => el.classList.toggle("on", el.dataset.code === code));
+    const stale = s.quality !== "ok";
+    const trend = !stale && s.trend.label ? ` · ${TREND[s.trend.label]}` : "";
+    const when = s.time_local ? `dato de las ${hour(s.time_local)}${stale ? `, ${ago(s.time_local)}` : ""}` : "sin dato en 72 horas";
+    $("map-info").innerHTML = `<p class="map-st"><strong>${esc(s.name)}</strong> <span class="muted">${esc(RIVER_NAME[s.river_id] || s.river)} · ${esc(s.place)}</span></p>
+      <p class="map-val">${pill(s.status, s.value)} <span class="strong num">${val(s.value, s.unit)}</span>${trend} <span class="muted small">· ${when}</span></p>
+      <p class="small"><a href="rios.html#e-${encodeURIComponent(s.code)}">Ver el gráfico de esta estación</a> · Toque otro punto del mapa para cambiar.</p>`;
+  };
+  layer.querySelectorAll(".m-st").forEach((el) => {
+    el.addEventListener("click", () => show(el.dataset.code));
+    el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); show(el.dataset.code); } });
+  });
+  show(picked);
+}
+
+// ---------- Accesos de la portada: una línea con lo último de cada tema ----------
+
+function renderTiles(data) {
+  const set = (id, text) => { if (text && $(id)) $(id).textContent = text; };
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
-  for (const [id, code] of [["piura", CITY], ["chira", AMOTAPE]]) {
-    const s = by[code], box = $(`mini-${id}`);
-    if (!s || !box) continue;
-    lineChart(box, { series: [{ name: s.name, cls: "c3", pts: seriesOf(s) }], unit: s.unit, th: s.thresholds, ...window72(), compact: true, area: true, label: `${s.name}: últimas 72 horas` });
-  }
+
+  // Mismo criterio que la tabla de Bajo Piura: hay hora de llegada si una estación de aguas arriba
+  // está sobre un umbral o subiendo. Solo se habla de crecida si pasó un umbral.
+  const coming = ["47E0415A", "47E0522C"].map((c) => by[c]).filter(Boolean).map((s) => ({ s, arr: arrival(s) })).filter((r) => r.arr.moving);
+  const names = coming.map((r) => r.s.name).join(" y ");
+  const high = coming.some((r) => r.s.status && r.s.status !== "normal");
+  set("t-bajo", coming.length
+    ? `${high ? `Crecida en ${names}` : `El caudal sube en ${names}`}: esa agua llegaría a la ciudad ${coming[0].arr.text} (estimación).`
+    : "No viene una crecida de aguas arriba.");
+
+  const hydro = data.hydro_warnings.filter((w) => w.level);
+  const rain = data.weather_warnings.filter((w) => isRain(w.title));
+  const order = ["rojo", "naranja", "amarillo"];
+  const worst = order.find((l) => hydro.some((w) => w.level === l));
+  const parts = [];
+  if (hydro.length) parts.push(`${hydro.length} de ríos${worst ? ` (${worst})` : ""}`);
+  if (rain.length) parts.push(`${rain.length} de lluvia`);
+  set("t-avisos", parts.length ? `Vigentes: ${parts.join(" y ")}.` : "Sin avisos de ríos ni de lluvia en la última consulta.");
+
+  const live = data.stations.filter((s) => s.quality === "ok" && s.status);
+  const counts = order.map((l) => [l, live.filter((s) => s.status === l).length]).filter(([, n]) => n);
+  set("t-rios", `${data.stations.length} estaciones: ${counts.length ? counts.map(([l, n]) => `${n} en ${l}`).join(", ") : "todas en normal"}.`);
+
+  const top = data.rain_day && data.rain_day.stations[0];
+  if (top) set("t-lluvia", `${dateLabel(data.rain_day.date)}: ${num(top.value_mm, 1)} mm en ${titleCase(top.name)}, el mayor registro del día.`);
+
+  const poechos = data.reservoirs.find((r) => /Poechos/i.test(r.name));
+  const out = (data.pechp?.rows || []).find((r) => /descarga total/i.test(r.label));
+  const bits = [];
+  if (poechos) bits.push(`Poechos al ${num(poechos.pct, 0)}${NBSP}%`);
+  if (out && out.at_07h !== null) bits.push(`descargó ${val(out.at_07h, out.unit)} al Chira (07:00 del ${dateLabel(data.pechp.date)})`);
+  if (bits.length) set("t-poechos", bits.join("; ") + ".");
 }
 
 // ---------- Bajo Piura ----------
@@ -693,7 +773,16 @@ function setupDetail(data) {
   sel.onchange = () => select(sel.value);
   $("tab-72").onclick = () => setMode("72");
   $("tab-season").onclick = () => setMode("season");
-  select(state.selected || CITY);
+  select(state.selected || hashStation() || CITY);
+  if (hashStation() && !state.jumped) {
+    state.jumped = true;
+    $("hydro").scrollIntoView({ block: "start" });
+  }
+}
+
+function hashStation() {
+  const m = location.hash.match(/^#e-(.+)$/);
+  return m ? decodeURIComponent(m[1]) : null;
 }
 
 // ---------- Lluvia, reservorios y PECHP ----------
@@ -731,8 +820,7 @@ function renderRain(data) {
       }</tbody></table></div>
       <p class="small muted">Esta lluvia llega al río horas después (<a href="rio.html">cómo funciona el río</a>). El acumulado de 24 horas aparece cuando hay 20 horas o más de datos archivados.</p></div>`;
   }
-  $("rain").hidden = !html;
-  $("rain-body").innerHTML = html;
+  $("rain-body").innerHTML = html || `<p class="muted">Sin datos de lluvia en la última consulta.</p>`;
 }
 
 function renderReservoirs(data) {
@@ -754,7 +842,7 @@ function renderReservoirs(data) {
 
   $("res-body").innerHTML = (items.length
     ? `<h3>Llenado de los reservorios</h3><table class="bars"><tbody>${barRows(items)}</tbody></table>
-      <p class="small muted">Fuente: SENAMHI. Poechos y San Lorenzo están en la cuenca del Chira: las descargas de Poechos van al río Chira, no al Bajo Piura. <a href="rio.html#poechos">Por qué</a></p>`
+      <p class="small muted">Fuente: SENAMHI. Los dos reservorios están en la cuenca del Chira.</p>`
     : `<p class="muted">Sin datos de reservorios.</p>`)
     + (chira.length ? `<h3 class="spaced">Poechos y el río Chira según el PECHP: ${dateLabel(r.date)}</h3>${table(chira)}` : "");
 
@@ -764,26 +852,10 @@ function renderReservoirs(data) {
     : "";
 }
 
-function renderSources(data) {
-  const names = {
-    senamhi_api_stations: "SENAMHI: estado de estaciones",
-    senamhi_api_hydrogram: "SENAMHI: series horarias",
-    senamhi_wfs_avisos: "SENAMHI: avisos hidrológicos",
-    senamhi_wfs_reservorios: "SENAMHI: reservorios",
-    senamhi_api_avisos_meteo: "SENAMHI: avisos meteorológicos",
-    pechp_csv: "PECHP: informe diario",
-    senamhi_api_lluvia: "SENAMHI: lluvia horaria",
-    senamhi_api_lluvia_diaria: "SENAMHI: lluvia diaria",
-  };
-  $("sources").innerHTML = data.sources.map((s) => `<li class="${s.ok ? "ok" : "fail"}">${esc(names[s.source] || s.source)} · ${
-    s.ok ? dayHour(s.last_attempt_utc) : "falló a las " + hour(s.last_attempt_utc) + (s.last_success_utc ? "; último éxito: " + dayHour(s.last_success_utc) : "")
-  }</li>`).join("");
-  if (/^https:/.test(data.project.repo_url || "")) $("repo-link").href = data.project.repo_url;
-}
-
 // ---------- Compartir ----------
 
 async function setupShare() {
+  if (!$("copy")) return;
   const msg = $("copy-msg");
   let text = "";
   try {
@@ -804,29 +876,29 @@ async function setupShare() {
 
 // ---------- Carga ----------
 
+// Cada página lleva solo algunas secciones: se dibuja lo que existe en ella.
 function drawCharts(data) {
-  drawMinis(data);
-  renderFlow(data);
-  renderDetail();
+  if ($("flow-chart")) renderFlow(data);
+  if ($("chart")) renderDetail();
 }
 
 function render(data, fromCache) {
   state.data = data;
   // Las secciones se muestran antes de dibujar los gráficos, que necesitan su ancho real.
-  for (const id of ["bajo", "warnings", "rivers", "reservoirs"]) $(id).hidden = false;
-  $("snapshot").hidden = true;
+  for (const id of ["bajo", "warnings", "rivers", "reservoirs"]) if ($(id)) $(id).hidden = false;
+  if ($("snapshot")) $("snapshot").open = false;
   renderHeader(data, fromCache);
-  renderRainNotice(data);
-  renderSituation(data);
-  renderBajo(data);
-  renderActions(data);
-  renderWarnings(data);
-  renderFlow(data);
-  renderStations(data);
-  setupDetail(data);
-  renderRain(data);
-  renderReservoirs(data);
-  renderSources(data);
+  if ($("rain-notice")) renderRainNotice(data);
+  if ($("situation")) renderSituation(data);
+  if ($("map-stations")) renderMap(data);
+  if ($("tiles")) renderTiles(data);
+  if ($("bajo-body")) renderBajo(data);
+  if ($("actions-body")) renderActions(data);
+  if ($("hydro-warnings")) renderWarnings(data);
+  if ($("flow-chart")) renderFlow(data);
+  if ($("cards")) { renderStations(data); setupDetail(data); }
+  if ($("rain-body")) renderRain(data);
+  if ($("res-body")) renderReservoirs(data);
 }
 
 async function load() {
@@ -852,6 +924,12 @@ let resizeTimer;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => state.data && drawCharts(state.data), 200);
+});
+window.addEventListener("hashchange", () => {
+  if (state.data && $("cards") && hashStation()) {
+    select(hashStation());
+    $("hydro").scrollIntoView({ block: "start" });
+  }
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);

@@ -166,3 +166,18 @@ La primera corrida de Actions confirmó que SENAMHI no responde desde GitHub (ti
 
 Luis aprobó «por ahora» la tarea horaria: quedó registrada en el Programador de tareas de Windows como `ObservatorioRioPiura` (minuto 20 de cada hora, también con batería; si el equipo estaba apagado, corre al encender). Solo funciona con el laptop encendido, con sesión iniciada y con internet. Para quitarla: `Unregister-ScheduledTask -TaskName "ObservatorioRioPiura"`.
 
+## 2026-12-01 (martes) — comentarios de las primeras pruebas
+
+Tres personas probaron el sitio publicado. Sus comentarios y lo que se hizo:
+
+- «Muchos datos, veo todo de golpe»: portada corta y una página por tema (D44).
+- «Me pierdo con nombres y zonas; un mapa»: mapa de estaciones con geometría de OpenStreetMap (D45).
+- «No queda claro cuál es la capacidad de cada río»: barra de umbrales en cada río y sección «¿Cuánto aguanta el río?» en `rio.html` (D45).
+- «El boletín, con bullets»: boletín en bloques con viñetas (D46).
+
+Verificado con capturas a 1280 y 390 px, en claro y en oscuro: portada, las seis páginas nuevas y la sección nueva de `rio.html`. El enlace directo a una estación (`rios.html#e-…`) se comprobó leyendo el DOM. Tests: 33, pasan (uno nuevo arma el sitio y comprueba la cabecera, el pie y el mapa en todas las páginas).
+
+Sin probar a mano: tocar las estaciones del mapa en un teléfono real y el cursor de los gráficos.
+
+Queda igual: un rótulo del mapa (Chulucanas) va a la izquierda de su punto por falta de espacio.
+

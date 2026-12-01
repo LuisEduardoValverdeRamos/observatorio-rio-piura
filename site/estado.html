@@ -9,16 +9,7 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="inner">
-<a class="skip" href="#contenido">Ir al contenido</a>
-<header class="site-header">
-  <div class="wrap">
-    <a class="site-name" href="./">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 19c3.25 0 3.25-3.5 6.5-3.5S12.75 19 16 19s3.25-3.5 6.5-3.5S25.75 19 29 19M3 26c3.25 0 3.25-3.5 6.5-3.5S12.75 26 16 26s3.25-3.5 6.5-3.5S25.75 26 29 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M16 3v8m-3.5-3.5L16 11l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Observatorio Río Piura
-    </a>
-    <span class="site-tag">Piloto · servicio ciudadano, no oficial</span>
-  </div>
-</header>
+<!--@include header.html-->
 <div class="wrap">
   <nav class="breadcrumb" aria-label="Ruta"><a href="./">Inicio</a> <span aria-hidden="true">›</span> Estado del sistema</nav>
   <h1 id="contenido">Estado del sistema</h1>
@@ -37,6 +28,7 @@
   </section>
   <p class="small muted">El pipeline corre una vez por hora. Si una fuente falla, el sitio sigue mostrando el último dato archivado, con su hora.</p>
 </main>
+<!--@include footer.html-->
 <script>
 "use strict";
 const fmt = new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });

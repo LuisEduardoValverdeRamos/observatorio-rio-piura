@@ -9,16 +9,7 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="inner">
-<a class="skip" href="#contenido">Ir al contenido</a>
-<header class="site-header">
-  <div class="wrap">
-    <a class="site-name" href="./">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 19c3.25 0 3.25-3.5 6.5-3.5S12.75 19 16 19s3.25-3.5 6.5-3.5S25.75 19 29 19M3 26c3.25 0 3.25-3.5 6.5-3.5S12.75 26 16 26s3.25-3.5 6.5-3.5S25.75 26 29 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M16 3v8m-3.5-3.5L16 11l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Observatorio Río Piura
-    </a>
-    <span class="site-tag">Piloto · servicio ciudadano, no oficial</span>
-  </div>
-</header>
+<!--@include header.html-->
 <div class="wrap">
   <nav class="breadcrumb" aria-label="Ruta"><a href="./">Inicio</a> <span aria-hidden="true">›</span> Acerca del observatorio</nav>
   <h1 id="contenido">Acerca del observatorio</h1>
@@ -67,6 +58,7 @@
   <section>
     <h2>Datos abiertos</h2>
     <p>El código tiene licencia MIT y los datos que produce el observatorio, licencia CC BY 4.0. Puede usarlos citando «Observatorio Río Piura, con datos de SENAMHI y del PECHP». Los datos originales son de SENAMHI y del PECHP, y se rigen por las condiciones de cada institución.</p>
+    <p>El mapa de la portada se dibuja con datos de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> (© sus colaboradores, licencia ODbL).</p>
     <p><a href="https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura" rel="noopener">Código y datos</a></p>
   </section>
 
@@ -75,8 +67,6 @@
     <p>Si encuentra un error o un dato raro, puede reportarlo en el <a href="https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura/issues" rel="noopener">repositorio</a>. Si sabe qué pasó en su zona en las crecidas de 1983, 1998, 2017 o 2023, y con qué caudal, esa información ayuda a explicar qué significa cada nivel. Toda afirmación se publica con su fuente.</p>
   </section>
 </main>
-<footer>
-<div class="wrap"><p><a href="./">Volver al observatorio</a></p></div>
-</footer>
+<!--@include footer.html-->
 </body>
 </html>
