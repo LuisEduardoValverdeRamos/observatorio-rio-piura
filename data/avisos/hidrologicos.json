@@ -1,1 +1,35 @@
-[]
+[
+ {
+  "number": 1760,
+  "station": "CABO INGA",
+  "title": "INCREMENTO DEL CAUDAL DEL RÍO TUMBES - ESTACIÓN CABO INGA",
+  "level": "amarillo",
+  "level_text": "AMARILLO",
+  "issued_utc": "2026-11-30T19:00:00Z",
+  "danger": "Probables condiciones que podrían afectar las actividades en el río y zonas aledañas.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ },
+ {
+  "number": 1761,
+  "station": "EL TIGRE",
+  "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO TUMBES - ESTACIÓN EL TIGRE",
+  "level": "amarillo",
+  "level_text": "AMARILLO",
+  "issued_utc": "2026-11-30T23:00:00Z",
+  "danger": "Se esperan condiciones que podrían afectar las actividades en el río y zonas aledañas.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ },
+ {
+  "number": 1764,
+  "station": "SALITRAL",
+  "title": "INCREMENTO DEL NIVEL DEL RÍO PIURA - ESTACIÓN SALITRAL",
+  "level": "amarillo",
+  "level_text": "AMARILLO",
+  "issued_utc": "2026-12-01T01:00:00Z",
+  "danger": "Se esperan condiciones que podrían afectar las actividades en el río y zonas aledañas.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ }
+]
