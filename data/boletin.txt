@@ -1,11 +1,26 @@
-*🌊 OBSERVATORIO RÍO PIURA · 1 dic, 10:20*
-*Bajo Piura y ciudad de Piura: río Piura en NORMAL (267 m³/s, subiendo). Río Chira en NARANJA en Amotape.*
-Lluvias: SENAMHI tiene avisos de nivel extremo para la costa norte (N.° 490 vigente). El 30 nov cayeron 35,3 mm en Santo Domingo (Santo Domingo).
-Río Piura en la ciudad (Puente Eguiguren): 267 m³/s, NORMAL, subiendo (dato de las 10:00). El umbral amarillo empieza en 900 m³/s.
-Tambogrande: 383 m³/s, NORMAL, subiendo (dato de las 09:00). De aquí a la ciudad el agua tarda entre 7 y 18 h. (estimación)
-Río Chira en Amotape (Puente Simón Rodríguez): 1 280 m³/s, NARANJA, estable (dato de las 10:00). El umbral rojo empieza en 1 300 m³/s. Poechos descargó 945 m³/s al Chira a las 07:00 del 1 dic (PECHP).
-Aviso hidrológico de SENAMHI N.° 1772 (naranja), estación Puente Simón Rodríguez: probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.
-El Bajo Piura no tiene estación de medición: el último punto medido es Puente Eguiguren, en la ciudad.
-La alerta y la orden de evacuar las dan su municipalidad o el COER. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 SAMU (urgencias médicas).
-Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial. Fuente: SENAMHI y PECHP, datos sujetos a revisión. Más: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
-Próxima actualización: 11:20.
+*🌊 OBSERVATORIO RÍO PIURA*
+1 dic, 10:21 (hora de Perú)
+
+🟢 *Río Piura en la ciudad: NORMAL*
+• 267 m³/s, subiendo (dato de las 10:00)
+• Umbral amarillo: 900 m³/s
+• Aguas arriba, Tambogrande: 383 m³/s, NORMAL, subiendo. De ahí a la ciudad el agua tarda entre 7 y 18 h (estimación).
+• Bajo Piura: no tiene estación. El último punto medido es Puente Eguiguren, en la ciudad
+
+🟠 *Río Chira en Amotape: NARANJA*
+• 1 280 m³/s, estable (dato de las 10:00)
+• Umbral rojo: 1 300 m³/s
+• Poechos descargó 945 m³/s al Chira a las 07:00 del 1 dic (PECHP)
+
+*Avisos de SENAMHI*
+• Lluvias de nivel extremo en la costa norte: N.° 490 vigente
+• El 30 nov cayeron 35,3 mm en Santo Domingo
+• Ríos, N.° 1772 (naranja), estación Puente Simón Rodríguez: probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río
+
+La alerta y la orden de evacuar las dan su municipalidad o el COER.
+Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 SAMU (urgencias médicas)
+
+Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial.
+Fuente: SENAMHI y PECHP, datos sujetos a revisión.
+Más: https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura
+Próxima actualización: 11:20
