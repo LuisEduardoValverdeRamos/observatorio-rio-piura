@@ -1,0 +1,10 @@
+[out:json][timeout:90][bbox:-6.15,-81.5,-4.05,-79.2];
+(
+  way["waterway"="river"]["name"~"^R[ií]o (Piura|Chira|Quiroz|Chipillico|Catamayo|Macar[aá]|Bigote|Huarmaca|Canchaque|Corrales|San Jorge|Yapatera|Charanal|Las Gallegas)$"];
+  way["natural"="coastline"];
+  relation["natural"="water"]["name"~"Poechos|San Lorenzo|Ñapique|Ramón|La Niña"];
+  way["natural"="water"]["name"~"Poechos|San Lorenzo|Ñapique|Ramón|La Niña"];
+  node["place"~"city|town|village"]["name"~"^(Piura|Catacaos|Sullana|Chulucanas|Tambogrande|Tambo Grande|Sechura|Paita|Morropón|La Unión|La Arena|Canchaque|Huarmaca|Santo Domingo|Chalaco|Ayabaca|Amotape|Cura Mori|Cucungará|El Tallán|Sinchao|Vice|Bernal|Talara|Huancabamba|Las Lomas|Querecotillo|Salitral|Frías)$"];
+  relation["admin_level"="2"]["name"~"Per[uú]"];
+);
+out geom qt;

@@ -7,3 +7,6 @@ _site/
 .venv/
 data/boletin.png
 data/cache/*.log
+
+# Respuestas crudas de Overpass para el mapa (4 MB); la geometría simplificada sí se versiona.
+analysis/mapa/osm*.json

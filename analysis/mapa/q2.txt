@@ -1,0 +1,7 @@
+[out:json][timeout:90][bbox:-5.1,-81.3,-4.4,-80.3];
+(
+  way["waterway"~"river|canal|stream"]["name"~"[Cc]hira"];
+  relation["waterway"]["name"~"[Cc]hira"];
+  way["waterway"="river"](-4.95,-81.2,-4.6,-80.4);
+);
+out geom qt;
