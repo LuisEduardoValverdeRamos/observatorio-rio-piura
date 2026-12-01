@@ -1,11 +1,11 @@
-*🌊 OBSERVATORIO RÍO PIURA · 1 dic, 08:54*
-*Bajo Piura y ciudad de Piura: río Piura en NORMAL (310 m³/s, subiendo). Río Chira en ROJO en Amotape.*
+*🌊 OBSERVATORIO RÍO PIURA · 1 dic, 09:20*
+*Bajo Piura y ciudad de Piura: río Piura en NORMAL (283 m³/s, subiendo). Río Chira en ROJO en Amotape.*
 Lluvias: SENAMHI tiene avisos de nivel extremo para la costa norte (N.° 490 vigente). El 30 nov cayeron 35,3 mm en Santo Domingo (Santo Domingo).
-Río Piura en la ciudad (Puente Eguiguren): 310 m³/s, NORMAL, subiendo (dato de las 08:00). El umbral amarillo empieza en 900 m³/s.
+Río Piura en la ciudad (Puente Eguiguren): 283 m³/s, NORMAL, subiendo (dato de las 09:00). El umbral amarillo empieza en 900 m³/s.
 Tambogrande: 361 m³/s, NORMAL, subiendo (dato de las 08:00). De aquí a la ciudad el agua tarda entre 7 y 18 h. (estimación)
 Río Chira en Amotape (Puente Simón Rodríguez): 1 303 m³/s, ROJO, subiendo (dato de las 08:00). Está por encima del umbral rojo (1 300 m³/s). Poechos descargó 945 m³/s al Chira a las 07:00 del 1 dic (PECHP).
 Aviso hidrológico de SENAMHI N.° 1768 (rojo), estación Puente Simón Rodríguez: probable desborde del río.
 El Bajo Piura no tiene estación de medición: el último punto medido es Puente Eguiguren, en la ciudad.
 La alerta y la orden de evacuar las dan su municipalidad o el COER. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 SAMU (urgencias médicas).
 Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial. Fuente: SENAMHI y PECHP, datos sujetos a revisión. Más: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
-Próxima actualización: 09:20.
+Próxima actualización: 10:20.
