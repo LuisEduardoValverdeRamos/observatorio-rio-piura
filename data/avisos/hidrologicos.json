@@ -11,13 +11,13 @@
   "source": "SENAMHI PHISIS (WFS)"
  },
  {
-  "number": 1758,
-  "station": "PTE. SIMÓN RODRÍGUEZ",
-  "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO CHIRA - ESTACIÓN PTE. SIMÓN RODRÍGUEZ",
-  "level": "naranja",
-  "level_text": "NARANJA",
-  "issued_utc": "2026-11-30T08:00:00Z",
-  "danger": "Probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
+  "number": 1761,
+  "station": "EL TIGRE",
+  "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO TUMBES - ESTACIÓN EL TIGRE",
+  "level": "amarillo",
+  "level_text": "AMARILLO",
+  "issued_utc": "2026-11-30T23:00:00Z",
+  "danger": "Se esperan condiciones que podrían afectar las actividades en el río y zonas aledañas.",
   "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
   "source": "SENAMHI PHISIS (WFS)"
  }
