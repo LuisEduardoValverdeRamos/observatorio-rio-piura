@@ -201,7 +201,7 @@ p { margin: 0 0 12px; max-width: 44em; }
 .howto-note { margin: 6px 0 0; padding: 12px 16px; background: var(--bg); border-left: 6px solid var(--line); max-width: none; font-size: .95rem; }
 
 /* Barra de umbrales de cada río: los cuatro niveles de SENAMHI y una marca en el caudal actual. */
-.gauge { margin: 14px 0 4px; }
+.gauge { margin: 16px 0 0; }
 .g-bar { position: relative; height: 14px; }
 .g-zone { position: absolute; top: 0; bottom: 0; box-shadow: inset 2px 0 0 var(--bg); }
 .g-zone:first-child { box-shadow: none; }

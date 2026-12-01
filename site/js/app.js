@@ -376,7 +376,7 @@ function gauge(s) {
   </div>`;
 }
 
-function riverPanel(river, place, s, lines) {
+function riverPanel(id, river, place, s, lines) {
   const stale = s.quality !== "ok";
   const tone = s.value === null || stale ? "none" : s.status || "none";
   const st = status(s.status, s.value);
@@ -385,8 +385,9 @@ function riverPanel(river, place, s, lines) {
   return `<article class="river-panel st-${tone}">
     <div class="panel-head"><h2>${river} <span>${place}</span></h2><span class="pill ${st.cls}">${st.label}</span></div>
     <div class="panel-value"><span class="big num">${num(s.value, decimals(s.unit))}</span><span class="unit">${unitLabel(s.unit)}</span><span class="panel-trend">${trend}</span></div>
+    <div class="chart mini" id="mini-${id}"></div>
+    <p class="panel-note">${esc(s.name)} · últimas 72 horas · ${when} · <a href="rios.html#e-${encodeURIComponent(s.code)}">ampliar el gráfico</a></p>
     ${gauge(s)}
-    <p class="panel-note">${esc(s.name)} · ${when} · <a href="rios.html#e-${encodeURIComponent(s.code)}">gráfico de 72 horas</a></p>
     ${lines.filter(Boolean).map((t) => `<p class="panel-line">${t}</p>`).join("")}
   </article>`;
 }
@@ -395,10 +396,10 @@ function renderSituation(data) {
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
   const city = by[CITY], amotape = by[AMOTAPE];
   let html = "";
-  if (city) html += riverPanel("Río Piura", "en la ciudad de Piura", city, [upstreamLine(by), RED_NOTE]);
+  if (city) html += riverPanel("piura", "Río Piura", "en la ciudad de Piura", city, [upstreamLine(by), RED_NOTE]);
   if (amotape) {
     const warn = data.hydro_warnings.find((w) => /SIM[OÓ]N RODR[IÍ]GUEZ/i.test(w.station));
-    html += riverPanel("Río Chira", "en Amotape", amotape, [
+    html += riverPanel("chira", "Río Chira", "en Amotape", amotape, [
       warn && warn.danger ? `<strong>Aviso SENAMHI N.° ${esc(warn.number)}:</strong> ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}. <a href="avisos.html">Ver aviso</a>` : "",
       "El Chira no pasa por el Bajo Piura.",
     ]);
@@ -407,6 +408,17 @@ function renderSituation(data) {
   if (state.situationHtml !== html) {
     state.situationHtml = html;
     $("situation").innerHTML = html;
+  }
+  drawMinis(data);
+}
+
+// Gráfico de 72 horas de cada río, con sus umbrales: va encima de la barra.
+function drawMinis(data) {
+  const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
+  for (const [id, code] of [["piura", CITY], ["chira", AMOTAPE]]) {
+    const s = by[code], box = $(`mini-${id}`);
+    if (!s || !box) continue;
+    lineChart(box, { series: [{ name: s.name, cls: "c3", pts: seriesOf(s) }], unit: s.unit, th: s.thresholds, ...window72(), compact: true, area: true, label: `${s.name}: últimas 72 horas` });
   }
 }
 
@@ -878,6 +890,7 @@ async function setupShare() {
 
 // Cada página lleva solo algunas secciones: se dibuja lo que existe en ella.
 function drawCharts(data) {
+  if ($("situation")) drawMinis(data);
   if ($("flow-chart")) renderFlow(data);
   if ($("chart")) renderDetail();
 }
