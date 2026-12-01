@@ -1,3 +1,4 @@
 source,station_code,station_name,river,basin,lat,lon,variable,unit,time_local,time_utc,value,threshold_yellow,threshold_orange,threshold_red,fetched_at_utc,quality,value_first
 SENAMHI,472F7636,Morropón,,Piura,-5.19465,-79.97107,rain,mm,2026-12-01T06:00:00-05:00,2026-12-01T11:00:00Z,0.0,,,,2026-12-01T12:19:59Z,ok,0.0
 SENAMHI,472F7636,Morropón,,Piura,-5.19465,-79.97107,rain,mm,2026-12-01T08:00:00-05:00,2026-12-01T13:00:00Z,0.0,,,,2026-12-01T13:54:18Z,ok,0.0
+SENAMHI,472F7636,Morropón,,Piura,-5.19465,-79.97107,rain,mm,2026-12-01T09:00:00-05:00,2026-12-01T14:00:00Z,0.0,,,,2026-12-01T15:20:06Z,ok,0.0
