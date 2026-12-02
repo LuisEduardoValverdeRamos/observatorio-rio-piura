@@ -52,5 +52,21 @@
   ],
   "status": "Vigente",
   "source": "SENAMHI"
+ },
+ {
+  "id": 29427,
+  "number": 496,
+  "title": "PRECIPITACIONES EN LA COSTA NORTE Y SIERRA (EXTENSIÓN DEL AVISO 490)",
+  "description": "El SENAMHI informa que, desde el jueves 03 al sábado 05 de diciembre, continuarán las precipitaciones de moderada a extrema intensidad principalmente en la costa norte, y de moderada a fuerte en la sierra, acompañadas de descargas eléctricas y ráfagas de viento con velocidades cercanas a los 45 km/h. Asimismo, se prevé la ocurrencia de granizo en zonas por encima de los 2800 m s. n. m. y nevadas sobre los 3800 m s. n. m. en la sierra centro y sur. En Tumbes y en sectores de la costa interior de Piura, se prevén lluvias de hasta extrema intensidad. Además, es probable la ocurrencia de lloviznas, en distritos cercanos al litoral de la costa centro y sur.",
+  "level": "Extrema",
+  "level_code": 4,
+  "start": "jueves, 03 de diciembre de 2026 a las 00:00 horas",
+  "end": "sábado, 05 de diciembre de 2026 a las 23:59 horas",
+  "published": "01/12/2026 17:29 horas",
+  "points": [
+   "Departamento de Piura"
+  ],
+  "status": "Próximo",
+  "source": "SENAMHI"
  }
 ]
