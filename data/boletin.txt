@@ -1,21 +1,22 @@
 *🌊 OBSERVATORIO RÍO PIURA*
-1 dic, 21:33 (hora de Perú)
+2 dic, 09:36 (hora de Perú)
 
 🟢 *Río Piura en la ciudad: NORMAL*
-• 397 m³/s, subiendo (dato de las 21:00)
+• 268 m³/s, bajando (dato de las 09:00)
 • Umbral amarillo: 900 m³/s
-• Aguas arriba: Puente Ñácara 169 m³/s y Tambogrande 273 m³/s, en NORMAL y bajando
+• Aguas arriba, Puente Ñácara: 196 m³/s, NORMAL, subiendo. De ahí a la ciudad el agua tarda entre 10 y 36 h (estimación).
+• Aguas arriba, Tambogrande: 279 m³/s, NORMAL, subiendo. De ahí a la ciudad el agua tarda entre 7 y 18 h (estimación).
 • Bajo Piura: no tiene estación. El último punto medido es Puente Eguiguren, en la ciudad
 
 🟡 *Río Chira en Amotape: AMARILLO*
-• 780 m³/s, bajando (dato de las 21:00)
+• 865 m³/s, estable (dato de las 09:00)
 • Umbral naranja: 1 000 m³/s
-• Poechos descargó 945 m³/s al Chira a las 07:00 del 1 dic (PECHP)
+• Poechos descargó 645 m³/s al Chira a las 07:00 del 2 dic (PECHP)
 
 *Avisos de SENAMHI*
 • Lluvias de nivel extremo en la costa norte: N.° 490 vigente; N.° 496 desde el 3 dic
-• El 30 nov cayeron 35,3 mm en Santo Domingo
-• Ríos, N.° 1772 (naranja), estación Puente Simón Rodríguez: probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río
+• El 1 dic cayeron 94,1 mm en Alamor (Lancones)
+• Ríos, N.° 1775 (amarillo), estación La Ardilla: probables condiciones que podrían afectar las actividades en el río y zonas aledañas
 
 La alerta y la orden de evacuar las dan su municipalidad o el COER.
 Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 SAMU (urgencias médicas)
@@ -23,4 +24,4 @@ Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 S
 Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial.
 Fuente: SENAMHI y PECHP, datos sujetos a revisión.
 Más: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
-Próxima actualización: 22:20
+Próxima actualización: 10:20
