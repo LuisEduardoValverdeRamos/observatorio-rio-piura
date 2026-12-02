@@ -1,59 +1,59 @@
 {
- "generated_at_utc": "2026-12-02T21:07:39+00:00",
+ "generated_at_utc": "2026-12-02T21:20:07+00:00",
  "sources": [
   {
    "source": "senamhi_api_stations",
    "ok": true,
-   "last_attempt_utc": "2026-12-02T21:07:39Z",
-   "last_success_utc": "2026-12-02T21:07:39Z",
+   "last_attempt_utc": "2026-12-02T21:20:07Z",
+   "last_success_utc": "2026-12-02T21:20:07Z",
    "error": null,
    "detail": "144 estaciones"
   },
   {
    "source": "senamhi_api_hydrogram",
    "ok": true,
-   "last_attempt_utc": "2026-12-02T21:07:39Z",
-   "last_success_utc": "2026-12-02T21:07:39Z",
+   "last_attempt_utc": "2026-12-02T21:20:07Z",
+   "last_success_utc": "2026-12-02T21:20:07Z",
    "error": null,
-   "detail": "14/14 estaciones; 38 lecturas nuevas, 13 revisadas"
+   "detail": "14/14 estaciones; 2 lecturas nuevas, 0 revisadas"
   },
   {
    "source": "senamhi_wfs_avisos",
-   "ok": false,
-   "last_attempt_utc": "2026-12-02T21:07:39Z",
-   "last_success_utc": "2026-12-02T18:20:07Z",
-   "error": "https://idesep.senamhi.gob.pe/geoserver/g_dbphisis/ows: HTTPSConnectionPool(host='idesep.senamhi.gob.pe', port=443): Max retries exceeded with url: /geoserver/g_dbphisis/ows?service=WFS&version=1.0.0&request=GetFeature&outputFormat=application%2Fjson&typeName=g_dbphisis%3Aaviso_hidro_pub&cql_filter=cod_zonal%3D%2701%27 (Caused by ConnectTimeoutError(<HTTPSConnection(host='idesep.senamhi.gob.pe', port=443) at 0x12ec6039310>, 'Connection to idesep.senamhi.gob.pe timed out. (connect timeout=10.0)'))",
-   "detail": null
+   "ok": true,
+   "last_attempt_utc": "2026-12-02T21:20:07Z",
+   "last_success_utc": "2026-12-02T21:20:07Z",
+   "error": null,
+   "detail": "1 avisos vigentes en la DZ01"
   },
   {
    "source": "senamhi_wfs_reservorios",
    "ok": true,
-   "last_attempt_utc": "2026-12-02T21:07:39Z",
-   "last_success_utc": "2026-12-02T21:07:39Z",
+   "last_attempt_utc": "2026-12-02T21:20:07Z",
+   "last_success_utc": "2026-12-02T21:20:07Z",
    "error": null,
    "detail": "2 reservorios"
   },
   {
    "source": "pechp_csv",
    "ok": true,
-   "last_attempt_utc": "2026-12-02T21:07:39Z",
-   "last_success_utc": "2026-12-02T21:07:39Z",
+   "last_attempt_utc": "2026-12-02T21:20:07Z",
+   "last_success_utc": "2026-12-02T21:20:07Z",
    "error": null,
    "detail": "último informe publicado: 2026-12-02"
   },
   {
    "source": "senamhi_api_lluvia",
    "ok": true,
-   "last_attempt_utc": "2026-12-02T21:07:39Z",
-   "last_success_utc": "2026-12-02T21:07:39Z",
+   "last_attempt_utc": "2026-12-02T21:20:07Z",
+   "last_success_utc": "2026-12-02T21:20:07Z",
    "error": null,
    "detail": "8 estaciones de la cuenca alta"
   },
   {
    "source": "senamhi_api_avisos_meteo",
    "ok": true,
-   "last_attempt_utc": "2026-12-02T21:07:39Z",
-   "last_success_utc": "2026-12-02T21:07:39Z",
+   "last_attempt_utc": "2026-12-02T21:20:07Z",
+   "last_success_utc": "2026-12-02T21:20:07Z",
    "error": null,
    "detail": "4 avisos (vigentes y próximos de lluvia)"
   }
