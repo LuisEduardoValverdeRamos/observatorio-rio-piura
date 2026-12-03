@@ -1,5 +1,5 @@
 *🌊 OBSERVATORIO RÍO PIURA*
-3 dic, 13:16 (hora de Perú)
+3 dic, 13:20 (hora de Perú)
 
 🟢 *Río Piura en la ciudad: NORMAL*
 • 242 m³/s, bajando (dato de las 13:00)
@@ -8,7 +8,7 @@
 • Bajo Piura: no tiene estación. El último punto medido es Puente Eguiguren, en la ciudad
 
 🔴 *Río Chira en Amotape: ROJO*
-• 1 686 m³/s, bajando (dato de las 12:00)
+• 1 645 m³/s, bajando (dato de las 13:00)
 • Sobre el umbral rojo (1 300 m³/s)
 • Poechos descargó 845 m³/s al Chira a las 07:00 del 3 dic (PECHP)
 
@@ -22,4 +22,4 @@ Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 S
 Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial.
 Fuente: SENAMHI y PECHP, datos sujetos a revisión.
 Más: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
-Próxima actualización: 13:20
+Próxima actualización: 14:20
