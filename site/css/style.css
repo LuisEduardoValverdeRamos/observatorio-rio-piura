@@ -138,6 +138,7 @@ p { margin: 0 0 12px; max-width: 44em; }
 @media (min-width: 720px) { .wrap { padding: 0 32px; } }
 [hidden] { display: none !important; }
 .skip { position: absolute; left: -999px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip:focus { position: static; display: block; padding: 10px 16px; }
 
 /* ---------- Cabecera ---------- */
@@ -152,6 +153,7 @@ p { margin: 0 0 12px; max-width: 44em; }
 .service-nav a { display: block; padding: 11px 0 8px; font-size: .95rem; font-weight: 700; text-decoration: none; border-bottom: 3px solid transparent; }
 .service-nav a:hover { border-bottom-color: var(--link); }
 .service-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+.service-nav a[aria-current="page"]:focus-visible, #cards details.fold > summary:focus-visible, .phone-row:focus-visible .phone { color: #0b0c0c; }
 @media (max-width: 899px) {
   .service-nav ul { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
   .service-nav ul::-webkit-scrollbar { display: none; }
@@ -257,6 +259,7 @@ p { margin: 0 0 12px; max-width: 44em; }
 .m-st .ring { fill: none; stroke: none; }
 .m-st.on .ring { stroke: var(--ink); stroke-width: 1.8; }
 .m-st:focus-visible .ring { stroke: var(--ink); stroke-width: 3; }
+.m-st:focus-visible .hit { fill: var(--focus); stroke: #0b0c0c; stroke-width: 2; }
 .m-st .dot { stroke: #13202b; stroke-width: 1.2; }
 .dot.m-normal { fill: var(--s-normal-edge); }
 .dot.m-amarillo { fill: var(--s-amarillo); }

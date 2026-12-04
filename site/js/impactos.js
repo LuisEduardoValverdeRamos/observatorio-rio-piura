@@ -46,7 +46,7 @@ function render(impacts, latest) {
     return `<section class="zone">
       <h2>${esc(area.title.replace(/\s*\(.*\)$/, ""))}${/\(.*\)$/.test(area.title) ? `<span class="zone-places">${esc(area.title.match(/\((.*)\)$/)[1])}</span>` : ""}</h2>
       <p class="small">${esc(area.note)}</p>
-      <div class="table-wrap"><table class="impacts"><thead><tr><th class="r">m³/s</th><th>Qué pasó</th></tr></thead><tbody>${rows.map(rowHtml).join("")}</tbody></table></div>
+      <div class="table-wrap"><table class="impacts"><thead><tr><th scope="col" class="r">m³/s</th><th scope="col">Qué pasó</th></tr></thead><tbody>${rows.map(rowHtml).join("")}</tbody></table></div>
       ${area.gaps ? `<p class="small muted">Sin dato verificado: ${esc(area.gaps)}</p>` : ""}
     </section>`;
   }).join("");

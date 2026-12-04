@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#0f2e44">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
+<noscript><style>#updated, #map-info, #copy { display: none; }</style></noscript>
 <!--OPENGRAPH-->
 </head>
 <body>
@@ -20,7 +21,8 @@
       <p class="updated" id="updated">Cargando datos…</p>
       <div class="banner" id="stale" role="alert" hidden></div>
       <div id="rain-notice"></div>
-      <div class="river-grid" id="situation" aria-live="polite"></div>
+      <p class="sr-only" id="sr-status" aria-live="polite"></p>
+      <div class="river-grid" id="situation"></div>
 
       <div class="share-bar" id="share">
         <span class="share-label">Compartir el boletín</span>
@@ -48,7 +50,7 @@
             <span class="map-key"><span class="dot s-amarillo"></span>Amarillo</span>
             <span class="map-key"><span class="dot s-naranja"></span>Naranja</span>
             <span class="map-key"><span class="dot s-rojo"></span>Rojo</span>
-            <span class="map-key"><span class="dot s-none"></span>Sin dato</span>
+            <span class="map-key"><span class="dot s-none"></span>Sin dato o sin umbral</span>
             <span class="map-credit">Colores según los umbrales de SENAMHI. Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.</span>
           </figcaption>
         </figure>

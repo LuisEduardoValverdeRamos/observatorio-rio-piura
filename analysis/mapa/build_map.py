@@ -234,11 +234,13 @@ def build(g: dict) -> str:
     bx, by = project(-5.33, -80.68)
 
     parts = [
-        f'<svg class="basin-map" viewBox="0 0 {WIDTH:.0f} {HEIGHT:.0f}" role="img" aria-labelledby="map-title" '
+        f'<svg class="basin-map" viewBox="0 0 {WIDTH:.0f} {HEIGHT:.0f}" role="group" aria-labelledby="map-title" '
         f'data-lon0="{WEST}" data-lat0="{NORTH}" data-kx="{KX:.4f}" data-ky="{KY:.4f}">',
         '<title id="map-title">Mapa de las cuencas de los ríos Piura y Chira, con las estaciones de medición. '
         "El río Piura baja de la sierra, pasa por Chulucanas, Tambogrande y la ciudad de Piura, y sigue por el Bajo Piura "
         "hasta la laguna La Niña. El río Chira pasa por el reservorio Poechos y Sullana y llega al mar cerca de Amotape.</title>",
+        # El dibujo base es decorativo para el lector de pantalla: lo que se lee son las estaciones.
+        '<g aria-hidden="true">',
         f'<rect class="m-sea" x="0" y="0" width="{WIDTH:.0f}" height="{HEIGHT:.0f}"/>',
         f'<path class="m-land" d="{land(g["coast"])}"/>',
         '<g class="m-lake">' + "".join(f'<path d="{path(l, 0.5, True)}"/>' for l in g["lakes"]) + "</g>",
@@ -260,6 +262,7 @@ def build(g: dict) -> str:
         label(qx, qy, "Poechos", "m-name", "end"),
         label(*project(-4.98, -80.95), "Río Chira", "m-rivername", "middle"),
         label(*project(-5.08, -80.40), "Río Piura", "m-rivername", "middle"),
+        "</g>",
         '<g id="map-stations"></g>',
         "</svg>",
     ]
