@@ -51,6 +51,15 @@ function Test-GitOperation {
     return $false
 }
 
+# Una corrida a la vez (tarea programada y corrida a mano). El archivo queda tomado mientras el proceso
+# vive y Windows lo suelta aunque el proceso se corte.
+try {
+    $lock = [System.IO.File]::Open((Join-Path $cache "actualizar_local.lock"), "OpenOrCreate", "ReadWrite", "None")
+} catch {
+    Write-Log "INFO" "Otra corrida en curso: esta termina sin hacer nada."
+    exit 0
+}
+
 if ((Test-Path $log) -and (Get-Item $log).Length -gt 1MB) {
     Move-Item -Force $log (Join-Path $cache "actualizar_local.1.log")
 }
@@ -112,3 +121,4 @@ if ([int]$ahead -gt 0) {
 } else {
     Write-Log "INFO" "Fin: sin cambios que subir."
 }
+$lock.Dispose()
