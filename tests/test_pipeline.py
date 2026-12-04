@@ -207,6 +207,16 @@ def test_revision_keeps_first_published_value(tmp_path):
     assert float(last[header.index("value")]) == pytest.approx(first.value + 20)
 
 
+def test_first_value_after_missing_hour_is_not_a_revision(tmp_path):
+    payload = json.loads((FIXTURES / "hydrogram_210503.json").read_text(encoding="utf-8"))["data"]
+    reading = readings_from_hydrogram(payload, STATION, TH, datetime(2026, 11, 28, 21, tzinfo=UTC))[-1]
+    history.upsert([reading.model_copy(update={"value": None, "quality": "missing"})], tmp_path)
+    assert history.upsert([reading], tmp_path) == (1, 0)
+    rows = (tmp_path / reading.time_local.strftime("%Y-%m") / "210503.csv").read_text(encoding="utf-8").splitlines()
+    header, last = rows[0].split(","), rows[-1].split(",")
+    assert float(last[header.index("value_first")]) == pytest.approx(reading.value)
+
+
 def test_trend_uses_six_hours_when_available():
     # Subida lenta: +30 m³/s en 3 h no llega al piso (5 % de 960 = 48), +60 en 6 h sí.
     series = _series([900, 910, 920, 930, 940, 950, 960])

@@ -56,9 +56,12 @@ def upsert(readings: list[Reading], root: Path = HISTORY_DIR) -> tuple[int, int]
                 added += 1
                 changed = True
             elif new["value"] and old["value"] != new["value"]:
-                new["value_first"] = old.get("value_first") or old["value"]
+                if old["value"]:
+                    new["value_first"] = old.get("value_first") or old["value"]
+                    revised += 1
+                else:
+                    added += 1  # la hora estaba archivada sin valor: este es su primer valor publicado
                 rows[key] = new
-                revised += 1
                 changed = True
         if changed:
             buffer = io.StringIO()
