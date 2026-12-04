@@ -10,6 +10,8 @@
 # Registro: data\cache\actualizar_local.log, en UTF-8. Al pasar de 1 MB se renombra a actualizar_local.1.log.
 # Código de salida: 0 si terminó bien o no había nada que hacer; distinto de 0 si falló git o el pipeline
 # (el Programador de tareas lo muestra en «Último resultado»).
+# Si git pull choca, el script deshace el rebase y no corre el pipeline: el repositorio nunca queda a medias.
+# Solo hace commit de data/ (sin data/schema.md), aunque haya otros cambios preparados en el repositorio.
 #
 # Este archivo va sin BOM y Windows PowerShell 5.1 lo lee como cp1252: los textos entre comillas, sin tildes.
 # En Windows PowerShell 5.1, la salida de error de Python y de git, redirigida desde PowerShell, se convierte en
@@ -26,6 +28,7 @@ $env:PYTHONIOENCODING = "utf-8"
 $cache = Join-Path $repo "data\cache"
 $log = Join-Path $cache "actualizar_local.log"
 $utf8 = New-Object System.Text.UTF8Encoding $false
+$dataPaths = "data `":(exclude)data/schema.md`""
 New-Item -ItemType Directory -Force $cache | Out-Null
 
 function Write-Log([string]$level, [string]$message) {
@@ -41,15 +44,38 @@ function Invoke-Logged([string]$command) {
     return $LASTEXITCODE
 }
 
+function Test-GitOperation {
+    foreach ($name in "rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD") {
+        if (Test-Path (git rev-parse --git-path $name)) { return $true }
+    }
+    return $false
+}
+
 if ((Test-Path $log) -and (Get-Item $log).Length -gt 1MB) {
     Move-Item -Force $log (Join-Path $cache "actualizar_local.1.log")
 }
 Write-Log "INFO" "Inicio (PID $PID)."
 
+$branch = git rev-parse --abbrev-ref HEAD
+if ($branch -ne "main") {
+    Write-Log "ERROR" "La rama actual es '$branch', no main: no se consulta ni se sube nada."
+    exit 1
+}
+if (Test-GitOperation) {
+    Write-Log "ERROR" "Hay un rebase, merge o cherry-pick sin terminar: no se toca el repositorio. Hay que resolverlo a mano."
+    exit 1
+}
+
 # --autostash: que un cambio a medio hacer en el repositorio no impida traer lo remoto.
 $code = Invoke-Logged "git pull --rebase --autostash --quiet"
 if ($code -ne 0) {
-    Write-Log "ERROR" "git pull da error $code."
+    if (Test-GitOperation) {
+        Invoke-Logged "git rebase --abort" | Out-Null
+        Write-Log "ERROR" "git pull --rebase choca con cambios locales: se deshace el rebase y no se corre el pipeline."
+    } else {
+        Write-Log "ERROR" "git pull da error $code (sin red o sin acceso a GitHub): no se corre el pipeline."
+    }
+    exit 1
 }
 
 $code = Invoke-Logged "python pipeline\run.py"
@@ -58,21 +84,31 @@ if ($code -ne 0) {
     exit $code
 }
 
-Invoke-Logged "git add data" | Out-Null
-git diff --cached --quiet
-if ($LASTEXITCODE -ne 0) {
+$code = Invoke-Logged "git add -- $dataPaths"
+if ($code -ne 0) {
+    Write-Log "ERROR" "git add da error $code."
+    exit 1
+}
+$code = Invoke-Logged "git diff --cached --quiet -- $dataPaths"
+if ($code -ne 0) {
     $message = "Actualizar datos " + (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mmZ")
-    $code = Invoke-Logged "git commit --quiet -m `"$message`""
+    # Con rutas, git commit toma solo esas rutas y deja fuera lo que otra persona tenga preparado.
+    $code = Invoke-Logged "git commit --quiet -m `"$message`" -- $dataPaths"
     if ($code -ne 0) {
         Write-Log "ERROR" "git commit da error $code."
         exit 1
     }
+}
+
+# Sube lo pendiente, también un commit que no se pudo subir en una corrida anterior.
+$ahead = git rev-list --count "@{u}..HEAD"
+if ([int]$ahead -gt 0) {
     $code = Invoke-Logged "git push --quiet"
     if ($code -ne 0) {
-        Write-Log "ERROR" "git push da error ${code}: el commit queda en este equipo."
+        Write-Log "ERROR" "git push da error ${code}: el commit queda en este equipo y se sube en la siguiente corrida."
         exit 1
     }
-    Write-Log "INFO" "Fin: commit subido."
+    Write-Log "INFO" "Fin: $ahead commit(s) subido(s)."
 } else {
-    Write-Log "INFO" "Fin: sin cambios en data/."
+    Write-Log "INFO" "Fin: sin cambios que subir."
 }
