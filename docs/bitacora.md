@@ -189,3 +189,5 @@ Verificado con capturas a 1280 y 390 px: portada, Ríos, Bajo Piura, Avisos, Llu
 
 Visto de paso: la consulta de lluvia diaria de SENAMHI respondió HTTP 404 en las últimas corridas; el sitio muestra la del 2 dic, con su fecha.
 
+Misma mañana. A las 07:20 la corrida horaria se cayó: el cambio de texto del 119 en `contacts.yml` dejó dos puntos sin comillas. Se corrigió a las 07:24 (317f249); el agente de backend lo detectó y agregó un test que lee todos los YAML. Se fusionó la rama `pulido-backend` (D48) y se aplicaron los hallazgos altos y medios de la revisión técnica del sitio. Verificado: 53 tests, publicación con las acciones nuevas y capturas a 1280 y 390 px.
+
