@@ -35,6 +35,8 @@ jobs:
 
       - name: Generar la imagen del boletín
         # data/boletin.png no se versiona; se dibuja aquí con los datos ya guardados en data/latest.json.
+        # Es secundaria: si falla, el sitio se publica igual, sin la vista previa para WhatsApp.
+        continue-on-error: true
         run: |
           python - <<'PY'
           import json
