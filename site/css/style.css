@@ -9,6 +9,10 @@
 
 :root {
   --navy: #0f2e44;
+  --navy-deep: #0b2435;
+  --action: #0f2e44;
+  --action-ink: #ffffff;
+  --action-hover: #07202f;
   --link: #0f5fa6;
   --link-hover: #0a4478;
   --focus: #ffdd00;
@@ -21,7 +25,7 @@
   --line-soft: #e1e7eb;
   --c1: #008300;
   --c2: #d55181;
-  --c3: #2a78d6;
+  --c3: #2775d3;
   --s-normal: #dfe9f1;
   --s-normal-ink: #13202b;
   --s-normal-edge: #5b88ad;
@@ -32,8 +36,8 @@
   --s-rojo: #c0271c;
   --s-rojo-ink: #ffffff;
   --s-none: #e6eaed;
-  --s-none-edge: #98a4ae;
-  --notice-bg: #fff6cf;
+  --s-none-edge: #7f8c97;
+  --notice-bg: #eef2f5;
   --th-yellow: #9a7200;
   --th-orange: #b85705;
   --th-red: #c0271c;
@@ -43,7 +47,11 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --navy: #0b2233;
+    --navy: #143449;
+    --navy-deep: #10293b;
+    --action: #b6dafa;
+    --action-ink: #0b2233;
+    --action-hover: #d7e9fb;
     --link: #86bff0;
     --link-hover: #b6dafa;
     --bg: #0f1519;
@@ -59,7 +67,7 @@
     --s-normal-edge: #6f9cc6;
     --s-none: #232c33;
     --s-none-edge: #66727c;
-    --notice-bg: #3a3105;
+    --notice-bg: #1b2730;
     --th-yellow: #f6c81a;
     --th-orange: #f59a55;
     --th-red: #f28b82;
@@ -67,7 +75,11 @@
   }
 }
 :root[data-theme="dark"] {
-  --navy: #0b2233;
+  --navy: #143449;
+  --navy-deep: #10293b;
+  --action: #b6dafa;
+  --action-ink: #0b2233;
+  --action-hover: #d7e9fb;
   --link: #86bff0;
   --link-hover: #b6dafa;
   --bg: #0f1519;
@@ -83,7 +95,7 @@
   --s-normal-edge: #6f9cc6;
   --s-none: #232c33;
   --s-none-edge: #66727c;
-  --notice-bg: #3a3105;
+  --notice-bg: #1b2730;
   --th-yellow: #f6c81a;
   --th-orange: #f59a55;
   --th-red: #f28b82;
@@ -107,12 +119,12 @@ a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visib
 }
 h1, h2, h3, h4 { margin: 0; font-weight: 700; line-height: 1.2; }
 h1 { font-size: 1.75rem; margin: 0 0 6px; }
-h2 { font-size: 1.45rem; margin: 0 0 20px; }
+h2 { font-size: 1.45rem; margin: 0 0 12px; }
 h3 { font-size: 1.12rem; margin: 0 0 10px; }
 h4 { font-size: 1rem; margin: 0 0 8px; }
 @media (min-width: 720px) {
   h1 { font-size: 2.3rem; }
-  h2 { font-size: 1.75rem; margin-bottom: 26px; }
+  h2 { font-size: 1.75rem; margin-bottom: 16px; }
   h3 { font-size: 1.2rem; }
 }
 h3.spaced, h2.spaced { margin-top: 48px; }
@@ -165,7 +177,7 @@ p { margin: 0 0 12px; max-width: 44em; }
 /* ---------- Situación actual ---------- */
 .updated { color: var(--muted); font-size: .88rem; margin-bottom: 20px; max-width: none; }
 .banner { background: var(--notice-bg); border-left: 6px solid var(--ink); padding: 12px 16px; margin: 0 0 18px; font-weight: 700; max-width: none; }
-.notice { background: var(--notice-bg); border-left: 6px solid var(--s-amarillo); padding: 12px 16px; margin: 0 0 20px; max-width: none; }
+.notice { background: var(--notice-bg); border-left: 6px solid var(--action); padding: 12px 16px; margin: 0 0 20px; max-width: none; }
 
 .river-grid { display: grid; gap: 16px; }
 @media (min-width: 880px) { .river-grid { grid-template-columns: 1fr 1fr; gap: 24px; } }
@@ -204,7 +216,7 @@ p { margin: 0 0 12px; max-width: 44em; }
 .gauge { margin: 16px 0 0; }
 .g-bar { position: relative; height: 14px; }
 .g-zone { position: absolute; top: 0; bottom: 0; box-shadow: inset 2px 0 0 var(--bg); }
-.g-zone:first-child { box-shadow: none; }
+.g-zone:first-child { box-shadow: inset 0 0 0 1px var(--s-normal-edge); }
 .g-mark { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; background: var(--ink); box-shadow: 0 0 0 2px var(--bg); }
 .g-scale { position: relative; height: 2.5rem; font-size: .72rem; color: var(--muted); }
 .g-scale span { position: absolute; top: 0; padding: 5px 0 0 5px; line-height: 1.25; border-left: 1px solid var(--line); }
@@ -245,20 +257,20 @@ p { margin: 0 0 12px; max-width: 44em; }
 .m-st .ring { fill: none; stroke: none; }
 .m-st.on .ring { stroke: var(--ink); stroke-width: 1.8; }
 .m-st:focus-visible .ring { stroke: var(--ink); stroke-width: 3; }
-.m-st .dot { stroke: var(--bg); stroke-width: 1.6; }
+.m-st .dot { stroke: #13202b; stroke-width: 1.2; }
 .dot.m-normal { fill: var(--s-normal-edge); }
 .dot.m-amarillo { fill: var(--s-amarillo); }
 .dot.m-naranja { fill: var(--s-naranja); }
 .dot.m-rojo { fill: var(--s-rojo); }
-.dot.m-none { fill: var(--s-none-edge); }
+.dot.m-none { fill: var(--bg); stroke: var(--s-none-edge); stroke-width: 1.8; }
 .map-info { margin: 12px 0 12px; padding: 12px 14px 6px; min-height: 6.4rem; background: var(--bg); border: 1px solid var(--line); border-left: 6px solid var(--line); }
 .map-info p { margin: 0 0 6px; max-width: none; }
 .map-val .pill { margin-right: 6px; }
 .map-fig figcaption { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .85rem; color: var(--ink-2); }
 .map-key { display: inline-flex; align-items: center; gap: 6px; }
-.map-key .dot { width: 11px; height: 11px; border-radius: 50%; }
+.map-key .dot { width: 11px; height: 11px; border-radius: 50%; border: 1px solid #13202b; }
 .map-key .dot.s-normal { background: var(--s-normal-edge); }
-.map-key .dot.s-none { background: var(--s-none-edge); }
+.map-key .dot.s-none { background: var(--bg); border: 2px solid var(--s-none-edge); }
 .map-credit { flex-basis: 100%; color: var(--muted); font-size: .8rem; }
 
 /* Accesos de la portada: un tema por recuadro, con lo último en una línea. */
@@ -272,8 +284,6 @@ p { margin: 0 0 12px; max-width: 44em; }
 .tile:hover strong { color: var(--link-hover); text-decoration-thickness: 3px; }
 .tile:focus-visible strong { color: #0b0c0c; }
 #snapshot { margin-top: 8px; }
-.page-note { margin: 0 0 40px; }
-footer p { max-width: 52em; }
 pre.bulletin { white-space: pre-wrap; word-break: break-word; background: var(--band); border-left: 6px solid var(--line); padding: 14px; margin: 0; font: .9rem/1.5 var(--mono); }
 
 /* Estados del río: niveles de SENAMHI. El nombre siempre va escrito. */
@@ -303,6 +313,7 @@ details.action summary { font-weight: 700; padding: 13px 0; }
 details.action blockquote { margin: 0 0 12px; padding: 2px 0 2px 16px; border-left: 4px solid var(--line); }
 details.fold { margin: 14px 0 0; }
 details.fold > summary { font-weight: 700; }
+#cards details.fold > summary { color: var(--ink); font-size: 1.05rem; }
 details.table { margin-top: 4px; }
 
 /* ---------- Teléfonos y botones ---------- */
@@ -317,7 +328,7 @@ details.table { margin-top: 4px; }
   font-size: .95rem;
   min-height: 42px;
   padding: 8px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ink-2);
   border-radius: 0;
   background: var(--bg);
   color: var(--ink);
@@ -327,8 +338,8 @@ details.table { margin-top: 4px; }
   align-items: center;
 }
 .btn:hover { color: var(--ink); border-color: var(--ink); }
-.btn.primary { background: var(--navy); border-color: var(--navy); color: #fff; font-weight: 700; }
-.btn.primary:hover { background: #07202f; color: #fff; }
+.btn.primary { background: var(--action); border-color: var(--action); color: var(--action-ink); font-weight: 700; }
+.btn.primary:hover { background: var(--action-hover); border-color: var(--action-hover); color: var(--action-ink); }
 .download { font-weight: 700; }
 
 /* ---------- Avisos ---------- */
@@ -336,10 +347,10 @@ details.table { margin-top: 4px; }
 .warning.l-amarillo { border-left-color: var(--s-amarillo); }
 .warning.l-naranja { border-left-color: var(--s-naranja); }
 .warning.l-rojo { border-left-color: var(--s-rojo); }
-.warning.l-meteo { border-left-color: var(--navy); }
+.warning.l-meteo { border-left-color: var(--action); }
 .warning-meta { font-size: .86rem; color: var(--muted); margin-bottom: 6px; }
 .warning-meta .pill { margin-right: 6px; }
-.warning h4 { font-size: 1.05rem; }
+.warning h3 { font-size: 1.05rem; margin-bottom: 8px; }
 .warning p { margin-bottom: 8px; }
 
 /* ---------- Tablas ---------- */
@@ -358,6 +369,8 @@ th:last-child, td:last-child { padding-right: 0; }
 table.reach { margin-bottom: 12px; }
 table.reach .cell-note.strong { color: var(--ink); font-size: .95rem; }
 table.reach td:last-child .cell-note { margin-top: 4px; }
+table.reach td.r .cell-note { white-space: nowrap; }
+table.reach th[scope="row"] { width: 34%; }
 .group-title { margin: 6px 0 4px; font-size: 1.05rem; }
 .name-btn { font: inherit; font-weight: 700; color: var(--link); background: none; border: 0; padding: 0; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; cursor: pointer; }
 .name-btn:hover { color: var(--link-hover); text-decoration-thickness: 3px; }
@@ -377,8 +390,8 @@ table.stations tr.selected th, table.stations tr.selected td { background: var(-
   table.stations th:nth-child(1) { width: 22%; }
   table.stations th:nth-child(2) { width: 12%; }
   table.stations th:nth-child(3) { width: 14%; }
-  table.stations th:nth-child(4) { width: 10%; }
-  table.stations th:nth-child(5) { width: 19%; }
+  table.stations th:nth-child(4) { width: 13%; }
+  table.stations th:nth-child(5) { width: 16%; }
   table.stations th:nth-child(6) { width: 12%; }
   table.stations th:nth-child(7) { width: 11%; }
   table.stations .spark { width: 100%; max-width: 120px; }
@@ -413,13 +426,12 @@ table.stations tr.selected th, table.stations tr.selected td { background: var(-
 
 /* Barras: lluvia por estación y llenado de reservorios. */
 table.bars th { font-weight: 400; width: 44%; padding-right: 12px; }
+table.bars.fill { max-width: 40rem; }
 table.bars th .cell-note { font-size: .82rem; }
 table.bars .bar-cell { vertical-align: middle; padding-right: 12px; }
 table.bars td.r { width: 5.2rem; white-space: nowrap; vertical-align: middle; }
 .bar { display: block; height: 14px; background: var(--c3); min-width: 2px; }
-.bar.flag { background: var(--navy); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bar.flag { background: #b6dafa; } }
-:root[data-theme="dark"] .bar.flag { background: #b6dafa; }
+.bar.flag { background: var(--ink); }
 
 /* ---------- Gráficos ---------- */
 .chart-sub { color: var(--muted); font-size: .92rem; margin-bottom: 10px; }
@@ -458,6 +470,7 @@ table.bars td.r { width: 5.2rem; white-space: nowrap; vertical-align: middle; }
 .zone-red { fill: var(--s-rojo); fill-opacity: .14; }
 .th line { stroke-width: 1.5; }
 .th text { font-size: 11.5px; font-weight: 700; fill: var(--ink-2); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.th-bg { fill: var(--bg); fill-opacity: .9; }
 .th-yellow line { stroke: var(--th-yellow); }
 .th-orange line { stroke: var(--th-orange); }
 .th-red line { stroke: var(--th-red); }
@@ -474,9 +487,13 @@ select { font: inherit; padding: 6px 8px; min-height: 40px; max-width: 100%; bor
 .tabs { display: inline-flex; }
 .tab { font: inherit; font-size: .92rem; min-height: 40px; padding: 6px 16px; border: 1px solid var(--ink-2); background: var(--bg); color: var(--ink); cursor: pointer; }
 .tab + .tab { border-left: 0; }
-.tab[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; font-weight: 700; }
+.tab[aria-pressed="true"] { background: var(--action); border-color: var(--action); color: var(--action-ink); font-weight: 700; }
 .detail-cols { margin-top: 30px; align-items: start; }
 .levels-box { background: var(--band); padding: 16px 18px 8px; }
+.detail-cols h3 { font-size: 1rem; margin-bottom: 8px; }
+/* Bloques en dos columnas (avisos, lluvia, Poechos, qué hacer): títulos del mismo tamaño. */
+.cols h2 { font-size: 1.2rem; margin-bottom: 12px; }
+.cols h3 { font-size: 1.05rem; }
 table.levels td { padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: .93rem; }
 table.levels tr:last-child td { border-bottom: 0; }
 table.levels tr.current td { font-weight: 700; }
@@ -484,21 +501,41 @@ table.levels tr.current td { font-weight: 700; }
 table.refs th { font-weight: 400; font-size: .93rem; padding: 8px 12px 8px 0; }
 table.refs td { font-weight: 700; white-space: nowrap; padding: 8px 0; font-size: .93rem; }
 
-/* ---------- Pie ---------- */
+/* ---------- Pie ----------
+   Arriba, la advertencia a todo el ancho; luego cuatro columnas (aviso de errores, secciones, páginas
+   para entender, fuentes oficiales) y una barra fina con autoría y licencias. */
 footer { background: var(--navy); color: rgba(255, 255, 255, .85); font-size: .9rem; }
-footer .wrap { padding-top: 34px; padding-bottom: 40px; }
+footer p { max-width: none; }
 footer a { color: #fff; }
 footer a:hover { color: #fff; }
 footer strong { color: #fff; }
-footer h3 { color: #fff; font-size: .95rem; margin: 0 0 8px; }
-footer ul { padding-left: 1.1rem; margin: 0; }
-.sources li { margin: .15rem 0; }
+.foot-warning { margin: 0; padding: 22px 0; border-bottom: 1px solid rgba(255, 255, 255, .16); }
+.foot-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px; padding: 28px 0 32px; }
+.foot-call { grid-column: 1 / -1; }
+@media (min-width: 900px) {
+  .foot-cols { grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 40px; padding: 36px 0 40px; }
+  .foot-call { grid-column: auto; }
+}
+footer h2 { font-size: .82rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: rgba(255, 255, 255, .72); margin: 0 0 10px; }
+footer .foot-call h2 { font-size: 1.1rem; letter-spacing: 0; text-transform: none; color: #fff; margin: 0 0 8px; }
+.foot-call p { margin: 0 0 14px; max-width: 30em; }
+.foot-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.foot-btn { background: #fff; border-color: #fff; color: #0f2e44; font-weight: 700; }
+.foot-btn:hover { background: #dfe9f1; border-color: #dfe9f1; color: #0f2e44; }
+.foot-btn.ghost { background: transparent; border-color: rgba(255, 255, 255, .5); color: #fff; font-weight: 400; }
+.foot-btn.ghost:hover { background: transparent; border-color: #fff; color: #fff; }
+.foot-fine { font-size: .82rem; color: rgba(255, 255, 255, .72); }
+footer ul { list-style: none; margin: 0; padding: 0; }
+footer li a { display: inline-block; padding: 4px 0; text-decoration: none; }
+footer li a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.foot-bar { background: var(--navy-deep); color: rgba(255, 255, 255, .72); font-size: .82rem; }
+.foot-bar .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; padding-top: 14px; padding-bottom: 16px; }
+.foot-bar p { margin: 0; }
 .ok { color: inherit; }
-.fail { color: var(--s-rojo); font-weight: 700; }
-footer .fail { color: #ffb4ab; }
+.fail { color: var(--th-red); font-weight: 700; }
 
 /* ---------- Páginas internas ---------- */
-main.wrap { padding-bottom: 48px; }
+main.wrap { padding-bottom: 56px; }
 main.wrap > section { margin-top: 30px; padding-top: 24px; border-top: 1px solid var(--line); }
 section.zone { border-top: 1px solid var(--line); margin-top: 34px; padding-top: 26px; }
 table.impacts td { padding: 14px 16px 14px 0; }
@@ -509,6 +546,9 @@ tr.th-row td { background: var(--band); padding-left: 8px; }
 tr.now-row td { background: var(--s-normal); color: var(--s-normal-ink); padding-left: 8px; }
 /* Páginas internas: una columna de lectura centrada; cabecera, título, texto y pie comparten el mismo ancho. */
 .inner .wrap { max-width: 820px; }
+.inner .site-header .wrap, .inner .service-nav .wrap, .inner footer .wrap { max-width: 1080px; }
+.inner h1 { margin-bottom: 14px; }
+.inner #sources td:last-child { overflow-wrap: anywhere; }
 .inner p { max-width: none; }
 .inner #sources td:nth-child(3), .inner #stations td:nth-child(3) { white-space: nowrap; }
 .prose > * { max-width: 44em; }
@@ -518,6 +558,11 @@ tr.now-row td { background: var(--s-normal); color: var(--s-normal-ink); padding
 .prose dl { margin: 0; }
 .prose dt { font-weight: 700; font-size: 1.12rem; margin-top: 26px; }
 .prose dd { margin: 6px 0 0; }
+
+/* Recuadro de advertencia con solo la primera frase en negrita. */
+.banner-note { font-weight: 400; }
+/* Zonas de «Qué pasó en cada zona»: el nombre en el título y los distritos debajo, en una línea atenuada. */
+.zone-places { display: block; margin-top: 4px; font-size: .95rem; font-weight: 400; color: var(--muted); }
 
 /* Esquemas del río (rio.html): el río va en el azul de las series; el resto, en el color del texto. */
 .basin { margin: 20px 0 22px; }
@@ -541,5 +586,5 @@ tr.now-row td { background: var(--s-normal); color: var(--s-normal-ink); padding
 @media print {
   .site-header, footer { background: none; color: var(--ink); }
   .site-name, footer a, footer strong { color: var(--ink); }
-  .service-nav, .share-bar, .skip, .tabs { display: none; }
+  .service-nav, .share-bar, .skip, .tabs, .foot-cols, .foot-bar { display: none; }
 }
