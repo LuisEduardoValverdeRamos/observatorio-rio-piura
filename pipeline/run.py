@@ -23,7 +23,7 @@ import logging
 import re
 from datetime import UTC, datetime, timedelta
 
-from pipeline import fmt
+from pipeline import files, fmt
 from pipeline.bulletin.image import render_png
 from pipeline.bulletin.text import is_rain_warning, render_bulletin
 from pipeline.client import Client, FetchError
@@ -85,11 +85,8 @@ FIXED_NOTES = [
 
 
 def write_json(path: Path, data: object, compact: bool = False) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
     layout = {"separators": (",", ":")} if compact else {"indent": 1}
-    tmp.write_text(json.dumps(data, ensure_ascii=False, **layout) + "\n", encoding="utf-8", newline="\n")
-    tmp.replace(path)
+    files.write_text(path, json.dumps(data, ensure_ascii=False, **layout) + "\n")
 
 
 def read_json(path: Path) -> dict | list | None:
@@ -474,8 +471,7 @@ def fetch_pechp(client: Client | None, now: datetime, tracker: SourceTracker) ->
                 text = pechp.report_csv(client, newest)
                 if not pechp.is_valid(text):
                     raise FetchError(f"El informe {newest} del PECHP no tiene el formato CSV esperado")
-                PECHP_DIR.mkdir(parents=True, exist_ok=True)
-                (PECHP_DIR / f"{newest}.csv").write_text(text, encoding="utf-8", newline="")
+                files.write_text(PECHP_DIR / f"{newest}.csv", text)
                 fetched_at = now
                 archived = sorted(PECHP_DIR.glob("*.csv"))
             tracker.record("pechp_csv", True, detail=f"último informe publicado: {newest or 'ninguno'}")
@@ -698,7 +694,7 @@ def main(argv: list[str] | None = None) -> int:
     write_json(LATEST_PATH, latest.model_dump(mode="json"), compact=True)
     write_json(STATUS_PATH, {"generated_at_utc": now.isoformat(), "sources": [s.model_dump(mode="json") for s in tracker.all()]})
     write_json(SEASON_PATH, season_overview(cfg, now), compact=True)
-    BULLETIN_TXT.write_text(render_bulletin(latest), encoding="utf-8", newline="\n")
+    files.write_text(BULLETIN_TXT, render_bulletin(latest))
     try:
         render_png(latest, BULLETIN_PNG)
     except Exception:  # la imagen es secundaria: nunca debe impedir publicar los datos

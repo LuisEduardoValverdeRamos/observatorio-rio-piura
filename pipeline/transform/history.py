@@ -7,10 +7,12 @@ y el primero que se publicó queda en `value_first` (lo que vio el público en s
 from __future__ import annotations
 
 import csv
+import io
 from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from pipeline import files
 from pipeline.models import Reading
 from pipeline.settings import HISTORY_DIR, LIMA
 
@@ -59,13 +61,11 @@ def upsert(readings: list[Reading], root: Path = HISTORY_DIR) -> tuple[int, int]
                 revised += 1
                 changed = True
         if changed:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_suffix(".tmp")
-            with tmp.open("w", encoding="utf-8", newline="") as fh:
-                writer = csv.DictWriter(fh, fieldnames=FIELDS, lineterminator="\n")
-                writer.writeheader()
-                writer.writerows(rows[k] for k in sorted(rows))
-            tmp.replace(path)
+            buffer = io.StringIO()
+            writer = csv.DictWriter(buffer, fieldnames=FIELDS, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows[k] for k in sorted(rows))
+            files.write_text(path, buffer.getvalue())
     return added, revised
 
 
