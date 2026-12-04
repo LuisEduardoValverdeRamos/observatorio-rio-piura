@@ -48,6 +48,8 @@ def parse(text: str) -> list[dict]:
     """Filas clave del informe con sus valores numéricos."""
     rows = {}
     for row in csv.DictReader(io.StringIO(text.lstrip("﻿"))):
+        if row["CUENCA"] is None or row["ESTACION"] is None:
+            continue  # fila cortada: no se puede saber a qué estación corresponde
         rows[(row["CUENCA"].strip().upper(), row["ESTACION"].strip().upper())] = row
     result = []
     for group, station, label in KEY_ROWS:
@@ -57,7 +59,7 @@ def parse(text: str) -> list[dict]:
         result.append(
             {
                 "label": label,
-                "unit": row["UNIDAD_MEDIDA"].strip(),
+                "unit": (row["UNIDAD_MEDIDA"] or "").strip(),
                 "at_07h": _number(row["CAUDAL07H"]),
                 "mean_24h": _number(row["PROMEDIO24H"]),
                 "max_24h": _number(row["MAXIMO24H"]),
@@ -71,7 +73,7 @@ def is_valid(text: str) -> bool:
     """True si el texto es un CSV del PECHP con sus columnas y al menos una fila clave."""
     try:
         return bool(parse(text)) and report_date(text) is not None
-    except (KeyError, ValueError, csv.Error):
+    except (KeyError, ValueError, AttributeError, csv.Error):
         return False
 
 

@@ -120,6 +120,15 @@ class SourceTracker:
         return list(self.items.values())
 
 
+def record_failure(tracker: SourceTracker, source: str, exc: Exception) -> None:
+    """Marca la fuente como fallida. Un error de datos (no de red) deja además su traza en el registro."""
+    if isinstance(exc, FetchError):
+        tracker.record(source, False, str(exc))
+        return
+    log.exception("Fuente %s: error inesperado", source)
+    tracker.record(source, False, f"error inesperado: {type(exc).__name__}: {exc}")
+
+
 def safely(tracker: SourceTracker, source: str, fallback, fn, *args):
     """Ejecuta una fuente; si sus datos traen algo inesperado, registra el fallo y devuelve el respaldo.
 
@@ -128,8 +137,7 @@ def safely(tracker: SourceTracker, source: str, fallback, fn, *args):
     try:
         return fn(*args)
     except Exception as exc:  # datos externos sin contrato: cualquier error se trata como fuente caída
-        log.exception("Fuente %s: error inesperado", source)
-        tracker.record(source, False, f"error inesperado: {type(exc).__name__}: {exc}")
+        record_failure(tracker, source, exc)
         return fallback
 
 
@@ -395,8 +403,8 @@ def fetch_rain(client: Client | None, cfg, now: datetime, tracker: SourceTracker
                 )
             history.upsert(readings)
             tracker.record("senamhi_api_lluvia", True, detail=f"{len(readings)} estaciones de la cuenca alta")
-        except FetchError as exc:
-            tracker.record("senamhi_api_lluvia", False, str(exc))
+        except Exception as exc:  # con datos raros se sigue con lo archivado (D31)
+            record_failure(tracker, "senamhi_api_lluvia", exc)
     now_local = now.astimezone(LIMA)
     result = []
     for st in cfg.rain_stations:
@@ -421,9 +429,9 @@ def fetch_rain(client: Client | None, cfg, now: datetime, tracker: SourceTracker
 def fetch_rain_day(client: Client | None, now: datetime, tracker: SourceTracker) -> RainDay | None:
     """Lluvia diaria de ayer en Piura. Se consulta una vez por día; el resto de corridas usa la caché."""
     cache = CACHE_DIR / "rain_day.json"
-    cached = read_json(cache)
+    saved = read_json(cache)
     day = (now.astimezone(LIMA) - timedelta(days=1)).strftime("%Y-%m-%d")
-    if client and (not cached or cached.get("date") != day):
+    if client and (not saved or saved.get("date") != day):
         try:
             data = senamhi_api.rain_daily(client, day)
             stations = [
@@ -445,12 +453,12 @@ def fetch_rain_day(client: Client | None, now: datetime, tracker: SourceTracker)
                     reporting=len(stations),
                     source="SENAMHI, observaciones diarias de precipitación",
                 )
-                cached = report.model_dump(mode="json")
-                write_json(cache, cached)
+                saved = report.model_dump(mode="json")
+                write_json(cache, saved)
             tracker.record("senamhi_api_lluvia_diaria", True, detail=f"{len(stations)} estaciones el {day}")
-        except FetchError as exc:
-            tracker.record("senamhi_api_lluvia_diaria", False, str(exc))
-    return RainDay.model_validate(cached) if cached else None
+        except Exception as exc:  # con datos raros se sigue con la caché (D31)
+            record_failure(tracker, "senamhi_api_lluvia_diaria", exc)
+    return RainDay.model_validate(saved) if saved else None
 
 
 def fetch_pechp(client: Client | None, now: datetime, tracker: SourceTracker) -> PechpReport | None:
@@ -475,9 +483,9 @@ def fetch_pechp(client: Client | None, now: datetime, tracker: SourceTracker) ->
                 fetched_at = now
                 archived = sorted(PECHP_DIR.glob("*.csv"))
             tracker.record("pechp_csv", True, detail=f"último informe publicado: {newest or 'ninguno'}")
-        except FetchError as exc:
-            tracker.record("pechp_csv", False, str(exc))
-    valid = [p for p in archived if pechp.is_valid(p.read_text(encoding="utf-8"))]
+        except Exception as exc:  # con datos raros se sigue con el último informe archivado (D31)
+            record_failure(tracker, "pechp_csv", exc)
+    valid =[p for p in archived if pechp.is_valid(p.read_text(encoding="utf-8"))]
     if not valid:
         return None
     text = valid[-1].read_text(encoding="utf-8")
