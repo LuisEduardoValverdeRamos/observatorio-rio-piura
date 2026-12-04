@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from pipeline import run
+from pipeline.client import FetchError
 from pipeline.models import RainDay, RainDayStation, Reading
 from pipeline.settings import LIMA, load_config
 from pipeline.transform import history
@@ -51,6 +52,20 @@ def history_root(tmp_path, monkeypatch):
     monkeypatch.setattr(history, "load_series", functools.partial(history.load_series, root=root))
     monkeypatch.setattr(history, "upsert", functools.partial(history.upsert, root=root))
     return root
+
+
+def test_record_failure_traces_only_data_errors(tracker, caplog):
+    try:
+        raise FetchError("sin respuesta")
+    except FetchError as exc:
+        run.record_failure(tracker, "red", exc)
+    try:
+        {}["code"]
+    except KeyError as exc:
+        run.record_failure(tracker, "datos", exc)
+    assert [r.getMessage() for r in caplog.records if r.exc_info] == ["Fuente datos: error inesperado"]
+    assert tracker.items["red"].error == "sin respuesta"
+    assert tracker.items["datos"].error.startswith("error inesperado: KeyError")
 
 
 def test_pechp_keeps_archived_report_when_listing_is_odd(tmp_path, monkeypatch, tracker):

@@ -292,8 +292,7 @@ def fetch_stations(
             monitoring = senamhi_api.monitoring_stations(client)
             tracker.record("senamhi_api_stations", True, detail=f"{len(monitoring)} estaciones")
         except Exception as exc:  # una lista rara no debe frenar las series de cada estación
-            log.exception("Lista de estaciones")
-            tracker.record("senamhi_api_stations", False, str(exc))
+            record_failure(tracker, "senamhi_api_stations", exc)
 
     today = now.astimezone(LIMA).strftime("%Y-%m-%d")
     states, failed, added, revised = [], [], 0, 0
