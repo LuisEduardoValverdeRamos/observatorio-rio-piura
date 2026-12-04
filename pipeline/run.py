@@ -1,10 +1,12 @@
 """Orquestador: fetch → transform → write.
 
-Uso:  python pipeline/run.py [--daily] [--offline]
+Uso:  python pipeline/run.py [--daily] [--offline] [--force]
 
 --daily    en esta corrida, las estaciones en calma consultan el contexto diario
            (type=DAILY) en vez de la serie horaria. Se activa solo entre 04:00 y 06:59.
 --offline  no consulta fuentes: recalcula latest.json desde el archivo y la caché.
+--force    consulta aunque la última consulta que respondió sea de hace menos de 30 min
+           (sin esta opción, la corrida termina sin consultar ni escribir nada).
 """
 
 from __future__ import annotations
@@ -53,6 +55,7 @@ from pipeline.settings import (
     CACHE_DIR,
     LATEST_PATH,
     LIMA,
+    MIN_FETCH_INTERVAL,
     PECHP_DIR,
     PUBLIC_URL,
     REPO_URL,
@@ -640,18 +643,43 @@ def summarize(cfg, states: list[StationState]) -> list[RiverSummary]:
     return summary
 
 
+def minutes_since_last_fetch(status: object, now: datetime) -> int | None:
+    """Minutos desde la última consulta a las series de SENAMHI que respondió, según status.json."""
+    if not isinstance(status, dict):
+        return None
+    for s in status.get("sources", []):
+        if s.get("source") == "senamhi_api_hydrogram" and s.get("last_success_utc"):
+            try:
+                last = datetime.fromisoformat(s["last_success_utc"])
+            except (TypeError, ValueError):
+                return None
+            return int((now - last).total_seconds() // 60)
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--daily", action="store_true", help="forzar consulta del contexto diario")
     parser.add_argument("--offline", action="store_true", help="no consultar fuentes")
+    parser.add_argument("--force", action="store_true", help="consultar aunque la última consulta sea reciente")
     parser.add_argument("--log-level", default="INFO")
     args = parser.parse_args(argv)
     logging.basicConfig(level=args.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
+    now = datetime.now(UTC).replace(microsecond=0)
+    if not (args.offline or args.force):
+        elapsed = minutes_since_last_fetch(read_json(STATUS_PATH), now)
+        limit = int(MIN_FETCH_INTERVAL.total_seconds() // 60)
+        if elapsed is not None and 0 <= elapsed < limit:
+            log.info(
+                "La última consulta a SENAMHI fue hace %d min (mínimo %d): no se consulta de nuevo ni se "
+                "escribe data/. Con --force se consulta igual.", elapsed, limit,
+            )
+            return 0
+
     cfg = load_config()
     peaks_catalog = load_yaml_list("historical_peaks.yml")
     transit_links = load_yaml_list("transit.yml")
-    now = datetime.now(UTC).replace(microsecond=0)
     now_local = now.astimezone(LIMA)
 
     previous_latest = read_json(LATEST_PATH) or {}

@@ -38,6 +38,10 @@ PUBLIC_URL = os.environ.get("OBSERVATORIO_PUBLIC_URL") or ""
 
 STALE_AFTER = timedelta(hours=3)
 SERIES_HOURS = 72
+# Una consulta por estación por hora (CLAUDE.md §2.8): si la última consulta que respondió fue hace
+# menos que esto, run.py no vuelve a consultar. Cubre el equipo que despierta y corre la tarea dos
+# veces seguidas, y deja pasar la corrida del minuto 20 que sigue a una corrida de recuperación.
+MIN_FETCH_INTERVAL = timedelta(minutes=30)
 
 SENAMHI_API = "https://servicios.senamhi.gob.pe/api"
 SENAMHI_WFS = "https://idesep.senamhi.gob.pe/geoserver/g_dbphisis/ows"

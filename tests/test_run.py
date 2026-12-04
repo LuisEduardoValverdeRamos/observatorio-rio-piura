@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import functools
+import json
 import shutil
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -102,6 +103,52 @@ def test_rain_day_keeps_cache_when_values_are_odd(tmp_path, monkeypatch, tracker
     assert day is not None and day.date == "2026-12-02"
     status = tracker.items["senamhi_api_lluvia_diaria"]
     assert not status.ok and "ValueError" in status.error
+
+
+def test_minutes_since_last_fetch():
+    status = {"sources": [
+        {"source": "pechp_csv", "last_success_utc": "2026-12-04T15:15:00Z"},
+        {"source": "senamhi_api_hydrogram", "last_success_utc": "2026-12-04T15:05:00Z"},
+    ]}
+    assert run.minutes_since_last_fetch(status, NOW) == 15
+    assert run.minutes_since_last_fetch({"sources": [{"source": "senamhi_api_hydrogram", "last_success_utc": None}]}, NOW) is None
+    assert run.minutes_since_last_fetch(None, NOW) is None
+    assert run.minutes_since_last_fetch([], NOW) is None
+
+
+class NoNetwork:
+    def __init__(self, *args, **kwargs) -> None:
+        raise AssertionError("no debía consultar")
+
+
+def _status_file(path: Path, minutes_ago: int) -> None:
+    when = (datetime.now(UTC) - timedelta(minutes=minutes_ago)).isoformat()
+    source = {"source": "senamhi_api_hydrogram", "ok": True, "last_attempt_utc": when, "last_success_utc": when}
+    path.write_text(json.dumps({"generated_at_utc": when, "sources": [source]}), encoding="utf-8")
+
+
+def test_recent_fetch_ends_run_without_consulting_or_writing(tmp_path, monkeypatch):
+    status = tmp_path / "status.json"
+    _status_file(status, 5)
+    monkeypatch.setattr(run, "STATUS_PATH", status)
+    monkeypatch.setattr(run, "LATEST_PATH", tmp_path / "latest.json")
+    monkeypatch.setattr(run, "Client", NoNetwork)
+
+    assert run.main([]) == 0
+    assert [p.name for p in tmp_path.iterdir()] == ["status.json"]
+    with pytest.raises(AssertionError, match="no debía consultar"):
+        run.main(["--force"])
+
+
+@pytest.mark.parametrize("minutes_ago", [45, -90])
+def test_old_or_future_fetch_does_not_block(tmp_path, monkeypatch, minutes_ago):
+    status = tmp_path / "status.json"
+    _status_file(status, minutes_ago)
+    monkeypatch.setattr(run, "STATUS_PATH", status)
+    monkeypatch.setattr(run, "LATEST_PATH", tmp_path / "latest.json")
+    monkeypatch.setattr(run, "Client", NoNetwork)
+    with pytest.raises(AssertionError, match="no debía consultar"):
+        run.main([])
 
 
 def test_pechp_tolerates_short_rows():
