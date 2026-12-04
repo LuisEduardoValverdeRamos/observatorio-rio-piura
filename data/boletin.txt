@@ -1,22 +1,21 @@
 *🌊 OBSERVATORIO RÍO PIURA*
-3 dic, 22:20 (hora de Perú)
+4 dic, 05:44 (hora de Perú)
 
 🟢 *Río Piura en la ciudad: NORMAL*
-• 300 m³/s, subiendo (dato de las 22:00)
+• 263 m³/s, bajando (dato de las 05:00)
 • Umbral amarillo: 900 m³/s
-• Aguas arriba, Puente Ñácara: 301 m³/s, NORMAL, subiendo. De ahí a la ciudad el agua tarda entre 10 y 36 h (estimación).
+• Aguas arriba, Puente Ñácara: 393 m³/s, NORMAL, subiendo. De ahí a la ciudad el agua tarda entre 10 y 36 h (estimación).
 • Bajo Piura: no tiene estación. El último punto medido es Puente Eguiguren, en la ciudad
 
-🟠 *Río Chira en Amotape: NARANJA*
-• 1 056 m³/s, bajando (dato de las 22:00)
-• Umbral rojo: 1 300 m³/s
+🟡 *Río Chira en Amotape: AMARILLO*
+• 795 m³/s, bajando (dato de las 05:00)
+• Umbral naranja: 1 000 m³/s
 • Poechos descargó 845 m³/s al Chira a las 07:00 del 3 dic (PECHP)
 
 *Avisos de SENAMHI*
 • Lluvias de nivel extremo en la costa norte: N.° 496 vigente
 • El 2 dic cayeron 54,0 mm en Santo Domingo
-• Ríos, N.° 1791 (naranja), estación Puente Simón Rodríguez: probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río
-• Ríos, N.° 1790 (amarillo), estación San Pedro: probables condiciones que podrían afectar las actividades en el río y zonas aledañas
+• Ríos, N.° 1792 (amarillo), estación El Tigre: se esperan condiciones que podrían afectar las actividades en el río y zonas aledañas
 
 La alerta y la orden de evacuar las dan su municipalidad o el COER.
 Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 SAMU (urgencias médicas)
@@ -24,4 +23,4 @@ Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 S
 Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial.
 Fuente: SENAMHI y PECHP, datos sujetos a revisión.
 Más: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
-Próxima actualización: 23:20
+Próxima actualización: 06:20

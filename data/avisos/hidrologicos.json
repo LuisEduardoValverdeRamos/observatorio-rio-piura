@@ -1,23 +1,12 @@
 [
  {
-  "number": 1791,
-  "station": "PTE. SIMÓN RODRÍGUEZ",
-  "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO CHIRA - ESTACIÓN PTE. SIMÓN RODRÍGUEZ",
-  "level": "naranja",
-  "level_text": "NARANJA",
-  "issued_utc": "2026-12-04T00:00:00Z",
-  "danger": "Probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
-  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
-  "source": "SENAMHI PHISIS (WFS)"
- },
- {
-  "number": 1790,
-  "station": "SAN PEDRO",
-  "title": "INCREMENTO DEL CAUDAL DEL RÍO CHARANAL - ESTACIÓN SAN PEDRO",
+  "number": 1792,
+  "station": "EL TIGRE",
+  "title": "INCREMENTO DEL CAUDAL DEL RÍO TUMBES - ESTACIÓN EL TIGRE",
   "level": "amarillo",
   "level_text": "AMARILLO",
-  "issued_utc": "2026-12-03T23:00:00Z",
-  "danger": "Probables condiciones que podrían afectar las actividades en el río y zonas aledañas.",
+  "issued_utc": "2026-12-04T10:00:00Z",
+  "danger": "Se esperan condiciones que podrían afectar las actividades en el río y zonas aledañas.",
   "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
   "source": "SENAMHI PHISIS (WFS)"
  }
