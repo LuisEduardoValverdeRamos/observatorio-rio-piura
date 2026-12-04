@@ -6,6 +6,7 @@ dist/
 _site/
 .venv/
 data/boletin.png
+data/boletin.tmp.png
 data/cache/*.log
 data/cache/*.lock
 
