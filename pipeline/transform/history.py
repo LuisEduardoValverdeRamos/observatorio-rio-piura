@@ -2,12 +2,17 @@
 
 Una fila por hora y estación. Si SENAMHI revisa un valor, se guarda el nuevo en `value`
 y el primero que se publicó queda en `value_first` (lo que vio el público en su momento).
+
+Un archivo dañado (una fila cortada, marcas de conflicto de git) no frena la corrida: al leer
+la serie se saltan las filas que no se entienden. Si hay filas sin hora, upsert falla en vez de
+reescribir el archivo, y la estación queda anotada como fallida hasta que alguien lo revise.
 """
 
 from __future__ import annotations
 
 import csv
 import io
+import logging
 from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -15,6 +20,8 @@ from pathlib import Path
 from pipeline import files
 from pipeline.models import Reading
 from pipeline.settings import HISTORY_DIR, LIMA
+
+log = logging.getLogger(__name__)
 
 FIELDS = [*Reading.model_fields, "value_first"]
 
@@ -83,9 +90,22 @@ def load_series(
         cursor = (cursor + timedelta(days=32)).replace(day=1)
     series = []
     for month in months:
-        for row in _read(_path(code, month, root)).values():
-            t = datetime.fromisoformat(row["time_local"]).astimezone(LIMA)
-            if start <= t <= end:
+        path = _path(code, month, root)
+        try:
+            rows = list(_read(path).values())
+        except (KeyError, ValueError, csv.Error) as exc:
+            log.warning("%s no se puede leer (%s: %s); se omite", path, type(exc).__name__, exc)
+            continue
+        skipped = 0
+        for row in rows:
+            try:
+                t = datetime.fromisoformat(row["time_local"]).astimezone(LIMA)
                 value = float(row["value"]) if row["value"] and row["quality"] != "suspect" else None
+            except (TypeError, ValueError):
+                skipped += 1
+                continue
+            if start <= t <= end:
                 series.append((t, value))
+        if skipped:
+            log.warning("%s: %d filas dañadas no se usan", path, skipped)
     return sorted(series)

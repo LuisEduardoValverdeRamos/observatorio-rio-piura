@@ -217,6 +217,24 @@ def test_first_value_after_missing_hour_is_not_a_revision(tmp_path):
     assert float(last[header.index("value_first")]) == pytest.approx(reading.value)
 
 
+def test_damaged_history_file_is_read_but_not_rewritten(tmp_path):
+    payload = json.loads((FIXTURES / "hydrogram_210503.json").read_text(encoding="utf-8"))["data"]
+    readings = readings_from_hydrogram(payload, STATION, TH, datetime(2026, 11, 28, 21, tzinfo=UTC))
+    history.upsert(readings[:-1], tmp_path)
+    path = tmp_path / readings[0].time_local.strftime("%Y-%m") / "210503.csv"
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    # Marcas de conflicto de git y una última fila cortada a la mitad.
+    damaged = "".join([lines[0], "<<<<<<< HEAD\n", *lines[1:], "=======\n", ">>>>>>> abc123\n", lines[-1][:40] + "\n"])
+    path.write_text(damaged, encoding="utf-8", newline="")
+    start, end = readings[0].time_local, readings[-1].time_local
+    assert len(history.load_series("210503", start, end, tmp_path)) == len(readings) - 1
+    with pytest.raises(TypeError):
+        history.upsert(readings[-1:], tmp_path)
+    assert path.read_text(encoding="utf-8") == damaged
+    path.write_text("basura sin cabecera\n1,2\n", encoding="utf-8")
+    assert history.load_series("210503", start, end, tmp_path) == []
+
+
 def test_trend_uses_six_hours_when_available():
     # Subida lenta: +30 m³/s en 3 h no llega al piso (5 % de 960 = 48), +60 en 6 h sí.
     series = _series([900, 910, 920, 930, 940, 950, 960])
