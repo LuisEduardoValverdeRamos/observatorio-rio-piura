@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ríos y estaciones · Observatorio Río Piura</title>
-<meta name="description" content="Caudal de las 14 estaciones de SENAMHI en los ríos Piura, Chira y Tumbes: gráficos de 72 horas y de la temporada, con sus umbrales.">
-<meta name="theme-color" content="#0e2f47">
+<meta name="description" content="Caudal de las estaciones de SENAMHI en los ríos Piura, Chira y Tumbes: gráficos de 72 horas y de la temporada, con sus umbrales.">
+<meta name="theme-color" content="#0f2e44">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -18,18 +18,19 @@
       <h1>Ríos y estaciones</h1>
       <p class="updated" id="updated">Cargando datos…</p>
       <div class="banner" id="stale" role="alert" hidden></div>
+      <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
       <div id="rivers" hidden>
         <h2>Río Piura: de Chulucanas a la ciudad</h2>
-        <p class="chart-sub">Caudal de las últimas 72 horas en las tres estaciones del cauce, en m³/s.</p>
+        <p class="chart-sub">Agua que pasó en las últimas 72 horas por Ñácara (Chulucanas), Tambogrande y Eguiguren (ciudad), en metros cúbicos por segundo (m³/s).</p>
         <div class="legend" id="flow-legend"></div>
         <div class="chart" id="flow-chart"></div>
         <details class="table">
-          <summary><span>Ver estos datos en tabla</span></summary>
+          <summary><span>Ver los datos en tabla</span></summary>
           <div class="table-scroll" id="flow-table"></div>
         </details>
 
         <h2 class="spaced">Todas las estaciones</h2>
-        <p class="chart-sub">De aguas arriba hacia aguas abajo. El nombre de cada estación abre su gráfico.</p>
+        <p class="chart-sub">Ordenadas de la sierra hacia el mar. Toque el nombre de una estación para ver su gráfico.</p>
         <div id="cards"></div>
 
         <div id="hydro">
@@ -43,15 +44,15 @@
           </div>
           <div class="chart" id="chart"></div>
           <p class="legend-note" id="chart-note"></p>
-          <p class="chart-links"><a class="download" id="chart-csv" href="#" download hidden>Descargar los datos del mes (CSV)</a></p>
-          <details class="table">
-            <summary><span>Ver los datos en tabla</span></summary>
-            <div class="table-scroll" id="chart-table"></div>
-          </details>
           <div class="cols detail-cols">
             <div class="levels-box" id="chart-legend"></div>
             <div id="chart-refs"></div>
           </div>
+          <details class="table">
+            <summary><span>Ver los datos en tabla</span></summary>
+            <div class="table-scroll" id="chart-table"></div>
+          </details>
+          <p class="chart-links"><a class="download" id="chart-csv" href="#" download hidden>Descargar los datos del mes (CSV)</a></p>
         </div>
       </div>
     </div>

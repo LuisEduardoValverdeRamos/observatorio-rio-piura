@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Estado del sistema · Observatorio Río Piura</title>
 <meta name="description" content="Resultado de la última consulta a cada fuente y antigüedad del dato por estación.">
+<meta name="theme-color" content="#0f2e44">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -15,7 +16,7 @@
   <h1 id="contenido">Estado del sistema</h1>
 </div>
 <div class="wrap">
-  <div class="updated" id="updated">Cargando…</div>
+  <p class="updated" id="updated">Cargando datos…</p>
 </div>
 <main class="wrap">
   <section>
@@ -26,28 +27,41 @@
     <h2>Estaciones</h2>
     <div class="table-wrap"><table id="stations"></table></div>
   </section>
-  <p class="small muted">El pipeline corre una vez por hora. Si una fuente falla, el sitio sigue mostrando el último dato archivado, con su hora.</p>
+  <p class="small muted">El observatorio consulta las fuentes una vez por hora. Si una no responde, el sitio sigue mostrando el último dato guardado, con su hora.</p>
 </main>
 <!--@include footer.html-->
 <script>
 "use strict";
 const fmt = new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const when = (iso) => (iso ? fmt.format(new Date(iso)) : "—");
+// «4 dic, 05:50», sin el punto de la abreviatura, como en el resto del sitio.
+const when = (iso) => (iso ? fmt.format(new Date(iso)).replace(".", "") : "—");
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const SOURCE = {
+  senamhi_api_stations: "SENAMHI: lista de estaciones",
+  senamhi_api_hydrogram: "SENAMHI: caudal por hora",
+  senamhi_wfs_avisos: "SENAMHI: avisos de ríos",
+  senamhi_wfs_reservorios: "SENAMHI: reservorios",
+  pechp_csv: "PECHP: informe diario",
+  senamhi_api_lluvia: "SENAMHI: lluvia por hora",
+  senamhi_api_lluvia_diaria: "SENAMHI: lluvia del día",
+  senamhi_api_avisos_meteo: "SENAMHI: avisos de lluvia y del tiempo",
+};
+const QUALITY = { ok: "al día", stale: "desactualizado" };
+const THRESHOLDS = { api: "de SENAMHI, en línea", config: "copia guardada" };
 fetch("data/latest.json", { cache: "no-cache" })
   .then((r) => r.json())
   .then((d) => {
-    document.getElementById("updated").textContent = `Última corrida del pipeline: ${when(d.generated_at_utc)} (hora de Perú).`;
+    document.getElementById("updated").textContent = `Última consulta a las fuentes: ${when(d.generated_at_utc)} (hora de Perú).`;
     document.getElementById("sources").innerHTML =
-      "<thead><tr><th>Fuente</th><th>Resultado</th><th>Último éxito</th><th>Detalle</th></tr></thead><tbody>" +
-      d.sources.map((s) => `<tr><td>${esc(s.source)}</td><td class="${s.ok ? "ok" : "fail"}">${s.ok ? "OK" : "FALLÓ"}</td><td>${when(s.last_success_utc)}</td><td>${esc(s.detail || s.error || "")}</td></tr>`).join("") +
+      '<thead><tr><th scope="col">Fuente</th><th scope="col">Resultado</th><th scope="col">Última respuesta correcta</th><th scope="col">Detalle</th></tr></thead><tbody>' +
+      d.sources.map((s) => `<tr><th scope="row">${esc(SOURCE[s.source] || s.source)}</th><td class="${s.ok ? "ok" : "fail"}">${s.ok ? "Respondió" : "No respondió"}</td><td>${when(s.last_success_utc)}</td><td>${esc(s.detail || s.error || "")}</td></tr>`).join("") +
       "</tbody>";
     document.getElementById("stations").innerHTML =
-      "<thead><tr><th>Estación</th><th>Código</th><th>Último dato</th><th>Calidad</th><th>Umbrales</th></tr></thead><tbody>" +
-      d.stations.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.code)}</td><td>${when(s.time_local)}</td><td class="${s.quality === "ok" ? "ok" : "fail"}">${esc(s.quality)}${s.from_cache ? " (archivo)" : ""}</td><td>${esc(s.thresholds_source)}</td></tr>`).join("") +
+      '<thead><tr><th scope="col">Estación</th><th scope="col">Código</th><th scope="col">Último dato</th><th scope="col">Dato</th><th scope="col">Umbrales</th></tr></thead><tbody>' +
+      d.stations.map((s) => `<tr><th scope="row">${esc(s.name)}</th><td>${esc(s.code)}</td><td>${when(s.time_local)}</td><td class="${s.quality === "ok" ? "ok" : "fail"}">${QUALITY[s.quality] || "sin dato"}${s.from_cache ? " (dato guardado)" : ""}</td><td>${THRESHOLDS[s.thresholds_source] || "sin umbrales"}</td></tr>`).join("") +
       "</tbody>";
   })
-  .catch(() => { document.getElementById("updated").textContent = "No se pudo leer data/latest.json."; });
+  .catch(() => { document.getElementById("updated").textContent = "No se pudieron cargar los datos. Revise su conexión y vuelva a intentar."; });
 </script>
 </body>
 </html>

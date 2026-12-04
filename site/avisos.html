@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Avisos de SENAMHI · Observatorio Río Piura</title>
-<meta name="description" content="Avisos hidrológicos y de lluvia de SENAMHI vigentes para Piura.">
-<meta name="theme-color" content="#0e2f47">
+<meta name="description" content="Avisos de SENAMHI sobre ríos y lluvia para Piura y Tumbes, vigentes y próximos, con su texto.">
+<meta name="theme-color" content="#0f2e44">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -18,11 +18,13 @@
       <h1>Avisos de SENAMHI</h1>
       <p class="updated" id="updated">Cargando datos…</p>
       <div class="banner" id="stale" role="alert" hidden></div>
+      <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
       <div id="warnings" hidden>
         <div class="cols">
           <div id="hydro-warnings"></div>
           <div id="weather-warnings"></div>
         </div>
+        <p class="small muted">Avisos de SENAMHI tal como los publica, consultados cada hora. Más avisos en <a href="https://www.senamhi.gob.pe/" rel="noopener">senamhi.gob.pe</a>.</p>
       </div>
     </div>
   </section>

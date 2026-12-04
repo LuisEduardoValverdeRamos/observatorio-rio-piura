@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Observatorio Río Piura</title>
-<meta name="description" content="Caudal de los ríos Piura y Chira en tiempo casi real, con los umbrales oficiales de SENAMHI y lo que significa para el Bajo Piura.">
-<meta name="theme-color" content="#0e2f47">
+<meta name="description" content="Cuánta agua traen ahora los ríos Piura y Chira, comparada con los umbrales oficiales de SENAMHI. Datos de cada hora, para Piura y el Bajo Piura.">
+<meta name="theme-color" content="#0f2e44">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 <!--OPENGRAPH-->
@@ -23,15 +23,15 @@
       <div class="river-grid" id="situation" aria-live="polite"></div>
 
       <div class="share-bar" id="share">
-        <span class="share-label">Compartir por WhatsApp</span>
-        <button class="btn primary" id="copy" type="button">Copiar boletín</button>
-        <a class="btn" id="wa" href="data/boletin.txt" rel="noopener">Abrir en WhatsApp</a>
+        <span class="share-label">Compartir el boletín</span>
+        <a class="btn primary" id="wa" href="data/boletin.txt" rel="noopener">Enviar por WhatsApp</a>
+        <button class="btn" id="copy" type="button">Copiar texto</button>
         <a class="btn" href="data/boletin.png" download="observatorio-rio-piura.png">Descargar imagen</a>
         <span class="small" id="copy-msg" role="status"></span>
       </div>
       <details class="fold" id="snapshot" open>
         <summary><span>Ver el boletín en texto</span></summary>
-        <pre class="bulletin"><!--SNAPSHOT-->Si este texto no cambia en unos segundos, revise su conexión. El resumen más reciente está en <a href="data/boletin.txt">data/boletin.txt</a>.</pre>
+        <pre class="bulletin"><!--SNAPSHOT-->Si este texto no cambia en unos segundos, revise su conexión. El boletín más reciente está en <a href="data/boletin.txt">este archivo de texto</a>.</pre>
       </details>
     </div>
   </section>
@@ -49,17 +49,17 @@
             <span class="map-key"><span class="dot s-naranja"></span>Naranja</span>
             <span class="map-key"><span class="dot s-rojo"></span>Rojo</span>
             <span class="map-key"><span class="dot s-none"></span>Sin dato</span>
-            <span class="map-credit">Niveles de SENAMHI. Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.</span>
+            <span class="map-credit">Colores según los umbrales de SENAMHI. Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.</span>
           </figcaption>
         </figure>
 
         <div class="howto" id="como-leer">
           <h3>Cómo leer el mapa</h3>
           <ol class="steps">
-            <li><strong>Llueve en la sierra</strong><span>Canchaque, Chalaco, Huarmaca. Ahí empieza la crecida. <a href="lluvia.html">Ver lluvia</a></span></li>
-            <li><strong>El río sube aguas arriba</strong><span>Chulucanas (Puente Ñácara) y Tambogrande lo miden primero.</span></li>
-            <li><strong>Llega a la ciudad de Piura</strong><span>Entre 10 y 36 horas después de Chulucanas, según el cálculo del observatorio.</span></li>
-            <li><strong>Sigue al Bajo Piura</strong><span>124 km sin estaciones, hasta la laguna La Niña. <a href="bajo-piura.html">Ver Bajo Piura</a></span></li>
+            <li><strong>Llueve en la sierra</strong><span>En Canchaque, Chalaco o Huarmaca. Ahí empieza la crecida, la subida fuerte del río. <a href="lluvia.html">Ver lluvia</a></span></li>
+            <li><strong>El río crece primero aguas arriba</strong><span>Es decir, antes de la ciudad: en Puente Ñácara (Chulucanas) y en Tambogrande.</span></li>
+            <li><strong>Llega a la ciudad de Piura</strong><span>Entre 10 y 36 horas después que en Puente Ñácara. Es una estimación del observatorio.</span></li>
+            <li><strong>Sigue al Bajo Piura</strong><span>124 km de río sin estaciones, hasta el mar. <a href="bajo-piura.html">Ver Bajo Piura</a></span></li>
           </ol>
           <p class="howto-note"><strong>Poechos está en otro río, el Chira.</strong> Sus descargas van hacia Sullana y Amotape, no al Bajo Piura. <a href="rio.html">Cómo funciona el río</a></p>
         </div>
@@ -71,14 +71,14 @@
     <div class="wrap">
       <h2>Ver más</h2>
       <ul class="tiles" id="tiles">
-        <li><a class="tile" href="bajo-piura.html"><strong>Bajo Piura</strong><span id="t-bajo">Qué viene de aguas arriba y cuándo llegaría.</span></a></li>
-        <li><a class="tile" href="avisos.html"><strong>Avisos de SENAMHI</strong><span id="t-avisos">Avisos de ríos y de lluvia vigentes.</span></a></li>
+        <li><a class="tile" href="bajo-piura.html"><strong>Bajo Piura</strong><span>Qué viene de Chulucanas y Tambogrande, y cuándo llegaría a la ciudad.</span></a></li>
+        <li><a class="tile" href="avisos.html"><strong>Avisos de SENAMHI</strong><span id="t-avisos">Avisos de SENAMHI sobre ríos y lluvia.</span></a></li>
         <li><a class="tile" href="rios.html"><strong>Ríos y estaciones</strong><span id="t-rios">Gráficos de 72 horas y de la temporada.</span></a></li>
         <li><a class="tile" href="lluvia.html"><strong>Lluvia</strong><span id="t-lluvia">Dónde llovió más y cuánto llueve ahora en la sierra.</span></a></li>
-        <li><a class="tile" href="poechos.html"><strong>Poechos y reservorios</strong><span id="t-poechos">Llenado y descargas, según el PECHP.</span></a></li>
+        <li><a class="tile" href="poechos.html"><strong>Poechos y reservorios</strong><span id="t-poechos">Cuánto se ha llenado Poechos y cuánta agua descarga al Chira.</span></a></li>
         <li><a class="tile" href="que-hacer.html"><strong>Qué hacer y teléfonos</strong><span>Recomendaciones de INDECI. Defensa Civil: 115.</span></a></li>
         <li><a class="tile" href="impactos.html"><strong>Qué pasó en cada zona</strong><span>Crecidas de 1983, 1998, 2017 y 2023, con su caudal.</span></a></li>
-        <li><a class="tile" href="rio.html"><strong>Cómo funciona el río</strong><span>De la sierra al mar, y cuánto aguanta el cauce.</span></a></li>
+        <li><a class="tile" href="rio.html"><strong>Cómo funciona el río</strong><span>De la sierra al mar, y cuánto aguanta el río.</span></a></li>
       </ul>
     </div>
   </section>
