@@ -18,6 +18,6 @@
   source: MINSA, contacto y números de emergencia (gob.pe)
   url: https://www.gob.pe/institucion/minsa/contacto-y-numeros-de-emergencias
 - number: "119"
-  label: Mensajes de voz en emergencias: marque 1 para grabar y 2 para escuchar
+  label: "Mensajes de voz en emergencias: marque 1 para grabar y 2 para escuchar"
   source: MTC, nota del 10-ago-2026 (gob.pe)
   url: https://www.gob.pe/institucion/mtc/noticias/1427554-mtc-recuerda-a-la-ciudadania-el-uso-de-la-linea-119-ante-sismos-y-otras-emergencias
