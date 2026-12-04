@@ -13,7 +13,7 @@ from pipeline.bulletin.text import headlines, render_bulletin
 from pipeline.models import Latest, StationConfig, Thresholds
 from pipeline.settings import LIMA, load_config
 from pipeline.transform import derive, history
-from pipeline.transform.normalize import readings_from_hydrogram, thresholds_from_api
+from pipeline.transform.normalize import reading_quality, readings_from_hydrogram, thresholds_from_api
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TH = Thresholds(yellow=900, orange=1290, red=1900)
@@ -221,6 +221,26 @@ def test_trend_uses_six_hours_when_available():
     # Subida lenta: +30 m³/s en 3 h no llega al piso (5 % de 960 = 48), +60 en 6 h sí.
     series = _series([900, 910, 920, 930, 940, 950, 960])
     assert derive.trend(series, "flow").label == "subiendo"
+
+
+def test_trend_floor_for_level_stations():
+    # Estación de nivel: +0,04 m en 6 h no llega al piso (0,05 m o 5 %); +0,06 m sí.
+    assert derive.trend(_series([1.00, 1.01, 1.02, 1.02, 1.03, 1.03, 1.04]), "level").label == "estable"
+    assert derive.trend(_series([1.00, 1.01, 1.02, 1.03, 1.04, 1.05, 1.06]), "level").label == "subiendo"
+
+
+def test_suspect_readings_are_archived_but_not_used(tmp_path):
+    assert reading_quality(None, TH) == "missing"
+    assert reading_quality(-1.0, TH) == "suspect"
+    assert reading_quality(float("nan"), TH) == "suspect"
+    assert reading_quality(19_000.0, TH) == "ok"
+    assert reading_quality(19_000.1, TH) == "suspect"  # más de 10 veces el umbral rojo
+    payload = json.loads((FIXTURES / "hydrogram_210503.json").read_text(encoding="utf-8"))["data"]
+    reading = readings_from_hydrogram(payload, STATION, TH, datetime(2026, 11, 28, 21, tzinfo=UTC))[-1]
+    odd = reading.model_copy(update={"value": -5.0, "quality": "suspect"})
+    history.upsert([odd], tmp_path)
+    t = reading.time_local
+    assert history.load_series("210503", t, t, tmp_path) == [(t, None)]
 
 
 def test_invalid_thresholds_are_discarded():

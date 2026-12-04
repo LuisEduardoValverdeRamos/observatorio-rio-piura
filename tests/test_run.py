@@ -12,8 +12,8 @@ import pytest
 
 from pipeline import run
 from pipeline.client import FetchError
-from pipeline.models import RainDay, RainDayStation, Reading
-from pipeline.settings import LIMA, load_config
+from pipeline.models import RainDay, RainDayStation, Reading, Thresholds
+from pipeline.settings import LIMA, load_config, load_yaml_list
 from pipeline.transform import history
 from pipeline.transform.normalize import readings_from_hydrogram, thresholds_from_api
 
@@ -30,6 +30,8 @@ class FakeClient:
     def _answer(self, url: str):
         for fragment, answer in self.responses.items():
             if fragment in url:
+                if isinstance(answer, Exception):
+                    raise answer
                 return answer
         raise AssertionError(f"consulta no prevista: {url}")
 
@@ -66,6 +68,52 @@ def test_record_failure_traces_only_data_errors(tracker, caplog):
     assert [r.getMessage() for r in caplog.records if r.exc_info] == ["Fuente datos: error inesperado"]
     assert tracker.items["red"].error == "sin respuesta"
     assert tracker.items["datos"].error.startswith("error inesperado: KeyError")
+
+
+def test_one_station_failing_does_not_stop_the_others(tracker, history_root):
+    cfg = load_config()
+    payload = json.loads((FIXTURES / "hydrogram_210503.json").read_text(encoding="utf-8"))
+    client = FakeClient({
+        "/stations/210503/hydrogram": payload,
+        "/hydrogram": FetchError("HTTP 500"),
+        "/hydrology/stations": {"status": True, "data": [{"sin": "code"}]},
+    })
+
+    states = run.fetch_stations(client, cfg, NOW, {}, tracker, False, [], [])
+
+    assert len(states) == len(cfg.stations)
+    city = next(s for s in states if s.code == "210503")
+    assert not city.from_cache and city.fetched_at_utc == NOW and city.thresholds_source == "api"
+    assert all(s.from_cache for s in states if s.code != "210503")
+    hydro = tracker.items["senamhi_api_hydrogram"]
+    assert hydro.ok and hydro.detail.startswith(f"1/{len(cfg.stations)} ") and "210503" not in hydro.error
+    assert not tracker.items["senamhi_api_stations"].ok
+
+
+def test_stale_reading_keeps_value_but_not_trend_or_arrival(history_root):
+    station = next(s for s in load_config().stations if s.code == "47E0415A")
+    t0 = datetime(2026, 12, 4, 6, tzinfo=LIMA)
+    history.upsert([
+        Reading(
+            source="SENAMHI", station_code=station.code, station_name=station.name, river=station.river,
+            basin=station.basin, lat=station.lat, lon=station.lon, variable="flow", unit="m3/s",
+            time_local=t0 - timedelta(hours=h), time_utc=(t0 - timedelta(hours=h)).astimezone(UTC),
+            value=160.0 - 10 * h, fetched_at_utc=NOW, quality="ok",
+        )
+        for h in range(7)
+    ])
+    links = load_yaml_list("transit.yml")
+    th = Thresholds(yellow=300, orange=450, red=600)
+
+    def state(after: timedelta):
+        return run.build_state(station, th, "api", (t0 + after).astimezone(UTC), None, None, [], links, None, False)
+
+    fresh, stale = state(timedelta(hours=2, minutes=59)), state(timedelta(hours=3, minutes=1))
+    assert fresh.quality == "ok" and fresh.trend.label == "subiendo" and fresh.trend.delta_6h == 60
+    assert fresh.downstream and fresh.downstream[0].eta_from_local == t0 + timedelta(hours=10)
+    assert stale.quality == "stale" and stale.value == fresh.value == 160 and stale.age_minutes == 181
+    assert stale.trend.label is None and all(link.eta_from_local is None for link in stale.downstream)
+    assert stale.status == "normal" and stale.next_threshold == "yellow"
 
 
 def test_pechp_keeps_archived_report_when_listing_is_odd(tmp_path, monkeypatch, tracker):
