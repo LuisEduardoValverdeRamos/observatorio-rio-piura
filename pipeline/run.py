@@ -1,10 +1,20 @@
-"""Orquestador: fetch → transform → write.
+"""Orquestador: consulta las fuentes, archiva las lecturas y escribe data/.
+
+En cada corrida:
+1. Consulta la API de SENAMHI (estado de las estaciones, serie de cada estación, lluvia de la
+   última hora, lluvia de ayer y avisos meteorológicos), el WFS de SENAMHI (avisos hidrológicos y
+   reservorios) y el informe diario del PECHP. Una consulta por estación.
+2. Archiva las lecturas en data/history/AAAA-MM/{código}.csv y el CSV del PECHP en data/pechp/.
+3. Con lo archivado calcula estado, tendencia, picos y tiempos de llegada, y escribe
+   data/latest.json, data/season.json, data/status.json, data/boletin.txt y data/boletin.png.
+Si una fuente falla o trae datos raros, queda anotada en status.json y se usa su último dato guardado.
 
 Uso:  python pipeline/run.py [--daily] [--offline] [--force]
 
---daily    en esta corrida, las estaciones en calma consultan el contexto diario
-           (type=DAILY) en vez de la serie horaria. Se activa solo entre 04:00 y 06:59.
---offline  no consulta fuentes: recalcula latest.json desde el archivo y la caché.
+--daily    fuerza el modo diario, que sin esta opción rige solo entre 04:00 y 06:59: las estaciones
+           en calma sin contexto del día piden la serie diaria (type=DAILY) en vez de la horaria.
+--offline  no consulta fuentes: recalcula todo desde el archivo y la caché a la hora de la última
+           corrida, que no cambia.
 --force    consulta aunque la última consulta que respondió sea de hace menos de 30 min
            (sin esta opción, la corrida termina sin consultar ni escribir nada).
 """
