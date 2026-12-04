@@ -677,12 +677,16 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 0
 
+    previous_latest = read_json(LATEST_PATH) or {}
+    if args.offline and previous_latest.get("generated_at_utc"):
+        # Sin consulta no hay datos nuevos: se recalcula a la hora de la última corrida, para que el
+        # sitio no muestre como recién actualizado lo que no lo está y la salida sea reproducible.
+        now = datetime.fromisoformat(previous_latest["generated_at_utc"])
+    now_local = now.astimezone(LIMA)
+
     cfg = load_config()
     peaks_catalog = load_yaml_list("historical_peaks.yml")
     transit_links = load_yaml_list("transit.yml")
-    now_local = now.astimezone(LIMA)
-
-    previous_latest = read_json(LATEST_PATH) or {}
     previous_states = {s["code"]: s for s in previous_latest.get("stations", [])}
     tracker = SourceTracker(now)
     client = None if args.offline else Client()

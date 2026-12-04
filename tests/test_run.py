@@ -14,6 +14,7 @@ from pipeline import run
 from pipeline.models import RainDay, RainDayStation, Reading
 from pipeline.settings import LIMA, load_config
 from pipeline.transform import history
+from pipeline.transform.normalize import readings_from_hydrogram, thresholds_from_api
 
 FIXTURES = Path(__file__).parent / "fixtures"
 NOW = datetime(2026, 12, 4, 15, 20, tzinfo=UTC)
@@ -149,6 +150,35 @@ def test_old_or_future_fetch_does_not_block(tmp_path, monkeypatch, minutes_ago):
     monkeypatch.setattr(run, "Client", NoNetwork)
     with pytest.raises(AssertionError, match="no debía consultar"):
         run.main([])
+
+
+def test_offline_recomputes_as_of_last_run_and_is_repeatable(tmp_path, monkeypatch, history_root):
+    payload = json.loads((FIXTURES / "hydrogram_210503.json").read_text(encoding="utf-8"))["data"]
+    station = next(s for s in load_config().stations if s.code == "210503")
+    history.upsert(readings_from_hydrogram(payload, station, thresholds_from_api(payload), NOW))
+    latest = tmp_path / "latest.json"
+    shutil.copy(FIXTURES / "latest.json", latest)
+    previous = json.loads(latest.read_text(encoding="utf-8"))
+    for name, path in {
+        "LATEST_PATH": latest, "STATUS_PATH": tmp_path / "status.json", "SEASON_PATH": tmp_path / "season.json",
+        "BULLETIN_TXT": tmp_path / "boletin.txt", "CACHE_DIR": tmp_path / "cache", "PECHP_DIR": tmp_path / "pechp",
+        "AVISOS_DIR": tmp_path / "avisos",
+    }.items():
+        monkeypatch.setattr(run, name, path)
+    monkeypatch.setattr(run, "render_png", lambda latest, path: None)
+    monkeypatch.setattr(run, "Client", NoNetwork)
+
+    assert run.main(["--offline"]) == 0
+    first = latest.read_bytes()
+    assert run.main(["--offline"]) == 0
+    assert latest.read_bytes() == first
+
+    result = json.loads(first)
+    assert result["generated_at_utc"] == previous["generated_at_utc"]
+    assert result["sources"] == previous["sources"]
+    city = next(s for s in result["stations"] if s["code"] == "210503")
+    assert city["time_local"] == "2026-11-28T15:00:00-05:00" and city["quality"] == "ok"
+    assert city["age_minutes"] == 96  # 16:36 menos 15:00, a la hora de la corrida original
 
 
 def test_pechp_tolerates_short_rows():
