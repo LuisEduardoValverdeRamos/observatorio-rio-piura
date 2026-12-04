@@ -16,18 +16,17 @@
   <section class="band band-top">
     <div class="wrap">
       <h1>Qué hacer y teléfonos</h1>
-      <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
-      <div id="actions" hidden>
+      <div id="actions">
         <div class="cols">
           <div>
             <h2>Recomendaciones oficiales</h2>
             <p class="inset">La alerta y la orden de evacuar las dan su municipalidad, el COER Piura (Centro de Operaciones de Emergencia Regional) o INDECI. Abajo están las recomendaciones de INDECI, citadas tal cual.</p>
-            <div id="actions-body"></div>
+            <div id="actions-body"><!--ACTIONS--></div>
           </div>
           <div id="contacts">
             <h2>Teléfonos de emergencia</h2>
-            <ul class="phones" id="phones"></ul>
-            <p class="small muted" id="phones-sources"></p>
+            <ul class="phones" id="phones"><!--PHONES--></ul>
+            <p class="small muted" id="phones-sources"><!--PHONES_SOURCES--></p>
           </div>
         </div>
       </div>
@@ -36,6 +35,5 @@
 </main>
 
 <!--@include footer.html-->
-<script src="js/app.js" defer></script>
 </body>
 </html>

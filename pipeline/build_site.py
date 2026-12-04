@@ -22,6 +22,7 @@ import html
 import json
 import re
 import shutil
+import urllib.parse
 
 import yaml
 
@@ -61,10 +62,41 @@ def expand_includes(out: Path) -> None:
     parts = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / "site" / "_inc").iterdir()}
     for page in out.glob("*.html"):
         text = page.read_text(encoding="utf-8")
+        missing = [name for name in INCLUDE.findall(text) if name not in parts]
+        if missing:
+            raise SystemExit(f"{page.name}: falta site/_inc/{missing[0]}")
         text = INCLUDE.sub(lambda m: parts[m.group(1)].rstrip("\n"), text)
         href = "./" if page.name == "index.html" else page.name
         text = text.replace(f'<li><a href="{href}">', f'<li><a href="{href}" aria-current="page">', 1)
         page.write_text(text, encoding="utf-8", newline="\n")
+
+
+def safe_url(url: str) -> str:
+    return html.escape(url, quote=True) if re.match(r"(?i)^(https:|tel:)", str(url or "")) else "#"
+
+
+def write_what_to_do(out: Path) -> None:
+    """«Qué hacer» no cambia cada hora: las recomendaciones y los teléfonos se escriben en el HTML
+    desde actions.yml y contacts.yml, para que se vean sin JavaScript y sin datos."""
+    esc = lambda t: html.escape(str(t), quote=True)
+    contacts = yaml.safe_load((CONFIG_DIR / "contacts.yml").read_text(encoding="utf-8")) or []
+    actions = yaml.safe_load((CONFIG_DIR / "actions.yml").read_text(encoding="utf-8")) or []
+    phones = "".join(
+        f'<li><a class="phone-row" href="tel:{esc(c["number"])}"><span class="phone num">{esc(c["number"])}</span><span>{esc(c["label"])}</span></a></li>'
+        for c in contacts
+    )
+    quotes = "".join(
+        f'<details class="action"><summary>{esc(a["title"])}</summary><blockquote>«{esc(a["quote"])}»</blockquote>'
+        f'<p class="small"><a href="{safe_url(a["url"])}" rel="noopener">{esc(a["source"])}</a></p></details>'
+        for a in actions
+    )
+    by_url = {c["url"]: c for c in contacts}
+    sources = ", ".join(f'<a href="{safe_url(u)}" rel="noopener">{esc(c["source"].split(",")[0])}</a>' for u, c in by_url.items())
+    page = out / "que-hacer.html"
+    text = page.read_text(encoding="utf-8")
+    text = text.replace("<!--PHONES-->", phones).replace("<!--ACTIONS-->", quotes)
+    text = text.replace("<!--PHONES_SOURCES-->", f"Números nacionales publicados en gob.pe: {sources}." if sources else "")
+    page.write_text(text, encoding="utf-8", newline="\n")
 
 
 def build(out: Path) -> Path:
@@ -73,9 +105,13 @@ def build(out: Path) -> Path:
     if out in protected or ROOT.is_relative_to(out):
         raise SystemExit(f"Carpeta de salida no permitida: {out}")
     if out.exists():
+        # Solo se borra una carpeta vacía o una salida anterior de este script (lleva .nojekyll).
+        if any(out.iterdir()) and not (out / ".nojekyll").exists():
+            raise SystemExit(f"{out} no parece una salida de build_site (no tiene .nojekyll): no se borra.")
         shutil.rmtree(out)
     shutil.copytree(ROOT / "site", out, ignore=shutil.ignore_patterns("_inc"))
     expand_includes(out)
+    write_what_to_do(out)
     (out / "data").mkdir(exist_ok=True)
     for name in PUBLIC_DATA:
         src = DATA_DIR / name
@@ -94,6 +130,8 @@ def build(out: Path) -> Path:
         start = page.index(MARKER)
         end = page.index("</pre>", start)
         page = page[:start] + html.escape(bulletin) + page[end:]
+        wa = html.escape("https://wa.me/?text=" + urllib.parse.quote(bulletin + "\n"), quote=True)
+        page = page.replace('id="wa" href="data/boletin.txt"', f'id="wa" href="{wa}"', 1)
         if PUBLIC_URL:
             version = LATEST_PATH.stat().st_mtime_ns if LATEST_PATH.exists() else 0
             page = page.replace(OG_MARKER, open_graph(bulletin, str(version)))
