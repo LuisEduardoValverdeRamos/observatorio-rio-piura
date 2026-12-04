@@ -36,7 +36,9 @@ INCLUDE = re.compile(r"<!--@include ([\w.-]+)-->")
 
 def open_graph(bulletin: str, version: str) -> str:
     """Vista previa al compartir el enlace (WhatsApp, redes): imagen del boletín y estado de cada río."""
-    description = html.escape(". ".join(headlines(bulletin)) + ".", quote=True)
+    lines = bulletin.splitlines()
+    stamp = lines[1].replace(" (hora de Perú)", "") + ". " if len(lines) > 1 else ""
+    description = html.escape(stamp + ". ".join(headlines(bulletin)) + ".", quote=True)
     base = html.escape(PUBLIC_URL.rstrip("/") + "/", quote=True)
     return "\n".join(
         [

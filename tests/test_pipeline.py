@@ -118,7 +118,7 @@ def test_latest_fixture_validates_and_renders_bulletin():
     latest = Latest.model_validate(data)
     text = render_bulletin(latest)
     assert text.startswith("*🌊 OBSERVATORIO RÍO PIURA")
-    assert "Próxima actualización" in text
+    assert "Se actualiza cada hora" in text
     assert "Puente Eguiguren" in text and "Fuente: SENAMHI" in text
     assert len(text) < 2000
     # Bloques cortos con viñetas, y un titular por río que también sirve para la vista previa del enlace.

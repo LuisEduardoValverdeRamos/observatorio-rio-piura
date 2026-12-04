@@ -44,7 +44,7 @@ def day_hour(t: datetime | None) -> str:
     if t is None:
         return "s/d"
     t = t.astimezone(LIMA)
-    return f"{t.day} {MONTHS[t.month - 1]} {t:%H:%M}"
+    return f"{t.day} {MONTHS[t.month - 1]}, {t:%H:%M}"
 
 
 def short_date(iso_date: str) -> str:

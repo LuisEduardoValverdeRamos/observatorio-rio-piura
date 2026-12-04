@@ -6,6 +6,7 @@ entienden solas, porque son las que muestra la vista previa de WhatsApp.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta
 
 from pipeline import fmt
@@ -58,7 +59,7 @@ def _threshold_hint(s: StationState) -> str:
         return f"Sobre el umbral rojo ({fmt.value(th.red, s.unit)})"
     if s.next_threshold:
         limit = getattr(th, s.next_threshold)
-        return f"Umbral {fmt.THRESHOLD_LABEL[s.next_threshold]}: {fmt.value(limit, s.unit)}"
+        return f"Pasa a {fmt.THRESHOLD_LABEL[s.next_threshold]} desde {fmt.value(limit, s.unit)}"
     return ""
 
 
@@ -73,7 +74,7 @@ def _upstream_hint(s: StationState) -> str:
         return ""
     low, high = min(h[0] for h in hours), max(h[1] for h in hours)
     span = f"unas {fmt.num(low)} h" if low == high else f"entre {fmt.num(low)} y {fmt.num(high)} h"
-    return f" De ahí a la ciudad el agua tarda {span} (estimación)."
+    return f" De ahí a la ciudad tarda {span} (estimación del observatorio)"
 
 
 def _pechp_row(latest: Latest, label: str):
@@ -100,7 +101,7 @@ def _upstream_lines(st: dict, now) -> list[str]:
         return []
     moving = [s for s in up if s.quality == "ok" and ((s.status and s.status != "normal") or s.trend.label == "subiendo")]
     if moving:
-        return [f"• Aguas arriba, {s.name}: {fmt.value(s.value, s.unit)}, {_status(s)}, {TREND_TEXT[s.trend.label]}.{_upstream_hint(s)}" for s in moving]
+        return [f"• Aguas arriba, {s.name}: {fmt.value(s.value, s.unit)}, {_status(s)}, {TREND_TEXT[s.trend.label]}.{_upstream_hint(s)}".rstrip(".") for s in moving]
     values = " y ".join(f"{s.name} {fmt.value(s.value, s.unit)}" for s in up)
     states = {(_status(s), TREND_TEXT[s.trend.label]) for s in up}
     if len(states) == 1:
@@ -129,7 +130,7 @@ def render_bulletin(latest: Latest) -> str:
         blocks.append(
             _river_block("Río Piura en la ciudad", city, now)
             + _upstream_lines(st, now)
-            + ["• Bajo Piura: no tiene estación. El último punto medido es Puente Eguiguren, en la ciudad"]
+            + ["• Bajo Piura: no tiene estación. El último punto medido es la ciudad (Puente Eguiguren)"]
         )
 
     chira = st.get("47E0B1DE")
@@ -143,24 +144,24 @@ def render_bulletin(latest: Latest) -> str:
     warnings = []
     rain = [w for w in latest.weather_warnings if is_rain_warning(w.title) and (w.level_code or 0) >= 3]
     if rain:
-        parts = [
-            f"N.° {w.number} desde el {fmt.short_from_text(w.start)}" if w.status == "Próximo" else f"N.° {w.number} vigente"
-            for w in rain[:3]
-        ]
-        warnings.append(f"• Lluvias de nivel {fmt.warning_level(rain[0].level)} en la costa norte: {'; '.join(parts)}")
+        for w in rain[:3]:
+            when = f"del {fmt.short_from_text(w.start)} al {fmt.short_from_text(w.end)}" if w.status == "Próximo" else f"vigente hasta el {fmt.short_from_text(w.end)}"
+            warnings.append(f"• Lluvia: aviso N.° {w.number}, nivel {fmt.warning_level(w.level)}, {when}")
         if latest.rain_day and latest.rain_day.stations:
             top = latest.rain_day.stations[0]
             place = top.name.title() if top.name.title() == top.district.title() else f"{top.name.title()} ({top.district.title()})"
-            warnings.append(f"• El {fmt.short_date(latest.rain_day.date)} cayeron {fmt.num(top.value_mm, 1)} mm en {place}")
+            warnings.append(f"• Mayor lluvia del {fmt.short_date(latest.rain_day.date)}: {fmt.num(top.value_mm, 1)} mm en {place}")
     for w in [w for w in latest.hydro_warnings if w.level][:3]:
         danger = w.danger.split(". ")[0].rstrip(".")
         danger = danger[:1].lower() + danger[1:]
         station = w.station.title().replace("Pte. ", "Puente ")
-        warnings.append(f"• Ríos, N.° {w.number} ({w.level}), estación {station}: {danger}")
+        river = re.search(r"R[IÍ]O\s+([A-ZÁÉÍÓÚÑ]+)", w.title.upper())
+        where = f"río {river.group(1).title()}, estación {station}" if river else f"estación {station}"
+        warnings.append(f"• Ríos: aviso N.° {w.number} ({w.level}), {where}: {danger}")
     if warnings:
         blocks.append(["*Avisos de SENAMHI*", *warnings])
 
-    closing = ["La alerta y la orden de evacuar las dan su municipalidad o el COER."]
+    closing = ["La alerta y la orden de evacuar las dan su municipalidad o el COER Piura."]
     phones = [c for c in latest.contacts if c.number in ("115", "116", "105", "106")]
     if phones:
         closing.append("Emergencias: " + " · ".join(f"{c.number} {c.label}" for c in phones))
@@ -170,8 +171,8 @@ def render_bulletin(latest: Latest) -> str:
     sources = "SENAMHI y PECHP" if latest.pechp else "SENAMHI"
     blocks.append([
         "Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial.",
-        f"Fuente: {sources}, datos sujetos a revisión.",
+        f"Fuente: {sources}. Datos provisionales.",
         f"Más: {url}",
-        f"Próxima actualización: {fmt.hour(next_update(now))}",
+        "Se actualiza cada hora.",
     ])
     return "\n\n".join("\n".join(block) for block in blocks) + "\n"

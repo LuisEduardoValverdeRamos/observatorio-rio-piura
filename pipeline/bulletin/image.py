@@ -53,7 +53,7 @@ def _band(draw: ImageDraw.ImageDraw, y: int, title: str, s: StationState | None)
     draw.text((MARGIN + 30, y + 18), title, font=_font(34, True), fill=ink)
     value = fmt.value(s.value, s.unit) if s else "s/d"
     draw.text((MARGIN + 30, y + 62), f"{_status_label(s)} · {value}", font=_font(54, True), fill=ink)
-    trend = s.trend.label if s and s.trend.label else "sin tendencia"
+    trend = s.trend.label if s and s.trend.label else "sin dato de tendencia"
     when = f"Dato de las {fmt.hour(s.time_local)}" if s and s.time_local else "Sin dato reciente"
     stale = " · DESACTUALIZADO" if s and s.quality == "stale" else ""
     draw.text((MARGIN + 30, y + 126), f"{when} · {trend}{stale}", font=_font(30), fill=ink)
@@ -82,7 +82,7 @@ def _row(draw: ImageDraw.ImageDraw, y: int, s: StationState) -> int:
     fill, ink = STATUS_COLORS[s.status]
     draw.line((MARGIN, y - 10, W - MARGIN, y - 10), fill=LINE, width=2)
     draw.text((MARGIN, y), s.name, font=_font(34, True), fill=INK)
-    trend = s.trend.label or "sin tendencia"
+    trend = s.trend.label or "sin dato de tendencia"
     draw.text((MARGIN, y + 44), f"{s.place} · {trend}", font=_font(26), fill=MUTED)
     value = fmt.value(s.value, s.unit)
     vw = draw.textlength(value, font=_font(34, True))
@@ -110,14 +110,13 @@ def render_png(latest: Latest, path: Path) -> None:
     y = 162
     rain = [w for w in latest.weather_warnings if is_rain_warning(w.title) and (w.level_code or 0) >= 3]
     if rain:
-        parts = [
-            f"N.° {w.number} desde el {fmt.short_from_text(w.start)}" if w.status == "Próximo" else f"N.° {w.number} vigente"
-            for w in rain[:2]
-        ]
-        y = _wrapped(draw, y, f"Lluvias de nivel {fmt.warning_level(rain[0].level)} (avisos de SENAMHI): {'; '.join(parts)}.", 28, True) + 12
+        w = rain[0]
+        when = f"del {fmt.short_from_text(w.start)} al {fmt.short_from_text(w.end)}" if w.status == "Próximo" else f"vigente hasta el {fmt.short_from_text(w.end)}"
+        more = f" (y {len(rain) - 1} más)" if len(rain) > 1 else ""
+        y = _wrapped(draw, y, f"Lluvia: aviso N.° {w.number} de SENAMHI{more}, nivel {fmt.warning_level(w.level)}, {when}.", 28, True) + 12
 
     y = _band(draw, y, "Río Piura en la ciudad (Puente Eguiguren)", st.get("210503"))
-    draw.text((MARGIN, y - 8), "Bajo Piura: sin estación propia; depende de este dato.", font=_font(28, True), fill=INK)
+    draw.text((MARGIN, y - 8), "Bajo Piura: no tiene estación. La referencia es la ciudad.", font=_font(28, True), fill=INK)
     y += 46
     draw.text((MARGIN, y), "Aguas arriba de la ciudad", font=_font(28, True), fill=MUTED)
     y += 50
@@ -130,7 +129,7 @@ def render_png(latest: Latest, path: Path) -> None:
     text = "El Chira pasa por Sullana y Amotape, no por el Bajo Piura."
     outflow = next((r for r in (latest.pechp.rows if latest.pechp else []) if r.label == "Poechos: descarga total al Chira"), None)
     if outflow and outflow.at_07h is not None:
-        text += f" Poechos: {fmt.value(outflow.at_07h, outflow.unit)} al Chira."
+        text += f" Poechos descargó {fmt.value(outflow.at_07h, outflow.unit)} al Chira (07:00 del {fmt.short_date(latest.pechp.date)}, PECHP)."
     y = _wrapped(draw, y - 8, text, 26) + 24
 
     phones = [c for c in latest.contacts if c.number in ("115", "116", "105", "106")]
@@ -139,7 +138,7 @@ def render_png(latest: Latest, path: Path) -> None:
         _wrapped(draw, y + 4, "La alerta y la orden de evacuar las dan su municipalidad o el COER Piura.", 28, True)
 
     sources = "SENAMHI y PECHP" if latest.pechp else "SENAMHI"
-    footer = [f"Fuente: {sources}. Datos sujetos a revisión. No es pronóstico oficial."]
+    footer = [f"Fuente: {sources}. Datos provisionales.", "Tendencias: estimación del observatorio, no pronóstico oficial."]
     url = latest.project.get("public_url") or latest.project.get("repo_url", "")
     if url:
         footer.append(url.replace("https://", ""))
