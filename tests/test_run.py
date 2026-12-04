@@ -9,10 +9,11 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+import yaml
 
-from pipeline import run
+from pipeline import run, settings
 from pipeline.client import FetchError
-from pipeline.models import RainDay, RainDayStation, Reading, Thresholds
+from pipeline.models import Action, Contact, RainDay, RainDayStation, Reading, Thresholds
 from pipeline.settings import LIMA, load_config, load_yaml_list
 from pipeline.transform import history
 from pipeline.transform.normalize import readings_from_hydrogram, thresholds_from_api
@@ -242,6 +243,24 @@ def test_offline_recomputes_as_of_last_run_and_is_repeatable(tmp_path, monkeypat
     city = next(s for s in result["stations"] if s["code"] == "210503")
     assert city["time_local"] == "2026-11-28T15:00:00-05:00" and city["quality"] == "ok"
     assert city["age_minutes"] == 96  # 16:36 menos 15:00, a la hora de la corrida original
+
+
+def test_broken_display_yaml_keeps_previous_list(tmp_path, monkeypatch):
+    # El error del 4-dic: dos puntos sin comillas dentro de un texto.
+    (tmp_path / "contacts.yml").write_text('- number: "119"\n  label: Mensajes de voz: marque 1\n', encoding="utf-8")
+    monkeypatch.setattr(settings, "CONFIG_DIR", tmp_path)
+    previous = [{"number": "115", "label": "Bomberos", "source": "MININTER", "url": "https://www.gob.pe"}]
+    assert run.display_list("contacts.yml", previous) == previous
+
+
+def test_config_files_parse_and_match_their_models():
+    config = Path(settings.CONFIG_DIR)
+    for path in sorted(config.glob("*.yml")):
+        assert yaml.safe_load(path.read_text(encoding="utf-8")) is not None, path.name
+    for item in settings.load_yaml_list("contacts.yml"):
+        Contact.model_validate(item)
+    for item in settings.load_yaml_list("actions.yml"):
+        Action.model_validate(item)
 
 
 def test_pechp_tolerates_short_rows():

@@ -35,6 +35,8 @@ import logging
 import re
 from datetime import UTC, datetime, timedelta
 
+import yaml
+
 from pipeline import files, fmt
 from pipeline.bulletin.image import render_png
 from pipeline.bulletin.text import is_rain_warning, render_bulletin
@@ -652,6 +654,16 @@ def summarize(cfg, states: list[StationState]) -> list[RiverSummary]:
     return summary
 
 
+def display_list(name: str, previous: list) -> list:
+    """Teléfonos o recomendaciones de config/. Si el YAML no se puede leer, se publica lo de la corrida
+    anterior: un error de tipeo en un texto no debe dejar el sitio sin datos de la hora."""
+    try:
+        return load_yaml_list(name)
+    except (OSError, yaml.YAMLError):
+        log.exception("No se pudo leer pipeline/config/%s; se publica lo de la corrida anterior", name)
+        return previous
+
+
 def minutes_since_last_fetch(status: object, now: datetime) -> int | None:
     """Minutos desde la última consulta a las series de SENAMHI que respondió, según status.json."""
     if not isinstance(status, dict):
@@ -736,8 +748,8 @@ def main(argv: list[str] | None = None) -> int:
         hydro_warnings=hydro,
         weather_warnings=weather,
         sources=tracker.all(),
-        contacts=load_yaml_list("contacts.yml"),
-        actions=load_yaml_list("actions.yml"),
+        contacts=display_list("contacts.yml", previous_latest.get("contacts", [])),
+        actions=display_list("actions.yml", previous_latest.get("actions", [])),
         notes=FIXED_NOTES,
     )
     write_json(LATEST_PATH, latest.model_dump(mode="json"), compact=True)
