@@ -181,3 +181,11 @@ Sin probar a mano: tocar las estaciones del mapa en un teléfono real y el curso
 
 Queda igual: un rótulo del mapa (Chulucanas) va a la izquierda de su punto por falta de espacio.
 
+## 2026-12-04 (viernes) — pulido
+
+Luis pidió agentes para el frontend y el backend, y pulir tonos, pie, utilidad y textos (D47). Las revisiones de diseño y de textos se aplicaron; la técnica del frontend se cortó por el límite de uso; la del backend se relanzó en la rama `pulido-backend`.
+
+Verificado con capturas a 1280 y 390 px: portada, Ríos, Bajo Piura, Avisos, Lluvia, Poechos, Qué hacer, Estado e impactos; boletín e imagen generados con los datos del día. Tests: 33, pasan.
+
+Visto de paso: la consulta de lluvia diaria de SENAMHI respondió HTTP 404 en las últimas corridas; el sitio muestra la del 2 dic, con su fecha.
+

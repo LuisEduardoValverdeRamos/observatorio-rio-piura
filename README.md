@@ -13,6 +13,7 @@ Caudal de los ríos Piura y Chira en tiempo casi real, con los umbrales oficiale
 - **Cómo funciona el río** (`rio.html`): de la lluvia en la sierra al Bajo Piura, cuánto tarda el agua en llegar a la ciudad, por qué Poechos está en el Chira y cuánto aguanta el cauce. Con fuentes de la ANA, el PECHP, INDECI, INGEMMET, la CAF y la UDEP.
 - **Qué pasó en cada zona** (`impactos.html`): 1983, 1998, 2017 y 2023 en cada zona, con qué caudal y con qué fuente. Es un borrador en revisión.
 - **Glosario**, **Estado del sistema** (resultado de la última consulta a cada fuente) y **Acerca del observatorio**.
+- **Pie de cada página**: la advertencia de que no es fuente de alerta oficial, el 115, cómo reportar un error y los enlaces a todas las páginas y a las fuentes oficiales.
 - **Boletín** (`data/boletin.txt`): texto con viñetas, listo para pegar en WhatsApp; se genera en cada actualización. **Imagen del boletín** (`data/boletin.png`): al pegar el enlace del sitio en WhatsApp, la vista previa muestra esta imagen.
 
 La cabecera, el pie y el mapa base están en `site/_inc/` y `pipeline/build_site.py` los inserta en cada página. El mapa base se arma con `analysis/mapa/build_map.py` a partir de datos de OpenStreetMap (© sus colaboradores, ODbL).
