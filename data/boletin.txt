@@ -1,26 +1,27 @@
 *🌊 OBSERVATORIO RÍO PIURA*
-4 dic, 06:20 (hora de Perú)
+4 dic, 08:20 (hora de Perú)
 
 🟢 *Río Piura en la ciudad: NORMAL*
-• 260 m³/s, bajando (dato de las 06:00)
-• Umbral amarillo: 900 m³/s
-• Aguas arriba, Puente Ñácara: 393 m³/s, NORMAL, subiendo. De ahí a la ciudad el agua tarda entre 10 y 36 h (estimación).
-• Bajo Piura: no tiene estación. El último punto medido es Puente Eguiguren, en la ciudad
+• 301 m³/s, subiendo (dato de las 08:00)
+• Pasa a amarillo desde 900 m³/s
+• Aguas arriba, Puente Ñácara: 393 m³/s, NORMAL, subiendo. De ahí a la ciudad tarda entre 10 y 36 h (estimación del observatorio)
+• Bajo Piura: no tiene estación. El último punto medido es la ciudad (Puente Eguiguren)
 
 🟡 *Río Chira en Amotape: AMARILLO*
-• 751 m³/s, bajando (dato de las 06:00)
-• Umbral naranja: 1 000 m³/s
+• 675 m³/s, bajando (dato de las 08:00)
+• Pasa a naranja desde 1 000 m³/s
 • Poechos descargó 845 m³/s al Chira a las 07:00 del 3 dic (PECHP)
 
 *Avisos de SENAMHI*
-• Lluvias de nivel extremo en la costa norte: N.° 496 vigente
-• El 2 dic cayeron 54,0 mm en Santo Domingo
-• Ríos, N.° 1793 (naranja), estación El Tigre: se esperan condiciones de riesgo para actividades en el río y zonas aledañas, con probable erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río
+• Lluvia: aviso N.° 496, nivel extremo, vigente hasta el 5 dic
+• Mayor lluvia del 3 dic: 80,3 mm en Hacienda Bigote (San Juan De Bigote)
+• Ríos: aviso N.° 1795 (rojo), río Tumbes, estación El Tigre: se espera desborde del río
+• Ríos: aviso N.° 1797 (amarillo), río Alamor, estación Alamor: probables condiciones que podrían afectar las actividades en el río y zonas aledañas
 
-La alerta y la orden de evacuar las dan su municipalidad o el COER.
+La alerta y la orden de evacuar las dan su municipalidad o el COER Piura.
 Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 SAMU (urgencias médicas)
 
 Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial.
-Fuente: SENAMHI y PECHP, datos sujetos a revisión.
+Fuente: SENAMHI y PECHP. Datos provisionales.
 Más: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
-Próxima actualización: 07:20
+Se actualiza cada hora.
