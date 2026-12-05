@@ -2,19 +2,11 @@
 
 // Declaraciones de impacto por zona (capa 2), estilo NWS: filas ordenadas de mayor a menor caudal,
 // con los umbrales oficiales y el caudal de hoy intercalados. Todo viene de data/impactos.json y data/latest.json.
-const NBSP = "\u00a0";
+// El formato ($, esc, num, dayHour: «4 dic, 05:50»), los íconos del sprite (icon: el estado nunca va solo
+// por color, D51) y la línea de la hora de la barra superior (renderHeader) son los de comun.js, que se carga antes.
 const TH = [["red", "UMBRAL ROJO", "s-r", "octagon-alert"], ["orange", "UMBRAL NARANJA", "s-o", "triangle-alert"], ["yellow", "UMBRAL AMARILLO", "s-a", "circle-alert"]];
-// Íconos del sprite de la página (site/_inc/icons.svg): el estado nunca va solo por color (D51).
-const icon = (name) => `<svg class="i" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
 const KIND = { record: "MÁXIMO REGISTRADO", impact: "QUÉ PASÓ", nodamage: "SIN DESBORDE", reference: "REFERENCIA" };
 const CONF = { documented: "documentado", press: "versión de prensa", testimony: "testimonio o crónica", estimate: "estimación" };
-const hourFmt = new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-// «4 dic, 05:50», sin el punto de la abreviatura, como en el resto del sitio.
-const when = (iso) => hourFmt.format(new Date(iso)).replace(".", "");
-
-const $ = (id) => document.getElementById(id);
-const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const num = (v) => (v === null || v === undefined ? "—" : Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, NBSP));
 
 function rowHtml(r) {
   if (r.type === "threshold") {
@@ -34,8 +26,10 @@ function rowHtml(r) {
 
 function render(impacts, latest) {
   const stations = Object.fromEntries((latest?.stations || []).map((s) => [s.code, s]));
+  // La hora de la actualización va en la línea bajo la barra superior, como en las demás páginas con datos.
+  if (latest) renderHeader(latest, false);
   $("intro").textContent = latest
-    ? `Actualizado el ${when(latest.generated_at_utc)} (hora de Perú). Cada tabla ordena de mayor a menor caudal lo que pasó en años anteriores, los umbrales de SENAMHI y el caudal de hoy.`
+    ? "Cada tabla ordena de mayor a menor caudal lo que pasó en años anteriores, los umbrales de SENAMHI y el caudal de hoy."
     : "No se pudo leer el caudal de hoy; se muestran solo los registros históricos.";
   $("areas").innerHTML = impacts.areas.map((area) => {
     const st = stations[area.station_code];
@@ -46,8 +40,8 @@ function render(impacts, latest) {
       const old = st.quality !== "ok" || Date.now() - new Date(st.time_local).getTime() > (latest.stale_after_minutes || 180) * 60000;
       if (st.value !== null) {
         rows.push(old
-          ? { type: "now", flow: st.value, label: "ÚLTIMO DATO", text: `: ${st.name}, ${when(st.time_local)} (sin dato reciente)` }
-          : { type: "now", flow: st.value, label: "HOY", text: `: ${st.name}, dato del ${when(st.time_local)}` });
+          ? { type: "now", flow: st.value, label: "ÚLTIMO DATO", text: `: ${st.name}, ${dayHour(st.time_local)} (sin dato reciente)` }
+          : { type: "now", flow: st.value, label: "HOY", text: `: ${st.name}, dato del ${dayHour(st.time_local)}` });
       }
     }
     rows.sort((a, b) => b.flow - a.flow);

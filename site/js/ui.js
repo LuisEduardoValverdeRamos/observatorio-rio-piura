@@ -47,5 +47,18 @@
       if (ev.target.closest("a")) menu.open = false;
     });
   }
+
+  // Portada: la línea de la hora bajo la barra guarda su alto desde el principio (style.css), pero puede
+  // crecer (una fuente que no respondió, la copia del teléfono). Entonces el mapa y la hoja inferior se
+  // vuelven a medir con el evento resize, como al girar el teléfono.
+  const bar = document.querySelector(".app-page .topbar");
+  if (bar && window.ResizeObserver) {
+    let height = 0;
+    new ResizeObserver(() => {
+      const now = bar.offsetHeight;
+      if (height && now !== height) window.dispatchEvent(new Event("resize"));
+      height = now;
+    }).observe(bar);
+  }
   paint();
 })();

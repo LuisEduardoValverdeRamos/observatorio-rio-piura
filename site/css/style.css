@@ -213,14 +213,17 @@ th:last-child, td:last-child { padding-right: 0; }
 .phone { font-size: 20px; line-height: 28px; font-weight: 700; color: var(--link); min-width: 2.4em; }
 
 /* ---------- Barra superior (todas las páginas) ---------- */
-.topbar { position: relative; z-index: 40; display: flex; align-items: center; gap: 24px; height: 64px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--line); }
+/* Dos filas: la barra (marca, «EN VIVO», «Qué hacer y teléfonos», modo y «Más») y, en las páginas con datos,
+   la línea de la hora (data-updated, renderHeader en comun.js), la única explicación de la hora en cada página. */
+.topbar { position: relative; z-index: 40; background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar-row { display: flex; align-items: center; gap: 24px; height: 64px; padding: 0 24px; }
 .brand { display: flex; align-items: center; gap: 16px; text-decoration: none; color: var(--ink); min-width: 0; }
 .brand:hover { color: var(--ink); }
 .mark { width: 32px; height: 32px; border-radius: 8px; background: var(--brand); color: var(--brand-ink); display: grid; place-items: center; flex: none; }
 .brand-name { display: block; font-weight: 600; white-space: nowrap; }
 .brand-sub { display: block; font-size: 12px; line-height: 16px; color: var(--muted); white-space: nowrap; }
 .sub-short { display: none; }
-.live { display: flex; align-items: center; gap: 16px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+.live { display: flex; align-items: center; min-width: 0; }
 .live-tag { display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; white-space: nowrap; flex: none; }
 .live-tag.sk { width: 88px; border-color: transparent; }
 .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--live); position: relative; flex: none; }
@@ -229,10 +232,13 @@ th:last-child, td:last-child { padding-right: 0; }
 .live-tag.is-old { color: var(--x-ink); background: var(--x-bg); }
 .live-tag.is-old .pulse { background: var(--s-none-edge); }
 .live-tag.is-old .pulse::after { display: none; }
-.live-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.live-text:empty { display: none; }
-.page .live-text { display: none; }
-@media (max-width: 1239px) { .live-text { display: none; } }
+/* Línea de la hora: se parte entre sus partes, no a mitad de una («Actualizado hace… hora de Perú ·» y
+   «datos provisionales de SENAMHI»). En la portada guarda su alto desde el principio, para que el mapa y la
+   hoja no salten cuando llegan los datos. */
+.updbar { margin: -8px 0 0; padding: 0 24px 8px; font-size: 12px; line-height: 16px; color: var(--muted); }
+.updbar:empty { display: none; }
+@media (min-width: 340px) { .updbar .nw { white-space: nowrap; } }
+.js .app-page .updbar { display: block; min-height: 24px; }
 .theme-in-menu { display: none; width: 100%; margin-top: 8px; justify-content: flex-start; }
 
 /* Menú «Más»: un <details> que se abre bajo el botón. */
@@ -251,7 +257,8 @@ th:last-child, td:last-child { padding-right: 0; }
 .service-nav a[aria-current="page"] { font-weight: 600; box-shadow: inset 3px 0 0 var(--brand); background: var(--surface-2); }
 
 @media (max-width: 899px) {
-  .topbar { height: 56px; gap: 8px; padding: 0 8px 0 16px; }
+  .topbar-row { height: 56px; gap: 8px; padding: 0 8px 0 16px; }
+  .updbar { margin-top: -4px; padding: 0 16px 8px; }
   .brand { gap: 8px; }
   .brand-sub .sub-long { display: none; }
   .brand-sub .sub-short { display: inline; }
@@ -261,6 +268,8 @@ th:last-child, td:last-child { padding-right: 0; }
   .menu > summary { width: 40px; padding: 0; }
   .service-nav { position: fixed; left: 8px; right: 8px; top: 64px; width: auto; max-height: calc(100vh - 80px); }
 }
+/* Hasta 519 px la línea de la hora ocupa dos renglones. */
+@media (max-width: 519px) { .js .app-page .updbar { min-height: 40px; } }
 @media (max-width: 479px) {
   .brand-name { white-space: normal; font-size: 15px; line-height: 16px; max-width: 7.2em; }
   .live-tag.is-old { height: auto; min-height: 24px; padding: 2px 8px; white-space: normal; max-width: 92px; line-height: 12px; border-radius: 12px; }

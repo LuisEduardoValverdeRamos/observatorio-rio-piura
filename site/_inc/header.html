@@ -1,35 +1,37 @@
 <!--@include icons.svg-->
 <a class="skip" href="#contenido">Ir al contenido</a>
 <header class="topbar">
-  <a class="brand" href="./">
-    <span class="mark"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-waves"/></svg></span>
-    <span class="brand-text"><span class="brand-name">Observatorio Río Piura</span><span class="brand-sub"><span class="sub-long">Piloto ciudadano · no oficial</span><span class="sub-short">No oficial</span></span></span>
-  </a>
-  <div class="live">
-    <span class="live-tag" id="live-tag" hidden></span>
-    <span class="live-text" data-updated></span>
+  <div class="topbar-row">
+    <a class="brand" href="./">
+      <span class="mark"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-waves"/></svg></span>
+      <span class="brand-text"><span class="brand-name">Observatorio Río Piura</span><span class="brand-sub"><span class="sub-long">Piloto ciudadano · no oficial</span><span class="sub-short">No oficial</span></span></span>
+    </a>
+    <div class="live">
+      <span class="live-tag" id="live-tag" hidden></span>
+    </div>
+    <div class="grow"></div>
+    <a class="btn primary call" href="que-hacer.html"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg><span class="call-text">Qué hacer y teléfonos</span></a>
+    <button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label="Usar modo oscuro"><svg class="i i-moon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></button>
+    <details class="menu" id="menu">
+      <summary class="btn menu-btn"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg><span class="menu-label">Más<span class="sr-only"> secciones</span></span></summary>
+      <nav class="service-nav" aria-label="Secciones">
+        <p class="nav-h" id="menu-ahora">Ahora</p>
+        <ul aria-labelledby="menu-ahora">
+          <li><a href="./">Mapa</a></li>
+          <li><a href="bajo-piura.html">Bajo Piura</a></li>
+          <li><a href="lluvia.html">Lluvia</a></li>
+          <li><a href="avisos.html">Avisos</a></li>
+          <li><a href="rios.html">Gráficos por río</a></li>
+        </ul>
+        <p class="nav-h" id="menu-entender">Para entender</p>
+        <ul aria-labelledby="menu-entender">
+          <li><a href="rio.html">Cómo funciona el río</a></li>
+          <li><a href="impactos.html">Qué pasó en cada zona</a></li>
+          <li><a href="acerca.html">Acerca</a></li>
+        </ul>
+        <button class="btn theme-in-menu" type="button" data-theme-toggle aria-label="Usar modo oscuro"><svg class="i s i-moon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg><svg class="i s i-sun" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg><span data-theme-text>Usar modo oscuro</span></button>
+      </nav>
+    </details>
   </div>
-  <div class="grow"></div>
-  <a class="btn primary call" href="que-hacer.html"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg><span class="call-text">Qué hacer y teléfonos</span></a>
-  <button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label="Usar modo oscuro"><svg class="i i-moon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></button>
-  <details class="menu" id="menu">
-    <summary class="btn menu-btn"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg><span class="menu-label">Más<span class="sr-only"> secciones</span></span></summary>
-    <nav class="service-nav" aria-label="Secciones">
-      <p class="nav-h" id="menu-ahora">Ahora</p>
-      <ul aria-labelledby="menu-ahora">
-        <li><a href="./">Mapa</a></li>
-        <li><a href="bajo-piura.html">Bajo Piura</a></li>
-        <li><a href="lluvia.html">Lluvia</a></li>
-        <li><a href="avisos.html">Avisos</a></li>
-        <li><a href="rios.html">Gráficos por río</a></li>
-      </ul>
-      <p class="nav-h" id="menu-entender">Para entender</p>
-      <ul aria-labelledby="menu-entender">
-        <li><a href="rio.html">Cómo funciona el río</a></li>
-        <li><a href="impactos.html">Qué pasó en cada zona</a></li>
-        <li><a href="acerca.html">Acerca</a></li>
-      </ul>
-      <button class="btn theme-in-menu" type="button" data-theme-toggle aria-label="Usar modo oscuro"><svg class="i s i-moon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg><svg class="i s i-sun" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg><span data-theme-text>Usar modo oscuro</span></button>
-    </nav>
-  </details>
+  <p class="updbar" data-updated></p>
 </header>

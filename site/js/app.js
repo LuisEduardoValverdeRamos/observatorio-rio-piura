@@ -768,8 +768,12 @@ function render(data, fromCache) {
   jumpToHash();
 }
 
+// Sin datos ni copia guardada: la línea de la hora queda vacía y el recuadro de arriba lo dice.
 function failed() {
-  if ($("updated")) $("updated").textContent = "No se pudieron cargar los datos. Revise su conexión y vuelva a intentar. Mientras tanto, consulte el Observatorio SENAMHI (enlace al pie de la página).";
+  document.querySelectorAll("[data-updated]").forEach((el) => { el.textContent = ""; });
+  if (!$("stale")) return;
+  $("stale").hidden = false;
+  $("stale").innerHTML = `${icon("circle-alert")}<span>No se pudieron cargar los datos. Revise su conexión y vuelva a intentar. Mientras tanto, consulte el <a href="${SENAMHI_URL}" rel="noopener">Observatorio SENAMHI</a>.</span>`;
 }
 
 let resizeTimer;
@@ -786,4 +790,6 @@ window.addEventListener("hashchange", () => {
     $("hydro").scrollIntoView({ block: "start" });
   }
 });
+// Mientras llega el primer dato, la línea de la hora de la barra superior lo dice.
+document.querySelectorAll("[data-updated]").forEach((el) => { el.textContent = "Cargando datos…"; });
 startData({ render, failed });
