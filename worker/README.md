@@ -30,6 +30,8 @@ R2: la guía de inicio de Cloudflare pide «completar el proceso de compra» par
 
 Los datos quedan en servidores de Cloudflare, fuera del Perú (flujo transfronterizo: ver `docs/reporte-ciudadano.md`, §5).
 
+Copias de respaldo: D1 guarda siempre el historial de la base para poder restaurarla a cualquier minuto de los últimos 7 días en el plan gratuito (30 en el de pago); no se puede apagar (https://developers.cloudflare.com/d1/reference/time-travel/ ; https://developers.cloudflare.com/d1/platform/limits/). Por eso lo que se borra de la base desaparece del todo 7 días después, y la página lo dice. Un archivo borrado de R2 no se puede recuperar (https://developers.cloudflare.com/r2/objects/delete-objects/).
+
 ## Puesta en marcha, paso a paso
 
 Todo se hace en PowerShell, en este equipo. Node.js ya está instalado (versión 24). Los comandos empiezan con `npx wrangler`: la primera vez, `npx` pregunta si puede descargar Wrangler; responda `y`.
