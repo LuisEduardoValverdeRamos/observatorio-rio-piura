@@ -1412,92 +1412,108 @@ async function drawHydro(animate) {
     xs.push(t / 1000); ys.push(v);
   });
   const c = (n) => cssVar(n, box);
-  // Lo que dibujan los ganchos va en píxeles del lienzo: ahí sí se multiplica por la densidad.
-  const pr = window.uPlot.pxRatio || devicePixelRatio || 1;
-  const font = `${Math.round(12 * pr)}px Inter, "Segoe UI", system-ui, sans-serif`;
-  const bold = `600 ${Math.round(12 * pr)}px Inter, "Segoe UI", system-ui, sans-serif`;
+  // Lo que dibujan los ganchos va en píxeles del lienzo: ahí sí se multiplica por la densidad. Se lee en
+  // cada dibujo, porque cambia con el zoom del navegador sin que cambie el ancho del gráfico.
+  const ratio = () => window.uPlot.pxRatio || devicePixelRatio || 1;
+  const fontOf = (pr, weight = "") => `${weight}${Math.round(12 * pr)}px Inter, "Segoe UI", system-ui, sans-serif`;
   const chartC = c("--chart");
   const levels = [["yellow", "--s-amarillo", "38", "--th-yellow", "Amarillo"], ["orange", "--s-naranja", "33", "--th-orange", "Naranja"], ["red", "--s-rojo", "1f", "--th-red", "Rojo"]];
-  const text = (ctx, str, x, y, align, color, f) => {
-    ctx.font = f; ctx.textAlign = align; ctx.lineJoin = "round";
+  const shown = (k) => th[k] !== null && th[k] !== undefined && th[k] <= hi;
+  const text = (ctx, pr, str, x, y, align, color, f) => {
+    ctx.font = f; ctx.textAlign = align; ctx.lineJoin = "round"; ctx.setLineDash([]);
     ctx.lineWidth = 4 * pr; ctx.strokeStyle = c("--surface"); ctx.strokeText(str, x, y);
     ctx.fillStyle = color; ctx.fillText(str, x, y);
   };
   const drawBands = (u) => {
+    const pr = ratio();
     const { ctx } = u;
     const { left, top, width, height } = u.bbox;
     ctx.save();
     ctx.beginPath(); ctx.rect(left, top, width, height); ctx.clip();
     levels.forEach(([k, fill, alpha], i) => {
-      const v = th[k];
-      if (v === null || v === undefined || v > hi) return;
+      if (!shown(k)) return;
       const nextV = levels.slice(i + 1).map(([kk]) => th[kk]).find((x) => x !== null && x !== undefined);
-      const y0 = u.valToPos(v, "y", true), y1 = nextV !== undefined && nextV < hi ? u.valToPos(nextV, "y", true) : top;
+      const y0 = u.valToPos(th[k], "y", true), y1 = nextV !== undefined && nextV < hi ? u.valToPos(nextV, "y", true) : top;
       ctx.fillStyle = c(fill) + alpha;
       ctx.fillRect(left, y1, width, y0 - y1);
     });
     levels.forEach(([k, , , line]) => {
-      const v = th[k];
-      if (v === null || v === undefined || v > hi) return;
-      const y = Math.round(u.valToPos(v, "y", true)) + 0.5;
+      if (!shown(k)) return;
+      const y = Math.round(u.valToPos(th[k], "y", true)) + 0.5;
       ctx.strokeStyle = c(line); ctx.lineWidth = 1.5 * pr; ctx.setLineDash([6 * pr, 4 * pr]);
       ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + width, y); ctx.stroke();
     });
     ctx.restore();
   };
+  // Rótulos de umbrales y máximos: cada uno prueba lugares arriba o abajo de su línea, a la izquierda o a la
+  // derecha, y se queda con el primero que no pisa otro rótulo ni tapa la curva (8 px de aire).
   const drawLabels = (u) => {
+    const pr = ratio(), font = fontOf(pr), bold = fontOf(pr, "600 ");
     const { ctx } = u;
-    const { left, top, width } = u.bbox;
+    const { left, top, width, height } = u.bbox;
+    const lh = 12 * pr;
+    const boxes = [];
+    const box = (x, y, tw, align) => {
+      const x0 = align === "right" ? x - tw : align === "center" ? x - tw / 2 : x;
+      return [x0, y - lh, x0 + tw, y + lh / 4];
+    };
+    const hits = (b) => boxes.some((o) => b[0] < o[2] + 4 * pr && b[2] > o[0] - 4 * pr && b[1] < o[3] + 2 * pr && b[3] > o[1] - 2 * pr);
+    const lineYs = levels.filter(([k]) => shown(k)).map(([k]) => u.valToPos(th[k], "y", true));
+    const onLine = (b) => lineYs.some((ly) => ly > b[1] - 2 * pr && ly < b[3] + 2 * pr);
+    // Distancia en px CSS entre el centro del rótulo y la curva, en el tramo que cubre el rótulo.
+    const room = (b) => {
+      const mid = (b[1] + b[3]) / 2;
+      let d = Infinity;
+      for (let i = 0; i < xs.length; i++) {
+        if (ys[i] === null) continue;
+        const px = u.valToPos(xs[i], "x", true);
+        if (px >= b[0] - 4 * pr && px <= b[2] + 4 * pr) d = Math.min(d, Math.abs(u.valToPos(ys[i], "y", true) - mid));
+      }
+      return d / pr;
+    };
+    // spots: [alineación, desplazamiento vertical]. avoidLines: los máximos no se escriben sobre un umbral.
+    const place = (str, f, y, spots, avoidLines) => {
+      ctx.font = f;
+      const tw = ctx.measureText(str).width;
+      const opts = spots.map(([align, dy]) => {
+        const x = align === "right" ? left + width - 6 * pr : align === "center" ? left + width / 2 : left + 6 * pr, ty = y + dy;
+        return { x, y: ty, align, b: box(x, ty, tw, align) };
+      }).filter((o) => o.b[1] >= top && o.y <= top + height - 2 * pr);
+      if (!opts.length) return null;
+      const free = (o) => !hits(o.b) && !(avoidLines && onLine(o.b));
+      // 8 px de aire más medio alto de letra, medido desde el centro del rótulo. Si no hay lugar libre, mejor
+      // cruzar una línea que pisar otro rótulo.
+      const pick = opts.find((o) => free(o) && room(o.b) >= 14) || opts.find(free) || opts.find((o) => !hits(o.b))
+        || opts.slice().sort((a, b) => room(b.b) - room(a.b))[0];
+      boxes.push(pick.b);
+      return pick;
+    };
     ctx.save();
-    ctx.setLineDash([2 * pr, 3 * pr]);
     for (const p of crests) {
       const y = Math.round(u.valToPos(p.value, "y", true)) + 0.5;
-      ctx.strokeStyle = c("--ink-2"); ctx.lineWidth = 1 * pr;
+      ctx.strokeStyle = c("--ink-2"); ctx.lineWidth = 1 * pr; ctx.setLineDash([2 * pr, 3 * pr]);
       ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + width, y); ctx.stroke();
-      const other = stationLabel(p.reference_station).toLowerCase() !== s.name.toLowerCase();
-      // Si una línea de umbral pasa justo encima, el rótulo va debajo del máximo.
-      const crowded = levels.some(([k]) => {
-        const v = th[k];
-        if (v === null || v === undefined || v > hi) return false;
-        const ty = u.valToPos(v, "y", true);
-        return ty < y && ty > y - 16 * pr;
-      });
-      // En pantallas angostas el rótulo va corto; la nota de abajo dice dónde se midió.
-      const crestText = narrow ? `${String(p.date).slice(0, 4)} · ${num(p.value)}` : `${String(p.date).slice(0, 4)} · ${num(p.value)} ${unitLabel(unit)}${other ? " (otra estación)" : ""}`;
-      text(ctx, crestText, left + width - 4 * pr, crowded ? y + 15 * pr : y - 4 * pr, "right", c("--ink-2"), font);
     }
-    ctx.setLineDash([]);
-    // Rótulo de cada umbral: arriba o abajo de la línea, a la izquierda o a la derecha; el primer lugar
-    // que deja la curva a 8 px o más del texto o, si ninguno, el que más se aleja.
-    const { height } = u.bbox;
-    ctx.font = bold;
+    const above = -4 * pr, below = 15 * pr;
     levels.forEach(([k, , , line, name]) => {
-      const v = th[k];
-      if (v === null || v === undefined || v > hi) return;
-      const label = `${name} · ${num(v, decimals(unit))}`;
-      const y = u.valToPos(v, "y", true);
-      const tw = ctx.measureText(label).width, th12 = 12 * pr;
-      const spots = [[false, -4 * pr], [true, -4 * pr], [false, 15 * pr], [true, 15 * pr]]
-        .filter(([, dy]) => y + dy - th12 >= top && y + dy <= top + height - 2 * pr);
-      const room = ([right, dy]) => {
-        const xa = right ? left + width - 6 * pr - tw : left + 6 * pr, xb = xa + tw, mid = y + dy - th12 / 2;
-        let d = Infinity;
-        for (let i = 0; i < xs.length; i++) {
-          if (ys[i] === null) continue;
-          const px = u.valToPos(xs[i], "x", true);
-          if (px >= xa - 4 * pr && px <= xb + 4 * pr) d = Math.min(d, Math.abs(u.valToPos(ys[i], "y", true) - mid));
-        }
-        return d / pr;
-      };
-      // 8 px de aire más medio alto de letra, medido desde el centro del rótulo.
-      const best = spots.find((sp) => room(sp) >= 14) || spots.slice().sort((a, b) => room(b) - room(a))[0] || [false, -4 * pr];
-      const [right, dy] = best;
-      text(ctx, label, right ? left + width - 6 * pr : left + 6 * pr, Math.max(top + th12, y + dy), right ? "right" : "left", c(line), bold);
+      if (!shown(k)) return;
+      const label = `${name} · ${num(th[k], decimals(unit))}`;
+      const o = place(label, bold, u.valToPos(th[k], "y", true), [["left", above], ["right", above], ["left", below], ["right", below]], false);
+      if (o) text(ctx, pr, label, o.x, o.y, o.align, c(line), bold);
     });
+    for (const p of crests) {
+      const other = stationLabel(p.reference_station).toLowerCase() !== s.name.toLowerCase();
+      // En pantallas angostas el rótulo va corto; la nota de abajo dice dónde se midió.
+      const label = narrow ? `${String(p.date).slice(0, 4)} · ${num(p.value)}` : `${String(p.date).slice(0, 4)} · ${num(p.value)} ${unitLabel(unit)}${other ? " (otra estación)" : ""}`;
+      const y = Math.round(u.valToPos(p.value, "y", true)) + 0.5;
+      const o = place(label, font, y, [["right", above], ["right", below], ["left", above], ["left", below], ["center", above], ["center", below]], true);
+      if (o) text(ctx, pr, label, o.x, o.y, o.align, c("--ink-2"), font);
+    }
     // Último dato: un punto al final de la línea.
     const i = ys.length - 1 - [...ys].reverse().findIndex((v) => v !== null);
     if (i >= 0 && i < ys.length) {
       const x = u.valToPos(xs[i], "x", true), y = u.valToPos(ys[i], "y", true);
+      ctx.setLineDash([]);
       ctx.fillStyle = chartC; ctx.strokeStyle = c("--surface"); ctx.lineWidth = 2 * pr;
       ctx.beginPath(); ctx.arc(x, y, 4 * pr, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
     }
