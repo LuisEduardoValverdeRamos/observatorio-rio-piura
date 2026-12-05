@@ -13,6 +13,7 @@ const UPLOT_CSS = "vendor/uplot-1.6.31/uPlot.min.css";
 const ML_JS = "js/mapa-interactivo.js";
 const IMPACTS_URL = "data/impactos.json";
 const DETAIL_KEY = "observatorio-piura:mapa-detallado";
+const ML_KEY = "observatorio-piura:mapa-interactivo";
 // Alamor queda casi encima de La Ardilla (confluencia): se corre unos píxeles para poder tocarlo.
 const NUDGE = { "47E0D438": [-12, -9] };
 const TONE = { normal: "n", amarillo: "a", naranja: "o", rojo: "r", none: "x" };
@@ -69,6 +70,7 @@ const sheet = {
     const i = this.order.indexOf(pos);
     $("sheet-handle").setAttribute("aria-label", i < 2 ? "Mostrar más del panel" : "Mostrar menos del panel");
     $("panel").dataset.sheet = pos;
+    $("app").dataset.sheet = pos;
   },
   step(dir) {
     const i = this.order.indexOf(this.pos);
@@ -438,13 +440,21 @@ function setupMapControls() {
     if (map.ml) map.ml.setDetail(osm.checked);
     else if (osm.checked) startInteractive();
   });
-  $("ml-activate").addEventListener("click", () => startInteractive());
+  $("ml-activate").addEventListener("click", () => {
+    // Se recuerda que el usuario lo pidió: la próxima vez se carga solo.
+    try { localStorage.setItem(ML_KEY, "1"); } catch (_) { /* vale para esta visita */ }
+    startInteractive();
+  });
   // En el celular, la leyenda empieza cerrada.
   if (!DESK.matches) $("legend").open = false;
 }
 
 function detailOn() {
   try { return localStorage.getItem(DETAIL_KEY) === "1"; } catch (_) { return false; }
+}
+
+function interactiveChosen() {
+  try { return localStorage.getItem(ML_KEY) === "1"; } catch (_) { return false; }
 }
 
 function canUseWebGL() {
@@ -456,12 +466,11 @@ function canUseWebGL() {
   }
 }
 
-// MapLibre solo con buena conexión: sin ahorro de datos y más rápida que 3G. Si el navegador no lo dice, se carga.
+// MapLibre se carga solo si el navegador informa una conexión 4G sin ahorro de datos. Si no la informa
+// (Safari, Firefox), no se baja solo: queda el botón.
 function connectionAllows() {
   const c = navigator.connection;
-  if (!c) return true;
-  if (c.saveData) return false;
-  return !["slow-2g", "2g", "3g"].includes(c.effectiveType);
+  return !!c && !c.saveData && c.effectiveType === "4g";
 }
 
 async function startInteractive() {
@@ -1324,12 +1333,12 @@ function failed() {
   map.markers.clear();
 }
 
-// Después del primer dibujo: se trae uPlot en segundo plano y, si la conexión lo permite, el mapa interactivo.
+// Después del primer dibujo, el mapa interactivo: solo si el navegador informa una conexión 4G sin ahorro de
+// datos, o si el usuario ya lo activó antes. Si no, el botón «Activar mapa interactivo». uPlot se pide al
+// abrir la primera estación.
 function afterFirstDraw() {
-  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
-  idle(() => ensureUplot());
   const go = () => {
-    if (detailOn() || connectionAllows()) setTimeout(startInteractive, 400);
+    if (detailOn() || interactiveChosen() || connectionAllows()) setTimeout(startInteractive, 400);
     else $("ml-activate").hidden = false;
   };
   if (document.readyState === "complete") go();

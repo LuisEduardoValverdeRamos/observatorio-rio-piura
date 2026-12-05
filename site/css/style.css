@@ -415,6 +415,7 @@ footer li a:hover { text-decoration: underline; }
 @media (max-width: 899px) {
   .ctl { right: 16px; top: 16px; }
   .ml-activate { left: 16px; bottom: calc(var(--sheet-h) + 40px); }
+  .app[data-sheet="full"] .ml-activate { display: none; }
 }
 .attr { position: absolute; right: 8px; bottom: 8px; z-index: 8; font-size: 12px; line-height: 16px; color: var(--muted); background: var(--surface); padding: 0 8px; border-radius: 4px; }
 @media (max-width: 899px) { .attr { bottom: calc(var(--sheet-h) + 8px); transition: bottom .28s ease; } }
