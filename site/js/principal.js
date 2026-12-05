@@ -851,6 +851,8 @@ const GLOSS = {
   m: ["el nivel en metros", "Altura del agua en la regla o el sensor de la estación, en metros. Cada estación tiene su propio cero: un nivel no se compara con el de otra estación."],
   umbral: ["un umbral", "Valor de caudal o nivel que SENAMHI fija para cada estación. Al pasarlo, el río pasa de un estado a otro: normal, amarillo, naranja o rojo. Cada estación tiene los suyos; el observatorio no fija umbrales propios."],
   tendencia: ["la tendencia", `Cómo cambió el caudal en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que aumentó al menos un 5${NBSP}%, o 5${NBSP}m³/s si el río trae poca agua; «bajando», lo mismo hacia abajo; si no, «estable». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
+  // Las estaciones que miden nivel usan 5 cm en vez de 5 m³/s (TREND_ABS en pipeline/transform/derive.py).
+  "tendencia-m": ["la tendencia", `Cómo cambió el nivel en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que subió al menos un 5${NBSP}%, o 5${NBSP}cm si el nivel es bajo; «bajando», lo mismo hacia abajo; si no, «estable». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
 };
 
 // Botón «i» con su explicación: un <details>, que funciona con el dedo, con el teclado y sin JavaScript. La
@@ -889,7 +891,7 @@ function riverCard(s, river, where, data, lines, notes = []) {
     <div class="river-head"><button class="river-main" type="button" data-code="${esc(s.code)}">${river}<span class="sr-only">: ver ${esc(s.name)}</span></button><span class="river-chips">${stationPill(s, data)}</span></div>
     <div class="river-val"><div><div><span class="num"><span class="t20${live ? "" : " big-old"}">${num(s.value, decimals(s.unit))}</span> <span class="t12 muted">${unitLabel(s.unit)}</span></span>${info(s.unit === "m" ? "m" : "m3/s")}</div>
       <span class="t12 muted river-where">${where} · ${esc(s.name)}</span><span class="t12 river-where">${when}</span></div>${sparkline(s)}</div>
-    <div class="river-trend t12"><span>${trend}${info("tendencia")}</span>${th ? `<span class="muted river-th">${capitalize(th)}</span>` : ""}</div>
+    <div class="river-trend t12"><span>${trend}${info(s.unit === "m" ? "tendencia-m" : "tendencia")}</span>${th ? `<span class="muted river-th">${capitalize(th)}</span>` : ""}</div>
     <div class="t12 muted river-line">${thresholdsLine(s)}${hasThresholds(s) ? info("umbral") : ""}</div>
     ${warn && warn.danger ? `<p class="t12 river-line river-warn">${icon("triangle-alert", "s")} Aviso de SENAMHI N.° ${esc(warn.number)} (${esc(warn.level)}${warn.status === "Próximo" ? ", próximo" : ""}): ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}.</p>` : ""}
     ${overWithoutWarning(s, data) ? `<p class="t12 river-line river-nowarn">${icon("circle-alert", "s")} ${noWarningHtml(s, data)}</p>` : ""}
@@ -1169,7 +1171,7 @@ function stationHtml(s, data) {
           <span class="t12 muted">${!s.time_local ? "Sin dato en 72 horas" : live ? `Dato de las ${hour(s.time_local)}<span class="tile-src"> · provisional, de SENAMHI</span>` : `Último dato: ${dayHour(s.time_local)}, ${ago(s.time_local)}`}</span>
         </div>
         <div class="card tile">
-          <div class="t12 muted">Tendencia${info("tendencia")}</div>
+          <div class="t12 muted">Tendencia${info(s.unit === "m" ? "tendencia-m" : "tendencia")}</div>
           <span class="row t20">${live && s.trend.label ? icon(TREND_ICON[s.trend.label]) : ""}${trendWord}</span>
           <span class="t12 muted num">${delta}</span>
         </div>
