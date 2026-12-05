@@ -199,10 +199,17 @@ function officialDiffers(s, data) {
   return isLive(s, data) && hasThresholds(s) && STATUS[s.status_official] && s.status_official !== s.status;
 }
 
-// Aviso hidrológico de SENAMHI vigente para la estación, emparejado por nombre («PTE. SIMÓN RODRÍGUEZ»).
+// Aviso hidrológico de SENAMHI vigente para la estación. El nombre se compara sin tildes ni espacios
+// («PTE. SIMÓN RODRÍGUEZ», «TAMBO GRANDE»); si el título del aviso nombra un río, tiene que ser el de la
+// estación o el de su cuenca (un «SAN PEDRO» del Tumbes no es San Pedro del Charanal). Entre varios,
+// el de mayor nivel y, a igual nivel, el más reciente.
 function warningFor(s, data) {
-  const key = plain(stationLabel(s.name));
-  return (data.hydro_warnings || []).find((w) => w.level && STATUS[w.level] && plain(stationLabel(w.station)) === key) || null;
+  const squash = (text) => plain(stationLabel(text)).replace(/[^A-Z0-9]/g, "");
+  const key = squash(s.name);
+  const rivers = [s.river, s.basin].map(plain);
+  const fits = (w) => w.level && STATUS[w.level] && squash(w.station) === key && (!riverOf(w) || rivers.includes(plain(riverOf(w))));
+  return (data.hydro_warnings || []).filter(fits)
+    .sort((a, b) => LEVEL_RANK[b.level] - LEVEL_RANK[a.level] || String(b.issued_utc || "").localeCompare(String(a.issued_utc || "")))[0] || null;
 }
 
 function capitalize(text) {
@@ -559,7 +566,7 @@ function renderSituation(data) {
   let html = "";
   if (city) html += riverPanel("piura", "Río Piura", "en la ciudad de Piura", city, [`<strong>Bajo Piura:</strong> ${esc(bajoSummary(by, data))} <a href="bajo-piura.html">Ver Bajo Piura</a>`, RED_NOTE], data);
   if (amotape) {
-    const warn = data.hydro_warnings.find((w) => /SIM[OÓ]N RODR[IÍ]GUEZ/i.test(w.station));
+    const warn = warningFor(amotape, data);
     html += riverPanel("chira", "Río Chira", "en Amotape", amotape, [
       warn && warn.danger ? `<strong>Aviso de SENAMHI N.° ${esc(warn.number)}:</strong> ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}. <a href="avisos.html">Ver aviso</a>` : "",
       "El Chira no pasa por el Bajo Piura.",
