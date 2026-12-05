@@ -122,7 +122,7 @@ PECHP, marzo de 2017 (total mensual / normal / máxima diaria, en mm): Chulucana
 
 #### Cronología del 26 y 27 de marzo (hora de Perú)
 
-La única versión oficial con horas es la de INDECI: "Producto del desborde del rio Piura el 27 de marzo aproximadamente a las 6:00 hrs. en lugares críticos de la Ciudad de Piura, Catacaos y Cucungará (Cura Mori), Pedregral Chico y Grande y al promediar las 10:00 hrs., el agua alcanzó su punto crítico, ingresando a las calles de Piura, Castilla, Cucungará, Catacaos y poblados Aledaños" (*Compendio Estadístico 2017*, p. 28). El resto de las horas viene de crónicas y testimonios. No se encontró registro oficial de la hora de cada rotura de defensa.
+La única versión oficial con horas es la de INDECI: "Producto del desborde del rio Piura el 27 de marzo aproximadamente a las 6:00 hrs. en lugares críticos de la Ciudad de Piura, Catacaos y Cucungará (Cura Mori), Pedregral Chico y Grande y al promediar las 10:00 hrs., el agua alcanzó su punto crítico, ingresando a las calles de Piura, Castilla, Cucungará, Catacaos y poblados Aledaños" (INDECI, *Boletín Estadístico Virtual de la Gestión Reactiva* N.° 07, jul-2017, p. 29 del PDF, [PDF](https://portal.indeci.gob.pe/wp-content/uploads/2019/01/201708091706381.pdf)). El resto de las horas viene de crónicas y testimonios. No se encontró registro oficial de la hora de cada rotura de defensa.
 
 | Hora | Lugar | Qué pasó | Fuente |
 |---|---|---|---|
