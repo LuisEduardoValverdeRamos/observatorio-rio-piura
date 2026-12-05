@@ -74,7 +74,7 @@ test("CORS: solo los orígenes configurados", async () => {
   assert.equal(env.DB.rows("SELECT * FROM reportes").length, 0);
 });
 
-test("límite por hora con hash de IP y sal diaria; la IP no se guarda", async () => {
+test("límite por hora con una huella HMAC de la conexión; la IP no se guarda", async () => {
   const env = makeEnv({ LIMITE_POR_HORA: "3" });
   const ip = "198.51.100.77";
   for (let i = 0; i < 3; i++) assert.equal((await send(env, {}, { ip })).res.status, 201);
@@ -82,20 +82,54 @@ test("límite por hora con hash de IP y sal diaria; la IP no se guarda", async (
   assert.equal(blocked.res.status, 429);
   assert.equal((await send(env, {}, { ip: "198.51.100.78" })).res.status, 201, "otra conexión sí puede");
   const later = new Date(NOW.getTime() + 3601 * 1000);
-  assert.equal((await send(env, { visto: "2026-12-05T14:30-05:00" }, { ip, now: later })).res.status, 201, "una hora después");
+  assert.equal((await send(env, { visto: "2026-12-05T14:30-05:00" }, { ip, now: later })).res.status, 201, "en la hora siguiente");
 
-  const dump = JSON.stringify([env.DB.rows("SELECT * FROM envios"), env.DB.rows("SELECT * FROM sales"), env.DB.rows("SELECT * FROM reportes")]);
+  const tables = env.DB.rows("SELECT name FROM sqlite_master WHERE type = 'table'").map((t) => t.name);
+  const dump = JSON.stringify(tables.map((t) => env.DB.rows(`SELECT * FROM ${t}`)));
   assert.ok(!dump.includes(ip) && !dump.includes("198.51.100"), "la IP no aparece en ninguna tabla");
-  assert.match(env.DB.rows("SELECT hash FROM envios")[0].hash, /^[0-9a-f]{64}$/);
+  assert.ok(!tables.includes("sales"), "la clave no está en la base");
+  const rows = env.DB.rows("SELECT * FROM envios ORDER BY hora");
+  assert.deepEqual(Object.keys(rows[0]).sort(), ["hash", "hora", "n"], "solo la hora entera, no el segundo");
+  assert.equal(rows[0].hora, Math.floor(NOW.getTime() / 3600000));
+  assert.match(rows[0].hash, /^[0-9a-f]{64}$/);
 });
 
-test("la tarea programada borra los hashes de más de 24 h y las sales de días pasados", async () => {
+test("la huella no se puede rehacer sin IP_KEY: probar IPs con SHA-256 no da con ella", async () => {
+  const { createHash, createHmac } = await import("node:crypto");
+  const env = makeEnv();
+  const ip = "190.42.17.200";
+  await send(env, {}, { ip });
+  const [{ hash }] = env.DB.rows("SELECT hash FROM envios");
+  const day = "2026-12-05";
+  for (const guess of [`${day}|${ip}`, ip, `|${ip}`]) assert.notEqual(createHash("sha256").update(guess).digest("hex"), hash);
+  assert.notEqual(createHmac("sha256", "otra clave cualquiera de 32 caracteres").update(`${day}|${ip}`).digest("hex"), hash);
+  assert.equal(createHmac("sha256", env.IP_KEY).update(`${day}|${ip}`).digest("hex"), hash, "solo con la clave secreta");
+});
+
+test("IPv6: las direcciones de un mismo /64 comparten el cupo", async () => {
+  const env = makeEnv({ LIMITE_POR_HORA: "2" });
+  const statuses = [];
+  for (let i = 1; i <= 3; i++) statuses.push((await send(env, {}, { ip: `2001:db8:1:2::${i}` })).res.status);
+  assert.deepEqual(statuses, [201, 201, 429]);
+  assert.equal((await send(env, {}, { ip: "2001:db8:1:3::1" })).res.status, 201, "otro /64");
+  assert.equal((await send(env, {}, { ip: "2001:0db8:0001:0002:ffff:0:0:9" })).res.status, 429, "el mismo /64 escrito completo");
+});
+
+test("sin IP_KEY el Worker no recibe reportes", async () => {
+  const env = makeEnv({ IP_KEY: "" });
+  const { res, data } = await send(env);
+  assert.equal(res.status, 503);
+  assert.equal(data.error, "configuracion");
+  assert.equal(env.DB.rows("SELECT * FROM reportes").length, 0);
+});
+
+test("la tarea programada borra las huellas de más de 24 h", async () => {
   const env = makeEnv();
   await send(env);
-  const nextDay = new Date(NOW.getTime() + 25 * 3600 * 1000);
-  await cleanup(env, nextDay);
+  await cleanup(env, new Date(NOW.getTime() + 24 * 3600 * 1000));
+  assert.equal(env.DB.rows("SELECT * FROM envios").length, 1, "24 h exactas: todavía no");
+  await cleanup(env, new Date(NOW.getTime() + 25 * 3600 * 1000));
   assert.equal(env.DB.rows("SELECT * FROM envios").length, 0);
-  assert.equal(env.DB.rows("SELECT * FROM sales").length, 0);
   assert.equal(env.DB.rows("SELECT * FROM reportes").length, 1, "los reportes no se tocan");
 });
 

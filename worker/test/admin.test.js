@@ -189,13 +189,15 @@ test("borrar por código: el reporte y su foto; si estaba publicado queda anotad
   assert.equal((await call(env, "/admin/api/reportes/R-%3Cscript%3E", { method: "DELETE" })).res.status, 400);
 });
 
-test("borrar todo pide la frase y borra reportes, fotos, hashes y sales", async () => {
+test("borrar todo pide la frase y borra reportes, fotos y huellas; el contador de números sigue", async () => {
   const env = makeEnv();
   await newReport(env, {}, sampleJpeg());
   await newReport(env);
   assert.equal((await call(env, "/admin/api/borrar-todo", { method: "POST", body: { confirmacion: "borrar" } })).res.status, 400);
   const done = await call(env, "/admin/api/borrar-todo", { method: "POST", body: { confirmacion: "BORRAR TODO" } });
   assert.deepEqual([done.data.reportes, done.data.fotos], [2, 1]);
-  for (const table of ["reportes", "envios", "sales"]) assert.equal(env.DB.rows(`SELECT * FROM ${table}`).length, 0, table);
+  for (const table of ["reportes", "envios"]) assert.equal(env.DB.rows(`SELECT * FROM ${table}`).length, 0, table);
   assert.equal(env.FOTOS.objects.size, 0);
+  await newReport(env);
+  assert.deepEqual(env.DB.rows("SELECT id FROM reportes"), [{ id: 3 }], "la temporada siguiente no repite números");
 });

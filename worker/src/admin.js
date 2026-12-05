@@ -263,8 +263,10 @@ async function publishedPhoto(env, id) {
   return photoResponse(env, row.foto_clave);
 }
 
-// Borra todos los datos crudos: reportes, fotos, hashes y sales. Quedan solo los números de los
-// reportes retirados, que no dicen nada de nadie. Lo ya publicado sigue en el repositorio.
+// Borra todos los datos crudos: reportes, fotos (también las publicadas) y huellas de conexión.
+// Quedan solo los números de los reportes retirados, que no dicen nada de nadie, y el contador de
+// números (sqlite_sequence), para que la temporada siguiente no repita números. El archivo de texto
+// publicado sigue en el repositorio.
 export async function purgeAll(env) {
   let photos = 0;
   let cursor;
@@ -279,7 +281,6 @@ export async function purgeAll(env) {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM reportes"),
     env.DB.prepare("DELETE FROM envios"),
-    env.DB.prepare("DELETE FROM sales"),
   ]);
   return { reportes: counted.n, fotos: photos };
 }

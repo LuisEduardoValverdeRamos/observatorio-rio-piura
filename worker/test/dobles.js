@@ -102,6 +102,7 @@ export function makeEnv(overrides = {}) {
     ALLOWED_ORIGINS: `${ORIGIN}, https://observatorio.example.pe/`,
     ADMIN_TOKEN: ADMIN,
     PIPELINE_TOKEN: PIPELINE,
+    IP_KEY: "k".repeat(43),
     ...overrides,
   };
 }

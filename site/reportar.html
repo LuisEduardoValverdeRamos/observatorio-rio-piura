@@ -172,7 +172,7 @@
     <h3>Su foto</h3>
     <p>Su teléfono achica la foto y la vuelve a guardar, lo que borra los datos ocultos que traen las fotos (la ubicación, el modelo del teléfono, la hora). El servidor vuelve a quitar cualquier dato oculto. La foto se publica solo si la aprobamos. Si se ve una cara, un niño o una placa, no se publica y se borra.</p>
     <h3>Su conexión</h3>
-    <p>Para evitar abusos contamos cuántos reportes llegan desde una misma conexión en una hora. Para eso guardamos una huella de la dirección IP, calculada con una clave que cambia cada día, que no permite saber cuál era la dirección. No guardamos la dirección IP, y la huella se borra a las 24 horas. También usamos Turnstile, un filtro de Cloudflare contra robots, que se carga cuando usted empieza a llenar el formulario.</p>
+    <p>Para evitar abusos contamos cuántos reportes llegan desde una misma conexión en una hora. Para eso guardamos durante 24 horas una huella de su conexión, hecha con una clave secreta que cambia cada día. No guardamos la dirección IP. También usamos Turnstile, un filtro de Cloudflare contra robots, que se carga cuando usted empieza a llenar el formulario.</p>
     <h3>Quién los ve</h3>
     <p>Solo la persona que revisa los reportes. Cloudflare los guarda como proveedor, en servidores fuera del Perú.</p>
     <h3>Qué se publica</h3>

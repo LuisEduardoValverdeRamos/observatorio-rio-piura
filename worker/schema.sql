@@ -41,15 +41,14 @@ CREATE TABLE IF NOT EXISTS retirados (
   retirado_en TEXT NOT NULL
 );
 
--- Límite de envíos por hora. hash = SHA-256(sal del día + IP): la IP nunca se guarda,
--- y los hashes y las sales se borran a las 24 horas (tarea programada del Worker).
+-- Límite de envíos por hora. hash = HMAC-SHA256(IP_KEY, día + «|» + conexión), con IP_KEY guardada
+-- como secreto del Worker, fuera de la base: sin ella no se puede averiguar la IP. La conexión es
+-- la IPv4 o el prefijo /64 de una IPv6. No se guarda la hora exacta, solo la hora entera y cuántos
+-- envíos hubo en ella, así que no se puede cruzar con la hora de recepción de un reporte.
+-- La tarea programada borra las filas de más de 24 horas.
 CREATE TABLE IF NOT EXISTS envios (
   hash TEXT NOT NULL,
-  en INTEGER NOT NULL                        -- segundos desde 1970 (UTC)
-);
-CREATE INDEX IF NOT EXISTS envios_hash ON envios (hash, en);
-
-CREATE TABLE IF NOT EXISTS sales (
-  dia TEXT PRIMARY KEY,                      -- AAAA-MM-DD en UTC
-  sal TEXT NOT NULL
+  hora INTEGER NOT NULL,                     -- horas desde 1970 (UTC)
+  n INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY (hash, hora)
 );

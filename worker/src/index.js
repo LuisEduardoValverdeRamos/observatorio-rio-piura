@@ -7,16 +7,19 @@
 //                  todos los datos crudos.
 //
 // Enlaces (wrangler.toml): DB (D1) y FOTOS (R2). Variables: ALLOWED_ORIGINS, LIMITE_POR_HORA,
-// FECHA_BORRADO. Secretos (wrangler secret put): ADMIN_TOKEN, PIPELINE_TOKEN, TURNSTILE_SECRET.
+// FECHA_BORRADO. Secretos (wrangler secret put): ADMIN_TOKEN, PIPELINE_TOKEN, TURNSTILE_SECRET, IP_KEY.
 
 import { handleAdmin, publicPhoto, purgeAll } from "./admin.js";
 import { ImageError, stripMetadata } from "./imagen.js";
 import { validate } from "./validar.js";
-import { corsHeaders, isoUtc, json, limaDate, newCode, randomHex, sha256Hex } from "./util.js";
+import { connectionKey, corsHeaders, hmacHex, isoUtc, json, limaDate, newCode } from "./util.js";
 
 export const MAX_BODY = 4 * 1024 * 1024;
 export const MAX_PHOTO = 3 * 1024 * 1024;
-const DEFAULT_LIMIT_PER_HOUR = 8;
+// Envíos por hora y conexión. Con CGNAT, un operador móvil pone a muchos teléfonos detrás de una
+// misma IPv4: el límite solo frena avalanchas; contra robots está Turnstile.
+const DEFAULT_LIMIT_PER_HOUR = 20;
+const MIN_IP_KEY = 32;
 const TURNSTILE_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 export default {
@@ -63,6 +66,10 @@ export async function handleReport(request, env, now = new Date()) {
   try {
     if (seasonClosed(env, now)) {
       return reply({ ok: false, error: "cerrado", mensaje: "La recepción de reportes de esta temporada terminó." }, 410);
+    }
+    if (String(env.IP_KEY || "").length < MIN_IP_KEY) {
+      console.error("reportes: falta el secreto IP_KEY");
+      return reply({ ok: false, error: "configuracion", mensaje: "La recepción de reportes no está lista. Se reintentará." }, 503);
     }
     const size = Number(request.headers.get("content-length"));
     if (!size || size > MAX_BODY) {
@@ -129,19 +136,17 @@ export async function verifyTurnstile(secret, token) {
   }
 }
 
-// Cuenta los envíos de la última hora por conexión. La IP entra a un SHA-256 con una sal al azar
-// que cambia cada día (UTC) y se borra al día siguiente: lo guardado no permite recuperar la IP.
+// Cuenta los envíos por conexión en cada hora entera (UTC). La huella es HMAC-SHA256 con IP_KEY, que
+// es un secreto del Worker y no está en la base, sobre el día y la conexión: cambia cada día y no
+// permite averiguar la IP. Se guarda la hora entera, no el segundo. El conteo es una sola sentencia,
+// así que dos envíos simultáneos no se saltan el límite.
 export async function underHourlyLimit(env, ip, now) {
   const limit = Number(env.LIMITE_POR_HORA) || DEFAULT_LIMIT_PER_HOUR;
-  const day = isoUtc(now).slice(0, 10);
-  await env.DB.prepare("INSERT OR IGNORE INTO sales (dia, sal) VALUES (?, ?)").bind(day, randomHex()).run();
-  const { sal } = await env.DB.prepare("SELECT sal FROM sales WHERE dia = ?").bind(day).first();
-  const hash = await sha256Hex(`${sal}|${ip}`);
-  const seconds = Math.floor(now.getTime() / 1000);
-  const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM envios WHERE hash = ? AND en > ?").bind(hash, seconds - 3600).first();
-  if (n >= limit) return false;
-  await env.DB.prepare("INSERT INTO envios (hash, en) VALUES (?, ?)").bind(hash, seconds).run();
-  return true;
+  const hash = await hmacHex(env.IP_KEY, `${isoUtc(now).slice(0, 10)}|${connectionKey(ip)}`);
+  const { n } = await env.DB.prepare(
+    "INSERT INTO envios (hash, hora, n) VALUES (?, ?, 1) ON CONFLICT (hash, hora) DO UPDATE SET n = n + 1 RETURNING n",
+  ).bind(hash, Math.floor(now.getTime() / 3600000)).first();
+  return n <= limit;
 }
 
 async function store(env, data, image, now) {
@@ -173,10 +178,6 @@ async function store(env, data, image, now) {
 }
 
 export async function cleanup(env, now) {
-  const seconds = Math.floor(now.getTime() / 1000);
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM envios WHERE en < ?").bind(seconds - 86400),
-    env.DB.prepare("DELETE FROM sales WHERE dia < ?").bind(isoUtc(now).slice(0, 10)),
-  ]);
+  await env.DB.prepare("DELETE FROM envios WHERE hora < ?").bind(Math.floor(now.getTime() / 3600000) - 24).run();
   if (seasonClosed(env, now)) await purgeAll(env);
 }

@@ -4,10 +4,10 @@ Recibe el formulario de `site/reportar.html`, guarda los reportes para que usted
 
 Qué hace, en corto:
 
-- `POST /reportes`: recibe un reporte. Revisa cada campo contra las listas cerradas, vuelve a redondear la ubicación a 0,005°, quita los metadatos de la foto, cuenta los envíos por hora sin guardar la IP y responde con un código como `R-7K2Q`.
+- `POST /reportes`: recibe un reporte. Revisa cada campo contra las listas cerradas, vuelve a redondear la ubicación a 0,005°, quita los metadatos de la foto, cuenta los envíos por hora con una huella de la conexión (no guarda la IP) y responde con un código como `R-7K2Q`.
 - `/admin`: la página donde usted revisa, publica o descarta, aprueba o rechaza cada foto y borra reportes. Pide su clave una vez por sesión.
 - `/admin/api/publicados`: lo publicado, sin datos personales, para el pipeline del laptop.
-- Cada hora borra las huellas de IP de más de 24 horas. Desde `FECHA_BORRADO`, deja de recibir reportes y borra todos los datos crudos.
+- Cada hora borra las huellas de conexión de más de 24 horas. Desde `FECHA_BORRADO`, deja de recibir reportes y borra todos los datos crudos.
 
 Nada de esto tiene dependencias: `src/` es JavaScript sin librerías. Wrangler, la herramienta de Cloudflare, solo hace falta para crear los recursos y desplegar.
 
@@ -70,17 +70,19 @@ Todo se hace en PowerShell, en este equipo. Node.js ya está instalado (versión
    npx wrangler deploy
    ```
 
-10. **Genere dos claves largas**, una para usted (`ADMIN_TOKEN`) y otra para el laptop (`PIPELINE_TOKEN`). Corra este comando dos veces y guarde cada resultado en su gestor de contraseñas:
+10. **Genere tres claves largas**: una para usted (`ADMIN_TOKEN`), otra para el laptop (`PIPELINE_TOKEN`) y otra para la huella de las conexiones (`IP_KEY`). Corra este comando tres veces y guarde cada resultado en su gestor de contraseñas:
     ```
     node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
     ```
+    `IP_KEY` es lo que impide averiguar una IP a partir de su huella: no la comparta ni la guarde en el repositorio. Sin ella, el Worker no recibe reportes. Si la cambia, el conteo de la hora vuelve a cero; nada más.
 
 11. **Cree el widget de Turnstile** en el panel: Turnstile → Agregar widget. Nombre: «Observatorio reportes». Dominios: `luiseduardovalverderamos.github.io` (y el propio, cuando exista). Modo: administrado (*Managed*). Le da dos claves: la **clave del sitio** (pública) y la **clave secreta**.
 
-12. **Guarde los tres secretos en Cloudflare.** Cada comando le pide pegar el valor; no se muestra en pantalla ni queda en ningún archivo.
+12. **Guarde los cuatro secretos en Cloudflare.** Cada comando le pide pegar el valor; no se muestra en pantalla ni queda en ningún archivo.
     ```
     npx wrangler secret put ADMIN_TOKEN
     npx wrangler secret put PIPELINE_TOKEN
+    npx wrangler secret put IP_KEY
     npx wrangler secret put TURNSTILE_SECRET
     ```
 
@@ -119,7 +121,7 @@ Si algo falla, `npx wrangler tail` muestra en vivo los errores del Worker. Los m
 
 ## Cierre de la temporada: borrar todo
 
-- El día de `FECHA_BORRADO`, la tarea programada borra los reportes, las fotos, las huellas de IP y las sales, y el formulario empieza a responder que la recepción terminó. También puede hacerlo antes, a mano, en la pestaña «Borrar» → «Borrar todo».
+- El día de `FECHA_BORRADO`, la tarea programada borra los reportes, las fotos y las huellas de conexión, y el formulario empieza a responder que la recepción terminó. También puede hacerlo antes, a mano, en la pestaña «Borrar» → «Borrar todo».
 - Lo publicado no se borra: está en `data/reportes/` del repositorio, sin datos personales.
 - Para borrar también los recursos de Cloudflare:
   ```

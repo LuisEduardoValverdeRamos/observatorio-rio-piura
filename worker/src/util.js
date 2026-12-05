@@ -29,9 +29,26 @@ export function corsHeaders(request, env) {
   };
 }
 
-export async function sha256Hex(text) {
-  const digest = await crypto.subtle.digest("SHA-256", enc.encode(text));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+// HMAC-SHA256 en hexadecimal. Con una clave secreta, quien vea el resultado no puede probar
+// direcciones IP una por una hasta dar con la que lo produjo.
+export async function hmacHex(key, message) {
+  const cryptoKey = await crypto.subtle.importKey("raw", enc.encode(String(key)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", cryptoKey, enc.encode(message));
+  return [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// La conexión que se cuenta: la IPv4 entera o, en IPv6, el prefijo /64, que suele ser un hogar o un
+// teléfono (cambiar los últimos 64 bits no da un cupo nuevo).
+export function connectionKey(ip) {
+  const text = String(ip || "").trim().toLowerCase();
+  if (!text.includes(":")) return text;
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(text);
+  if (mapped) return mapped[1];
+  const [head, tail] = text.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  return `${groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(":")}::/64`;
 }
 
 // Compara dos secretos sin cortar en el primer carácter distinto: se comparan sus resúmenes SHA-256,
@@ -65,10 +82,6 @@ export function normalizeCode(text) {
   const raw = String(text || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   const body = raw.startsWith("R") && raw.length === 5 ? raw.slice(1) : raw;
   return /^[A-Z0-9]{4}$/.test(body) ? `R-${body}` : null;
-}
-
-export function randomHex(bytes = 32) {
-  return [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 // Hora en UTC, sin milisegundos, para que las cadenas se ordenen bien en SQLite.
