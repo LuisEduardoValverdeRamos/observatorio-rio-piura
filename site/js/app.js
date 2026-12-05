@@ -1024,43 +1024,107 @@ function barRows(items) {
       <td class="r num strong">${i.text}</td></tr>`).join("");
 }
 
-function renderRain(data) {
-  const now = data.rain_now || [];
-  const yesterday = data.rain_day;
-  let html = "";
-  if (yesterday && yesterday.stations.length) {
-    // SENAMHI publica algunas estaciones dos veces con las mismas coordenadas (MORROPON y MORROPON-2):
-    // se muestra una sola, la de mayor lluvia (la lista viene ordenada de mayor a menor).
-    const seen = new Set();
-    const unique = yesterday.stations.filter((s) => {
-      const key = String(s.code).split("_").slice(0, 2).join("_");
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-    const shown = unique.slice(0, 8);
-    // Dos estaciones distintas con el mismo nombre se distinguen por su código.
-    const repeated = new Set(shown.map((s) => titleCase(s.name)).filter((n, i, all) => all.indexOf(n) !== i));
-    const items = shown.map((s) => ({
-      name: titleCase(s.name),
-      note: titleCase(s.district) + (repeated.has(titleCase(s.name)) ? ` · estación ${s.code}` : "") + (s.extreme ? ` · ${s.extreme.toLowerCase()}` : ""),
-      value: s.value_mm, text: `${num(s.value_mm, 1)}${NBSP}mm`, flag: (s.extreme_level || 0) >= 3,
-    }));
-    html += `<div><h2>Dónde llovió más el ${dateLabel(yesterday.date)}</h2>
-      <table class="bars"><tbody>${barRows(items)}</tbody></table>
-      <p class="small muted">Las 8 primeras de ${unique.length} estaciones de SENAMHI en Piura. La barra de otro color marca un día extremadamente lluvioso para esa estación.</p></div>`;
+// Lluvia de la última hora en la parte alta de los ríos: una oración que la resume y la tabla plegada.
+function renderRainNow(data) {
+  const rows = data.rain_now || [];
+  if (!rows.length) { $("rain-now").innerHTML = ""; return; }
+  const mm = (v) => `${num(v, 1)}${NBSP}mm`;
+  const fresh = rows.filter((r) => r.last_hour_mm !== null && !isStale(r.time_local, data));
+  let lead = "No hay dato reciente de lluvia en las estaciones de la parte alta de los ríos.";
+  if (fresh.length) {
+    const top = fresh.reduce((a, r) => (r.last_hour_mm > a.last_hour_mm ? r : a));
+    const wet = fresh.filter((r) => r.last_hour_mm > 0);
+    const hours = listJoin([...new Set(fresh.map((r) => hour(r.time_local)))].sort().map((h) => `las ${h}`));
+    if (top.last_hour_mm === 0) lead = `En la última hora no llovió en ${fresh.length === rows.length ? `las ${COUNT_WORD[rows.length] || rows.length} estaciones` : `${fresh.length} de las ${rows.length} estaciones`} de la parte alta de los ríos (datos de ${hours}).`;
+    else if (top.last_hour_mm < 1) lead = `En la última hora casi no llovió en la parte alta de los ríos: el máximo fue ${mm(top.last_hour_mm)} en ${esc(top.name)}, a las ${hour(top.time_local)}.`;
+    else lead = `En la última hora llovió en ${wet.length === 1 ? "1 estación" : `${wet.length} estaciones`} de la parte alta de los ríos. La mayor lluvia fue de ${mm(top.last_hour_mm)} en ${esc(top.name)} (cuenca del ${esc(top.basin)}), a las ${hour(top.time_local)}.`;
   }
-  if (now.length) {
-    // La columna de 24 horas solo aparece si alguna estación tiene datos suficientes.
-    const sum = (r) => (r.sum_24h_mm === null || r.hours_24h < 20 ? null : r.sum_24h_mm);
-    const with24 = now.some((r) => sum(r) !== null);
-    html += `<div><h2>Lluvia de la última hora en la parte alta de los ríos</h2>
+  // La columna de 24 horas solo aparece si alguna estación tiene datos suficientes.
+  const sum = (r) => (r.sum_24h_mm === null || r.hours_24h < 20 ? null : r.sum_24h_mm);
+  const with24 = rows.some((r) => sum(r) !== null);
+  const when = (r) => (!r.time_local ? "sin dato" : isStale(r.time_local, data) ? `sin dato reciente, último: ${dayHour(r.time_local)}` : hour(r.time_local));
+  $("rain-now").innerHTML = `<h2>Ahora, en la parte alta de los ríos</h2>
+    <p class="lead">${lead}</p>
+    <p class="small muted">La lluvia de la sierra llega al río horas después (<a href="rio.html">cómo funciona el río</a>).</p>
+    <details class="table"><summary><span>Ver las ${rows.length} estaciones</span></summary>
       <div class="table-wrap"><table><thead><tr><th scope="col">Estación</th><th scope="col" class="r">Última hora</th>${with24 ? `<th scope="col" class="r">24 horas</th>` : ""}</tr></thead><tbody>${
-        now.map((r) => `<tr><th scope="row">${esc(r.name)}<span class="cell-note">Cuenca del ${esc(r.basin)}${r.time_local ? " · " + hour(r.time_local) : ""}</span></th><td class="r num">${r.last_hour_mm === null ? "—" : num(r.last_hour_mm, 1) + NBSP + "mm"}</td>${with24 ? `<td class="r num">${sum(r) === null ? `<span class="muted">—</span>` : num(sum(r), 1) + NBSP + "mm"}</td>` : ""}</tr>`).join("")
+        rows.map((r) => `<tr><th scope="row">${esc(r.name)}<span class="cell-note">Cuenca del ${esc(r.basin)} · ${when(r)}</span></th><td class="r num">${r.last_hour_mm === null ? "—" : mm(r.last_hour_mm)}</td>${with24 ? `<td class="r num">${sum(r) === null ? `<span class="muted">—</span>` : mm(sum(r))}</td>` : ""}</tr>`).join("")
       }</tbody></table></div>
-      <p class="small muted">Esta lluvia llega al río horas después (<a href="rio.html">cómo funciona el río</a>).${with24 ? " La columna de 24 horas queda vacía si faltan datos." : ""}</p></div>`;
+      ${with24 ? `<p class="small muted">La columna de 24 horas queda vacía si faltan datos.</p>` : ""}
+    </details>`;
+}
+
+// Zonas de lluvia: vienen de pipeline/config/rain_zones.yml, insertado en la página al armar el sitio.
+function rainZones() {
+  try {
+    const cfg = JSON.parse($("rain-zones").textContent);
+    return { zones: cfg.zones || [], other: cfg.other || {} };
+  } catch (_) {
+    return { zones: [], other: {} };
   }
-  $("rain-body").innerHTML = html || `<p class="muted">Sin datos de lluvia en la última consulta.</p>`;
+}
+
+const plain = (text) => String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().trim();
+
+// Primero por código de estación (completo o hasta antes de un «_»), después por distrito.
+function zoneOf(st, zones) {
+  const code = String(st.code);
+  return zones.find((z) => (z.stations || []).some((c) => code === String(c) || code.startsWith(`${c}_`)))
+    || zones.find((z) => (z.districts || []).some((d) => plain(d) === plain(st.district)))
+    || null;
+}
+
+function renderRain(data) {
+  renderRainNow(data);
+  const day = data.rain_day;
+  if (!day || !day.stations.length) {
+    $("rain-body").innerHTML = `<h2 class="spaced">Lluvia del último día</h2><p class="muted">Sin datos de lluvia diaria en la última consulta.</p>`;
+    return;
+  }
+  // SENAMHI publica algunas estaciones dos veces con las mismas coordenadas (MORROPON y MORROPON-2):
+  // se muestra una sola, la de mayor lluvia (la lista viene ordenada de mayor a menor).
+  const seen = new Set();
+  const unique = day.stations.filter((s) => {
+    const key = String(s.code).split("_").slice(0, 2).join("_");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const cfg = rainZones();
+  const other = { id: "otras", title: cfg.other.title || "Otras estaciones", meaning: cfg.other.meaning || "" };
+  const groups = [...cfg.zones, other].map((z) => ({ z, items: [] }));
+  for (const s of unique) groups.find((g) => g.z === (zoneOf(s, cfg.zones) || other)).items.push(s);
+  // Dos estaciones distintas con el mismo nombre se distinguen por su código.
+  const repeated = new Set(unique.map((s) => titleCase(s.name)).filter((n, i, all) => all.indexOf(n) !== i));
+  const max = Math.max(...unique.map((s) => s.value_mm), 1e-9);
+  const item = (s) => ({
+    name: titleCase(s.name),
+    note: [plain(s.district) !== plain(s.name) ? titleCase(s.district) : "", repeated.has(titleCase(s.name)) ? `estación ${s.code}` : "", s.extreme ? s.extreme.toLowerCase() : ""].filter(Boolean).join(" · "),
+    value: s.value_mm, max, text: `${num(s.value_mm, 1)}${NBSP}mm`, flag: (s.extreme_level || 0) >= 3,
+  });
+  const SHOWN = 5;
+  const zone = ({ z, items }) => {
+    const wet = items.filter((s) => s.value_mm > 0);
+    const rest = [[wet.length - Math.min(wet.length, SHOWN), "con menos lluvia"], [items.length - wet.length, "sin lluvia"]]
+      .filter(([n]) => n > 0).map(([n, what], i) => `${n}${i ? "" : n === 1 ? " estación" : " estaciones"} ${what}`);
+    const body = wet.length
+      ? `<table class="bars"><tbody>${barRows(wet.slice(0, SHOWN).map(item))}</tbody></table>${
+        rest.length ? `<p class="small muted">Además, ${listJoin(rest)} (en la lista completa, abajo).</p>` : ""}`
+      : `<p class="small strong">No llovió en ${items.length === 1 ? "su estación" : `sus ${COUNT_WORD[items.length] || items.length} estaciones`}.</p>`;
+    return `<section class="rain-zone" aria-labelledby="z-${esc(z.id)}"><h3 id="z-${esc(z.id)}">${esc(z.title)}</h3>
+      ${z.meaning ? `<p class="zone-meaning">${esc(z.meaning)}</p>` : ""}${body}</section>`;
+  };
+  const top = unique[0];
+  const extreme = unique.some((s) => (s.extreme_level || 0) >= 3);
+  $("rain-body").innerHTML = `<h2 class="spaced">Dónde llovió el ${dateLabel(day.date)}</h2>
+    <p>Lluvia de todo el día en ${unique.length} estaciones de SENAMHI en Piura, agrupadas según a dónde va el agua. 1${NBSP}mm de lluvia es 1 litro de agua en cada metro cuadrado: en ${esc(titleCase(top.name))} cayeron ${num(top.value_mm, 1)} litros por metro cuadrado.</p>
+    <div class="rain-zones">${groups.filter((g) => g.items.length).map(zone).join("")}</div>
+    ${extreme ? `<p class="small muted"><span class="bar flag key-bar" aria-hidden="true"></span>«Día extremadamente lluvioso» es la calificación de SENAMHI para un día con tanta lluvia como pocas veces se registra en esa estación (por encima de su percentil 99). Esas barras van en otro color.</p>` : ""}
+    <details class="table"><summary><span>Ver las ${unique.length} estaciones</span></summary>
+      <div class="table-scroll"><table><thead><tr><th scope="col">Estación</th><th scope="col">Zona</th><th scope="col" class="r">Lluvia</th></tr></thead><tbody>${
+        unique.map((s) => `<tr><th scope="row">${esc(titleCase(s.name))}<span class="cell-note">${esc(titleCase(s.district))}${s.extreme ? ` · ${esc(s.extreme.toLowerCase())}` : ""}</span></th><td>${esc((zoneOf(s, cfg.zones) || other).title)}</td><td class="r num">${num(s.value_mm, 1)}${NBSP}mm</td></tr>`).join("")
+      }</tbody></table></div>
+    </details>`;
 }
 
 function renderReservoirs(data) {
