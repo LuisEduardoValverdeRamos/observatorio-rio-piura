@@ -118,6 +118,7 @@
         const b = map.getBounds();
         return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
       },
+      jumpTo(view) { map.jumpTo(view); },
       onMove(fn) { map.on("move", fn); },
       resize() { map.resize(); },
       setCooperative(on) { if (on) map.cooperativeGestures.enable(); else map.cooperativeGestures.disable(); },

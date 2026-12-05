@@ -663,6 +663,8 @@ async function startInteractive() {
   try {
     if (!window.ObsMapa) await loadScript(ML_JS);
     const engine = await window.ObsMapa.create($("ml-box"), { ...svgEngine.view(), detail: detailOn(), colors: mapColors(), cooperative: cooperative() });
+    // Si el mapa liviano se movió mientras cargaba, el interactivo aparece donde quedó.
+    engine.jumpTo(svgEngine.view());
     map.ml = engine;
     map.engine = engine;
     engine.onMove(layoutOverlay);
