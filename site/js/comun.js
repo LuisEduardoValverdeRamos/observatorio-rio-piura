@@ -276,7 +276,14 @@ function warningsCheckedAt(data) {
 // « Sí tenía uno para La Ardilla (naranja), en el mismo río.» si hay avisos vigentes para otras estaciones
 // del río de la estación; si no, "". HTML.
 function sameRiverWarnings(s, data) {
-  const same = (data.hydro_warnings || []).filter((w) => w.level && w.status !== "Próximo" && riverOf(w) && plain(riverOf(w)) === plain(s.river));
+  // Una estación con varios avisos (por ejemplo, naranja y amarillo) se nombra una vez, con el nivel mayor.
+  const top = new Map();
+  for (const w of data.hydro_warnings || []) {
+    if (!w.level || w.status === "Próximo" || !riverOf(w) || plain(riverOf(w)) !== plain(s.river)) continue;
+    const key = plain(stationLabel(w.station)), prev = top.get(key);
+    if (!prev || (LEVEL_RANK[w.level] || 0) > (LEVEL_RANK[prev.level] || 0)) top.set(key, w);
+  }
+  const same = [...top.values()];
   if (!same.length) return "";
   return ` Sí tenía ${same.length === 1 ? "uno" : "avisos"} para ${listJoin(same.map((w) => `${esc(stationLabel(w.station))} (${esc(w.level)})`))}, en el mismo río.`;
 }
