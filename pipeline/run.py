@@ -79,7 +79,7 @@ from pipeline.settings import (
     load_config,
     load_yaml_list,
 )
-from pipeline.sources import pechp, senamhi_api, senamhi_wfs
+from pipeline.sources import pechp, reportes, senamhi_api, senamhi_wfs
 from pipeline.transform import derive, history
 from pipeline.transform.normalize import readings_from_hydrogram, thresholds_from_api
 
@@ -760,6 +760,10 @@ def main(argv: list[str] | None = None) -> int:
         render_png(latest, BULLETIN_PNG)
     except Exception:  # la imagen es secundaria: nunca debe impedir publicar los datos
         log.exception("No se pudo generar %s", BULLETIN_PNG)
+    try:
+        log.info("Reportes ciudadanos: %s", reportes.update(now, offline=args.offline))
+    except Exception:  # los reportes ciudadanos son secundarios: nunca deben impedir publicar los datos (D50)
+        log.exception("No se pudieron actualizar los reportes ciudadanos")
 
     for s in tracker.all():
         log.info("%s: %s %s", s.source, "OK" if s.ok else "FALLO", s.detail or s.error or "")

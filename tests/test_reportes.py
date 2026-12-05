@@ -1,0 +1,226 @@
+"""Pestaña «Reportar» (D50): configuración y archivo de reportes revisados."""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import re
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from pipeline.models import Reading
+from pipeline.settings import LIMA, ROOT
+from pipeline.sources import reportes
+from pipeline.transform import history
+
+NOW = datetime(2026, 12, 5, 19, 0, tzinfo=UTC)  # 14:00 en Piura
+ENV = {reportes.ENV_URL: "https://reportes.example.workers.dev/", reportes.ENV_TOKEN: "p" * 43}
+WORKER_LISTS = (ROOT / "worker" / "src" / "listas.js").read_text(encoding="utf-8")
+
+
+def js_object(name: str) -> dict[str, str]:
+    block = re.search(rf"export const {name} = \{{(.*?)\n\}};", WORKER_LISTS, re.S).group(1)
+    return dict(re.findall(r'^\s*"?([\w-]+)"?: "([^"]*)",', block, re.M))
+
+
+def test_lists_match_the_worker():
+    cfg = reportes.load_config()
+    assert js_object("TIPOS") == {i["id"]: i["texto"] for i in cfg["tipos"]}
+    assert js_object("TENDENCIAS") == {i["id"]: i["texto"] for i in cfg["tendencias"]}
+    depths = {i["id"]: i["texto"] + (f" ({i['cm']})" if i["cm"] else "") for i in cfg["profundidades"]}
+    assert js_object("PROFUNDIDADES") == depths
+    assert js_object("DISTRITOS") == {**{d["id"]: d["nombre"] for d in cfg["distritos"]}, "otro": "Otro distrito"}
+
+
+def test_districts_point_to_real_reference_stations():
+    cfg = reportes.load_config()
+    names = reportes.station_names()
+    zones = {z["id"]: z["estacion"] for z in cfg["zonas"]}
+    assert names[zones["ciudad"]][0] == names[zones["bajo_piura"]][0] == "Puente Eguiguren"
+    assert names[zones["bajo_chira"]][0] == "Puente Simón Rodríguez"
+    ids = [d["id"] for d in cfg["distritos"]]
+    assert len(ids) == len(set(ids)) and "otro" not in ids
+    assert all(d["zona"] in zones for d in cfg["distritos"])
+    stations = reportes.district_stations(cfg)
+    assert stations["catacaos"] == ("Catacaos", "210503")
+    assert stations["amotape"] == ("Amotape", "47E0B1DE")
+    assert stations["otro"] == ("Otro distrito", None)
+
+
+def test_the_tab_only_opens_with_everything_in_place():
+    cfg = reportes.load_config()
+    # Si alguien pone abierto: true sin completar lo demás, este test lo avisa antes de publicar.
+    assert not cfg["abierto"] or not reportes.missing_to_open(cfg)
+    ready = {"abierto": True, "endpoint": "https://w.example/reportes", "turnstile_site_key": "0x4AAA", "contacto_borrado": "datos@example.pe", "fecha_borrado": "2027-05-31", "anpd": "no aplica"}
+    assert reportes.is_open(ready)
+    assert reportes.missing_to_open({**ready, "anpd": "pendiente"}) == ["anpd"]
+    assert reportes.missing_to_open({**ready, "endpoint": "http://w.example"}) == ["endpoint (debe empezar con https://)"]
+    assert reportes.missing_to_open({**ready, "fecha_borrado": "31-05-2027"}) == ["fecha_borrado (formato AAAA-MM-DD)"]
+    assert not reportes.is_open({**ready, "abierto": False})
+    assert not reportes.is_open({**ready, "contacto_borrado": ""})
+
+
+# ---------- Archivo de reportes ----------
+
+def _flow(root: Path, values: dict[datetime, float]) -> None:
+    history.upsert(
+        [
+            Reading(
+                source="SENAMHI", station_code="210503", station_name="Puente Eguiguren", river="Piura", basin="Piura",
+                lat=-5.18792, lon=-80.625, variable="flow", unit="m3/s", time_local=t, time_utc=t.astimezone(UTC),
+                value=v, fetched_at_utc=NOW, quality="ok",
+            )
+            for t, v in values.items()
+        ],
+        root,
+    )
+
+
+def _photo_with_exif() -> bytes:
+    img = Image.new("RGB", (3000, 2000), (120, 150, 170))
+    exif = Image.Exif()
+    exif[0x010F] = "Samsung"
+    exif[0x010E] = "GPS -5.27183 -80.68021 Juan Perez"
+    out = io.BytesIO()
+    img.save(out, "JPEG", exif=exif.tobytes())
+    return out.getvalue()
+
+
+def _published(**extra) -> dict:
+    item = {
+        "id": 12, "estado": "publicado", "tipo": "rio", "profundidad": "rodilla", "tendencia": "sube", "distrito": "catacaos",
+        "lugar_publico": "Pedregal Grande, junto al puente del dren", "nota_publica": "El agua entró a la pista.",
+        "lat_celda": -5.27, "lon_celda": -80.68, "visto_en": "2026-12-05T17:20:00Z", "publicado_en": "2026-12-05T18:00:00Z",
+        "fuente_oficial_url": None, "foto": True, "actualizado_en": "2026-12-05T18:00:00Z",
+    }
+    return {**item, **extra}
+
+
+class FakeWorker:
+    def __init__(self, published: list[dict], retired: list[int] | None = None, photo: bytes | None = None) -> None:
+        self.published, self.retired, self.photo = published, retired or [], photo
+        self.calls: list[str] = []
+
+    def __call__(self, url: str, token: str) -> tuple[int, bytes]:
+        self.calls.append(url)
+        assert token == "p" * 43
+        if "/foto" in url:
+            return (200, self.photo) if self.photo else (404, b"{}")
+        body = {"ok": True, "publicados": self.published, "retirados": self.retired}
+        return 200, json.dumps(body).encode()
+
+
+def _archive(root: Path) -> list[dict[str, str]]:
+    with (root / "temporada-2026-2027.csv").open(encoding="utf-8", newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def test_without_credentials_nothing_is_written(tmp_path):
+    note = reportes.update(NOW, getter=FakeWorker([]), env={}, root=tmp_path / "reportes")
+    assert "sin credenciales" in note
+    assert not (tmp_path / "reportes").exists()
+
+
+def test_published_reports_become_archive_recent_list_and_clean_photos(tmp_path):
+    hist, root = tmp_path / "history", tmp_path / "reportes"
+    base = datetime(2026, 12, 5, 0, tzinfo=LIMA)
+    # 900 m³/s el 3 de diciembre a las 18:00, dentro de las 48 h previas; 990 a las 13:00, después de la hora vista.
+    _flow(hist, {base + timedelta(hours=h): 300 + 10 * h for h in range(0, 13)} | {base - timedelta(hours=6): 900.0, base + timedelta(hours=13): 990.0})
+    worker = FakeWorker(
+        [
+            _published(),
+            _published(id=13, estado="confirmado", distrito="otro", foto=False, lat_celda=None, lon_celda=None,
+                       fuente_oficial_url="https://portal.indeci.gob.pe/r.pdf", visto_en="2026-12-02T15:00:00Z"),
+            _published(id=14, tipo="sin_agua", profundidad=None, tendencia=None, foto=False, fuente_oficial_url="javascript:x",
+                       lat_celda=-5.27183, lon_celda=-80.68021),
+        ],
+        photo=_photo_with_exif(),
+    )
+    note = reportes.update(NOW, getter=worker, env=ENV, root=root, history_root=hist)
+    assert note == "3 publicados, 0 retirados"
+    assert worker.calls[0].startswith("https://reportes.example.workers.dev/admin/api/publicados?desde=2025-09-01T05:00:00Z")
+
+    rows = {r["id"]: r for r in _archive(root)}
+    assert list(rows["12"]) == reportes.CSV_FIELDS
+    first = rows["12"]
+    assert first["distrito"] == "Catacaos" and first["lugar_referencia"] == "Pedregal Grande, junto al puente del dren"
+    assert first["hora_observada"] == "2026-12-05T12:20:00-05:00"
+    assert (first["lat_celda"], first["lon_celda"]) == ("-5.270", "-80.680")
+    # 12:20 → hora entera más cercana: 12:00 (420 m³/s). Máximo de las 48 h previas: 900 m³/s.
+    assert (first["caudal_hora_m3s"], first["caudal_hora_dato"]) == ("420.0", "2026-12-05T12:00:00-05:00")
+    assert first["caudal_max_48h_m3s"] == "900.0"
+    assert first["foto"] == "fotos/12.jpg"
+    assert rows["13"]["distrito"] == "Otro distrito" and rows["13"]["estacion_ref"] == ""
+    assert rows["13"]["fuente_oficial_url"] == "https://portal.indeci.gob.pe/r.pdf"
+    assert rows["14"]["fuente_oficial_url"] == "" and rows["14"]["lat_celda"] == "-5.270", "se vuelve a redondear"
+    text = (root / "temporada-2026-2027.csv").read_text(encoding="utf-8")
+    assert "codigo" not in text and "R-" not in text
+
+    photo = root / "fotos" / "12.jpg"
+    with Image.open(photo) as img:
+        assert max(img.size) == 1280 and not img.getexif()
+    assert b"Juan" not in photo.read_bytes() and b"Samsung" not in photo.read_bytes()
+
+    recent = json.loads((root / "recientes.json").read_text(encoding="utf-8"))
+    assert [r["id"] for r in recent["reportes"]] == [12, 14], "el del 2 de diciembre ya salió de las 48 h"
+    item = recent["reportes"][0]
+    assert item["foto"] == "data/reportes/fotos/12.jpg" and (item["foto_ancho"], item["foto_alto"]) == (1280, 853)
+    assert item["estacion_nombre"] == "Puente Eguiguren" and item["rio"] == "Piura" and item["caudal_hora"] == 420.0
+    assert item["visto_utc"] == "2026-12-05T17:20:00Z" and item["distrito"] == "catacaos"
+
+
+def test_retired_reports_leave_the_archive_and_their_photo(tmp_path):
+    root = tmp_path / "reportes"
+    reportes.update(NOW, getter=FakeWorker([_published(), _published(id=13, foto=False)], photo=_photo_with_exif()), env=ENV, root=root, history_root=tmp_path)
+    assert (root / "fotos" / "12.jpg").exists()
+    reportes.update(NOW, getter=FakeWorker([_published(id=13, foto=False)], retired=[12]), env=ENV, root=root, history_root=tmp_path)
+    assert [r["id"] for r in _archive(root)] == ["13"]
+    assert not (root / "fotos" / "12.jpg").exists()
+
+
+def test_rejected_photo_after_publication_is_deleted(tmp_path):
+    root = tmp_path / "reportes"
+    reportes.update(NOW, getter=FakeWorker([_published()], photo=_photo_with_exif()), env=ENV, root=root, history_root=tmp_path)
+    reportes.update(NOW, getter=FakeWorker([_published(foto=False)]), env=ENV, root=root, history_root=tmp_path)
+    assert not (root / "fotos" / "12.jpg").exists()
+    assert _archive(root)[0]["foto"] == ""
+
+
+@pytest.mark.parametrize("failure", ["caido", "500", "basura"])
+def test_worker_down_keeps_what_was_saved(tmp_path, failure, caplog):
+    root = tmp_path / "reportes"
+    reportes.update(NOW, getter=FakeWorker([_published(foto=False)]), env=ENV, root=root, history_root=tmp_path)
+    before = (root / "temporada-2026-2027.csv").read_text(encoding="utf-8")
+
+    def broken(url, token):
+        if failure == "caido":
+            raise reportes.ReportsUnavailable("ConnectionError: sin red")
+        return (500, b"") if failure == "500" else (200, b"<html>")
+
+    later = NOW + timedelta(hours=47)  # 49 h 40 min después de la hora vista
+    note = reportes.update(later, getter=broken, env=ENV, root=root, history_root=tmp_path)
+    assert "no respondió" in note
+    assert (root / "temporada-2026-2027.csv").read_text(encoding="utf-8") == before
+    recent = json.loads((root / "recientes.json").read_text(encoding="utf-8"))
+    assert recent["generado_utc"] == "2026-12-07T18:00:00Z" and recent["reportes"] == [], "la ventana de 48 h avanza igual"
+
+
+def test_offline_does_not_ask_the_worker(tmp_path):
+    root = tmp_path / "reportes"
+
+    def forbidden(url, token):
+        raise AssertionError("no debía consultar")
+
+    assert "--offline" in reportes.update(NOW, offline=True, getter=forbidden, env=ENV, root=root)
+    reportes.update(NOW, getter=FakeWorker([_published(foto=False)]), env=ENV, root=root, history_root=tmp_path)
+    assert reportes.update(NOW, offline=True, getter=forbidden, env=ENV, root=root, history_root=tmp_path) == "sin consultar el Worker"
+
+
+def test_invalid_items_are_skipped(tmp_path):
+    root = tmp_path / "reportes"
+    worker = FakeWorker([_published(foto=False), {"id": "x", "estado": "recibido"}, _published(id=15, estado="descartado", foto=False)])
+    assert reportes.update(NOW, getter=worker, env=ENV, root=root, history_root=tmp_path) == "1 publicados, 0 retirados"
