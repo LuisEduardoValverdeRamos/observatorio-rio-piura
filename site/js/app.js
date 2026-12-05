@@ -402,6 +402,14 @@ function renderStations(data) {
     const open = g.list.some((s) => toneOf(s, data) !== "none" && s.status !== "normal") || location.hash === `#g-${g.id}`;
     return `<details class="fold" id="g-${g.id}"${open ? " open" : ""}><summary><span>${esc(g.title)} (${g.list.length})</span></summary>${stationTable(g.list, data)}${diffNote(g.list, data)}</details>`;
   };
+  // Poechos va en la sección del Chira, después de sus estaciones (antes era la página poechos.html).
+  // renderReservoirs llena la tarjeta.
+  const reservoirs = `<section class="card res-card" id="poechos" aria-labelledby="h-poechos">
+      <h3 id="h-poechos">Poechos y reservorios</h3>
+      <p>Poechos está en el río Chira. Sus descargas van hacia Sullana y Amotape, no al Bajo Piura. <a href="rio.html#poechos">Ver&nbsp;por&nbsp;qué</a></p>
+      <div id="res-body"></div>
+      <div id="pechp"></div>
+    </section>`;
   let html = "";
   for (const g of groups) {
     if (g.id === "afluentes") continue;
@@ -417,6 +425,7 @@ function renderStations(data) {
         <h3 class="group-title">Estaciones, de la sierra al mar</h3>` : ""}
       ${stationTable(g.list, data, g.id === "piura" ? gap : "")}${diffNote(g.list, data)}
       ${tributaries ? fold(tributaries) : ""}
+      ${g.id === "chira" ? reservoirs : ""}
     </section>`;
   }
   $("cards").innerHTML = html;
@@ -567,6 +576,20 @@ function hashStation() {
   try { return decodeURIComponent(m[1]); } catch (_) { return null; }
 }
 
+// Un enlace a una parte que se arma con los datos (rios.html#poechos, rios.html#g-chira) no encuentra su
+// destino al abrir la página: se baja hasta él con el primer dibujo, y solo entonces. Un ancla mal escrita
+// se ignora.
+function jumpToHash() {
+  if (state.jumped) return;
+  state.jumped = true;
+  if (location.hash.length < 2) return;
+  let target = null;
+  try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (_) { target = null; }
+  if (!target) return;
+  if (target.tagName === "DETAILS") target.open = true;
+  target.scrollIntoView({ block: "start" });
+}
+
 // ---------- Lluvia, reservorios y PECHP ----------
 
 function barRows(items) {
@@ -699,16 +722,16 @@ function renderReservoirs(data) {
   // pueden ser mucho más altos o más bajos que los de SENAMHI de hoy.
   const days = r ? Math.round((Date.parse(data.generated_at_local.slice(0, 10)) - Date.parse(r.date)) / 86400000) : 0;
   const age = days >= 1
-    ? `<p class="small"><strong>El informe es de hace ${days === 1 ? "1 día" : days + " días"}.</strong> Los caudales de SENAMHI en <a href="rios.html#g-chira">Gráficos por río</a> son más recientes.</p>`
+    ? `<p class="small"><strong>El informe es de hace ${days === 1 ? "1 día" : days + " días"}.</strong> Los caudales de SENAMHI de la tabla de arriba son más recientes.</p>`
     : "";
 
   $("res-body").innerHTML = items.length
-    ? `<h2>Llenado de los reservorios</h2><table class="bars fill"><tbody>${barRows(items)}</tbody></table>
+    ? `<h4>Llenado de los reservorios</h4><table class="bars fill"><tbody>${barRows(items)}</tbody></table>
       <p class="small muted">Fuente: SENAMHI. Los dos reservorios están en la cuenca del Chira.</p>`
     : `<p class="muted">Sin datos de reservorios.</p>`;
 
   // Del informe del PECHP, solo lo que no da SENAMHI: lo que suelta Poechos, lo que guarda y el Chira
-  // en la presa Sullana. Los caudales del río Piura están en Gráficos por río.
+  // en la presa Sullana. Los caudales del Chira según SENAMHI están en la tabla de arriba.
   const row = (re) => (r ? r.rows.find((x) => re.test(x.label) && x.at_07h !== null) : null);
   const out = row(/descarga total/i), stored = row(/volumen almacenado/i), sullana = row(/presa Sullana/i);
   const facts = [
@@ -717,7 +740,7 @@ function renderReservoirs(data) {
     sullana && `El Chira pasaba por la presa Sullana con ${val(sullana.at_07h, sullana.unit)}${sullana.max_24h !== null ? ` (máximo de las 24 horas: ${val(sullana.max_24h, sullana.unit)})` : ""}.`,
   ].filter(Boolean);
   $("pechp").innerHTML = r && facts.length
-    ? `<h2 class="spaced">Poechos y el río Chira, según el PECHP</h2>
+    ? `<h4>Poechos y el río Chira, según el PECHP</h4>
       <p>Informe diario del ${dateLabel(r.date)}, con la lectura de las 07:00:</p>${age}
       <ul class="fact-list">${facts.map((f) => `<li>${f}</li>`).join("")}</ul>
       <p class="small muted">Proyecto Especial Chira-Piura (PECHP), del Gobierno Regional Piura. <a href="${safeUrl(r.url)}" rel="noopener">Ver el informe del PECHP</a>.</p>`
@@ -734,7 +757,7 @@ function drawCharts() {
 
 function render(data, fromCache) {
   // Las secciones se muestran antes de dibujar los gráficos, que necesitan su ancho real.
-  for (const id of ["bajo", "bajo-more", "warnings", "rivers", "reservoirs"]) if ($(id)) $(id).hidden = false;
+  for (const id of ["bajo", "bajo-more", "warnings", "rivers"]) if ($(id)) $(id).hidden = false;
   renderHeader(data, fromCache);
   if ($("rain-notice")) $("rain-notice").innerHTML = rainNoticeHtml(data);
   if ($("bajo-city")) renderBajo(data);
@@ -742,6 +765,7 @@ function render(data, fromCache) {
   if ($("cards")) { renderStations(data); renderFlow(data); setupDetail(data); }
   if ($("rain-body")) renderRain(data);
   if ($("res-body")) renderReservoirs(data);
+  jumpToHash();
 }
 
 function failed() {
