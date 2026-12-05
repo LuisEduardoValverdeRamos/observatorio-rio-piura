@@ -636,11 +636,19 @@ function renderTiles(data) {
   const later = soon.length ? ` ${soon.length === 1 ? "1 aviso de lluvia próximo" : `${soon.length} avisos de lluvia próximos`}.` : "";
   set("t-avisos", parts.length ? `Vigentes: ${parts.join(" y ")}.${later}` : later.trim() || "Sin avisos de ríos ni de lluvia en la última consulta.");
 
-  const live = data.stations.filter((s) => toneOf(s, data) !== "none");
-  const counts = order.map((l) => [l, live.filter((s) => s.status === l).length]).filter(([, n]) => n);
-  set("t-rios", counts.length
-    ? `${data.stations.length} estaciones; ${counts.map(([l, n]) => `${n} en ${l}`).join(", ")}.`
-    : `${data.stations.length} estaciones, ninguna sobre un umbral.`);
+  // Cuentan las estaciones al día y las que se cortaron en color (D49); las que no tienen dato
+  // reciente se dicen aparte, y «ninguna sobre un umbral» solo vale si todas las que tienen umbral están al día.
+  const n = data.stations.length;
+  const colored = data.stations.filter((s) => toneOf(s, data) !== "none");
+  const counts = listJoin(order.map((l) => [l, colored.filter((s) => s.status === l).length]).filter(([, k]) => k).map(([l, k]) => `${k} en ${l}`));
+  const old = data.stations.filter((s) => !isLive(s, data)).length;
+  const allRatedLive = data.stations.filter(hasThresholds).every((s) => isLive(s, data));
+  let rios;
+  if (old === n) rios = `Sin dato reciente de las ${n} estaciones.${counts ? ` En su último dato: ${counts}.` : ""}`;
+  else if (counts) rios = `${n} estaciones; ${counts}${old ? `; ${old} sin dato reciente` : ""}.`;
+  else if (allRatedLive) rios = `${n} estaciones, ninguna sobre un umbral${old ? `; ${old} sin dato reciente` : ""}.`;
+  else rios = `${n} estaciones; ${old} sin dato reciente y ninguna de las demás sobre un umbral.`;
+  set("t-rios", rios);
 
   const top = data.rain_day && data.rain_day.stations[0];
   if (top) set("t-lluvia", `Mayor lluvia del ${dateLabel(data.rain_day.date)}: ${num(top.value_mm, 1)}${NBSP}mm en ${titleCase(top.name)}.`);
