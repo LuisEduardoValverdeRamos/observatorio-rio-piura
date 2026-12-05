@@ -191,3 +191,16 @@ Visto de paso: la consulta de lluvia diaria de SENAMHI respondió HTTP 404 en la
 
 Misma mañana. A las 07:20 la corrida horaria se cayó: el cambio de texto del 119 en `contacts.yml` dejó dos puntos sin comillas. Se corrigió a las 07:24 (317f249); el agente de backend lo detectó y agregó un test que lee todos los YAML. Se fusionó la rama `pulido-backend` (D48) y se aplicaron los hallazgos altos y medios de la revisión técnica del sitio. Verificado: 53 tests, publicación con las acciones nuevas y capturas a 1280 y 390 px.
 
+## 2026-12-05 (sábado) — pestaña «Reportar», rama `reportar`
+
+Luis eligió el canal y el enfoque del reporte ciudadano (D50): formulario anónimo propio con un Cloudflare Worker, registro revisado dos veces al día, fotos publicadas tras revisión y apertura cuando esté todo listo. Se construyó en un worktree aparte (`C:\60_wt\reportar`), sin tocar la copia principal. Otra rama (`paginas-claras`) trabajaba al mismo tiempo en otras páginas.
+
+Hecho: `site/reportar.html` y `site/js/reportar.js`; el Worker en `worker/` con su página de moderación y su guía (`worker/README.md`); `pipeline/sources/reportes.py`, enganchado al final de `run.py`; `pipeline/config/reportes.yml` con `abierto: false`; `build_site.py` arma la página y solo la enlaza si está abierta; `docs/reporte-ciudadano.md`; `data/schema.md` §4.
+
+Verificado:
+- Tests: Python, 69 (antes 53); Worker, 43 con `node --test`.
+- Sitio armado y servido en local; capturas de `reportar.html` a 360 y 1280 px, en claro y en oscuro. Las capturas a 360 px se tomaron con Chrome por el protocolo de depuración y el ancho emulado: con `--window-size=360`, Chrome sin ventana arma la página más ancha y la recorta.
+- Prueba de punta a punta con el Worker corriendo en local sobre los mismos dobles de los tests: errores del formulario con resumen y foco; ubicación redondeada a -5,270; -80,680; foto con EXIF reducida a 1 280 px y sin metadatos; envío con código; envío sin señal guardado en el teléfono y reenviado solo al volver la señal; moderación en el celular (aprobar foto, corregir lugar y texto, publicar); el pipeline bajó lo publicado y escribió el CSV, `recientes.json` y la foto limpia, que la página mostró.
+
+Queda: lo que necesita Luis para abrir (cuenta, despliegue, claves, contacto para borrados, ANPD, fecha de borrado; `docs/reporte-ciudadano.md` §8). Sin probar: el Worker en Cloudflare real, Turnstile real y un teléfono real con 3G. Al fusionar con `paginas-claras` puede haber choques simples en `style.css` (bloque nuevo al final), `docs/decisiones.md` (D49 y D50 al final) y esta bitácora.
+

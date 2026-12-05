@@ -74,3 +74,29 @@ Lo que lee el sitio. Un solo archivo por carga (≈65 KB, ≈14 KB comprimido; 4
 - `data/cache/actualizar_local.log` (y `actualizar_local.1.log`, el anterior): registro de la corrida horaria en el equipo local, en UTF-8. No se versiona.
 
 `run.py` escribe cada archivo completo en un temporal que luego reemplaza al anterior: un corte a mitad de la corrida deja la versión anterior, no un archivo a medias.
+
+## 4. Reportes ciudadanos revisados: `data/reportes/`
+
+Lo escribe `pipeline/sources/reportes.py` con lo que Luis publica en el Worker (D50, `docs/reporte-ciudadano.md`). Solo campos publicables: ni lo que la persona escribió sin revisar, ni el código privado del reporte, ni coordenadas exactas. Licencia CC BY 4.0. Son reportes ciudadanos revisados por el observatorio, no información oficial.
+
+`temporada-AAAA-AAAA.csv` (una fila por reporte; la temporada va del 1 de setiembre al 31 de agosto, según la hora en que se vio):
+
+| Campo | Contenido |
+|---|---|
+| `id` | Número público del reporte |
+| `hora_observada`, `hora_publicada` | Hora en que se vio y en que se publicó (America/Lima, ISO 8601) |
+| `estado` | `publicado` o `confirmado` (una autoridad lo confirmó; ver `fuente_oficial_url`) |
+| `tipo` | `calle`, `rio`, `quebrada`, `casas`, `corte`, `desague`, `sin_agua` u `otro` (textos en `pipeline/config/reportes.yml`) |
+| `profundidad` | `bajo`, `tobillo` (menos de 20 cm), `rodilla` (unos 50 cm), `cintura` (cerca de 1 m), `pecho` (más de 1 m) o `no_se`. Los centímetros son aproximados, referidos a una persona adulta; los fija el observatorio |
+| `tendencia` | `sube`, `igual`, `baja`, `no_se` o vacío |
+| `distrito` | Nombre del distrito, u «Otro distrito» |
+| `lugar_referencia`, `nota` | Lugar y texto revisados y corregidos por el observatorio |
+| `lat_celda`, `lon_celda` | Centro de la celda de 0,005° (unos 550 m); vacío si no se publica la ubicación |
+| `estacion_ref`, `estacion_nombre` | Estación de caudal de referencia de la zona (Puente Eguiguren o Puente Simón Rodríguez) |
+| `caudal_hora_m3s`, `caudal_hora_dato` | Caudal en la hora entera más cercana a la hora vista, y esa hora. Contexto: no indica que el río causara lo reportado |
+| `caudal_max_48h_m3s` | Caudal máximo archivado en las 48 horas previas a la hora vista |
+| `foto` | `fotos/{id}.jpg` si se aprobó una foto |
+| `fuente_oficial_url` | Enlace a la fuente oficial, si el estado es `confirmado` |
+
+- `recientes.json`: los reportes vistos en las últimas 48 horas, con los mismos datos, para `reportar.html`.
+- `fotos/{id}.jpg`: fotos aprobadas, sin metadatos (EXIF ni ubicación), con el lado mayor de 1 280 px como máximo.
