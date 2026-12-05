@@ -58,7 +58,12 @@ export async function handleAdmin(request, env, url, now = new Date()) {
 
   if (request.method === "GET" && route === "/reportes") return listReports(env, url);
   if ((m = /^\/reportes\/([^/]+)(\/foto)?$/.exec(route))) {
-    const code = normalizeCode(decodeURIComponent(m[1]));
+    let code = null;
+    try {
+      code = normalizeCode(decodeURIComponent(m[1]));
+    } catch {
+      code = null; // «%» mal escrito en la dirección: se responde como código no válido
+    }
     if (!code) return fail(400, "El código no es válido. Tiene la forma R-7K2Q4M.");
     if (m[2] && request.method === "GET") return reportPhoto(env, code);
     if (m[2] && request.method === "POST") return photoAction(env, code, await body(request), now);

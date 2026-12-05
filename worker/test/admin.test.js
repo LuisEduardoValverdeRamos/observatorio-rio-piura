@@ -202,6 +202,9 @@ test("borrar por código: el reporte y su foto; si estaba publicado queda anotad
   assert.equal((await call(env, `/admin/api/reportes/${code}`, { method: "DELETE" })).res.status, 404);
   assert.equal((await call(env, "/admin/api/reportes/R-%3Cscript%3Ealert%3C%2Fscript%3E", { method: "DELETE" })).res.status, 400);
   assert.equal((await call(env, "/admin/api/reportes/R-7K2Q", { method: "DELETE" })).res.status, 400, "los códigos tienen seis caracteres");
+  const malformed = await call(env, "/admin/api/reportes/R-%E0%A4%A", { method: "DELETE" });
+  assert.equal(malformed.res.status, 400, "un «%» mal escrito no tumba la API");
+  assert.equal(malformed.res.headers.get("x-content-type-options"), "nosniff", "toda respuesta JSON lleva nosniff");
 });
 
 test("borrar todo pide la frase y borra reportes, fotos y huellas; el contador de números sigue", async () => {
