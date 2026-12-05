@@ -557,8 +557,15 @@ function startData(hooks) {
     }
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 15000);
+    // La portada pide latest.json desde <head>, antes de que lleguen los scripts (window.obsLatest): la
+    // primera carga usa esa misma respuesta, sin pedirla dos veces.
+    const primed = window.obsLatest;
+    window.obsLatest = null;
     try {
-      const res = await fetch(DATA_URL, { cache: "no-cache", signal: ctrl.signal });
+      const res = primed
+        ? await Promise.race([primed, new Promise((resolve) => { ctrl.signal.addEventListener("abort", () => resolve(null)); })])
+        : await fetch(DATA_URL, { cache: "no-cache", signal: ctrl.signal });
+      if (!res) throw new Error("Sin respuesta de " + DATA_URL);
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       // Con los mismos datos solo cambia la línea de actualización, salvo que una estación haya dejado
