@@ -719,34 +719,34 @@ function worstStation(list, data) {
 }
 
 // Titular del panel, armado solo con reglas que ya usa el sitio: una oración sobre lo que viene hacia el Bajo
-// Piura (bajoSummary, con sus tiempos rotulados como estimación), el estado del río con el peor color entre
-// el Piura y el Chira, con la estación donde ocurre, y la hora de la actualización. Un dato viejo se dice
-// como viejo. Devuelve texto plano: { bajo, river, time }.
+// Piura (bajoSummary, con sus tiempos rotulados como estimación del observatorio), el estado de los ríos
+// Piura y Chira en su cauce principal y la hora de la actualización. Un dato viejo se dice como viejo.
+// Devuelve texto plano: { bajo, river, time }.
 function headline(data) {
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
   const bajo = `Hacia el Bajo Piura: ${bajoSummary(by, data)}`;
-  const groups = riverGroups(data);
-  const rivers = ["piura", "chira"].map((rid) => {
-    const list = groups.filter((g) => g.rid === rid).flatMap((g) => g.list);
-    return { rid, list, worst: worstStation(list, data) };
-  }).filter((r) => r.list.length);
-  const all = rivers.flatMap((r) => r.list);
-  const rank = (r) => (r.worst ? LEVEL_RANK[toneOf(r.worst, data)] : 0);
-  const top = Math.max(0, ...rivers.map(rank));
+  const all = riverGroups(data).filter((g) => g.rid === "piura" || g.rid === "chira").flatMap((g) => g.list);
+  const main = all.filter((s) => s.key);
+  const rank = (s) => (s ? LEVEL_RANK[toneOf(s, data)] || 0 : 0);
+  const since = (s) => (isLive(s, data) ? "" : ` ${atTime(s.time_local)}; sin dato desde entonces`);
+  // Cauce principal. La ciudad va siempre que pase un umbral, aunque Ñácara o Tambogrande estén peor: esas
+  // dos ya van, con su color, en la oración del Bajo Piura. En el Chira, su estación con el peor color.
+  const clauses = [];
+  const city = by[CITY];
+  if (rank(city) > 0) clauses.push([rank(city), `Río Piura en la ciudad: ${city.status} en ${city.name}${since(city)}.`]);
+  const chira = worstStation(main.filter((s) => s.river_id === "chira"), data);
+  if (chira) clauses.push([rank(chira), `Río Chira: ${chira.status} en ${where(chira)}${since(chira)}.`]);
+  const upstream = UPSTREAM.some((c) => rank(by[c]) > 0);
+  // Un afluente en color se nombra aparte, y solo si el cauce principal no pasa ningún umbral.
+  const trib = worstStation(all.filter((s) => !s.key), data);
+  const tribText = trib ? ` Afluente del ${trib.river_id === "piura" ? "Piura" : "Chira"}: ${trib.status} en ${where(trib)}${since(trib)}.` : "";
   let river;
-  if (top > 0) {
-    // Ñácara y Tambogrande sobre un umbral ya van, con su color, en la oración del Bajo Piura.
-    river = rivers.filter((r) => rank(r) === top && !(r.rid === "piura" && UPSTREAM.includes(r.worst.code)))
-      .map((r) => {
-        const s = r.worst;
-        const since = isLive(s, data) ? "" : ` ${atTime(s.time_local)}; sin dato desde entonces`;
-        return `${RIVER_NAME[r.rid]}: ${s.status} en ${where(s)}${since}.`;
-      }).join(" ");
-  } else if (!all.some((s) => isLive(s, data))) {
-    river = "Ríos Piura y Chira: sin dato reciente de SENAMHI.";
-  } else if (all.filter(hasThresholds).every((s) => isLive(s, data))) {
-    river = "Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI.";
-  } else {
+  if (clauses.length) river = clauses.sort((a, b) => b[0] - a[0]).map(([, t]) => t).join(" ");
+  else if (upstream) river = "";
+  else if (!all.some((s) => isLive(s, data))) river = "Ríos Piura y Chira: sin dato reciente de SENAMHI.";
+  else if (trib) river = `Ríos Piura y Chira: ninguna estación del cauce principal sobre un umbral de SENAMHI.${tribText}`;
+  else if (all.filter(hasThresholds).every((s) => isLive(s, data))) river = "Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI.";
+  else {
     const n = all.filter((s) => hasThresholds(s) && !isLive(s, data)).length;
     river = `Ríos Piura y Chira: ninguna estación con dato reciente sobre un umbral de SENAMHI; ${n} sin dato reciente.`;
   }
