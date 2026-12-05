@@ -1263,11 +1263,10 @@ function renderReservoirs(data) {
   // en la presa Sullana. Los caudales del río Piura están en Ríos y estaciones.
   const row = (re) => (r ? r.rows.find((x) => re.test(x.label) && x.at_07h !== null) : null);
   const out = row(/descarga total/i), stored = row(/volumen almacenado/i), sullana = row(/presa Sullana/i);
-  const max = (x) => (x.max_24h !== null ? x.max_24h : null);
   const facts = [
-    out && `<strong>Poechos descargaba ${val(out.at_07h, out.unit)} al río Chira.</strong>${max(out) !== null ? ` En las 24 horas del informe, la descarga más alta fue de ${val(max(out), out.unit)}.` : ""}`,
+    out && `<strong>Poechos descargaba ${val(out.at_07h, out.unit)} al río Chira.</strong>${out.max_24h !== null ? ` En las 24 horas del informe, la descarga más alta fue de ${val(out.max_24h, out.unit)}.` : ""}`,
     stored && `Poechos guardaba ${num(stored.at_07h, 1)} millones de m³ de agua.`,
-    sullana && `El Chira pasaba por la presa Sullana con ${val(sullana.at_07h, sullana.unit)}${max(sullana) !== null ? ` (máximo de las 24 horas: ${val(max(sullana), sullana.unit)})` : ""}.`,
+    sullana && `El Chira pasaba por la presa Sullana con ${val(sullana.at_07h, sullana.unit)}${sullana.max_24h !== null ? ` (máximo de las 24 horas: ${val(sullana.max_24h, sullana.unit)})` : ""}.`,
   ].filter(Boolean);
   $("pechp").innerHTML = r && facts.length
     ? `<h2 class="spaced">Poechos y el río Chira, según el PECHP</h2>
