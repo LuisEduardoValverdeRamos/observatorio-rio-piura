@@ -45,6 +45,12 @@
   // ---------- Estado del formulario ----------
   let photoBlob = null;
   let sending = false;
+  // Mientras la persona no toque «¿Cuándo lo vio?», vale la hora actual: se pone al enfocar el campo
+  // y al enviar, no solo al cargar la página (que pudo quedar abierta horas).
+  let seenTouched = false;
+  const refreshSeen = () => {
+    if (!seenTouched) $("visto").value = limaInput(new Date());
+  };
 
   function setStatus(text) {
     $("estado-envio").textContent = text || "";
@@ -155,7 +161,8 @@
     clearErrors();
     clearLocation();
     clearPhoto();
-    $("visto").value = limaInput(new Date());
+    seenTouched = false;
+    refreshSeen();
     toggleDepth();
     updateCounter();
   }
@@ -459,6 +466,7 @@
   async function submitForm(ev) {
     ev.preventDefault();
     if (sending) return;
+    refreshSeen();
     const errors = validate();
     if (Object.keys(errors).length) {
       showErrors(errors);
@@ -624,8 +632,9 @@
 
   // ---------- Arranque ----------
   $("consentimiento").value = cfg.version_condiciones || "v1";
-  $("visto").value = limaInput(new Date());
-  $("visto").max = limaInput(new Date(Date.now() + 15 * 60000));
+  refreshSeen();
+  $("visto").addEventListener("focus", refreshSeen);
+  for (const type of ["input", "change"]) $("visto").addEventListener(type, () => { seenTouched = true; });
   form.addEventListener("submit", submitForm);
   form.addEventListener("change", (ev) => {
     if (ev.target.name === "tipo") toggleDepth();
