@@ -1,0 +1,177 @@
+// Worker de reportes ciudadanos del Observatorio Río Piura (D50, docs/reporte-ciudadano.md).
+//
+// POST /reportes   recibe el formulario de site/reportar.html (multipart) y responde con el código.
+// /admin           página de moderación para Luis y su API (admin.js).
+// Tarea programada borra cada hora los hashes de IP de más de 24 h y, desde FECHA_BORRADO,
+//                  todos los datos crudos.
+//
+// Enlaces (wrangler.toml): DB (D1) y FOTOS (R2). Variables: ALLOWED_ORIGINS, LIMITE_POR_HORA,
+// FECHA_BORRADO. Secretos (wrangler secret put): ADMIN_TOKEN, PIPELINE_TOKEN, TURNSTILE_SECRET.
+
+import { handleAdmin, purgeAll } from "./admin.js";
+import { ImageError, stripMetadata } from "./imagen.js";
+import { validate } from "./validar.js";
+import { corsHeaders, isoUtc, json, limaDate, newCode, randomHex, sha256Hex } from "./util.js";
+
+export const MAX_BODY = 4 * 1024 * 1024;
+export const MAX_PHOTO = 3 * 1024 * 1024;
+const DEFAULT_LIMIT_PER_HOUR = 8;
+const TURNSTILE_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/reportes") return handleReport(request, env);
+    if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) {
+      try {
+        return await handleAdmin(request, env, url);
+      } catch (err) {
+        console.error("admin:", err?.message || err);
+        return json({ ok: false, mensaje: "Error del servidor. Intente de nuevo." }, 500);
+      }
+    }
+    if (url.pathname === "/") {
+      return new Response("Observatorio Río Piura: recepción de reportes ciudadanos.\n", {
+        headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" },
+      });
+    }
+    return json({ ok: false, mensaje: "No existe." }, 404);
+  },
+
+  async scheduled(event, env) {
+    await cleanup(env, new Date(event.scheduledTime));
+  },
+};
+
+export function seasonClosed(env, now) {
+  const date = String(env.FECHA_BORRADO || "");
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && limaDate(now) >= date;
+}
+
+export async function handleReport(request, env, now = new Date()) {
+  const cors = corsHeaders(request, env);
+  if (request.method === "OPTIONS") return new Response(null, { status: cors ? 204 : 403, headers: cors || {} });
+  if (!cors) return json({ ok: false, error: "origen", mensaje: "Este sitio no puede enviar reportes aquí." }, 403);
+  const reply = (data, status) => json(data, status, cors);
+  if (request.method !== "POST") return reply({ ok: false, error: "metodo", mensaje: "Use POST." }, 405);
+
+  try {
+    if (seasonClosed(env, now)) {
+      return reply({ ok: false, error: "cerrado", mensaje: "La recepción de reportes de esta temporada terminó." }, 410);
+    }
+    const size = Number(request.headers.get("content-length"));
+    if (!size || size > MAX_BODY) {
+      return reply({ ok: false, error: "muy_grande", mensaje: "El reporte pesa demasiado. Pruebe con otra foto o sin foto." }, 413);
+    }
+    let form;
+    try {
+      form = await request.formData();
+    } catch {
+      return reply({ ok: false, error: "formato", mensaje: "No se pudo leer el formulario." }, 400);
+    }
+
+    // Campo trampa: una persona no lo ve; un robot lo llena. Se responde como si todo hubiera salido
+    // bien, para que el robot no aprenda, pero no se guarda nada.
+    const trap = form.get("sitio_web");
+    if (typeof trap === "string" && trap.trim()) return reply({ ok: true, codigo: newCode() }, 201);
+
+    const result = validate(form, now);
+    if (!result.ok) return reply({ ok: false, error: "validacion", mensaje: "Revise los campos marcados.", campos: result.errors }, 400);
+
+    let image = null;
+    const photo = form.get("foto");
+    if (photo && typeof photo !== "string" && photo.size > 0) {
+      if (photo.size > MAX_PHOTO) {
+        return reply({ ok: false, error: "validacion", mensaje: "Revise los campos marcados.", campos: { foto: "La foto pesa más de 3 MB." } }, 413);
+      }
+      try {
+        image = stripMetadata(new Uint8Array(await photo.arrayBuffer()));
+      } catch (err) {
+        if (!(err instanceof ImageError)) throw err;
+        return reply({ ok: false, error: "validacion", mensaje: "Revise los campos marcados.", campos: { foto: err.message } }, 415);
+      }
+    }
+
+    if (env.TURNSTILE_SECRET) {
+      const check = await verifyTurnstile(env.TURNSTILE_SECRET, form.get("cf-turnstile-response"));
+      if (check === "error") return reply({ ok: false, error: "verificacion_caida", mensaje: "No se pudo comprobar el envío. Se reintentará." }, 503);
+      if (!check) return reply({ ok: false, error: "verificacion", mensaje: "La verificación contra robots no pasó o venció. Vuelva a intentarlo." }, 403);
+    }
+
+    if (!(await underHourlyLimit(env, request.headers.get("cf-connecting-ip") || "", now))) {
+      return reply({ ok: false, error: "limite", mensaje: "Desde su conexión se enviaron muchos reportes en la última hora. Intente más tarde." }, 429);
+    }
+
+    const codigo = await store(env, result.data, image, now);
+    return reply({ ok: true, codigo }, 201);
+  } catch (err) {
+    console.error("reportes:", err?.message || err);
+    return reply({ ok: false, error: "servidor", mensaje: "Error del servidor. Se reintentará." }, 500);
+  }
+}
+
+// true: pasó; false: no pasó; "error": Turnstile no respondió (el teléfono guarda el borrador y reintenta).
+export async function verifyTurnstile(secret, token) {
+  if (typeof token !== "string" || !token || token.length > 2048) return false;
+  try {
+    const res = await fetch(TURNSTILE_URL, { method: "POST", body: new URLSearchParams({ secret, response: token }) });
+    if (!res.ok) return "error";
+    const data = await res.json();
+    if (data.success === true) return true;
+    return (data["error-codes"] || []).includes("internal-error") ? "error" : false;
+  } catch {
+    return "error";
+  }
+}
+
+// Cuenta los envíos de la última hora por conexión. La IP entra a un SHA-256 con una sal al azar
+// que cambia cada día (UTC) y se borra al día siguiente: lo guardado no permite recuperar la IP.
+export async function underHourlyLimit(env, ip, now) {
+  const limit = Number(env.LIMITE_POR_HORA) || DEFAULT_LIMIT_PER_HOUR;
+  const day = isoUtc(now).slice(0, 10);
+  await env.DB.prepare("INSERT OR IGNORE INTO sales (dia, sal) VALUES (?, ?)").bind(day, randomHex()).run();
+  const { sal } = await env.DB.prepare("SELECT sal FROM sales WHERE dia = ?").bind(day).first();
+  const hash = await sha256Hex(`${sal}|${ip}`);
+  const seconds = Math.floor(now.getTime() / 1000);
+  const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM envios WHERE hash = ? AND en > ?").bind(hash, seconds - 3600).first();
+  if (n >= limit) return false;
+  await env.DB.prepare("INSERT INTO envios (hash, en) VALUES (?, ?)").bind(hash, seconds).run();
+  return true;
+}
+
+async function store(env, data, image, now) {
+  const stamp = isoUtc(now);
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const codigo = newCode();
+    const key = image ? `fotos/${codigo}.${image.type === "image/png" ? "png" : "jpg"}` : null;
+    const { meta } = await env.DB.prepare(
+      `INSERT INTO reportes (codigo, tipo, profundidad, tendencia, distrito, lugar, detalle, lat_celda, lon_celda,
+                             visto_en, recibido_en, consentimiento, foto_estado, foto_clave, actualizado_en)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (codigo) DO NOTHING`,
+    ).bind(
+      codigo, data.tipo, data.profundidad, data.tendencia, data.distrito, data.lugar, data.detalle,
+      data.lat, data.lon, isoUtc(data.visto), stamp, data.consentimiento,
+      image ? "pendiente" : "ninguna", key, stamp,
+    ).run();
+    if (!meta.changes) continue; // el código ya existía: se prueba otro
+    if (image) {
+      try {
+        await env.FOTOS.put(key, image.bytes, { httpMetadata: { contentType: image.type } });
+      } catch (err) {
+        await env.DB.prepare("DELETE FROM reportes WHERE codigo = ?").bind(codigo).run();
+        throw err;
+      }
+    }
+    return codigo;
+  }
+  throw new Error("No se pudo generar un código libre.");
+}
+
+export async function cleanup(env, now) {
+  const seconds = Math.floor(now.getTime() / 1000);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM envios WHERE en < ?").bind(seconds - 86400),
+    env.DB.prepare("DELETE FROM sales WHERE dia < ?").bind(isoUtc(now).slice(0, 10)),
+  ]);
+  if (seasonClosed(env, now)) await purgeAll(env);
+}

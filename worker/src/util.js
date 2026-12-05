@@ -1,0 +1,82 @@
+// Utilidades sin dependencias: respuestas, CORS, comparación en tiempo constante, códigos y horas.
+
+const enc = new TextEncoder();
+
+export function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
+  });
+}
+
+export function allowedOrigins(env) {
+  return String(env.ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((o) => o.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+}
+
+// Cabeceras CORS solo para un origen de la lista (el sitio en GitHub Pages y el dominio futuro).
+export function corsHeaders(request, env) {
+  const origin = request.headers.get("origin");
+  if (!origin || !allowedOrigins(env).includes(origin)) return null;
+  return {
+    "access-control-allow-origin": origin,
+    "access-control-allow-methods": "POST, OPTIONS",
+    "access-control-allow-headers": "content-type",
+    "access-control-max-age": "86400",
+    vary: "origin",
+  };
+}
+
+export async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest("SHA-256", enc.encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Compara dos secretos sin cortar en el primer carácter distinto: se comparan sus resúmenes SHA-256,
+// que siempre miden 32 bytes, recorriéndolos enteros.
+export async function safeEqual(a, b) {
+  const [da, db] = await Promise.all([
+    crypto.subtle.digest("SHA-256", enc.encode(String(a))),
+    crypto.subtle.digest("SHA-256", enc.encode(String(b))),
+  ]);
+  const x = new Uint8Array(da);
+  const y = new Uint8Array(db);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
+// Código del reporte: «R-» y cuatro caracteres sin los que se confunden (0/O, 1/I/L, U/V).
+const ALPHABET = "23456789ABCDEFGHJKMNPQRSTWXYZ";
+export function newCode() {
+  const limit = 256 - (256 % ALPHABET.length); // sin sesgo: se descartan los bytes del último tramo
+  let out = "";
+  while (out.length < 4) {
+    for (const b of crypto.getRandomValues(new Uint8Array(8))) {
+      if (b < limit && out.length < 4) out += ALPHABET[b % ALPHABET.length];
+    }
+  }
+  return `R-${out}`;
+}
+
+export function normalizeCode(text) {
+  const raw = String(text || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const body = raw.startsWith("R") && raw.length === 5 ? raw.slice(1) : raw;
+  return /^[A-Z0-9]{4}$/.test(body) ? `R-${body}` : null;
+}
+
+export function randomHex(bytes = 32) {
+  return [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Hora en UTC, sin milisegundos, para que las cadenas se ordenen bien en SQLite.
+export function isoUtc(date) {
+  return new Date(date).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+// Fecha AAAA-MM-DD en hora de Perú (UTC-5, sin horario de verano).
+export function limaDate(date) {
+  return new Date(new Date(date).getTime() - 5 * 3600 * 1000).toISOString().slice(0, 10);
+}

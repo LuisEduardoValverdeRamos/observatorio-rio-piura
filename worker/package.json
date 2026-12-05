@@ -1,0 +1,9 @@
+{
+  "name": "observatorio-reportes",
+  "private": true,
+  "description": "Worker de reportes ciudadanos del Observatorio Río Piura. Sin dependencias en tiempo de ejecución.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --no-warnings=ExperimentalWarning"
+  }
+}

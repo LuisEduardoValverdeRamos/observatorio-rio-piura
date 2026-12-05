@@ -10,5 +10,10 @@ data/boletin.tmp.png
 data/cache/*.log
 data/cache/*.lock
 
+# Worker de reportes: estado local de wrangler y dependencias, si alguien las instala.
+worker/.wrangler/
+worker/node_modules/
+worker/.dev.vars
+
 # Respuestas crudas de Overpass para el mapa (4 MB); la geometría simplificada sí se versiona.
 analysis/mapa/osm*.json
