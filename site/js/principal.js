@@ -707,11 +707,22 @@ function ladderHtml(s, data, area) {
         <p class="t12 muted">${esc(p.reference_station)}${other ? ", otra estación" : ""}. Fuente: <a href="${safeUrl(p.url)}" rel="noopener">${esc(p.source)}</a>.</p>` });
     }
   }
-  rows.forEach((r, j) => { if (!used.has(j)) rungs.push(rowRung(r)); });
+  // Un máximo de temporada y una fila de impacts.yml con el mismo valor y el mismo año son el mismo hecho:
+  // van en un solo peldaño, con las dos fuentes.
+  const archive = (sp) => `Archivo del observatorio con los datos horarios de SENAMHI${sp.data_from ? `, desde el ${day(sp.data_from)} ${sp.data_from.slice(0, 4)}` : ""}.`;
   for (const sp of s.season_peaks || []) {
+    const i = rows.findIndex((r, j) => !used.has(j) && String(r.year) === String(sp.time_local).slice(0, 4) && Math.abs(r.flow - sp.value) < 1);
+    if (i >= 0) {
+      used.add(i);
+      const r = rowRung(rows[i], `Máximo de la temporada ${sp.season}`);
+      r.html += `<p class="t12 muted">${archive(sp)}</p>`;
+      rungs.push(r);
+      continue;
+    }
     rungs.push({ v: sp.value, node: "", html: `<p class="b">Máximo de la temporada ${esc(sp.season)}</p>
-      <p class="t12 muted">En esta estación, ${longDate(sp.time_local)}. Archivo del observatorio con los datos horarios de SENAMHI${sp.data_from ? `, desde el ${day(sp.data_from)} ${sp.data_from.slice(0, 4)}` : ""}.</p>` });
+      <p class="t12 muted">En esta estación, ${longDate(sp.time_local)}. ${archive(sp)}</p>` });
   }
+  rows.forEach((r, j) => { if (!used.has(j)) rungs.push(rowRung(r)); });
   if (s.value !== null && s.time_local) {
     const live = isLive(s, data);
     const ref = live && hasThresholds(s) ? thresholdText(s) : "";
