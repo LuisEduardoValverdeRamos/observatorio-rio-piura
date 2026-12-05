@@ -249,3 +249,15 @@ Verificado:
 
 Queda: probar MapLibre con WebGL real, la capa de teselas de OpenStreetMap y un teléfono con 3G; revisar con lector de pantalla; las decisiones de D51 para Luis. No se hizo push ni merge.
 
+Misma tarde. Una revisión independiente de la rama `rediseno` no encontró críticos y marcó 4 altos, 4 medios y 11 bajos (detalle en D51). Se corrigió todo, un commit por idea:
+- Altos: las etiquetas de estado se salían de su tarjeta con datos viejos (el panel medía 451 px a 360); «EN VIVO» seguía con pulso aunque ninguna estación tuviera dato reciente o se mostrara la copia guardada (ahora «SIN DATO RECIENTE» o «DATO GUARDADO»); la escala citaba avisos de otro río como texto de SENAMHI para los umbrales de Eguiguren (el naranja era de Cabo Inga, en el Tumbes); en el celular, las tarjetas de río no decían la hora del dato ni el aviso.
+- Medios: vuelven a la portada los umbrales de cada río y la nota del rojo, que habían salido sin registrarlo; «No oficial» bajo la marca en el celular; el lienzo de MapLibre ya no toma el foco; las tarjetas de río sin `aria-label`.
+- Bajos y sugerencias aceptadas: los detalles de la escala, la fila y las 24 horas; «Ir al contenido»; foco y desplegables al llegar un dato nuevo; «Copiar texto» sin JavaScript; código muerto en `lineChart`; el recuadro de alerta; el contraste del amarillo; la unión de frases del Bajo Piura; MapLibre solo con 4G informada o a pedido; uPlot al abrir la primera estación; `latest.json` pedido desde el `<head>`; la nota de rango normal; la unidad de la escala; la ciudad primero en Eguiguren.
+
+Verificado después de las correcciones:
+- Tests: Python, 98; Worker, 53.
+- Con las herramientas y las variantes de datos del revisor (con la hora corrida a la de la prueba): sin desborde horizontal del documento ni del panel en seis variantes, a 360, 390, 1024 y 1440 px, en el resumen y en siete estaciones; textos de la escala, de las 24 horas y de la fila revisados uno por uno; dato nuevo con la estación abierta (el foco sigue en «Copiar texto» y los desplegables quedan abiertos); «Ir al contenido»; copia guardada sin conexión («DATO GUARDADO»); lienzo de MapLibre con `tabindex="-1"`. Capturas a 390 y 1440 px, en claro y oscuro, con datos normales y viejos. Consola sin errores.
+- Carga inicial: 134 KB comprimidos.
+
+Nota: para separar en commits de una idea los arreglos que compartían archivo, los bloques del diff se pasaron al índice uno por uno con un script del scratchpad. Un primer intento con `git apply --unidiff-zero` de varios bloques a la vez corrió algunos de lugar; esos commits locales se rehicieron antes de seguir.
+
