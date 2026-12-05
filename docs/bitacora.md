@@ -204,3 +204,12 @@ Verificado:
 
 Queda: lo que necesita Luis para abrir (cuenta, despliegue, claves, contacto para borrados, ANPD, fecha de borrado; `docs/reporte-ciudadano.md` §8). Sin probar: el Worker en Cloudflare real, Turnstile real y un teléfono real con 3G. Al fusionar con `paginas-claras` puede haber choques simples en `style.css` (bloque nuevo al final), `docs/decisiones.md` (D49 y D50 al final) y esta bitácora.
 
+Misma tarde. Una revisión independiente de seguridad y privacidad probó la rama con fotos y respuestas hechas a propósito. No hubo hallazgos críticos; se corrigieron 2 altos, 9 medios y 17 bajos, un commit por idea (detalle en D50). Los cambios de fondo: las fotos ya no van a git (las sirve el Worker); la huella de la conexión es HMAC con una clave secreta fuera de la base, por hora entera; Turnstile es obligatorio; solo JPEG de hasta 4 096 px; un reintento no duplica el reporte; el pipeline separa por temporada y sobrevive a una foto «bomba»; la página es más corta y dice la verdad sobre el historial público y las copias de respaldo.
+
+Verificado después de las correcciones:
+- Tests: Python, 88; Worker, 53. Se sumaron como tests las pruebas del revisor que valían: la foto con estructura de teléfono (EXIF, XMP, IPTC, ICC, comentario, MPF, segunda imagen), la cabecera de 60 000 px, el PNG bomba, las respuestas ilegibles del Worker, la huella que no se puede rehacer sin la clave, IPv6 /64 y el cambio de temporada.
+- Punta a punta con el Worker local: formulario con código de seis caracteres, borrador sin señal reenviado al volver, moderación, pipeline con la foto servida por el Worker (no copiada al sitio) y «Foto no disponible» al rechazarla. La página mide 6 307 px a 360 px (antes, 9 020).
+- `actions/setup-node@v7` existe (etiqueta `v7`; última, v7.2.0).
+
+Nota: la herramienta de escritura del agente convertía los escapes `​…` de los fuentes en caracteres invisibles reales; se reescribieron por su código y un test lo vigila.
+
