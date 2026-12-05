@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reportar qué pasó en su zona · Observatorio Río Piura</title>
+<meta name="description" content="Cuéntenos qué pasó en su zona con la lluvia o el río. El observatorio revisa cada reporte y publica un resumen sin datos personales.">
+<!--ROBOTS-->
+<meta name="theme-color" content="#0f2e44">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="inner">
+<!--@include header.html-->
+<div class="wrap">
+  <nav class="breadcrumb" aria-label="Ruta"><a href="./">Inicio</a> <span aria-hidden="true">›</span> Reportar</nav>
+  <!--REPORTAR_AVISO-->
+  <section class="urgent" id="contenido" aria-labelledby="urgente">
+    <p class="urgent-title" id="urgente">¿Hay personas en peligro ahora? Llame:</p>
+    <ul class="phones"><!--URGENT_PHONES--></ul>
+    <p class="urgent-note">Este formulario no pide ayuda ni la envía. Lo revisa una sola persona, dos veces al día.</p>
+  </section>
+  <h1>Cuéntenos qué pasó en su zona</h1>
+</div>
+<main class="wrap">
+  <p class="lead">Si vio agua donde no debería haberla, o si en su zona no hay agua, cuéntelo aquí. Con estos reportes registramos qué pasó en cada lugar y con cuánta agua venía el río a esa hora. Revisamos cada reporte y publicamos un resumen, sin su nombre ni su teléfono.</p>
+  <p class="inset"><strong>No entre al agua para medir ni para tomar una foto.</strong></p>
+
+  <noscript><p class="banner">Para enviar un reporte hace falta JavaScript, y su navegador lo tiene desactivado. Si hay personas en peligro, llame al <!--URGENT_TEXT-->.</p></noscript>
+
+  <section id="borradores" class="report-box" hidden aria-labelledby="borradores-titulo">
+    <h2 id="borradores-titulo">Reportes guardados en este teléfono</h2>
+    <p id="borradores-texto"></p>
+    <p class="report-actions"><button type="button" class="btn primary" id="reintentar">Enviar ahora</button> <button type="button" class="btn" id="borrar-borradores">Borrarlos</button></p>
+  </section>
+
+  <section id="enviado" class="report-box" hidden tabindex="-1" aria-labelledby="enviado-titulo">
+    <h2 id="enviado-titulo">Reporte recibido</h2>
+    <p id="enviado-codigo"></p>
+    <p>Lo revisamos dos veces al día. Si se publica, aparecerá abajo, en «Reportes revisados», sin datos personales. No respondemos cada reporte.</p>
+    <p>Si la situación empeora o hay personas en peligro, llame al <!--URGENT_TEXT-->.</p>
+    <p class="report-actions"><button type="button" class="btn" id="otro">Enviar otro reporte</button></p>
+  </section>
+
+  <form id="reporte" class="report-form" action="#" method="post" novalidate>
+    <div id="errores" class="error-summary" hidden tabindex="-1" aria-labelledby="errores-titulo">
+      <h2 id="errores-titulo">Revise lo siguiente</h2>
+      <ul></ul>
+    </div>
+
+    <fieldset class="field" id="campo-tipo">
+      <legend class="field-label">¿Qué vio?</legend>
+      <p class="field-error" id="tipo-error" hidden></p>
+      <div class="choices"><!--TIPOS--></div>
+    </fieldset>
+
+    <fieldset class="field" id="campo-profundidad" aria-describedby="profundidad-hint">
+      <legend class="field-label">¿Hasta dónde llega el agua?</legend>
+      <p class="hint" id="profundidad-hint">Tome como medida a una persona adulta. Los centímetros son aproximados: son una guía del observatorio, no una medida oficial.</p>
+      <p class="field-error" id="profundidad-error" hidden></p>
+      <div class="choices"><!--PROFUNDIDADES--></div>
+    </fieldset>
+
+    <fieldset class="field" id="campo-tendencia">
+      <legend class="field-label">¿El agua sube o baja? <span class="optional">(opcional)</span></legend>
+      <p class="field-error" id="tendencia-error" hidden></p>
+      <div class="choices choices-row"><!--TENDENCIAS--></div>
+    </fieldset>
+
+    <div class="field" id="campo-distrito">
+      <label class="field-label" for="distrito">Distrito</label>
+      <p class="hint" id="distrito-hint">Si su distrito no está en la lista, elija «Otro distrito» y escríbalo en el lugar de referencia.</p>
+      <p class="field-error" id="distrito-error" hidden></p>
+      <select id="distrito" name="distrito" aria-describedby="distrito-hint distrito-error">
+        <option value="">Elija su distrito</option>
+        <!--DISTRITOS-->
+      </select>
+    </div>
+
+    <div class="field" id="campo-lugar">
+      <label class="field-label" for="lugar">Lugar de referencia</label>
+      <p class="hint" id="lugar-hint">Un caserío, una calle, un puente, un colegio o una plaza. No escriba el número de su casa.</p>
+      <p class="field-error" id="lugar-error" hidden></p>
+      <input id="lugar" name="lugar" type="text" maxlength="120" autocomplete="off" aria-describedby="lugar-hint lugar-error">
+    </div>
+
+    <div class="field" id="campo-ubicacion" role="group" aria-labelledby="ubicacion-titulo">
+      <p class="field-label" id="ubicacion-titulo">Ubicación aproximada <span class="optional">(opcional)</span></p>
+      <p class="hint" id="ubicacion-hint">Su teléfono redondea la ubicación a una cuadrícula de unos 550 metros antes de enviarla. Su ubicación exacta no sale del teléfono.</p>
+      <p class="field-error" id="ubicacion-error" hidden></p>
+      <p class="report-actions">
+        <button type="button" class="btn" id="ubicar" aria-describedby="ubicacion-hint">Agregar mi ubicación aproximada</button>
+        <button type="button" class="btn" id="quitar-ubicacion" hidden>Quitar la ubicación</button>
+      </p>
+      <p class="loc-status" id="ubicacion-estado" role="status"></p>
+      <input type="hidden" name="lat" id="lat">
+      <input type="hidden" name="lon" id="lon">
+    </div>
+
+    <div class="field" id="campo-visto">
+      <label class="field-label" for="visto">¿Cuándo lo vio?</label>
+      <p class="hint" id="visto-hint">Fecha y hora de Perú. Si no fue ahora, corríjala.</p>
+      <p class="field-error" id="visto-error" hidden></p>
+      <input id="visto" name="visto" type="datetime-local" aria-describedby="visto-hint visto-error">
+    </div>
+
+    <div class="field" id="campo-detalle">
+      <label class="field-label" for="detalle">¿Algo más que quiera contar? <span class="optional">(opcional)</span></label>
+      <p class="hint" id="detalle-hint">Por ejemplo, desde qué hora hay agua o hasta dónde llegó. No escriba nombres ni teléfonos.</p>
+      <p class="field-error" id="detalle-error" hidden></p>
+      <textarea id="detalle" name="detalle" rows="3" maxlength="280" aria-describedby="detalle-hint detalle-cuenta detalle-error"></textarea>
+      <p class="counter" id="detalle-cuenta">Hasta 280 caracteres.</p>
+    </div>
+
+    <div class="field" id="campo-foto">
+      <label class="field-label" for="foto">Foto <span class="optional">(opcional)</span></label>
+      <p class="hint" id="foto-hint">Que se vea el agua y algo que sirva de medida: un poste, una pared, una puerta. Evite caras, niños y placas de vehículos. Revisamos cada foto antes de publicarla. Su teléfono la achica y le quita los datos ocultos, como la ubicación, antes de enviarla.</p>
+      <p class="field-error" id="foto-error" hidden></p>
+      <input id="foto" type="file" accept="image/*" aria-describedby="foto-hint foto-error">
+      <div class="photo-preview" id="foto-vista" hidden>
+        <img id="foto-img" alt="Vista previa de la foto que se enviará">
+        <p class="small" id="foto-texto"></p>
+        <button type="button" class="btn" id="quitar-foto">Quitar la foto</button>
+      </div>
+    </div>
+
+    <div class="hp" aria-hidden="true">
+      <label for="sitio_web">Deje este campo vacío</label>
+      <input id="sitio_web" name="sitio_web" type="text" tabindex="-1" autocomplete="off">
+    </div>
+
+    <fieldset class="field" id="campo-consentimiento">
+      <legend class="field-label">Uso de sus datos</legend>
+      <div class="consent-text" id="consentimiento-texto">
+        <p><strong>Responsable:</strong> Observatorio Río Piura, proyecto ciudadano de Luis Valverde Ramos.</p>
+        <p><strong>Para qué:</strong> registrar qué pasó en cada zona en esta temporada de lluvias y compararlo con el caudal del río.</p>
+        <p><strong>Qué se publica, después de revisarlo:</strong> qué vio, la profundidad, el distrito, el lugar de referencia (corregido si hace falta), la hora y, si se aprueba, la foto sin datos ocultos. La ubicación, si la agrega, se publica redondeada a unos 550 metros.</p>
+        <p><strong>Qué no se pide ni se publica:</strong> su nombre, su teléfono ni su dirección. No guardamos la dirección IP de su conexión.</p>
+        <p><strong>Dónde y cuánto tiempo:</strong> en servidores de Cloudflare, fuera del Perú. Lo que no se publica se borra el <!--FECHA_BORRADO-->. Lo publicado queda en el archivo abierto de la temporada.</p>
+        <p><strong>Para pedir que se borre su reporte:</strong> escriba a <!--CONTACTO_BORRADO--> con el código que recibirá al enviarlo.</p>
+        <!--ANPD-->
+        <p><a href="#datos">Más detalle en «Cómo usamos sus datos»</a>.</p>
+      </div>
+      <p class="field-error" id="consentimiento-error" hidden></p>
+      <label class="choice" for="consentimiento"><input type="checkbox" id="consentimiento" name="consentimiento" value="v1" aria-describedby="consentimiento-error"><span>Leí lo anterior y acepto que mi reporte se use así.</span></label>
+    </fieldset>
+
+    <div id="turnstile" class="ts"></div>
+
+    <div class="submit-row">
+      <button type="submit" class="btn primary" id="enviar" disabled>Enviar reporte</button>
+      <p class="send-status" id="estado-envio" role="status" aria-live="polite"></p>
+    </div>
+    <p class="small muted" id="cargando">Si el botón no se activa, vuelva a cargar la página.</p>
+  </form>
+
+  <section id="revisados" aria-labelledby="revisados-titulo">
+    <h2 id="revisados-titulo">Reportes revisados de las últimas 48 horas</h2>
+    <p>Lo que contaron vecinos y vecinas, revisado por el observatorio. Junto a cada reporte va el caudal del río a esa hora, como referencia: no quiere decir que el río haya causado lo reportado.</p>
+    <p class="small muted" id="revisados-estado" role="status">Cargando…</p>
+    <ol class="reports" id="revisados-lista"></ol>
+  </section>
+
+  <section id="datos" aria-labelledby="datos-titulo">
+    <h2 id="datos-titulo">Cómo usamos sus datos</h2>
+    <h3>Quién es responsable</h3>
+    <p>El Observatorio Río Piura, proyecto ciudadano de Luis Valverde Ramos. No es una entidad del Estado ni habla en nombre de ninguna.</p>
+    <h3>Qué datos pide el formulario</h3>
+    <p>Qué vio, hasta dónde llega el agua, si sube o baja, el distrito, un lugar de referencia, la fecha y la hora. Son opcionales la ubicación aproximada, un texto corto y una foto. No pide nombre, teléfono, correo ni documento. Sin los datos obligatorios el reporte no se puede registrar.</p>
+    <h3>Su ubicación</h3>
+    <p>Si usa el botón de ubicación, su teléfono calcula dónde está y redondea esa posición a una cuadrícula de 0,005 grados, unos 550 metros, antes de enviarla. La posición exacta no sale del teléfono. El servidor la vuelve a redondear.</p>
+    <h3>Su foto</h3>
+    <p>Su teléfono achica la foto y la vuelve a guardar, lo que borra los datos ocultos que traen las fotos (la ubicación, el modelo del teléfono, la hora). El servidor vuelve a quitar cualquier dato oculto. La foto se publica solo si la aprobamos. Si se ve una cara, un niño o una placa, no se publica y se borra.</p>
+    <h3>Su conexión</h3>
+    <p>Para evitar abusos contamos cuántos reportes llegan desde una misma conexión en una hora. Para eso guardamos una huella de la dirección IP, calculada con una clave que cambia cada día, que no permite saber cuál era la dirección. No guardamos la dirección IP, y la huella se borra a las 24 horas. También usamos Turnstile, un filtro de Cloudflare contra robots, que se carga cuando usted empieza a llenar el formulario.</p>
+    <h3>Quién los ve</h3>
+    <p>Solo la persona que revisa los reportes. Cloudflare los guarda como proveedor, en servidores fuera del Perú.</p>
+    <h3>Qué se publica</h3>
+    <p>Un resumen revisado, en esta página durante 48 horas y después en el archivo abierto de la temporada (licencia CC BY 4.0): qué vio, la profundidad, si sube o baja, el distrito, el lugar de referencia corregido, el texto corregido si lo hay, la hora, la cuadrícula de 550 metros si no identifica una vivienda, la foto aprobada y el caudal del río a esa hora. Lo que usted escribe se revisa, y se corrige si hace falta, antes de publicarse. El código de su reporte no se publica nunca.</p>
+    <h3>Cuánto tiempo se guardan</h3>
+    <p>Lo que no se publica (lo enviado tal cual, las fotos no publicadas y los reportes descartados) se borra el <!--FECHA_BORRADO-->.</p>
+    <h3>Sus derechos</h3>
+    <p>Puede pedir ver, corregir o borrar su reporte, u oponerse a su uso, como dispone la Ley 29733, de Protección de Datos Personales. Escriba a <!--CONTACTO_BORRADO--> con el código de su reporte. Si se borra después de publicado, sale de esta página y del archivo abierto en la siguiente actualización. Si su pedido no se atiende, puede acudir a la Autoridad Nacional de Protección de Datos Personales.</p>
+    <!--ANPD-->
+  </section>
+</main>
+<!--@include footer.html-->
+<script type="application/json" id="reportar-config"><!--REPORTAR_CONFIG--></script>
+<script src="js/reportar.js" defer></script>
+</body>
+</html>

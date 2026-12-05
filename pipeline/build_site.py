@@ -23,13 +23,15 @@ import json
 import re
 import shutil
 import urllib.parse
+from datetime import datetime
 
 import yaml
 
 from pipeline.bulletin.text import headlines
 from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, LATEST_PATH, PUBLIC_URL, ROOT
+from pipeline.sources import reportes
 
-PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "status.json", "schema.md", "avisos", "history", "pechp"]
+PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "status.json", "schema.md", "avisos", "history", "pechp", "reportes"]
 MARKER = "<!--SNAPSHOT-->"
 OG_MARKER = "<!--OPENGRAPH-->"
 INCLUDE = re.compile(r"<!--@include ([\w.-]+)-->")
@@ -60,6 +62,7 @@ def expand_includes(out: Path) -> None:
     En el menú se marca la página actual con aria-current.
     """
     parts = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / "site" / "_inc").iterdir()}
+    parts = with_report_link(parts)
     for page in out.glob("*.html"):
         text = page.read_text(encoding="utf-8")
         missing = [name for name in INCLUDE.findall(text) if name not in parts]
@@ -99,6 +102,137 @@ def write_what_to_do(out: Path) -> None:
     page.write_text(text, encoding="utf-8", newline="\n")
 
 
+# ---------- Reportar (D50) ----------
+MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"]
+REPORT_LINKS = {"header.html": "Reportar", "footer.html": "Reportar qué pasó en su zona"}
+
+
+def report_config() -> dict | None:
+    try:
+        return reportes.load_config()
+    except (OSError, yaml.YAMLError):
+        return None
+
+
+def with_report_link(parts: dict[str, str]) -> dict[str, str]:
+    """Con la pestaña «Reportar» abierta (reportes.yml), su enlace va en el menú y en el pie,
+    después de «Qué hacer». Cerrada, la página existe sin enlaces."""
+    cfg = report_config()
+    if not cfg or not reportes.is_open(cfg):
+        return parts
+    for name, label in REPORT_LINKS.items():
+        if name in parts:
+            parts[name] = re.sub(
+                r'([ \t]*)(<li><a href="que-hacer\.html">[^<]*</a></li>)',
+                rf'\1\2\n\1<li><a href="reportar.html">{label}</a></li>',
+                parts[name],
+                count=1,
+            )
+    return parts
+
+
+def write_report_page(out: Path) -> None:
+    """Escribe en reportar.html los teléfonos de urgencia (contacts.yml) y las listas, textos y claves
+    públicas de reportes.yml. Mientras la pestaña esté cerrada, la página lleva «noindex» y un aviso
+    de prueba. Si reportes.yml no se puede leer, la página no se publica."""
+    page = out / "reportar.html"
+    if not page.exists():
+        return
+    cfg = report_config()
+    if cfg is None:
+        print("pipeline/config/reportes.yml no se puede leer: reportar.html no se publica.")
+        page.unlink()
+        return
+    esc = lambda t: html.escape(str(t), quote=True)
+    is_open = reportes.is_open(cfg)
+    if cfg.get("abierto") is True and not is_open:
+        print(f"Reportar sigue cerrada: falta en reportes.yml {', '.join(reportes.missing_to_open(cfg))}.")
+
+    contacts = {str(c["number"]): c for c in yaml.safe_load((CONFIG_DIR / "contacts.yml").read_text(encoding="utf-8")) or []}
+    urgent = [contacts[n] for n in map(str, cfg.get("telefonos_urgencia") or []) if n in contacts]
+    phones = "".join(
+        f'<li><a class="phone-row" href="tel:{esc(c["number"])}"><span class="phone num">{esc(c["number"])}</span><span>{esc(c["label"])}</span></a></li>'
+        for c in urgent
+    )
+    links = [f'<a href="tel:{esc(c["number"])}">{esc(c["number"])}</a>' for c in urgent]
+    urgent_text = f'{", ".join(links[:-1])} o {links[-1]}' if len(links) > 1 else "".join(links)
+
+    def radios(name: str, items: list[dict]) -> str:
+        html_items = []
+        for i in items:
+            key = f"{name}-{esc(i['id'])}"
+            note = f'<span class="choice-note">{esc(i["cm"])}</span>' if i.get("cm") else ""
+            html_items.append(
+                f'<label class="choice" for="{key}"><input type="radio" id="{key}" name="{name}" value="{esc(i["id"])}">'
+                f"<span>{esc(i['texto'])}{note}</span></label>"
+            )
+        return "".join(html_items)
+
+    districts = cfg.get("distritos") or []
+    options = "".join(
+        f'<optgroup label="{esc(z["nombre"])}">'
+        + "".join(f'<option value="{esc(d["id"])}">{esc(d["nombre"])}</option>' for d in districts if d.get("zona") == z["id"])
+        + "</optgroup>"
+        for z in cfg.get("zonas") or []
+    ) + '<option value="otro">Otro distrito</option>'
+
+    contact = str(cfg.get("contacto_borrado") or "").strip()
+    if "@" in contact:
+        contact_html = f'<a href="mailto:{esc(contact)}">{esc(contact)}</a>'
+    elif contact.startswith("https://"):
+        contact_html = f'<a href="{esc(contact)}" rel="noopener">{esc(contact)}</a>'
+    else:
+        contact_html = esc(contact) or "[contacto por definir]"
+    try:
+        day = datetime.strptime(str(cfg.get("fecha_borrado") or "").strip(), "%Y-%m-%d")
+        date_html = f"{day.day} de {MONTHS[day.month - 1]} de {day.year}"
+    except ValueError:
+        date_html = "[fecha por definir]"
+    anpd = str(cfg.get("anpd") or "pendiente").strip()
+    if anpd.lower() == "no aplica":
+        anpd_html = ""
+    elif anpd.lower() == "pendiente":
+        anpd_html = "<p>[Inscripción del banco de datos ante la Autoridad Nacional de Protección de Datos Personales: por definir.]</p>"
+    else:
+        anpd_html = f"<p>El banco de datos está inscrito en el Registro Nacional de Protección de Datos Personales con el código {esc(anpd)}.</p>"
+
+    endpoint = str(cfg.get("endpoint") or "").strip()
+    endpoint = endpoint if endpoint.startswith("https://") else ""
+    if is_open:
+        notice = ""
+    elif endpoint:
+        notice = '<p class="banner banner-note"><strong>Página de prueba.</strong> Todavía no está abierta al público: lo que se envíe aquí es de prueba.</p>'
+    else:
+        notice = '<p class="banner banner-note"><strong>Página en preparación.</strong> Todavía no está abierta al público y no envía reportes.</p>'
+    config = {
+        "endpoint": endpoint,
+        "turnstile_site_key": str(cfg.get("turnstile_site_key") or "").strip(),
+        "version_condiciones": str(cfg.get("version_condiciones") or "v1"),
+        "ventana_horas": int(cfg.get("ventana_horas") or 48),
+        "tipos": [{"id": i["id"], "texto": i["texto"]} for i in cfg.get("tipos") or []],
+        "profundidades": [{"id": i["id"], "texto": i["texto"], "cm": i.get("cm") or ""} for i in cfg.get("profundidades") or []],
+        "tendencias": [{"id": i["id"], "texto": i["texto"]} for i in cfg.get("tendencias") or []],
+    }
+    replacements = {
+        "<!--ROBOTS-->": "" if is_open else '<meta name="robots" content="noindex">',
+        "<!--REPORTAR_AVISO-->": notice,
+        "<!--URGENT_PHONES-->": phones,
+        "<!--URGENT_TEXT-->": urgent_text,
+        "<!--TIPOS-->": radios("tipo", cfg.get("tipos") or []),
+        "<!--PROFUNDIDADES-->": radios("profundidad", cfg.get("profundidades") or []),
+        "<!--TENDENCIAS-->": radios("tendencia", cfg.get("tendencias") or []),
+        "<!--DISTRITOS-->": options,
+        "<!--CONTACTO_BORRADO-->": contact_html,
+        "<!--FECHA_BORRADO-->": date_html,
+        "<!--ANPD-->": anpd_html,
+        "<!--REPORTAR_CONFIG-->": json.dumps(config, ensure_ascii=False).replace("<", "\\u003c"),
+    }
+    text = page.read_text(encoding="utf-8")
+    for marker, value in replacements.items():
+        text = text.replace(marker, value)
+    page.write_text(text, encoding="utf-8", newline="\n")
+
+
 def build(out: Path) -> Path:
     out = out.resolve()
     protected = [ROOT, ROOT / "site", ROOT / "data", ROOT / "pipeline", ROOT.parent]
@@ -112,6 +246,7 @@ def build(out: Path) -> Path:
     shutil.copytree(ROOT / "site", out, ignore=shutil.ignore_patterns("_inc"))
     expand_includes(out)
     write_what_to_do(out)
+    write_report_page(out)
     (out / "data").mkdir(exist_ok=True)
     for name in PUBLIC_DATA:
         src = DATA_DIR / name
