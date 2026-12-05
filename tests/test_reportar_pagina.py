@@ -44,6 +44,8 @@ def test_closed_page_is_built_without_links_and_with_noindex(tmp_path, monkeypat
     assert not re.search(r"<!--(?!@)[A-Z_]+-->", page), "quedó un marcador sin reemplazar"
     assert page.count('name="tipo"') == 8 and 'value="sin_agua"' in page and '<option value="otro">' in page
     assert "[fecha por definir]" in page and "[contacto por definir]" in page
+    # Sin JavaScript no se ve un formulario que no se puede enviar: solo los teléfonos y el aviso.
+    assert "<noscript><style>#reporte, #revisados { display: none; }</style></noscript>" in page
     config = json.loads(re.search(r'<script type="application/json" id="reportar-config">(.*?)</script>', page).group(1))
     assert config["endpoint"] == "" and config["version_condiciones"] == "v1"
 
