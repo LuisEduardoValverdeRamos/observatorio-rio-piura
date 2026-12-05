@@ -205,7 +205,21 @@ function adminApp(L) {
     }
   }
 
+  // Antes de dejar algo publicado: si el lugar o el texto tienen números de 3 cifras o más o una
+  // arroba, se pregunta. Puede ser un número de casa, un teléfono o un correo.
+  function looksPersonal(body) {
+    const checks = [["lugar", body.lugar_publico], ["texto", body.nota_publica]];
+    for (const [name, value] of checks) {
+      const text = String(value || "");
+      if (/\d{3,}/.test(text)) return `El ${name} tiene números: ¿es un número de casa o un teléfono?`;
+      if (text.includes("@")) return `El ${name} tiene una arroba: ¿es un correo?`;
+    }
+    return "";
+  }
+
   async function act(r, body, done) {
+    const doubt = ["publicar", "guardar", "confirmar"].includes(body.accion) ? looksPersonal(body) : "";
+    if (doubt && !confirm(`${doubt}\n\nSi es así, corríjalo antes de publicar. ¿Publicar igual?`)) return;
     try {
       await apiJson(`/reportes/${encodeURIComponent(r.codigo)}`, { method: "POST", body: JSON.stringify(body) });
       await load();

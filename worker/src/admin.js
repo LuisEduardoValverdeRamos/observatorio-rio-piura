@@ -4,7 +4,7 @@
 
 import { ADMIN_CSS, ADMIN_HTML, adminScript } from "./admin_page.js";
 import { PUBLICOS, TRANSICIONES } from "./listas.js";
-import { MAX_DETALLE, MAX_LUGAR, cleanText } from "./validar.js";
+import { MAX_DETALLE, MAX_LUGAR, cleanText, hasLongNumber } from "./validar.js";
 import { isoUtc, json, normalizeCode, safeEqual } from "./util.js";
 
 const MIN_TOKEN = 32;
@@ -152,8 +152,13 @@ async function reportAction(env, code, data, now) {
     fields.fuente_oficial_url = link;
   }
   if (accion === "quitar_confirmacion") fields.fuente_oficial_url = null;
-  if (PUBLICOS.includes(estado) && !("lugar_publico" in fields ? fields.lugar_publico : row.lugar_publico)) {
-    return fail(400, "Escriba el lugar de referencia que se publicará.");
+  if (PUBLICOS.includes(estado)) {
+    const place = "lugar_publico" in fields ? fields.lugar_publico : row.lugar_publico;
+    const note = "nota_publica" in fields ? fields.nota_publica : row.nota_publica;
+    if (!place) return fail(400, "Escriba el lugar de referencia que se publicará.");
+    if (hasLongNumber(place) || hasLongNumber(note)) {
+      return fail(400, "El lugar o el texto tienen un número de 7 cifras o más (¿un teléfono o un documento?). Quítelo para publicar.");
+    }
   }
 
   const stamp = isoUtc(now);

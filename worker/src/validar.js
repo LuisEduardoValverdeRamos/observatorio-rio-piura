@@ -27,6 +27,12 @@ const isInvisible = (ch) => {
   return INVISIBLE.some(([from, to]) => code >= from && code <= to);
 };
 
+// Un número de 7 cifras o más, aunque lleve espacios, puntos o guiones entre cifras: casi siempre un
+// teléfono o un documento. No se publica (admin.js).
+export function hasLongNumber(text) {
+  return /(?:\d[\s.-]?){6}\d/.test(String(text || ""));
+}
+
 // Quita caracteres de control e invisibles y junta los espacios.
 export function cleanText(value) {
   return [...String(value ?? "").normalize("NFC")]

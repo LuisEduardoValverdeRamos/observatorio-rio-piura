@@ -100,6 +100,20 @@ test("transiciones: publicar, confirmar, quitar la confirmación, retirar y volv
   assert.equal((await act({ accion: "inventada" })).res.status, 400);
 });
 
+test("no se publica un teléfono ni un documento en el lugar o el texto", async () => {
+  const env = makeEnv();
+  const raw = "Calle Lima 345, casa de la señora Rosa, cel 987654321";
+  const code = await newReport(env, { lugar: raw });
+  const act = (body) => call(env, `/admin/api/reportes/${code}`, { method: "POST", body });
+  assert.equal((await act({ accion: "publicar", lugar_publico: raw })).res.status, 400, "el lugar tal como llegó");
+  assert.equal((await act({ accion: "publicar", lugar_publico: "Calle Lima", nota_publica: "Llamar al 987 654 321" })).res.status, 400, "con espacios");
+  assert.equal((await act({ accion: "publicar", lugar_publico: "Calle Lima", nota_publica: "DNI 4512-3456" })).res.status, 400, "con guion");
+  assert.equal((await act({ accion: "publicar", lugar_publico: "Calle Lima, cuadra 3, km 1045" })).res.status, 200, "números cortos sí");
+  assert.equal((await act({ accion: "guardar", nota_publica: "cel 987654321" })).res.status, 400, "tampoco al corregir lo publicado");
+  const script = await (await call(env, "/admin/admin.js", { token: null })).res.text();
+  assert.match(script, /¿es un número de casa o un teléfono\?/, "la página pregunta antes de publicar números de 3 cifras");
+});
+
 test("descartar un reporte nunca publicado no lo anota como retirado", async () => {
   const env = makeEnv();
   const code = await newReport(env);

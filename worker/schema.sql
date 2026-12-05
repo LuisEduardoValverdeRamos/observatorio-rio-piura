@@ -3,8 +3,10 @@
 -- Se puede volver a aplicar sin perder nada: solo crea lo que falta.
 -- Horas en UTC, formato AAAA-MM-DDTHH:MM:SSZ.
 
--- Un reporte. Lo que la persona escribió (lugar, detalle) no se publica nunca tal cual:
--- se publica lugar_publico y nota_publica, que Luis revisa y corrige.
+-- Un reporte. Lo que la persona escribió queda en lugar y detalle, que no se publican. Lo que se
+-- publica es lugar_publico y nota_publica. La página de moderación propone el lugar tal como llegó:
+-- Luis tiene que leerlo y corregirlo antes de publicar. El Worker rechaza números de 7 cifras o más
+-- (teléfonos, documentos) y la página pide confirmación si hay números o una arroba.
 CREATE TABLE IF NOT EXISTS reportes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,      -- número público del reporte (va al archivo abierto)
   codigo TEXT NOT NULL UNIQUE,               -- código privado que recibe la persona (R-7K2Q); sirve para pedir el borrado
