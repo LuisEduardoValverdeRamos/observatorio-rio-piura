@@ -748,8 +748,16 @@ function ladderHtml(s, data, area) {
       <div class="txt">${r.html}</div></div>`).join("")}</div>`;
 }
 
+// Orden de las zonas de impacts.yml en la escala de una estación, cuando tiene más de una (decisión del
+// 5-dic: en Eguiguren, primero la ciudad, como en la maqueta). Las demás, en el orden del archivo.
+const AREA_ORDER = { "210503": ["ciudad", "bajo-piura"] };
+
 function areasOf(s) {
-  return state.impacts ? state.impacts.areas.filter((a) => a.station_code === s.code) : [];
+  if (!state.impacts) return [];
+  const list = state.impacts.areas.filter((a) => a.station_code === s.code);
+  const order = AREA_ORDER[s.code] || [];
+  const rank = (a) => (order.includes(a.id) ? order.indexOf(a.id) : order.length);
+  return list.map((a, i) => [a, i]).sort(([a, i], [b, j]) => rank(a) - rank(b) || i - j).map(([a]) => a);
 }
 
 const shortArea = (a) => a.title.replace(/\s*\(.*\)$/, "").split(",")[0];
