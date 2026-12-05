@@ -501,6 +501,7 @@ function setLegend(open, save) {
   $("legend-btn").setAttribute("aria-expanded", String(open));
   $("legend-body").hidden = !open;
   if (save) try { localStorage.setItem(LEGEND_KEY, open ? "1" : "0"); } catch (_) { /* vale para esta visita */ }
+  if (map.offered) offerMap();
 }
 
 // Ficha junto al punto: al pasar el puntero o al enfocar (escritorio); con una estación abierta, una
@@ -637,7 +638,8 @@ function offerMap() {
   $("map").classList.toggle("still", still);
   $("ml-activate").hidden = !map.offered || map.auto || !!map.ml || map.mlLoading || map.mlFailed || NARROW.matches;
   const hint = $("ml-hint");
-  hint.hidden = !map.offered || map.auto || !still;
+  // Con la leyenda abierta, el aviso se oculta: en pantallas angostas le taparía las últimas filas.
+  hint.hidden = !map.offered || map.auto || !still || $("legend").dataset.open === "1";
   hint.lastChild.textContent = map.mlLoading ? "Cargando el mapa interactivo…" : "Toque el mapa para moverlo y acercarlo";
 }
 

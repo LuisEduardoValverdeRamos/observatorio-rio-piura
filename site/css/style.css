@@ -460,11 +460,13 @@ footer li a:hover { text-decoration: underline; }
 /* Leyenda plegable: un botón con aria-expanded; cerrada queda solo el botón, como una píldora. */
 .legend-box { position: absolute; left: 24px; top: 24px; z-index: 8; max-width: 288px; }
 .legend-box[data-open="0"] { border-radius: 999px; border-color: var(--line-2); }
-.legend-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 16px; border: 0; border-radius: inherit; background: none; color: var(--ink); font: inherit; font-size: 12px; line-height: 16px; font-weight: 600; cursor: pointer; }
+.legend-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 16px; border: 0; border-radius: inherit; background: none; color: var(--ink); font: inherit; font-size: 12px; line-height: 16px; font-weight: 600; cursor: pointer; }
 .legend-btn[aria-expanded="true"] { border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; }
 .legend-chev { margin-left: auto; }
 .legend-btn[aria-expanded="true"] .legend-chev { transform: rotate(180deg); }
 .legend-body { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+/* En el celular la leyenda abierta no baja hasta la hoja: si no cabe, se desplaza dentro de su caja. */
+@media (max-width: 899px) { .legend-body { max-height: calc(100dvh - var(--sheet-h, 0px) - 200px); overflow-y: auto; } }
 .legend-rows { display: contents; }
 .lg { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
 .lg .d { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 0 0 1px rgba(13, 30, 45, .35); flex: none; display: grid; place-items: center; }
