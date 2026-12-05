@@ -116,8 +116,10 @@
 
     guide.addEventListener("close", () => {
       remember();
-      // El navegador devuelve el foco al botón «?»; se asegura por si no lo hace.
-      if (opener && document.contains(opener)) opener.focus();
+      // El navegador devuelve el foco al botón «?»; se asegura por si no lo hace. Si la guía se abrió sola,
+      // el foco va al comienzo del contenido (el titular en la portada).
+      const to = opener && document.contains(opener) ? opener : document.getElementById("contenido");
+      if (to) to.focus();
       opener = null;
     });
     // Escape cierra solo la guía: no llega a la portada, que con Escape cierra la estación abierta.
