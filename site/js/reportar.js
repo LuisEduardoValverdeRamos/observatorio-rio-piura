@@ -159,7 +159,51 @@
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   }
 
+  // Lo que la persona va escribiendo queda en esta pestaña (sessionStorage) por si la página se recarga
+  // o se toca «atrás» sin querer. Se borra al enviar, al guardar el borrador y al cerrar la pestaña.
+  // No se guardan la ubicación, la foto ni la casilla.
+  const PROGRESS_KEY = "obs-reporte-en-curso";
+  const PROGRESS_FIELDS = ["tipo", "profundidad", "tendencia", "distrito", "lugar", "detalle"];
+
+  function saveProgress() {
+    const data = new FormData(form);
+    const values = Object.fromEntries(PROGRESS_FIELDS.map((name) => [name, String(data.get(name) || "")]));
+    try {
+      sessionStorage.setItem(PROGRESS_KEY, JSON.stringify(values));
+    } catch (e) {
+      /* sin almacenamiento: no se guarda */
+    }
+  }
+
+  function restoreProgress() {
+    let values = null;
+    try {
+      values = JSON.parse(sessionStorage.getItem(PROGRESS_KEY) || "null");
+    } catch (e) {
+      values = null;
+    }
+    if (!values || typeof values !== "object") return;
+    for (const name of PROGRESS_FIELDS) {
+      const value = String(values[name] || "");
+      if (!value) continue;
+      const fields = form.querySelectorAll(`[name="${name}"]`);
+      for (const el of fields) {
+        if (el.type === "radio") el.checked = el.value === value;
+        else el.value = value;
+      }
+    }
+  }
+
+  function clearProgress() {
+    try {
+      sessionStorage.removeItem(PROGRESS_KEY);
+    } catch (e) {
+      /* nada que borrar */
+    }
+  }
+
   function resetForm() {
+    clearProgress();
     form.reset();
     clearErrors();
     clearLocation();
@@ -673,7 +717,11 @@
   form.addEventListener("submit", submitForm);
   form.addEventListener("change", (ev) => {
     if (ev.target.name === "tipo") toggleDepth();
+    saveProgress();
   });
+  form.addEventListener("input", saveProgress);
+  restoreProgress();
+  toggleDepth();
   $("detalle").addEventListener("input", updateCounter);
   $("ubicar").addEventListener("click", locate);
   $("quitar-ubicacion").addEventListener("click", () => {
