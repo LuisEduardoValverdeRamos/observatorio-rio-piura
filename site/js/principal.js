@@ -21,6 +21,8 @@ const LEGEND_KEY = "observatorio-piura:leyenda";
 const NUDGE = { "47E0D438": [-12, -9] };
 // Estaciones principales del río Piura (Ñácara, Tambogrande y Eguiguren): punto mayor en el mapa.
 const MAIN = new Set([...UPSTREAM, CITY]);
+// Nombres de las estaciones en el mapa: desde este zoom (el de MapLibre; el mapa liviano usa su equivalente).
+const NAME_ZOOM = 9;
 const TONE = { normal: "n", amarillo: "a", naranja: "o", rojo: "r", none: "x" };
 const KIND = { record: "Máximo registrado", impact: "Qué pasó", nodamage: "Sin desborde", reference: "Referencia" };
 const CONF = { documented: "documentado", press: "versión de prensa", testimony: "testimonio o crónica", estimate: "estimación" };
@@ -215,10 +217,11 @@ const svgEngine = {
     this.cy = y + (box.h / 2 - box.vh / 2) / this.s;
     this.apply();
   },
-  // Centro y zoom equivalentes en MapLibre, para que el cambio de mapa no mueva nada: a zoom z, el mundo
-  // mide 512·2^z píxeles de ancho (360 grados de longitud).
+  // Zoom equivalente en MapLibre: a zoom z, el mundo mide 512·2^z píxeles de ancho (360 grados de longitud).
+  zoom() { return Math.log2((this.s * map.frame.kx * 360) / 512); },
+  // Centro y zoom equivalentes en MapLibre, para que el cambio de mapa no mueva nada.
   view() {
-    return { center: toGeo(this.cx, this.cy), zoom: Math.log2((this.s * map.frame.kx * 360) / 512) };
+    return { center: toGeo(this.cx, this.cy), zoom: this.zoom() };
   },
   resize() { if (map.touched) this.apply(); else this.fit(); },
 };
@@ -286,9 +289,18 @@ function buildLabels() {
       dot.setAttribute("aria-hidden", "true");
       layer.appendChild(dot);
     }
-    return { lat, lon, el, dot, dx, dy, ax: anchor === "middle" ? "-50%" : anchor === "end" ? "-100%" : "0" };
+    const k = anchor === "middle" ? 0.5 : anchor === "end" ? 1 : 0;
+    return { lat, lon, el, dot, dx, dy, k, ax: `${-k * 100}%`, text: plain(text) };
   });
 }
+
+// Ancho de un rótulo en pantalla, medido una vez (y otra vez cuando llega la letra Inter).
+const labelWidths = new Map();
+function labelWidth(el) {
+  if (!labelWidths.has(el)) labelWidths.set(el, el.offsetWidth);
+  return labelWidths.get(el);
+}
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => { labelWidths.clear(); layoutOverlay(); });
 
 // Puntos grises mientras llegan los datos, en el lugar de cada estación (stations.yml).
 function skeletonMarkers() {
@@ -299,29 +311,78 @@ function skeletonMarkers() {
     b.innerHTML = `<span class="d sk"></span>`;
     b.setAttribute("aria-hidden", "true");
     $("overlay").appendChild(b);
-    map.markers.set(code, { el: b, lat, lon, skel: true });
+    map.markers.set(code, { el: b, lat, lon, skel: true, r: MAIN.has(code) ? 11 : 8 });
   }
 }
 
 function layoutOverlay() {
   if (!map.engine) return;
   const r = $("map").getBoundingClientRect();
+  // Lo que tapa el mapa (leyenda, botones y, en el celular, la hoja), leído antes de mover nada.
+  const view = visibleBox();
+  const covers = ["legend", "map-ctl"].map((id) => $(id).getBoundingClientRect()).filter((c) => c.width)
+    .map((c) => [c.left - r.left, c.top - r.top, c.right - r.left, c.bottom - r.top]);
   const place = (el, x, y, extra = "") => {
     const out = x < -60 || y < -40 || x > r.width + 60 || y > r.height + 40;
     el.style.visibility = out ? "hidden" : "";
     if (!out) el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${extra}`;
+    return !out;
   };
+  // Cada rótulo guarda su caja en pantalla (izquierda, arriba, derecha, abajo) para ubicar los nombres.
   for (const l of map.labels || []) {
     const [x, y] = map.engine.project(l.lon, l.lat);
-    place(l.el, x + l.dx, y + l.dy, ` translate(${l.ax}, -12px)`);
+    const lx = x + l.dx, ly = y + l.dy;
+    const w = place(l.el, lx, ly, ` translate(${l.ax}, -12px)`) ? labelWidth(l.el) : 0;
+    l.box = w ? [lx - l.k * w, ly - 12, lx + (1 - l.k) * w, ly + 4] : null;
     if (l.dot) place(l.dot, x, y);
   }
   for (const [code, m] of map.markers) {
     const [x, y] = map.engine.project(m.lon, m.lat);
     const [nx, ny] = NUDGE[code] || [0, 0];
-    place(m.el, x + nx, y + ny);
+    m.x = x + nx;
+    m.y = y + ny;
+    m.shown = place(m.el, m.x, m.y);
   }
+  placeNames(view, covers);
   placeTip();
+}
+
+// Nombres de las estaciones: solo desde el zoom 9 (en MapLibre, y la escala equivalente en el mapa liviano),
+// para que el mapa entero no se llene de nombres. Cada nombre va a la derecha, a la izquierda, abajo o arriba
+// de su punto, donde no tape otro punto, otro nombre, la leyenda ni los botones; primero las estaciones
+// principales y las que están en color. Se prefiere un lugar dentro de lo visible y libre; si solo cabe sobre
+// el rótulo de un pueblo, ese rótulo se esconde mientras tanto, y el del pueblo que se llama como la estación
+// (Tambogrande) también.
+function placeNames(view, covers) {
+  const on = map.engine.zoom() >= NAME_ZOOM;
+  const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const all = [...map.markers.values()];
+  const dots = all.filter((m) => m.shown).map((m) => [m, [m.x - m.r, m.y - m.r, m.x + m.r, m.y + m.r]]);
+  const labels = (map.labels || []).filter((l) => l.box);
+  const taken = covers.slice();
+  const hide = new Set();
+  for (const m of all.filter((m) => m.name).sort((a, b) => b.rank - a.rank)) {
+    let best = null;
+    if (on && m.shown) {
+      const w = labelWidth(m.name), h = 16, g = m.r + 4;
+      for (const [x, y] of [[m.x + g, m.y - h / 2], [m.x - g - w, m.y - h / 2], [m.x - w / 2, m.y + g], [m.x - w / 2, m.y - g - h]]) {
+        const b = [x, y, x + w, y + h];
+        if (dots.some(([o, d]) => o !== m && hit(b, d)) || taken.some((t) => hit(b, t))) continue;
+        const under = labels.filter((l) => l.text !== m.text && hit(b, l.box));
+        const outside = x < 4 || y < 4 || x + w > view.w - 4 || y + h > view.vh - 4;
+        const cost = (outside ? 2 : 0) + (under.length ? 1 : 0);
+        if (!best || cost < best.cost) best = { b, under, cost };
+        if (!cost) break;
+      }
+    }
+    m.name.style.visibility = best ? "" : "hidden";
+    if (!best) continue;
+    taken.push(best.b);
+    m.name.style.transform = `translate(${best.b[0].toFixed(1)}px, ${best.b[1].toFixed(1)}px)`;
+    best.under.forEach((l) => hide.add(l));
+    labels.filter((l) => l.text === m.text).forEach((l) => hide.add(l));
+  }
+  for (const l of hide) l.el.style.visibility = "hidden";
 }
 
 // Un botón por estación: color e ícono según su estado, halo para amarillo, naranja y rojo (con pulso en
@@ -334,7 +395,7 @@ function updateMarkers(data) {
     return x >= bx && x <= bx + bw && y >= by && y <= by + bh;
   });
   for (const [code, m] of map.markers) {
-    if (m.skel || !onMap.some((s) => s.code === code)) { m.el.remove(); map.markers.delete(code); }
+    if (m.skel || !onMap.some((s) => s.code === code)) dropMarker(code);
   }
   // Los puntos en color van encima de los normales y, a igual color, los de las estaciones principales.
   const rank = (s) => (LEVEL_RANK[toneOf(s, data)] || 0) * 2 + (MAIN.has(s.code) ? 1 : 0);
@@ -353,11 +414,21 @@ function updateMarkers(data) {
       b.addEventListener("pointerleave", () => showTip(null));
       b.addEventListener("focus", () => showTip(s.code, true));
       b.addEventListener("blur", () => showTip(null));
-      m = { el: b, lat: s.lat, lon: s.lon };
+      // Nombre de la estación en el mapa (desde el zoom 9): el botón ya lo dice al lector de pantalla.
+      const n = document.createElement("span");
+      n.className = "lb lb-st";
+      n.setAttribute("aria-hidden", "true");
+      layer.appendChild(n);
+      m = { el: b, name: n, lat: s.lat, lon: s.lon };
       map.markers.set(s.code, m);
     }
     layer.appendChild(m.el);
     m.lat = s.lat; m.lon = s.lon;
+    if (m.name.textContent !== s.name) { m.name.textContent = s.name; labelWidths.delete(m.name); }
+    m.text = plain(s.name);
+    m.rank = rank(s);
+    // Radio del punto en pantalla (style.css), para poner el nombre al lado.
+    m.r = MAIN.has(s.code) ? (big ? 18 : 11) : big ? 14 : 8;
     m.el.className = `mk t-${t}${big ? " big" : ""}${MAIN.has(s.code) ? " main" : ""}${old ? " old" : ""}${state.code === s.code ? " on" : ""}`;
     const when = !s.time_local ? "sin dato en 72 horas" : isLive(s, data) ? `dato de las ${hour(s.time_local)}` : `último dato del ${dayHour(s.time_local)}`;
     m.el.setAttribute("aria-label", `${s.name}: ${val(s.value, s.unit)}, ${stateWords(s, data)}, ${when}`);
@@ -365,6 +436,13 @@ function updateMarkers(data) {
   }
   renderLegend(data, onMap);
   layoutOverlay();
+}
+
+function dropMarker(code) {
+  const m = map.markers.get(code);
+  m.el.remove();
+  if (m.name) m.name.remove();
+  map.markers.delete(code);
 }
 
 // Leyenda: solo los estados que hay ahora en el mapa, con las mismas reglas que los puntos (toneOf,
@@ -1464,8 +1542,7 @@ function failed() {
   if (tag) tag.hidden = true;
   $("summary").innerHTML = `<div class="banner">${icon("circle-alert")}<span>No se pudieron cargar los datos. Abajo está el último boletín en texto. Consulte también el <a href="${SENAMHI_URL}" rel="noopener">Observatorio SENAMHI</a>.</span></div>`;
   $("snapshot").open = true;
-  for (const [, m] of map.markers) m.el.remove();
-  map.markers.clear();
+  for (const code of [...map.markers.keys()]) dropMarker(code);
   renderLegend(null);
 }
 

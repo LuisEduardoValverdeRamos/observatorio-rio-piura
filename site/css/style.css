@@ -345,10 +345,12 @@ footer li a:hover { text-decoration: underline; }
 .lb-sub { color: var(--map-label); }
 .lb-sea { font-style: italic; color: var(--map-water); text-shadow: 0 0 2px var(--map-sea), 0 0 3px var(--map-sea); }
 .lb-river { font-style: italic; font-weight: 600; color: var(--map-river-label); }
+/* Nombre de la estación, desde el zoom 9 (NAME_ZOOM en principal.js), bajo los puntos. */
+.lb-st { font-weight: 600; color: var(--ink); }
 @media (max-width: 899px) { .lb-sea { display: none; } }
 
 /* Marcadores: un botón por estación, con color, ícono según el estado y halo para amarillo, naranja y rojo. */
-.mk { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; pointer-events: auto; }
+.mk { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; pointer-events: auto; z-index: 1; }
 .mk > span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; }
 .mk .d { width: 16px; height: 16px; background: var(--s-normal-edge); border: 2px solid #ffffff; box-shadow: 0 0 0 1px rgba(13, 30, 45, .35); display: grid; place-items: center; }
 .mk .d .i { width: 16px; height: 16px; stroke: #ffffff; }

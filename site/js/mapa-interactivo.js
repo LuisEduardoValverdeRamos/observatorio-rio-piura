@@ -97,6 +97,7 @@
         const p = map.project([lon, lat]);
         return [p.x, p.y];
       },
+      zoom() { return map.getZoom(); },
       zoomIn() { map.zoomIn({ duration: reduced ? 0 : 250 }); },
       zoomOut() { map.zoomOut({ duration: reduced ? 0 : 250 }); },
       // Lleva el punto al centro de lo visible; en el celular, la franja de mapa sobre la hoja inferior.
