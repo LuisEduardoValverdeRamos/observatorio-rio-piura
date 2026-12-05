@@ -445,7 +445,7 @@ function renderHeader(data, fromCache) {
   const failed = data.sources.filter((s) => !s.ok).length;
   if (failed) html += ` · ${failed === 1 ? "1 fuente no respondió" : `${failed} fuentes no respondieron`} (<a href="estado.html">ver</a>)`;
   document.querySelectorAll("[data-updated]").forEach((el) => { el.innerHTML = html; });
-  renderLive(data);
+  renderLive(data, fromCache);
 
   if (!$("stale")) return;
   const stale = data.stations.filter((s) => s.key && isStale(s.time_local, data));
@@ -460,17 +460,18 @@ function renderHeader(data, fromCache) {
   if ($("stale").innerHTML !== msg) $("stale").innerHTML = `${msg ? icon("circle-alert") : ""}<span>${msg}</span>`;
 }
 
-// «EN VIVO» con pulso mientras la última actualización tenga menos de 3 horas (principio 1); si no,
-// gris y «SIN DATO RECIENTE».
-function renderLive(data) {
+// «EN VIVO» con pulso solo si la última actualización tiene menos de 3 horas (principio 1), viene de la
+// red y alguna estación principal tiene dato al día. Si no, en gris: «DATO GUARDADO» si es la copia del
+// teléfono; «SIN DATO RECIENTE» en los demás casos.
+function renderLive(data, fromCache) {
   const tag = $("live-tag");
   if (!tag) return;
-  const old = isStale(data.generated_at_utc, data);
+  const old = isStale(data.generated_at_utc, data) || !!fromCache || !data.stations.some((s) => s.key && isLive(s, data));
   tag.hidden = false;
   tag.removeAttribute("aria-hidden");
   tag.classList.toggle("is-old", old);
   tag.classList.remove("sk");
-  tag.innerHTML = `<span class="pulse" aria-hidden="true"></span>${old ? "SIN DATO RECIENTE" : "EN VIVO"}`;
+  tag.innerHTML = `<span class="pulse" aria-hidden="true"></span>${!old ? "EN VIVO" : fromCache ? "DATO GUARDADO" : "SIN DATO RECIENTE"}`;
   tag.title = `Última actualización: ${dayHour(data.generated_at_utc)}, hora de Perú`;
 }
 
