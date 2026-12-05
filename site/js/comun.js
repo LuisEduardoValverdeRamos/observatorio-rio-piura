@@ -363,7 +363,8 @@ function bajoSummary(by, data) {
   }
   if (high.length || rising.length || risingOld.length) return `${what}.`;
   const onTheWay = ok.filter((s) => passedPeak(s) !== null);
-  if (onTheWay.length) return onTheWay.map((s) => `por ${s.name} pasó una crecida hace ${passedPeak(s)} h (máximo de ${val(s.peak_72h.value, s.unit)}). Esa agua puede estar en camino a la ciudad.`).join(" ");
+  // Con dos estaciones son dos oraciones: la segunda empieza con mayúscula.
+  if (onTheWay.length) return onTheWay.map((s, i) => `${i ? "Por" : "por"} ${s.name} pasó una crecida hace ${passedPeak(s)} h (máximo de ${val(s.peak_72h.value, s.unit)}). Esa agua puede estar en camino a la ciudad (estimación del observatorio).`).join(" ");
   if (noData.length) return `sin dato reciente de ${names(noData)}.`;
   return `aguas arriba (${names(up).replace(/Puente /g, "")}), caudal normal y sin subir.`;
 }
