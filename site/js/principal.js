@@ -1260,6 +1260,8 @@ function showSummary(restore) {
 }
 
 window.addEventListener("popstate", () => {
+  // «Ir al contenido» y otros saltos dentro de la página no abren ni cierran una estación.
+  if (location.hash && !/^#(estacion=|e-)/.test(location.hash)) return;
   const code = codeFromHash();
   if (code && stationByCode(code)) { state.pushed = !!(history.state && history.state.estacion); showStation(code, true); }
   else if (state.view === "station") { state.pushed = false; showSummary(true); }
