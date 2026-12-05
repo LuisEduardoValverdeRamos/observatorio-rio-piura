@@ -600,7 +600,9 @@ function renderMap(data) {
     .filter((p) => p.x > 4 && p.x < width - 4 && p.y > 4 && p.y < height - 4)
     .sort((a, b) => a.s.key - b.s.key); // las estaciones principales van encima
   const picked = state.mapCode || CITY;
-  layer.innerHTML = spots.map(({ s, x, y }) => `<g class="m-st${s.key ? " key" : ""}${s.code === picked ? " on" : ""}" data-code="${esc(s.code)}" tabindex="0" role="button" aria-label="${esc(s.name)}: ${val(s.value, s.unit)}, ${stateWords(s, data)}">
+  // Para el lector de pantalla, cada punto dice de cuándo es su dato.
+  const when = (s) => (!s.time_local ? "sin dato en 72 horas" : isLive(s, data) ? `dato de las ${hour(s.time_local)}` : `último dato del ${dayHour(s.time_local)}`);
+  layer.innerHTML = spots.map(({ s, x, y }) => `<g class="m-st${s.key ? " key" : ""}${s.code === picked ? " on" : ""}" data-code="${esc(s.code)}" tabindex="0" role="button" aria-label="${esc(s.name)}: ${val(s.value, s.unit)}, ${stateWords(s, data)}, ${when(s)}">
       <circle class="hit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12"/>
       <circle class="ring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s.key ? 9.5 : 7.5}"/>
       <circle class="dot m-${toneOf(s, data)}${isOldAlert(s, data) ? " old" : ""}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s.key ? 6 : 4}"/>
