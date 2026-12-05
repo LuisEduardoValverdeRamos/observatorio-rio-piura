@@ -108,7 +108,7 @@ BAJO_LABELS = [
     ("Simbilá", "Simbilá", 6, 5, "start", "m-place"),
     # El río pasa justo al oeste de Narihualá y Pedregal Grande: un rótulo va al este y el otro, más afuera.
     ("Narihualá", "Narihualá", 7, 3, "start", "m-place"),
-    ("Pedregal Grande", "Pedregal Grande", -18, 8, "end", "m-place"),
+    ("Pedregal Grande", "Pedregal Grande", -28, 8, "end", "m-place"),
 ]
 BAJO_PLACE_TYPES = ("city", "town", "village", "hamlet")
 
