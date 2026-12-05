@@ -334,9 +334,10 @@ function skeletonMarkers() {
 function layoutOverlay() {
   if (!map.engine) return;
   const r = $("map").getBoundingClientRect();
-  // Lo que tapa el mapa (leyenda, botones y, en el celular, la hoja), leído antes de mover nada.
+  // Lo que tapa el mapa (leyenda, botones, atribución y, en el celular, la hoja), leído antes de mover nada.
   const view = visibleBox();
-  const covers = ["legend", "map-ctl"].map((id) => $(id).getBoundingClientRect()).filter((c) => c.width)
+  map.coverEls = map.coverEls || [...$("map").querySelectorAll("#legend, #map-ctl, #ml-activate, #ml-hint, .attr")];
+  const covers = map.coverEls.map((el) => el.getBoundingClientRect()).filter((c) => c.width)
     .map((c) => [c.left - r.left, c.top - r.top, c.right - r.left, c.bottom - r.top]);
   const place = (el, x, y, extra = "") => {
     const out = x < -60 || y < -40 || x > r.width + 60 || y > r.height + 40;
