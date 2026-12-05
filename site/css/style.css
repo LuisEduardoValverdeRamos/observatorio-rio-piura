@@ -238,7 +238,7 @@ th:last-child, td:last-child { padding-right: 0; }
 /* Menú «Más»: un <details> que se abre bajo el botón. */
 .menu { position: relative; }
 .menu > summary { list-style: none; padding: 0 16px; color: var(--ink); }
-.menu > summary > span, .legend-box > summary > span { text-decoration: none; }
+.menu > summary > span { text-decoration: none; }
 .menu > summary::-webkit-details-marker { display: none; }
 .menu[open] > summary { border-color: var(--muted); }
 .service-nav { position: absolute; right: 0; top: calc(100% + 8px); width: 288px; max-height: calc(100vh - 88px); overflow-y: auto; padding: 8px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow); }
@@ -381,9 +381,15 @@ footer li a:hover { text-decoration: underline; }
 }
 
 /* Recuadros sobre el mapa: leyenda, controles, ficha al pasar el puntero, atribución. */
+/* Leyenda plegable: un botón con aria-expanded; cerrada queda solo el botón, como una píldora. */
 .legend-box { position: absolute; left: 24px; top: 24px; z-index: 8; max-width: 264px; }
-.legend-box > summary { display: none; }
+.legend-box[data-open="0"] { border-radius: 999px; border-color: var(--line-2); }
+.legend-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 16px; border: 0; border-radius: inherit; background: none; color: var(--ink); font: inherit; font-size: 12px; line-height: 16px; font-weight: 600; cursor: pointer; }
+.legend-btn[aria-expanded="true"] { border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; }
+.legend-chev { margin-left: auto; }
+.legend-btn[aria-expanded="true"] .legend-chev { transform: rotate(180deg); }
 .legend-body { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.legend-rows { display: contents; }
 .lg { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
 .lg .d { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 0 0 1px rgba(13, 30, 45, .35); flex: none; display: grid; place-items: center; }
 .lg .d .i { width: 10px; height: 10px; stroke: #ffffff; stroke-width: 3; }
@@ -394,14 +400,10 @@ footer li a:hover { text-decoration: underline; }
 .lg .d.t-o .i { stroke: #3a1a00; }
 .lg .d.t-r { background: var(--s-rojo); }
 .lg .d.t-x { background: var(--surface); border: 2px dashed var(--s-none-edge); box-shadow: none; }
-.lg .d.t-old { background: var(--s-rojo); border: 2px dashed var(--ink); box-shadow: none; }
+.lg .d.old { border: 2px dashed var(--ink); box-shadow: none; }
 .hatch { width: 16px; height: 16px; border-radius: 4px; flex: none; border: 1px solid var(--chart); background: repeating-linear-gradient(45deg, var(--chart) 0 1px, transparent 1px 4px); opacity: .8; display: inline-block; }
 @media (max-width: 899px) {
   .legend-box { left: 16px; top: 16px; max-width: calc(100% - 96px); }
-  .legend-box > summary { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 600; list-style: none; }
-  .legend-box > summary::-webkit-details-marker { display: none; }
-  .legend-box:not([open]) { background: none; border: 0; }
-  .legend-box[open] > summary { border: 0; border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; width: 100%; }
 }
 .ctl { position: absolute; right: 24px; top: 24px; z-index: 8; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .zoom { display: flex; flex-direction: column; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; background: var(--surface); }

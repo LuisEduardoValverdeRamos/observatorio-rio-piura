@@ -16,6 +16,7 @@ const ML_JS = "js/mapa-interactivo.js";
 const IMPACTS_URL = "data/impactos.json";
 const DETAIL_KEY = "observatorio-piura:mapa-detallado";
 const ML_KEY = "observatorio-piura:mapa-interactivo";
+const LEGEND_KEY = "observatorio-piura:leyenda";
 // Alamor queda casi encima de La Ardilla (confluencia): se corre unos píxeles para poder tocarlo.
 const NUDGE = { "47E0D438": [-12, -9] };
 const TONE = { normal: "n", amarillo: "a", naranja: "o", rojo: "r", none: "x" };
@@ -360,7 +361,47 @@ function updateMarkers(data) {
     m.el.setAttribute("aria-label", `${s.name}: ${val(s.value, s.unit)}, ${stateWords(s, data)}, ${when}`);
     m.el.innerHTML = `<span class="h"></span><span class="ring"></span><span class="d">${big ? icon(STATUS[tone].icon) : ""}</span>`;
   }
+  renderLegend(data, onMap);
   layoutOverlay();
+}
+
+// Leyenda: solo los estados que hay ahora en el mapa, con las mismas reglas que los puntos (toneOf,
+// stateOf, isOldAlert), y la franja del Bajo Piura, que siempre está. Sin datos, solo la franja.
+function renderLegend(data, list = []) {
+  const rows = [];
+  if (data) {
+    const tones = new Set(list.map((s) => toneOf(s, data)));
+    for (const tone of ["normal", "amarillo", "naranja", "rojo"]) {
+      if (tones.has(tone)) rows.push(`<div class="lg"><span class="d t-${TONE[tone]}">${tone === "normal" ? "" : icon(STATUS[tone].icon)}</span>${capitalize(tone)}</div>`);
+    }
+    const grey = list.filter((s) => toneOf(s, data) === "none");
+    const noTh = grey.some((s) => stateOf(s, data) === NO_STATUS);
+    const noData = grey.some((s) => stateOf(s, data) !== NO_STATUS);
+    if (grey.length) rows.push(`<div class="lg"><span class="d t-x"></span>${noTh && noData ? "Sin umbral o sin dato reciente" : noTh ? "Sin umbral" : "Sin dato reciente"}</div>`);
+    // Dato viejo en color (D49): la muestra lleva el color del peor de esos últimos datos.
+    const old = list.filter((s) => isOldAlert(s, data)).map((s) => s.status);
+    if (old.length) {
+      const worst = old.reduce((a, b) => (LEVEL_RANK[b] > LEVEL_RANK[a] ? b : a));
+      rows.push(`<div class="lg"><span class="d t-${TONE[worst]} old">${icon(STATUS[worst].icon)}</span>Borde punteado: color del último dato, sin dato reciente</div>`);
+    }
+  }
+  const html = rows.join("");
+  if (map.legendHtml === html) return;
+  map.legendHtml = html;
+  $("legend-rows").innerHTML = html;
+  $("legend-h").hidden = !rows.length;
+}
+
+// Abierta o cerrada: lo que eligió el usuario («1» o «0»), o null si no eligió.
+function legendChoice() {
+  try { const v = localStorage.getItem(LEGEND_KEY); return v === "1" || v === "0" ? v === "1" : null; } catch (_) { return null; }
+}
+
+function setLegend(open, save) {
+  $("legend").dataset.open = open ? "1" : "0";
+  $("legend-btn").setAttribute("aria-expanded", String(open));
+  $("legend-body").hidden = !open;
+  if (save) try { localStorage.setItem(LEGEND_KEY, open ? "1" : "0"); } catch (_) { /* vale para esta visita */ }
 }
 
 // Ficha junto al punto: al pasar el puntero o al enfocar (escritorio); con una estación abierta, una
@@ -447,8 +488,10 @@ function setupMapControls() {
     try { localStorage.setItem(ML_KEY, "1"); } catch (_) { /* vale para esta visita */ }
     startInteractive();
   });
-  // En el celular, la leyenda empieza cerrada.
-  if (!DESK.matches) $("legend").open = false;
+  // Leyenda: abierta en la computadora y cerrada en el celular (lo pone un script en index.html antes de
+  // pintar), salvo que el usuario la haya abierto o cerrado; esa elección se recuerda en el teléfono.
+  $("legend-btn").addEventListener("click", () => setLegend($("legend-body").hidden, true));
+  DESK.addEventListener && DESK.addEventListener("change", () => { if (legendChoice() === null) setLegend(DESK.matches, false); });
 }
 
 function detailOn() {
@@ -1420,6 +1463,7 @@ function failed() {
   $("snapshot").open = true;
   for (const [, m] of map.markers) m.el.remove();
   map.markers.clear();
+  renderLegend(null);
 }
 
 // Después del primer dibujo, el mapa interactivo: solo si el navegador informa una conexión 4G sin ahorro de

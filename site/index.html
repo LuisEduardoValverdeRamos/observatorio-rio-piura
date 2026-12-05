@@ -71,20 +71,16 @@
 <!--@include mapa-base.html-->
     <div class="ml-box" id="ml-box" aria-hidden="true"></div>
     <div class="overlay" id="overlay"></div>
-    <details class="legend-box card" id="legend" open>
-      <summary><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>Leyenda</summary>
-      <div class="legend-body">
-        <p class="t12 b" style="margin: 0">Estado según los umbrales de SENAMHI</p>
-        <div class="lg"><span class="d t-n"></span>Normal</div>
-        <div class="lg"><span class="d t-a"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-circle-alert"/></svg></span>Amarillo</div>
-        <div class="lg"><span class="d t-o"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-triangle-alert"/></svg></span>Naranja</div>
-        <div class="lg"><span class="d t-r"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-octagon-alert"/></svg></span>Rojo</div>
-        <div class="lg"><span class="d t-x"></span>Sin umbral o sin dato reciente</div>
-        <div class="lg"><span class="d t-old"></span>Borde punteado: color del último dato, sin dato reciente</div>
+    <div class="legend-box card" id="legend" data-open="1">
+      <button class="legend-btn" type="button" id="legend-btn" aria-expanded="true" aria-controls="legend-body"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>Leyenda<svg class="i s legend-chev" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></button>
+      <div class="legend-body" id="legend-body">
+        <p class="t12 b" id="legend-h" style="margin: 0" hidden>Estado según los umbrales de SENAMHI</p>
+        <div class="legend-rows" id="legend-rows"></div>
         <div class="lg"><span class="hatch"></span>Bajo Piura: sin estación de medición</div>
       </div>
-    </details>
-    <script>if (innerWidth < 900) document.getElementById("legend").open = false;</script>
+    </div>
+    <!-- Leyenda abierta en la computadora y cerrada en el celular, o como la dejó el usuario; antes de pintar. -->
+    <script>(function () { var open = innerWidth >= 900; try { var v = localStorage.getItem("observatorio-piura:leyenda"); if (v === "1" || v === "0") open = v === "1"; } catch (e) {} document.getElementById("legend").setAttribute("data-open", open ? "1" : "0"); document.getElementById("legend-btn").setAttribute("aria-expanded", String(open)); document.getElementById("legend-body").hidden = !open; })();</script>
     <div class="ctl" id="map-ctl">
       <div class="zoom">
         <button type="button" id="zoom-in" aria-label="Acercar"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg></button>
