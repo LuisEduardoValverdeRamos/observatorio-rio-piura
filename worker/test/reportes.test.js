@@ -139,6 +139,18 @@ test("un reintento con el mismo envio_id no crea otro reporte ni cuenta en el l�
   assert.equal((await send(env, { envio_id: "no-es-un-uuid" })).res.status, 400);
 });
 
+test("la tarea programada borra los descartados a los 30 días, con su foto", async () => {
+  const env = makeEnv();
+  const { data } = await send(env, {}, { photo: sampleJpeg() });
+  await send(env, { lugar: "Otro reporte, sin revisar" });
+  env.DB.db.prepare("UPDATE reportes SET estado = 'descartado', actualizado_en = ? WHERE codigo = ?").run("2026-12-05T19:00:00Z", data.codigo);
+  await cleanup(env, new Date(NOW.getTime() + 29 * 86400000));
+  assert.equal(env.DB.rows("SELECT * FROM reportes").length, 2, "a los 29 días sigue");
+  await cleanup(env, new Date(NOW.getTime() + 31 * 86400000));
+  assert.deepEqual(env.DB.rows("SELECT lugar FROM reportes"), [{ lugar: "Otro reporte, sin revisar" }], "solo se borra el descartado");
+  assert.equal(env.FOTOS.objects.size, 0);
+});
+
 test("la tarea programada borra las huellas de más de 24 h", async () => {
   const env = makeEnv();
   await send(env);

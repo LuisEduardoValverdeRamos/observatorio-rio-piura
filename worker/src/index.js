@@ -227,7 +227,17 @@ async function store(env, data, image, now) {
   throw new Error("No se pudo generar un código libre.");
 }
 
+export const DISCARDED_DAYS = 30;
+
+// Cada hora: borra las huellas de más de 24 horas y los reportes descartados hace más de 30 días
+// (con su foto). Desde FECHA_BORRADO, borra todo.
 export async function cleanup(env, now) {
   await env.DB.prepare("DELETE FROM envios WHERE hora < ?").bind(Math.floor(now.getTime() / 3600000) - 24).run();
+  const cutoff = isoUtc(now.getTime() - DISCARDED_DAYS * 86400000);
+  const { results } = await env.DB.prepare(
+    "SELECT foto_clave FROM reportes WHERE estado = 'descartado' AND actualizado_en < ? AND foto_clave IS NOT NULL",
+  ).bind(cutoff).all();
+  if (results.length) await env.FOTOS.delete(results.map((r) => r.foto_clave));
+  await env.DB.prepare("DELETE FROM reportes WHERE estado = 'descartado' AND actualizado_en < ?").bind(cutoff).run();
   if (seasonClosed(env, now)) await purgeAll(env);
 }

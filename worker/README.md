@@ -7,7 +7,7 @@ Qué hace, en corto:
 - `POST /reportes`: recibe un reporte. Revisa cada campo contra las listas cerradas, vuelve a redondear la ubicación a 0,005°, quita los metadatos de la foto, cuenta los envíos por hora con una huella de la conexión (no guarda la IP) y responde con un código como `R-7K2Q4M`.
 - `/admin`: la página donde usted revisa, publica o descarta, aprueba o rechaza cada foto y borra reportes. Pide su clave una vez por pestaña.
 - `/admin/api/publicados`: lo publicado, sin datos personales, para el pipeline del laptop.
-- Cada hora borra las huellas de conexión de más de 24 horas. Desde `FECHA_BORRADO`, deja de recibir reportes y borra todos los datos crudos.
+- Cada hora borra las huellas de conexión de más de 24 horas y los reportes descartados hace más de 30 días, con su foto. Desde `FECHA_BORRADO`, deja de recibir reportes y borra todos los datos crudos.
 
 Nada de esto tiene dependencias: `src/` es JavaScript sin librerías. Wrangler, la herramienta de Cloudflare, solo hace falta para crear los recursos y desplegar.
 
@@ -115,7 +115,7 @@ Dos rondas al día, desde el celular o la computadora, en `…workers.dev/admin`
 1. **Por revisar.** Cada tarjeta muestra lo que escribió la persona, la hora, el distrito, la ubicación aproximada (con enlace al mapa) y la foto. Arriba está la lista de chequeo.
 2. **La foto, aparte.** «Aprobar foto» o «Rechazar foto». Rechácela si se ve una cara, un niño, una placa o algo que identifique una casa: se borra en el acto y el reporte puede publicarse sin ella.
 3. **Lo que se publica.** La página propone el lugar tal como lo escribió la persona: léalo y corríjalo (quite números de casa, nombres y teléfonos). Si el lugar o el texto tienen números de 3 cifras o más o una arroba, la página le pregunta antes de publicar; un número de 7 cifras o más no se publica nunca. El texto se publica solo si usted lo escribe o lo copia y corrige. Si en la celda de 550 m hay una sola casa, desmarque «Publicar la ubicación aproximada».
-4. **Publicar o Descartar.** Lo publicado aparece en el sitio en la siguiente corrida horaria del laptop, durante 48 horas desde la hora en que se vio, y queda en el archivo de la temporada.
+4. **Publicar o Descartar.** Lo publicado aparece en el sitio en la siguiente corrida horaria del laptop, durante 48 horas desde la hora en que se vio, y queda en el archivo de la temporada. Lo descartado se puede devolver a «Por revisar» durante 30 días; después se borra solo.
 5. **Publicados.** Si una autoridad confirma lo reportado (INDECI, la municipalidad, el COER, SENAMHI), use «Marcar confirmado por una autoridad» y pegue el enlace a la fuente. «Retirar del sitio» lo quita del sitio y del archivo abierto.
 6. **Pedidos de borrado.** Pestaña «Borrar»: escriba el código que le dé la persona. Si estaba publicado, sale del sitio y del archivo en la siguiente corrida.
 
