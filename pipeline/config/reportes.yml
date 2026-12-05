@@ -44,6 +44,11 @@ version_condiciones: v1
 # Horas que un reporte revisado se muestra en «Reportes revisados», contadas desde la hora en que se vio.
 ventana_horas: 48
 
+# Largos máximos (caracteres) y antigüedad máxima (días) de lo que se acepta. El formulario avisa
+# antes de enviar y el Worker rechaza lo que no cumpla: deben ser los de worker/src/validar.js
+# (un test lo comprueba). Para cambiarlos, cambie los dos y despliegue el Worker.
+limites: {lugar: 120, detalle: 280, dias_atras: 7}
+
 # Teléfonos del recuadro de urgencias, en este orden. El nombre de cada uno sale de contacts.yml;
 # un número que no esté en contacts.yml no se muestra.
 telefonos_urgencia: ["116", "105", "115", "106"]

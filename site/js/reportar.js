@@ -19,8 +19,11 @@
   const BBOX = { latMin: -6.6, latMax: -3.9, lonMin: -81.5, lonMax: -79.0 };
   const MAX_SIDE = 1280;
   const JPEG_QUALITY = 0.7;
-  const MAX_LUGAR = 120;
-  const MAX_DETALLE = 280;
+  // Límites de pipeline/config/reportes.yml, los mismos que aplica el Worker.
+  const limits = cfg.limites || {};
+  const MAX_LUGAR = limits.lugar || 120;
+  const MAX_DETALLE = limits.detalle || 280;
+  const MAX_DAYS = limits.dias_atras || 7;
   const NBSP = String.fromCharCode(160); // espacio que no se corta entre el número y la unidad
   // Fotos publicadas: las sirve el Worker en /fotos/N.jpg (127.0.0.1 solo para probar en el equipo).
   const PHOTO_URL = /^(https:\/\/[a-z0-9.-]+|http:\/\/127\.0\.0\.1(:\d+)?)\/fotos\/\d+\.jpg$/i;
@@ -120,7 +123,7 @@
     const seen = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(visto) ? new Date(`${visto.slice(0, 16)}:00-05:00`) : null;
     if (!seen || Number.isNaN(seen.getTime())) errors.visto = "Escriba la fecha y la hora en que lo vio.";
     else if (seen.getTime() > Date.now() + 15 * 60000) errors.visto = "La fecha y la hora no pueden ser posteriores a este momento.";
-    else if (seen.getTime() < Date.now() - 7 * 86400000) errors.visto = "Solo se reciben reportes de los últimos 7 días.";
+    else if (seen.getTime() < Date.now() - MAX_DAYS * 86400000) errors.visto = `Solo se reciben reportes de los últimos ${MAX_DAYS} días.`;
     if (!$("consentimiento").checked) errors.consentimiento = "Para enviar, marque la casilla de consentimiento.";
     return errors;
   }
@@ -632,6 +635,8 @@
 
   // ---------- Arranque ----------
   $("consentimiento").value = cfg.version_condiciones || "v1";
+  $("lugar").maxLength = MAX_LUGAR;
+  $("detalle").maxLength = MAX_DETALLE;
   refreshSeen();
   $("visto").addEventListener("focus", refreshSeen);
   for (const type of ["input", "change"]) $("visto").addEventListener(type, () => { seenTouched = true; });

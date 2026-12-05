@@ -37,6 +37,13 @@ def test_lists_match_the_worker():
     assert js_object("DISTRITOS") == {**{d["id"]: d["nombre"] for d in cfg["distritos"]}, "otro": "Otro distrito"}
 
 
+def test_limits_match_the_worker():
+    source = (ROOT / "worker" / "src" / "validar.js").read_text(encoding="utf-8")
+    worker = {name: int(value) for name, value in re.findall(r"export const (MAX_\w+) = (\d+);", source)}
+    limits = reportes.load_config()["limites"]
+    assert (limits["lugar"], limits["detalle"], limits["dias_atras"]) == (worker["MAX_LUGAR"], worker["MAX_DETALLE"], worker["MAX_DAYS_BACK"])
+
+
 def test_districts_point_to_real_reference_stations():
     cfg = reportes.load_config()
     names = reportes.station_names()

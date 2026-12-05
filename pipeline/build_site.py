@@ -209,6 +209,7 @@ def write_report_page(out: Path) -> None:
         "turnstile_site_key": str(cfg.get("turnstile_site_key") or "").strip(),
         "version_condiciones": str(cfg.get("version_condiciones") or "v1"),
         "ventana_horas": int(cfg.get("ventana_horas") or 48),
+        "limites": {k: int(v) for k, v in (cfg.get("limites") or {}).items()},
         "tipos": [{"id": i["id"], "texto": i["texto"]} for i in cfg.get("tipos") or []],
         "profundidades": [{"id": i["id"], "texto": i["texto"], "cm": i.get("cm") or ""} for i in cfg.get("profundidades") or []],
         "tendencias": [{"id": i["id"], "texto": i["texto"]} for i in cfg.get("tendencias") or []],
