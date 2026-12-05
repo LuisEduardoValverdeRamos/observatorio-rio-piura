@@ -141,6 +141,7 @@ const map = {
   ml: null,
   mlLoading: false,
   mlFailed: false,  // no hay WebGL o MapLibre no cargó: queda el mapa liviano
+  started: false,   // afterFirstDraw ya corrió
   auto: false,      // MapLibre se carga solo (conexión 4G o elección guardada)
   offered: false,   // ya se decidió si se carga solo o se ofrece
   free: false,      // en pantallas angostas, el usuario tocó el mapa y no hay MapLibre: el liviano se mueve
@@ -640,11 +641,9 @@ function offerMap() {
   hint.lastChild.textContent = map.mlLoading ? "Cargando el mapa interactivo…" : "Toque el mapa para moverlo y acercarlo";
 }
 
-// Toque en el mapa quieto: MapLibre si hay WebGL; si no, el arrastre y el zoom del mapa liviano.
+// Toque en el mapa quieto: MapLibre si hay WebGL; si no, startInteractive deja mover el mapa liviano.
 function wakeMap() {
-  if (map.mlLoading || map.auto) return;
-  if (!map.mlFailed) startInteractive();
-  else { map.free = true; offerMap(); }
+  if (!map.mlLoading && !map.auto) startInteractive();
 }
 
 async function startInteractive() {
