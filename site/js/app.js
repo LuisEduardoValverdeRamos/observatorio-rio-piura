@@ -124,7 +124,7 @@ function isLive(s, data) {
   return s.value !== null && s.quality === "ok" && !isStale(s.time_local, data);
 }
 
-// Plazo del dato viejo (D49, regla provisional del observatorio, pendiente de Luis): el color o la hora
+// Plazo del dato viejo (D49, confirmado por Luis el 5-dic-2026): el color o la hora
 // de llegada de una estación cortada se dan, como máximo, hasta 24 horas después de su último dato.
 // pipeline/bulletin/text.py usa el mismo plazo para el boletín.
 const OLD_DATA_HOURS = 24;
