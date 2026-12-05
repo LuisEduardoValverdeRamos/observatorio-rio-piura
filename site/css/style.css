@@ -243,6 +243,9 @@ th:last-child, td:last-child { padding-right: 0; }
 .menu[open] > summary { border-color: var(--muted); }
 .service-nav { position: absolute; right: 0; top: calc(100% + 8px); width: 288px; max-height: calc(100vh - 88px); overflow-y: auto; padding: 8px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow); }
 .service-nav ul { list-style: none; margin: 0; padding: 0; }
+/* Dos grupos: «Ahora» (los datos) y «Para entender». Glosario y Estado del sistema van en el pie. */
+.nav-h { margin: 0; padding: 8px 8px 4px; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.service-nav ul + .nav-h { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
 .service-nav a { display: flex; align-items: center; min-height: 40px; padding: 8px; border-radius: 4px; color: var(--ink); text-decoration: none; }
 .service-nav a:hover { background: var(--surface-2); }
 .service-nav a[aria-current="page"] { font-weight: 600; box-shadow: inset 3px 0 0 var(--brand); background: var(--surface-2); }

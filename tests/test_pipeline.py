@@ -156,6 +156,22 @@ def test_site_build_expands_shared_parts(tmp_path):
     assert not (out / "_inc").exists()
 
 
+def test_menu_has_two_groups_and_the_footer_keeps_the_rest(tmp_path):
+    import re
+
+    from pipeline.build_site import build
+
+    out = build(tmp_path / "sitio")
+    page = (out / "glosario.html").read_text(encoding="utf-8")
+    menu = re.search(r'<nav class="service-nav".*?</nav>', page, re.S).group(0)
+    # «Ahora» y «Para entender»; «Qué hacer» es el botón de la barra; Glosario y Estado van en el pie.
+    hrefs = re.findall(r'<a href="([^"]+)"', menu)
+    assert hrefs == ["./", "bajo-piura.html", "lluvia.html", "avisos.html", "rios.html", "rio.html", "impactos.html", "acerca.html"]
+    assert 'aria-labelledby="menu-ahora"' in menu and 'aria-labelledby="menu-entender"' in menu and "data-theme-toggle" in menu
+    foot = re.search(r"<footer>.*?</footer>", page, re.S).group(0)
+    assert 'href="glosario.html"' in foot and 'href="estado.html"' in foot and 'href="que-hacer.html"' in foot
+
+
 def test_poechos_page_sends_to_the_card_in_rios(tmp_path):
     from pipeline.build_site import build
 

@@ -118,7 +118,9 @@ def write_rain_zones(out: Path) -> None:
 
 # ---------- Reportar (D50) ----------
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"]
-REPORT_LINKS = {"header.html": "Reportar", "footer.html": "Reportar qué pasó en su zona"}
+# Pieza, enlace después del cual va «Reportar» y su texto: en el menú, en el grupo «Ahora», después de
+# «Avisos» («Qué hacer» ya no está en el menú: es el botón de la barra); en el pie, después de «Qué hacer».
+REPORT_LINKS = {"header.html": ("avisos.html", "Reportar"), "footer.html": ("que-hacer.html", "Reportar qué pasó en su zona")}
 
 
 def report_config() -> dict | None:
@@ -129,15 +131,15 @@ def report_config() -> dict | None:
 
 
 def with_report_link(parts: dict[str, str]) -> dict[str, str]:
-    """Con la pestaña «Reportar» abierta (reportes.yml), su enlace va en el menú y en el pie,
-    después de «Qué hacer». Cerrada, la página existe sin enlaces."""
+    """Con la pestaña «Reportar» abierta (reportes.yml), su enlace va en el menú, después de «Avisos»,
+    y en el pie, después de «Qué hacer». Cerrada, la página existe sin enlaces."""
     cfg = report_config()
     if not cfg or not reportes.is_open(cfg):
         return parts
-    for name, label in REPORT_LINKS.items():
+    for name, (after, label) in REPORT_LINKS.items():
         if name in parts:
             parts[name] = re.sub(
-                r'([ \t]*)(<li><a href="que-hacer\.html">[^<]*</a></li>)',
+                rf'([ \t]*)(<li><a href="{re.escape(after)}">[^<]*</a></li>)',
                 rf'\1\2\n\1<li><a href="reportar.html">{label}</a></li>',
                 parts[name],
                 count=1,
