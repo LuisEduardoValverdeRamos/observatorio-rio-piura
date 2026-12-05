@@ -296,10 +296,10 @@ p { margin: 0 0 12px; max-width: 44em; }
 .bajo-state { font-size: 1.15rem; margin-bottom: 6px; }
 .bajo-state .pill { font-size: .9rem; padding: 4px 10px; margin-right: 6px; vertical-align: 2px; }
 .bajo-map .m-river path { stroke-width: 3.4; }
+/* A 360 px el mapa se dibuja al 82 %: estos tamaños dejan los nombres en unos 11-12 px de pantalla. */
 @media (max-width: 600px) {
-  .bajo-map .m-name { font-size: 14px; }
-  .bajo-map .m-place, .bajo-map .m-water, .bajo-map .m-rivername { font-size: 12.5px; }
-  .bajo-map .m-note { font-size: 12px; }
+  .bajo-map .m-name { font-size: 14.5px; }
+  .bajo-map .m-place, .bajo-map .m-water, .bajo-map .m-rivername, .bajo-map .m-note { font-size: 13px; }
   .bajo-map .m-gap-label { font-size: 13.5px; }
 }
 .m-lake-bajo { fill: var(--c3); fill-opacity: .22; stroke: var(--c3); stroke-opacity: .55; stroke-width: .7; }

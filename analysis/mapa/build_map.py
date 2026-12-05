@@ -93,7 +93,7 @@ TOWN_BOX = {"Chalaco": (-5.2, -4.9), "Salitral": (-5.4, -5.3)}  # hay dos pueblo
 # San Cristo, de Cristo Nos Valga). Los caseríos de Catacaos van en letra menor.
 # (nombre en OSM, texto, dx, dy, ancla, clase).
 BAJO_LABELS = [
-    ("Catacaos", "Catacaos", -7, 4, "end", "m-name"),
+    ("Catacaos", "Catacaos", -11, 4, "end", "m-name"),
     ("Cucungará", "Cura Mori", 7, 5, "start", "m-name"),
     ("La Arena", "La Arena", -7, 4, "end", "m-name"),
     ("Sinchao", "El Tallán", 0, 15, "middle", "m-name"),
@@ -106,8 +106,9 @@ BAJO_LABELS = [
     ("Sechura", "Sechura", -7, 4, "end", "m-name"),
     ("La Legua", "La Legua", -6, 2, "end", "m-place"),
     ("Simbilá", "Simbilá", 6, 5, "start", "m-place"),
-    ("Narihualá", "Narihualá", -6, 2, "end", "m-place"),
-    ("Pedregal Grande", "Pedregal Grande", -6, 8, "end", "m-place"),
+    # El río pasa justo al oeste de Narihualá y Pedregal Grande: un rótulo va al este y el otro, más afuera.
+    ("Narihualá", "Narihualá", 7, 3, "start", "m-place"),
+    ("Pedregal Grande", "Pedregal Grande", -18, 8, "end", "m-place"),
 ]
 BAJO_PLACE_TYPES = ("city", "town", "village", "hamlet")
 
@@ -406,7 +407,8 @@ def build_bajo(g: dict) -> str:
     desc = (
         "El río Piura sale de la ciudad de Piura, donde está la estación Puente Eguiguren, y baja hacia el sur entre "
         "Catacaos, Cura Mori, La Arena y El Tallán. Pasa junto a las lagunas Ramón y Ñapique, llega a la laguna La Niña "
-        "y sale al mar por el estuario de Virrilá, al sur de Sechura. Son 124 km de río sin estación de medición. "
+        "y sale al mar por el estuario de Virrilá, al sur de Sechura. De la ciudad al mar son 124 km de río sin estación "
+        "de medición; el tramo entre La Niña y Virrilá no está trazado en OpenStreetMap. "
         "Al oeste del río están La Unión, Vice, Bellavista de la Unión, Rinconada Llicuar, Bernal, Cristo Nos Valga y Sechura."
     )
     parts = [
@@ -419,7 +421,7 @@ def build_bajo(g: dict) -> str:
         "<g>" + "".join(water(w) for w in b["water"]) + "</g>",
         '<g class="m-river">' + "".join(f'<path d="{path(l, 0.4, False, f)}"/>' for l in river) + "</g>",
         "<g>" + "".join(names) + "</g>",
-        label(*at(-5.505, -80.640), "Laguna Ramón", "m-water", "middle"),
+        label(*at(-5.505, -80.605), "Laguna Ramón", "m-water"),
         label(*at(-5.568, -80.676), "Laguna Ñapique", "m-water", "end"),
         label(*at(-5.700, -80.580), "Laguna", "m-water"),
         label(*at(-5.715, -80.580), "La Niña", "m-water"),
@@ -427,13 +429,13 @@ def build_bajo(g: dict) -> str:
         label(*at(-5.66, -80.935), "Bahía de", "m-water", "middle"),
         label(*at(-5.675, -80.935), "Sechura", "m-water", "middle"),
         label(*at(-5.60, -80.672), "Río Piura", "m-rivername", "end"),
-        label(cx + 12, cy + 2, "Ciudad de Piura", "m-name m-city-name"),
-        label(cx + 12, cy + 15, "Puente Eguiguren:", "m-note"),
-        label(cx + 12, cy + 27, "última estación", "m-note"),
+        label(cx + 12, cy + 4, "Piura", "m-name m-city-name"),
+        label(cx + 12, cy + 18, "Puente Eguiguren", "m-note"),
         label(cx - 8, 13, "Viene de Tambogrande", "m-note", "end"),
+        # Los 124 km llegan al mar por Virrilá; el río dibujado termina en La Niña (unos 74 km).
         label(gx, gy, "124 km de río", "m-gap-label", "end"),
-        label(gx, gy + 15, "sin estación", "m-gap-label", "end"),
-        label(gx, gy + 30, "de medición", "m-gap-label", "end"),
+        label(gx, gy + 15, "sin estación,", "m-gap-label", "end"),
+        label(gx, gy + 30, "hasta el mar", "m-gap-label", "end"),
         f'<path class="m-scale" d="M{sx:.1f} {sy - 4:.1f}V{sy:.1f}H{sx + km10:.1f}V{sy - 4:.1f}"/>',
         label(sx + km10 / 2, sy - 6, "10 km", "m-note", "middle"),
         '<g id="bajo-station"></g>',
