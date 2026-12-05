@@ -1,17 +1,20 @@
-"""Arma el mapa base de la portada (site/_inc/mapa.svg) con geometría de OpenStreetMap.
+"""Arma los mapas base del sitio con geometría de OpenStreetMap.
+
+- site/_inc/mapa.svg: cuencas de los ríos Piura y Chira (portada).
+- site/_inc/mapa-bajo.svg: el río Piura de la ciudad al mar (página Bajo Piura).
 
 Uso, desde la raíz del proyecto:
     python analysis/mapa/build_map.py            # usa analysis/mapa/geometria.json
-    python analysis/mapa/build_map.py --osm      # rehace geometria.json desde osm.json y osm2.json
+    python analysis/mapa/build_map.py --osm      # rehace geometria.json desde osm.json, osm2.json y osm3.json
 
-osm.json y osm2.json son las respuestas de Overpass a las consultas q.txt y q2.txt (no se versionan:
-pesan 4 MB). geometria.json es su versión simplificada y sí se versiona.
+osm.json, osm2.json y osm3.json son las respuestas de Overpass a las consultas q.txt, q2.txt y q3.txt
+(no se versionan: pesan 4 MB). geometria.json es su versión simplificada y sí se versiona.
 
-El mapa es un dibujo estático: ríos, costa, lagunas, reservorios y ciudades. Las estaciones las pone
+Los mapas son dibujos estáticos: ríos, costa, lagunas, reservorios y ciudades. Las estaciones las pone
 el navegador con los datos de la hora (site/js/app.js), con la misma proyección: los atributos
 data-lon0, data-lat0, data-kx y data-ky del <svg> la describen.
 
-Datos del mapa: © colaboradores de OpenStreetMap (ODbL).
+Datos de los mapas: © colaboradores de OpenStreetMap (ODbL).
 """
 
 from __future__ import annotations
@@ -19,18 +22,45 @@ from __future__ import annotations
 import json
 import math
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 OUT = ROOT / "site" / "_inc" / "mapa.svg"
+OUT_BAJO = ROOT / "site" / "_inc" / "mapa-bajo.svg"
 GEOM = HERE / "geometria.json"
 
-WEST, EAST, NORTH, SOUTH = -81.24, -79.42, -4.14, -5.93
-WIDTH = 400.0
-KX = WIDTH / (EAST - WEST)
-KY = KX / math.cos(math.radians((NORTH + SOUTH) / 2))
-HEIGHT = round((NORTH - SOUTH) * KY, 1)
+
+@dataclass(frozen=True)
+class Frame:
+    """Marco del mapa y su proyección equirrectangular (x hacia el este, y hacia el sur)."""
+
+    west: float
+    east: float
+    north: float
+    south: float
+    width: float = 400.0
+
+    @property
+    def kx(self) -> float:
+        return self.width / (self.east - self.west)
+
+    @property
+    def ky(self) -> float:
+        return self.kx / math.cos(math.radians((self.north + self.south) / 2))
+
+    @property
+    def height(self) -> float:
+        return round((self.north - self.south) * self.ky, 1)
+
+    def project(self, lat: float, lon: float) -> tuple[float, float]:
+        return (lon - self.west) * self.kx, (self.north - lat) * self.ky
+
+
+BASIN = Frame(-81.24, -79.42, -4.14, -5.93)
+# Bajo Piura: de la ciudad (Puente Eguiguren) a la laguna La Niña y el estuario de Virrilá.
+BAJO = Frame(-80.98, -80.47, -5.15, -5.89)
 CITY = (-5.18792, -80.625)  # Puente Eguiguren: aguas abajo no hay estaciones
 
 MAIN = {"piura": ["Río Piura"], "chira": ["Río Chira", "Chira", "Río Catamayo"]}
@@ -38,6 +68,7 @@ TRIBUTARIES = ["Río Huarmaca", "Río Bigote", "Río Corrales", "Río Yapatera",
 CANAL = "Canal de Derivación Daniel Escobar (Chira - Piura)"
 LAKES = ["Laguna La Niña", "Laguna Ramón", "Laguna Ñapique"]
 RESERVOIRS = ["Reservorio de Poechos", "Reservorio San Lorenzo"]
+BAJO_WATER = ["Laguna La Niña", "Laguna Ramón", "Laguna Ñapique", "Laguna Ñapique Chico", "Estuario de Virrilá"]
 
 # Rótulos: (nombre en OSM, texto, dx, dy, ancla). Los del Bajo Piura y la sierra van como zonas.
 TOWNS = [
@@ -57,9 +88,36 @@ TOWNS = [
 ]
 TOWN_BOX = {"Chalaco": (-5.2, -4.9), "Salitral": (-5.4, -5.3)}  # hay dos pueblos con ese nombre: se toma el de la sierra
 
+# Mapa del Bajo Piura: cada distrito se rotula en su capital (Cucungará es la capital de Cura Mori;
+# Sinchao, de El Tallán; Bellavista, de Bellavista de la Unión; Rinconada, de Rinconada Llicuar;
+# San Cristo, de Cristo Nos Valga). Los caseríos de Catacaos van en letra menor.
+# (nombre en OSM, texto, dx, dy, ancla, clase).
+BAJO_LABELS = [
+    ("Catacaos", "Catacaos", -7, 4, "end", "m-name"),
+    ("Cucungará", "Cura Mori", 7, 5, "start", "m-name"),
+    ("La Arena", "La Arena", -7, 4, "end", "m-name"),
+    ("Sinchao", "El Tallán", 0, 15, "middle", "m-name"),
+    ("La Unión", "La Unión", 0, -8, "middle", "m-name"),
+    ("Vice", "Vice", -7, 4, "end", "m-name"),
+    ("Bellavista", "Bellavista de la Unión", -7, 4, "end", "m-name"),
+    ("Rinconada", "Rinconada Llicuar", -7, 6, "end", "m-name"),
+    ("Bernal", "Bernal", 7, 5, "start", "m-name"),
+    ("San Cristo", "Cristo Nos Valga", -7, 5, "end", "m-name"),
+    ("Sechura", "Sechura", -7, 4, "end", "m-name"),
+    ("La Legua", "La Legua", -6, 2, "end", "m-place"),
+    ("Simbilá", "Simbilá", 6, 5, "start", "m-place"),
+    ("Narihualá", "Narihualá", -6, 2, "end", "m-place"),
+    ("Pedregal Grande", "Pedregal Grande", -6, 8, "end", "m-place"),
+]
+BAJO_PLACE_TYPES = ("city", "town", "village", "hamlet")
 
-def project(lat: float, lon: float) -> tuple[float, float]:
-    return (lon - WEST) * KX, (NORTH - lat) * KY
+
+def project(lat: float, lon: float, frame: Frame = BASIN) -> tuple[float, float]:
+    return frame.project(lat, lon)
+
+
+def unproject(x: float, y: float, frame: Frame) -> list[float]:
+    return [round(frame.north - y / frame.ky, 4), round(frame.west + x / frame.kx, 4)]
 
 
 def simplify(points: list[tuple[float, float]], tol: float) -> list[tuple[float, float]]:
@@ -104,10 +162,50 @@ def chain(ways: list[list[tuple[float, float]]]) -> list[list[tuple[float, float
     return ways
 
 
+def inside(ring, frame: Frame, margin: float = 0.1) -> bool:
+    return all(frame.south - margin < lat < frame.north + margin and frame.west - margin < lon < frame.east + margin for lat, lon in ring)
+
+
+def bajo_from_osm(ways: list[dict], relations: list[dict], nodes: list[dict]) -> dict:
+    """Lagunas, estuario y pueblos del mapa del Bajo Piura, simplificados en su proyección (unos 20 m).
+
+    Se omiten las aguas que no caben en el marco: OSM tiene, además de la laguna La Niña, un polígono
+    intermitente con el mismo nombre que llega hasta Lambayeque.
+    """
+
+    def slim(line):
+        return [unproject(x, y, BAJO) for x, y in simplify([BAJO.project(*p) for p in line], 0.15)]
+
+    geo = lambda pts: [(p["lat"], p["lon"]) for p in pts]
+    water = []
+    for w in ways:
+        tags = w.get("tags", {})
+        ring = geo(w["geometry"])
+        if tags.get("natural") == "water" and tags.get("name") in BAJO_WATER and inside(ring, BAJO):
+            water.append({"name": tags["name"], "intermittent": tags.get("intermittent") == "yes", "rings": [slim(ring)]})
+    for r in relations:
+        tags = r.get("tags", {})
+        if tags.get("natural") != "water" or tags.get("name") not in BAJO_WATER:
+            continue
+        outer = chain([geo(m["geometry"]) for m in r["members"] if m.get("geometry") and m.get("role") == "outer"])
+        inner = chain([geo(m["geometry"]) for m in r["members"] if m.get("geometry") and m.get("role") == "inner"])
+        if outer and all(inside(o, BAJO) for o in outer):
+            water.append({"name": tags["name"], "intermittent": tags.get("intermittent") == "yes", "rings": [slim(o) for o in outer + inner]})
+
+    wanted = {name for name, *_ in BAJO_LABELS}
+    places = {}
+    for n in nodes:
+        tags = n.get("tags", {})
+        if tags.get("name") in wanted and tags.get("place") in BAJO_PLACE_TYPES and inside([(n["lat"], n["lon"])], BAJO, 0):
+            places[tags["name"]] = [round(n["lat"], 4), round(n["lon"], 4)]
+    return {"water": sorted(water, key=lambda w: w["name"]), "places": dict(sorted(places.items()))}
+
+
 def from_osm() -> dict:
     elements = []
     for name in ("osm.json", "osm2.json"):
         elements += json.loads((HERE / name).read_text(encoding="utf-8"))["elements"]
+    extra = json.loads((HERE / "osm3.json").read_text(encoding="utf-8"))["elements"]
     seen, ways = set(), []
     for e in elements:
         if e["type"] == "way" and e["id"] not in seen:
@@ -122,9 +220,9 @@ def from_osm() -> dict:
         # El Chira pasa por dentro del reservorio Poechos con tramos sin nombre: se toman los que tocan a los nombrados.
         if rid == "chira":
             ends = {w[0] for w in lines} | {w[-1] for w in lines}
-            extra = [geo(w) for w in ways if w.get("tags", {}).get("waterway") == "river" and not w["tags"].get("name")
-                     and (geo(w)[0] in ends or geo(w)[-1] in ends)]
-            lines = chain(lines + extra)
+            extra_ways = [geo(w) for w in ways if w.get("tags", {}).get("waterway") == "river" and not w["tags"].get("name")
+                          and (geo(w)[0] in ends or geo(w)[-1] in ends)]
+            lines = chain(lines + extra_ways)
         out["rivers"][rid] = lines
     out["tributaries"] = chain(named(TRIBUTARIES))
     out["canal"] = chain(named([CANAL], ("canal", "river")))
@@ -142,9 +240,9 @@ def from_osm() -> dict:
         elif tags.get("admin_level") == "2":
             for m in e["members"]:
                 pts = [(p["lat"], p["lon"]) for p in m.get("geometry", [])]
-                inside = [p for p in pts if SOUTH < p[0] < NORTH + 0.3 and -80.75 < p[1] < EAST + 0.3]
-                if len(inside) > 1:
-                    border.append(inside)
+                in_box = [p for p in pts if BASIN.south < p[0] < BASIN.north + 0.3 and -80.75 < p[1] < BASIN.east + 0.3]
+                if len(in_box) > 1:
+                    border.append(in_box)
     out["border"] = chain(border)
     for e in elements:
         if e["type"] == "node" and e.get("tags", {}).get("place"):
@@ -159,26 +257,31 @@ def from_osm() -> dict:
     # Se guarda ya simplificado (unos 100 m) para que el archivo versionado sea chico.
     def slim(line):
         pts = simplify([project(*p) for p in line], 0.05)
-        return [[round(NORTH - y / KY, 4), round(WEST + x / KX, 4)] for x, y in pts]
+        return [unproject(x, y, BASIN) for x, y in pts]
 
     for key in ("tributaries", "canal", "coast", "lakes", "reservoirs", "border"):
         out[key] = [slim(line) for line in out[key]]
     out["rivers"] = {rid: [slim(line) for line in lines] for rid, lines in out["rivers"].items()}
     out["towns"] = {k: [round(v[0], 4), round(v[1], 4)] for k, v in out["towns"].items()}
+
+    bajo_ways = [w for w in ways if w.get("tags", {}).get("natural") == "water"]
+    relations = [e for e in elements + extra if e["type"] == "relation"]
+    nodes = [e for e in elements + extra if e["type"] == "node"]
+    out["bajo"] = bajo_from_osm(bajo_ways, relations, nodes)
     return out
 
 
-def path(line, tol=0.45, close=False) -> str:
-    pts = simplify([project(*p) for p in line], tol)
+def path(line, tol=0.45, close=False, frame: Frame = BASIN) -> str:
+    pts = simplify([frame.project(*p) for p in line], tol)
     d = "M" + " ".join(f"{x:.1f} {y:.1f}" for x, y in pts)
     return d + ("Z" if close else "")
 
 
-def clip(line):
+def clip(line, frame: Frame = BASIN, margin: float = 0.15):
     """Deja solo los puntos dentro del marco, con un margen; parte la línea donde sale."""
     parts, cur = [], []
     for lat, lon in line:
-        if SOUTH - 0.15 < lat < NORTH + 0.15 and WEST - 0.15 < lon < EAST + 0.15:
+        if frame.south - margin < lat < frame.north + margin and frame.west - margin < lon < frame.east + margin:
             cur.append((lat, lon))
         elif cur:
             parts.append(cur)
@@ -188,16 +291,16 @@ def clip(line):
     return [p for p in parts if len(p) > 1]
 
 
-def land(coast) -> str:
+def land(coast, frame: Frame = BASIN) -> str:
     """Polígono de tierra: la costa continental de norte a sur, cerrada por el borde este del marco."""
     lines = sorted((l for l in coast if l[0] != l[-1]), key=lambda l: -l[0][0])
     main = []
     for l in lines:
         main += l
-    pts = simplify([project(*p) for p in main], 0.3)
+    pts = simplify([frame.project(*p) for p in main], 0.3)
     x0, y0 = pts[0]
     x1, y1 = pts[-1]
-    ring = [(x0, -40), *pts, (x1, HEIGHT + 40), (WIDTH + 40, HEIGHT + 40), (WIDTH + 40, -40)]
+    ring = [(x0, -40), *pts, (x1, frame.height + 40), (frame.width + 40, frame.height + 40), (frame.width + 40, -40)]
     return "M" + " ".join(f"{x:.1f} {y:.1f}" for x, y in ring) + "Z"
 
 
@@ -207,6 +310,10 @@ def split_at_city(line):
     return line[: idx + 1], line[idx:]
 
 
+def label(x, y, text, cls, anchor="start"):
+    return f'<text class="{cls}" x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}">{text}</text>'
+
+
 def build(g: dict) -> str:
     piura = max(g["rivers"]["piura"], key=len)
     upper, lower = split_at_city(piura)
@@ -214,9 +321,6 @@ def build(g: dict) -> str:
     tribs = [seg for line in g["tributaries"] for seg in clip(line)]
     border = [seg for line in g["border"] for seg in clip(line)]
     t = g["towns"]
-
-    def label(x, y, text, cls, anchor="start"):
-        return f'<text class="{cls}" x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}">{text}</text>'
 
     towns = []
     for name, text, dx, dy, anchor in TOWNS:
@@ -234,14 +338,14 @@ def build(g: dict) -> str:
     bx, by = project(-5.33, -80.68)
 
     parts = [
-        f'<svg class="basin-map" viewBox="0 0 {WIDTH:.0f} {HEIGHT:.0f}" role="group" aria-labelledby="map-title" '
-        f'data-lon0="{WEST}" data-lat0="{NORTH}" data-kx="{KX:.4f}" data-ky="{KY:.4f}">',
+        f'<svg class="basin-map" viewBox="0 0 {BASIN.width:.0f} {BASIN.height:.0f}" role="group" aria-labelledby="map-title" '
+        f'data-lon0="{BASIN.west}" data-lat0="{BASIN.north}" data-kx="{BASIN.kx:.4f}" data-ky="{BASIN.ky:.4f}">',
         '<title id="map-title">Mapa de las cuencas de los ríos Piura y Chira, con las estaciones de medición. '
         "El río Piura baja de la sierra, pasa por Chulucanas, Tambogrande y la ciudad de Piura, y sigue por el Bajo Piura "
         "hasta la laguna La Niña. El río Chira pasa por el reservorio Poechos y Sullana y llega al mar cerca de Amotape.</title>",
         # El dibujo base es decorativo para el lector de pantalla: lo que se lee son las estaciones.
         '<g aria-hidden="true">',
-        f'<rect class="m-sea" x="0" y="0" width="{WIDTH:.0f}" height="{HEIGHT:.0f}"/>',
+        f'<rect class="m-sea" x="0" y="0" width="{BASIN.width:.0f}" height="{BASIN.height:.0f}"/>',
         f'<path class="m-land" d="{land(g["coast"])}"/>',
         '<g class="m-lake">' + "".join(f'<path d="{path(l, 0.5, True)}"/>' for l in g["lakes"]) + "</g>",
         '<g class="m-border">' + "".join(f'<path d="{path(l, 0.8)}"/>' for l in border) + "</g>",
@@ -269,13 +373,85 @@ def build(g: dict) -> str:
     return "\n".join(parts) + "\n"
 
 
+def build_bajo(g: dict) -> str:
+    """Mapa del Bajo Piura: el río de la ciudad al mar, lagunas, estuario y distritos.
+
+    El punto de Puente Eguiguren lo pone el navegador con el color de su estado (site/js/app.js).
+    """
+    f = BAJO
+    piura = max(g["rivers"]["piura"], key=len)
+    river = clip(piura, f, 0.05)
+    b = g["bajo"]
+    at = lambda lat, lon: f.project(lat, lon)
+
+    def water(w):
+        d = "".join(path(r, 0.3, True, f) for r in w["rings"])
+        cls = "m-lake-temp" if w["intermittent"] else "m-lake-bajo"
+        return f'<path class="{cls}" d="{d}" fill-rule="evenodd"/>'
+
+    names = []
+    for osm_name, text, dx, dy, anchor, cls in BAJO_LABELS:
+        if osm_name not in b["places"]:
+            continue
+        x, y = at(*b["places"][osm_name])
+        r = 2.4 if cls == "m-name" else 1.8
+        names.append(f'<circle class="m-town" cx="{x:.1f}" cy="{y:.1f}" r="{r}"/>' + label(x + dx, y + dy, text, cls, anchor))
+
+    cx, cy = at(*CITY)
+    gx, gy = f.width - 6, at(-5.44, -80.567)[1]  # a la derecha de la curva del río frente a El Tallán
+    # Escala de 10 km en la esquina de abajo a la derecha.
+    km10 = 10 / (111.32 * math.cos(math.radians((f.north + f.south) / 2))) * f.kx
+    sx, sy = f.width - 16 - km10, f.height - 16
+    title = "Mapa del Bajo Piura: el río Piura desde la ciudad hasta el mar."
+    desc = (
+        "El río Piura sale de la ciudad de Piura, donde está la estación Puente Eguiguren, y baja hacia el sur entre "
+        "Catacaos, Cura Mori, La Arena y El Tallán. Pasa junto a las lagunas Ramón y Ñapique, llega a la laguna La Niña "
+        "y sale al mar por el estuario de Virrilá, al sur de Sechura. Son 124 km de río sin estación de medición. "
+        "Al oeste del río están La Unión, Vice, Bellavista de la Unión, Rinconada Llicuar, Bernal, Cristo Nos Valga y Sechura."
+    )
+    parts = [
+        f'<svg class="basin-map bajo-map" viewBox="0 0 {f.width:.0f} {f.height:.0f}" role="img" aria-labelledby="bajo-map-title bajo-map-desc" '
+        f'data-lon0="{f.west}" data-lat0="{f.north}" data-kx="{f.kx:.4f}" data-ky="{f.ky:.4f}">',
+        f'<title id="bajo-map-title">{title}</title>',
+        f'<desc id="bajo-map-desc">{desc}</desc>',
+        f'<rect class="m-sea" x="0" y="0" width="{f.width:.0f}" height="{f.height:.0f}"/>',
+        f'<path class="m-land" d="{land(g["coast"], f)}"/>',
+        "<g>" + "".join(water(w) for w in b["water"]) + "</g>",
+        '<g class="m-river">' + "".join(f'<path d="{path(l, 0.4, False, f)}"/>' for l in river) + "</g>",
+        "<g>" + "".join(names) + "</g>",
+        label(*at(-5.505, -80.640), "Laguna Ramón", "m-water", "middle"),
+        label(*at(-5.568, -80.676), "Laguna Ñapique", "m-water", "end"),
+        label(*at(-5.700, -80.580), "Laguna", "m-water"),
+        label(*at(-5.715, -80.580), "La Niña", "m-water"),
+        label(*at(-5.842, -80.795), "Estuario de Virrilá", "m-water", "middle"),
+        label(*at(-5.66, -80.935), "Bahía de", "m-water", "middle"),
+        label(*at(-5.675, -80.935), "Sechura", "m-water", "middle"),
+        label(*at(-5.60, -80.672), "Río Piura", "m-rivername", "end"),
+        label(cx + 12, cy + 2, "Ciudad de Piura", "m-name m-city-name"),
+        label(cx + 12, cy + 15, "Puente Eguiguren:", "m-note"),
+        label(cx + 12, cy + 27, "última estación", "m-note"),
+        label(cx - 8, 13, "Viene de Tambogrande", "m-note", "end"),
+        label(gx, gy, "124 km de río", "m-gap-label", "end"),
+        label(gx, gy + 15, "sin estación", "m-gap-label", "end"),
+        label(gx, gy + 30, "de medición", "m-gap-label", "end"),
+        f'<path class="m-scale" d="M{sx:.1f} {sy - 4:.1f}V{sy:.1f}H{sx + km10:.1f}V{sy - 4:.1f}"/>',
+        label(sx + km10 / 2, sy - 6, "10 km", "m-note", "middle"),
+        '<g id="bajo-station"></g>',
+        "</svg>",
+    ]
+    return "\n".join(parts) + "\n"
+
+
 def main() -> int:
     if "--osm" in sys.argv:
         GEOM.write_text(json.dumps(from_osm(), ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
     g = json.loads(GEOM.read_text(encoding="utf-8"))
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(build(g), encoding="utf-8", newline="\n")
-    print(OUT, f"{OUT.stat().st_size / 1024:.1f} KB; geometria.json {GEOM.stat().st_size / 1024:.0f} KB")
+    OUT_BAJO.write_text(build_bajo(g), encoding="utf-8", newline="\n")
+    for out in (OUT, OUT_BAJO):
+        print(out, f"{out.stat().st_size / 1024:.1f} KB")
+    print(f"geometria.json {GEOM.stat().st_size / 1024:.0f} KB")
     return 0
 
 
