@@ -715,7 +715,9 @@ function upstreamLine(s, data) {
   const trend = s.trend.label ? ` y ${s.trend.label}` : "";
   let html = `${head} ${val(s.value, s.unit)} a las ${hour(s.time_local)}, ${stateOf(s, data).label.toLowerCase()}${trend}.`;
   const since = passedPeak(s);
-  if (arr.moving) html += ` <strong>Esa agua llegaría a la ciudad ${arr.text}.</strong>`;
+  // En negrita solo si la estación está en amarillo o más: con el río normal, la hora no es una alerta.
+  const eta = `El agua que pasa ahora por ${esc(s.name.replace("Puente ", ""))} llegaría a la ciudad ${arr.text} (estimación).`;
+  if (arr.moving) html += ` ${hasThresholds(s) && LEVEL_RANK[s.status] > 0 ? `<strong>${eta}</strong>` : eta}`;
   else if (arr.passed) html += " La hora estimada de llegada a la ciudad ya pasó.";
   else if (since !== null) html += ` Pasó una crecida hace ${since} h (máximo de ${val(s.peak_72h.value, s.unit)}): esa agua puede estar en camino a la ciudad.`;
   return { html, moving: arr.moving };
