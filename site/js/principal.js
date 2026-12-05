@@ -529,6 +529,68 @@ function initMap() {
   document.addEventListener("obs:tema", () => { if (map.ml) map.ml.setColors(mapColors()); });
 }
 
+// ---------- Titular ----------
+
+// Peor estación de un río según toneOf (cuenta un último dato en color mientras no venza su plazo, D49). A
+// igual color, la que tiene dato al día y, entre ellas, la de más aguas abajo. null si ninguna pasa un umbral.
+function worstStation(list, data) {
+  const rank = (s) => LEVEL_RANK[toneOf(s, data)] || 0;
+  const live = (s) => (isLive(s, data) ? 1 : 0);
+  return list.filter((s) => rank(s) > 0).sort((a, b) => rank(b) - rank(a) || live(b) - live(a) || b.order - a.order)[0] || null;
+}
+
+// Titular del panel, armado solo con reglas que ya usa el sitio: una oración sobre lo que viene hacia el Bajo
+// Piura (bajoSummary, con sus tiempos rotulados como estimación), el estado del río con el peor color entre
+// el Piura y el Chira, con la estación donde ocurre, y la hora de la actualización. Un dato viejo se dice
+// como viejo. Devuelve texto plano: { bajo, river, time }.
+function headline(data) {
+  const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
+  const bajo = `Hacia el Bajo Piura: ${bajoSummary(by, data)}`;
+  const groups = riverGroups(data);
+  const rivers = ["piura", "chira"].map((rid) => {
+    const list = groups.filter((g) => g.rid === rid).flatMap((g) => g.list);
+    return { rid, list, worst: worstStation(list, data) };
+  }).filter((r) => r.list.length);
+  const all = rivers.flatMap((r) => r.list);
+  const rank = (r) => (r.worst ? LEVEL_RANK[toneOf(r.worst, data)] : 0);
+  const top = Math.max(0, ...rivers.map(rank));
+  let river;
+  if (top > 0) {
+    // Ñácara y Tambogrande sobre un umbral ya van, con su color, en la oración del Bajo Piura.
+    river = rivers.filter((r) => rank(r) === top && !(r.rid === "piura" && UPSTREAM.includes(r.worst.code)))
+      .map((r) => {
+        const s = r.worst;
+        const since = isLive(s, data) ? "" : ` ${atTime(s.time_local)}; sin dato desde entonces`;
+        return `${RIVER_NAME[r.rid]}: ${s.status} en ${where(s)}${since}.`;
+      }).join(" ");
+  } else if (!all.some((s) => isLive(s, data))) {
+    river = "Ríos Piura y Chira: sin dato reciente de SENAMHI.";
+  } else if (all.filter(hasThresholds).every((s) => isLive(s, data))) {
+    river = "Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI.";
+  } else {
+    const n = all.filter((s) => hasThresholds(s) && !isLive(s, data)).length;
+    river = `Ríos Piura y Chira: ninguna estación con dato reciente sobre un umbral de SENAMHI; ${n} sin dato reciente.`;
+  }
+  const gen = data.generated_at_utc;
+  const lastIso = all.filter((s) => s.value !== null && s.time_local).map((s) => s.time_local)
+    .sort((a, b) => new Date(a) - new Date(b)).pop();
+  let time;
+  if (isStale(gen, data)) time = `Datos desactualizados: la última actualización fue ${atTime(gen)}, hora de Perú.`;
+  else if (all.some((s) => isLive(s, data))) time = `Actualizado ${atTime(gen)}, hora de Perú.`;
+  else if (lastIso) time = `Actualizado ${atTime(gen)}, hora de Perú, pero el último dato de SENAMHI es ${atTime(lastIso).replace(/^a las/, "de las").replace(/^el /, "del ")}.`;
+  else time = `Actualizado ${atTime(gen)}, hora de Perú, pero SENAMHI no tiene datos de estos ríos en las últimas 72 horas.`;
+  return { bajo, river, time };
+}
+
+// Titular en el h1 del panel (id="contenido", destino de «Ir al contenido»). Solo se reescribe si cambió.
+function renderHeadline(data) {
+  const h = headline(data);
+  const html = `<span class="hl-main">${esc(h.bajo)}${h.river ? ` ${esc(h.river)}` : ""}</span> <span class="hl-time">${esc(h.time)}</span>`;
+  if (state.headline === html) return;
+  state.headline = html;
+  $("contenido").innerHTML = html;
+}
+
 // ---------- Resumen ----------
 
 // Lluvia de la última hora en la parte alta de los ríos (rain_now, las estaciones automáticas de la sierra),
@@ -645,11 +707,13 @@ function stationRow(s, data, extra = "") {
 function renderSummary(data) {
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
   const city = by[CITY], amotape = by[AMOTAPE];
+  // Lo que viene hacia el Bajo Piura (bajoSummary) va en el titular; aquí, dónde se mide.
+  const measured = [...UPSTREAM.map((c) => by[c]).filter(Boolean).map(where), city ? `la ciudad (${city.name})` : "la ciudad"];
   let html = "";
   if (city) html += riverCard(city, "Río Piura", "En la ciudad", data, [], [RED_NOTE]);
   html += `<div class="bajo-row"><span class="hatch" aria-hidden="true"></span><div>
       <p class="b t15">Bajo Piura · sin estación de medición</p>
-      <p>124 km de río de la ciudad al mar sin medir. ${esc(capitalize(bajoSummary(by, data)))} <a href="bajo-piura.html">Ver Bajo Piura</a></p>
+      <p>124 km de río de la ciudad al mar sin medir. Lo que viene se mide antes, en ${esc(listJoin(measured))}. <a href="bajo-piura.html">Ver Bajo Piura</a></p>
     </div></div>`;
   html += `<nav class="quick" aria-label="Lluvia y avisos">
       <a class="card" href="lluvia.html">${icon("cloud-rain")}<span><span class="quick-title">Lluvia en la sierra</span><span class="quick-text">${rainText(data)}</span></span>${icon("chevron-right", "s")}</a>
@@ -1407,6 +1471,7 @@ function render(data, fromCache) {
   renderHeader(data, fromCache);
   $("skeleton").hidden = true;
   $("panel").removeAttribute("aria-busy");
+  renderHeadline(data);
   redraw($("summary"), () => renderSummary(data));
   updateMarkers(data);
   if (state.first) {

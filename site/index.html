@@ -6,7 +6,7 @@
 <meta name="description" content="Cuánta agua traen ahora los ríos Piura y Chira, comparada con los umbrales oficiales de SENAMHI. Datos de cada hora, para Piura y el Bajo Piura.">
 <!--@include head.html-->
 <script>window.obsLatest = fetch("data/latest.json", { cache: "no-cache" }).catch(function () { return null; });</script>
-<noscript><style>#map-ctl, #legend, #copy { display: none; }</style></noscript>
+<noscript><style>#map-ctl, #legend, [data-share="copy"] { display: none; }</style></noscript>
 <!--OPENGRAPH-->
 </head>
 <body class="app-page">
@@ -20,9 +20,16 @@
     <div class="panel-scroll" id="panel-scroll">
       <div class="view" id="view-summary">
         <div class="banner" id="stale" role="alert" hidden></div>
-        <div class="view-head">
+        <div class="view-head headline">
+          <!-- Titular: lo arma principal.js con los datos (headline); este texto queda sin JavaScript y mientras cargan. -->
           <h1 id="contenido" tabindex="-1">Ríos Piura y Chira ahora</h1>
-          <p class="t12 muted">Estado según los umbrales de SENAMHI, con el último dato de cada estación.</p>
+          <div class="hl-share">
+            <div class="share-btns">
+              <a class="btn wa" data-share="wa" href="data/boletin.txt" rel="noopener"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span><span class="wa-long">Enviar por </span>WhatsApp</span></a>
+              <button class="btn" data-share="copy" type="button"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Copiar texto</button>
+            </div>
+            <p class="t12 muted" data-share="msg" role="status"></p>
+          </div>
         </div>
         <div class="skeleton" id="skeleton">
           <span class="sr-only">Cargando los datos de la última hora.</span>
@@ -39,8 +46,8 @@
         <section class="share" aria-labelledby="share-h">
           <h2 class="t15 b" id="share-h" style="margin: 0">Compartir el boletín</h2>
           <div class="share-btns">
-            <a class="btn wa" data-share="wa" id="wa" href="data/boletin.txt" rel="noopener"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg>Enviar por WhatsApp</a>
-            <button class="btn" data-share="copy" id="copy" type="button"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Copiar texto</button>
+            <a class="btn wa" data-share="wa" href="data/boletin.txt" rel="noopener"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg>Enviar por WhatsApp</a>
+            <button class="btn" data-share="copy" type="button"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Copiar texto</button>
             <a class="btn" href="data/boletin.png" download="observatorio-rio-piura.png"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Descargar imagen</a>
           </div>
           <p class="t12 muted" data-share="msg" role="status" style="margin: 0"></p>
