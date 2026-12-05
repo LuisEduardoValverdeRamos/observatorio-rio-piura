@@ -123,7 +123,7 @@ Dos rondas al día, desde el celular o la computadora, en `…workers.dev/admin`
 
 La clave se pide una vez por pestaña y queda guardada mientras la pestaña esté abierta. Al terminar, toque «Salir»: en Android, cerrar el navegador no siempre cierra la pestaña. Si cree que alguien la vio, cámbiela: genere otra (paso 10) y vuelva a correr `npx wrangler secret put ADMIN_TOKEN`.
 
-Si algo falla, `npx wrangler tail` muestra en vivo los errores del Worker. Los mensajes no incluyen datos de las personas.
+Si algo falla, `npx wrangler tail` muestra en vivo lo que pasa en el Worker. No guarda nada, pero lo que muestra puede incluir la IP de quien envía y, en un mensaje de error, parte de un reporte: no lo copie fuera de su equipo. Los registros que Cloudflare guarda (Workers Logs) quedan apagados en `wrangler.toml` (`[observability] enabled = false`), porque los Workers nuevos los traen encendidos (https://developers.cloudflare.com/workers/observability/logs/workers-logs/). No los encienda ni active Logpush: guardarían cada solicitud, con su IP.
 
 ## Cierre de la temporada: borrar todo
 

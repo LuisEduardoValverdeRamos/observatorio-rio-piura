@@ -34,6 +34,11 @@ ALLOWED_ORIGINS = "https://luiseduardovalverderamos.github.io"
 # pipeline/config/reportes.yml. Vacío: no se borra solo.
 FECHA_BORRADO = ""
 
+# Registros guardados de Cloudflare (Workers Logs): apagados. Los Workers nuevos los traen encendidos y
+# guardarían cada solicitud, con la IP, durante días. No los encienda, ni active Logpush.
+[observability]
+enabled = false
+
 # Tarea programada (hora UTC): cada hora, en el minuto 17, borra las huellas de conexión de más de 24 h.
 [triggers]
 crons = ["17 * * * *"]
