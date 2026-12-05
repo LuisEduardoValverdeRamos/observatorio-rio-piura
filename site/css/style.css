@@ -656,3 +656,80 @@ tr.now-row td { background: var(--s-normal); color: var(--s-normal-ink); padding
   .site-name, footer a, footer strong { color: var(--ink); }
   .service-nav, .share-bar, .skip, .tabs, .foot-cols, .foot-bar { display: none; }
 }
+
+/* Reportar
+   Formulario de reportes ciudadanos y lista de reportes revisados (reportar.html, D50).
+   Colores neutros: el amarillo, el naranja y el rojo quedan para SENAMHI, también en los errores. */
+.urgent { background: var(--notice-bg); border-left: 6px solid var(--ink); padding: 14px 16px 4px; margin: 4px 0 24px; }
+.urgent-title { font-weight: 700; font-size: 1.1rem; margin: 0 0 4px; }
+.urgent .phones { margin: 0 0 10px; }
+.urgent .phone-row { min-height: 48px; padding: 6px 0; }
+.urgent-note { font-size: .95rem; }
+.report-form { margin: 28px 0 8px; }
+.report-form .field { border: 0; padding: 0; margin: 0 0 30px; min-width: 0; }
+.report-form .field.has-error { border-left: 4px solid var(--ink); padding-left: 14px; }
+.field-label { display: block; font-weight: 700; font-size: 1.1rem; margin: 0 0 4px; padding: 0; }
+.field-label .optional { font-weight: 400; color: var(--muted); }
+.report-form label.field-label { margin-right: 0; }
+.hint { color: var(--ink-2); font-size: .95rem; margin: 0 0 10px; }
+.field-error { font-weight: 700; margin: 0 0 8px; }
+.field-error::before { content: "Error: "; position: absolute; left: -999px; }
+.choices { display: grid; gap: 8px; }
+.choices-row { grid-template-columns: 1fr 1fr; }
+@media (min-width: 560px) { .choices-row { grid-template-columns: repeat(4, 1fr); } }
+.report-form .choice { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; padding: 8px 12px; border: 1px solid var(--line); font-weight: 400; cursor: pointer; }
+.report-form .choice:hover { border-color: var(--ink); }
+.report-form .choice:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--band); }
+.choice input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--action); }
+.choice-note { display: block; font-size: .88rem; color: var(--muted); }
+.report-form input[type="text"], .report-form input[type="datetime-local"], .report-form textarea, .report-form select {
+  display: block; width: 100%; min-height: 48px; padding: 10px; font: inherit;
+  border: 2px solid var(--ink-2); border-radius: 0; background: var(--bg); color: var(--ink);
+}
+.report-form textarea { resize: vertical; }
+.report-form input[type="file"] { font: inherit; max-width: 100%; }
+.report-form [aria-invalid="true"] { border-width: 3px; border-color: var(--ink); }
+.report-form input:focus-visible, .report-form textarea:focus-visible, .report-form select:focus-visible {
+  outline: 3px solid var(--focus); outline-offset: 0; box-shadow: inset 0 0 0 2px var(--ink); background-color: var(--bg); color: var(--ink);
+}
+.report-form .choice input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: none; }
+.counter { font-size: .88rem; color: var(--muted); margin: 6px 0 0; }
+.report-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.loc-status { font-size: .95rem; margin: 8px 0 0; }
+.loc-status:empty { display: none; }
+.photo-preview { margin-top: 12px; padding: 12px; background: var(--band); }
+.photo-preview img { display: block; max-width: 100%; max-height: 260px; margin-bottom: 8px; }
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.consent-text { background: var(--band); padding: 12px 16px 2px; margin: 0 0 12px; font-size: .95rem; }
+.consent-text p { margin-bottom: 10px; }
+.error-summary { border: 4px solid var(--ink); padding: 14px 18px 6px; margin: 0 0 28px; }
+.error-summary h2 { font-size: 1.2rem; margin-bottom: 8px; }
+.error-summary ul { margin: 0 0 8px; padding-left: 1.2rem; }
+.error-summary a { font-weight: 700; }
+.error-summary:focus { outline: 3px solid var(--focus); }
+.ts:empty { display: none; }
+.ts { margin: 0 0 16px; }
+.submit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.submit-row .btn { min-height: 48px; padding: 10px 22px; font-size: 1.05rem; }
+.send-status { margin: 0; font-weight: 700; }
+.send-status:empty { display: none; }
+main.wrap > section.report-box { background: var(--notice-bg); border: 0; border-left: 6px solid var(--action); padding: 16px 18px 6px; margin: 24px 0; }
+.report-box h2 { font-size: 1.25rem; }
+.report-box:focus { outline: 3px solid var(--focus); }
+.report-box .report-actions { margin-bottom: 12px; }
+.code { font-family: var(--mono); font-size: 1.35rem; letter-spacing: .06em; white-space: nowrap; }
+main.wrap > #revisados, main.wrap > #datos { margin-top: 44px; padding-top: 26px; border-top: 1px solid var(--line); }
+#datos > summary { color: var(--ink); padding: 4px 0; }
+#datos > summary h2 { display: inline; margin: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
+#datos > summary:hover h2 { text-decoration-thickness: 3px; }
+#datos h3 { margin-top: 22px; }
+#revisados-estado.stale { color: var(--ink); font-weight: 700; }
+.reports { list-style: none; margin: 0; padding: 0; }
+.report { border: 1px solid var(--line); border-left: 6px solid var(--s-none-edge); padding: 14px 16px 4px; margin: 0 0 14px; }
+.report p { margin: 0 0 8px; }
+.report-kind { font-size: 1.05rem; }
+.report-when, .report-flow { font-size: .92rem; color: var(--ink-2); }
+.report-photo { margin: 4px 0 10px; }
+.report-photo img { display: block; width: 100%; max-width: 480px; height: auto; background: var(--band); }
+.report .report-photo-missing { font-size: .92rem; color: var(--muted); background: var(--band); padding: 8px 12px; }
+.report-label { font-size: .85rem; color: var(--muted); border-top: 1px solid var(--line-soft); padding-top: 8px; }

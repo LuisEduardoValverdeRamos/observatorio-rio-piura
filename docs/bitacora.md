@@ -207,3 +207,25 @@ Tercera ronda, misma tarde. La revisión confirmó el arreglo y pidió más: el 
 
 Queda: las decisiones pendientes de D49 y probar el mapa del Bajo Piura en un teléfono real.
 
+## 2026-12-05 (sábado) — pestaña «Reportar», rama `reportar`
+
+Luis eligió el canal y el enfoque del reporte ciudadano (D50): formulario anónimo propio con un Cloudflare Worker, registro revisado dos veces al día, fotos publicadas tras revisión y apertura cuando esté todo listo. Se construyó en un worktree aparte (`C:\60_wt\reportar`), sin tocar la copia principal. Otra rama (`paginas-claras`) trabajaba al mismo tiempo en otras páginas.
+
+Hecho: `site/reportar.html` y `site/js/reportar.js`; el Worker en `worker/` con su página de moderación y su guía (`worker/README.md`); `pipeline/sources/reportes.py`, enganchado al final de `run.py`; `pipeline/config/reportes.yml` con `abierto: false`; `build_site.py` arma la página y solo la enlaza si está abierta; `docs/reporte-ciudadano.md`; `data/schema.md` §4.
+
+Verificado:
+- Tests: Python, 69 (antes 53); Worker, 43 con `node --test`.
+- Sitio armado y servido en local; capturas de `reportar.html` a 360 y 1280 px, en claro y en oscuro. Las capturas a 360 px se tomaron con Chrome por el protocolo de depuración y el ancho emulado: con `--window-size=360`, Chrome sin ventana arma la página más ancha y la recorta.
+- Prueba de punta a punta con el Worker corriendo en local sobre los mismos dobles de los tests: errores del formulario con resumen y foco; ubicación redondeada a -5,270; -80,680; foto con EXIF reducida a 1 280 px y sin metadatos; envío con código; envío sin señal guardado en el teléfono y reenviado solo al volver la señal; moderación en el celular (aprobar foto, corregir lugar y texto, publicar); el pipeline bajó lo publicado y escribió el CSV, `recientes.json` y la foto limpia, que la página mostró.
+
+Queda: lo que necesita Luis para abrir (cuenta, despliegue, claves, contacto para borrados, ANPD, fecha de borrado; `docs/reporte-ciudadano.md` §8). Sin probar: el Worker en Cloudflare real, Turnstile real y un teléfono real con 3G. Al fusionar con `paginas-claras` puede haber choques simples en `style.css` (bloque nuevo al final), `docs/decisiones.md` (D49 y D50 al final) y esta bitácora.
+
+Misma tarde. Una revisión independiente de seguridad y privacidad probó la rama con fotos y respuestas hechas a propósito. No hubo hallazgos críticos; se corrigieron 2 altos, 9 medios y 17 bajos, un commit por idea (detalle en D50). Los cambios de fondo: las fotos ya no van a git (las sirve el Worker); la huella de la conexión es HMAC con una clave secreta fuera de la base, por hora entera; Turnstile es obligatorio; solo JPEG de hasta 4 096 px; un reintento no duplica el reporte; el pipeline separa por temporada y sobrevive a una foto «bomba»; la página es más corta y dice la verdad sobre el historial público y las copias de respaldo.
+
+Verificado después de las correcciones:
+- Tests: Python, 88; Worker, 53. Se sumaron como tests las pruebas del revisor que valían: la foto con estructura de teléfono (EXIF, XMP, IPTC, ICC, comentario, MPF, segunda imagen), la cabecera de 60 000 px, el PNG bomba, las respuestas ilegibles del Worker, la huella que no se puede rehacer sin la clave, IPv6 /64 y el cambio de temporada.
+- Punta a punta con el Worker local: formulario con código de seis caracteres, borrador sin señal reenviado al volver, moderación, pipeline con la foto servida por el Worker (no copiada al sitio) y «Foto no disponible» al rechazarla. La página mide 6 307 px a 360 px (antes, 9 020).
+- `actions/setup-node@v7` existe (etiqueta `v7`; última, v7.2.0).
+
+Nota: la herramienta de escritura del agente convertía los escapes `​…` de los fuentes en caracteres invisibles reales; se reescribieron por su código y un test lo vigila.
+

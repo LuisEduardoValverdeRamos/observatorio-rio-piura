@@ -1,0 +1,44 @@
+# Plantilla de configuración del Worker de reportes (D50). Instrucciones en worker/README.md.
+# Aquí no va ningún secreto. ADMIN_TOKEN, PIPELINE_TOKEN, TURNSTILE_SECRET e IP_KEY se ponen con
+# «npx wrangler secret put NOMBRE» y quedan guardados en Cloudflare, no en este archivo.
+
+name = "observatorio-reportes"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Base de datos D1. Reemplace PEGUE_AQUI_EL_ID por el identificador que muestra
+# «npx wrangler d1 create observatorio-reportes» (README, paso 5).
+[[d1_databases]]
+binding = "DB"
+database_name = "observatorio-reportes"
+database_id = "PEGUE_AQUI_EL_ID"
+
+# Depósito R2 para las fotos (README, paso 6).
+[[r2_buckets]]
+binding = "FOTOS"
+bucket_name = "observatorio-reportes-fotos"
+
+[vars]
+# Sitios que pueden enviar el formulario, separados por comas, sin «/» al final. Es el origen
+# (esquema y dominio), no la dirección completa de la página. Agregue el dominio propio cuando exista.
+ALLOWED_ORIGINS = "https://luiseduardovalverderamos.github.io"
+# Envíos por hora desde una misma conexión (IPv4, o el prefijo /64 de una IPv6). Sin esta línea, 20.
+# Los operadores móviles ponen a muchos teléfonos detrás de una misma IPv4 (CGNAT): un límite bajo
+# bloquearía a vecinos que reportan a la vez. El límite solo frena avalanchas; contra robots está Turnstile.
+# LIMITE_POR_HORA = "20"
+# Sin el secreto TURNSTILE_SECRET el Worker no recibe reportes. Solo para probar en el equipo con
+# «npx wrangler dev» se puede desactivar Turnstile con TURNSTILE = "no" en worker/.dev.vars.
+# Nunca lo escriba aquí: este archivo es el que se despliega.
+# Fecha (AAAA-MM-DD, hora de Perú) en que se borran todos los datos crudos. Desde ese día el Worker
+# deja de recibir reportes y la tarea programada borra todo. Debe coincidir con fecha_borrado en
+# pipeline/config/reportes.yml. Vacío: no se borra solo.
+FECHA_BORRADO = ""
+
+# Registros guardados de Cloudflare (Workers Logs): apagados. Los Workers nuevos los traen encendidos y
+# guardarían cada solicitud, con la IP, durante días. No los encienda, ni active Logpush.
+[observability]
+enabled = false
+
+# Tarea programada (hora UTC): cada hora, en el minuto 17, borra las huellas de conexión de más de 24 h.
+[triggers]
+crons = ["17 * * * *"]

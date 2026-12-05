@@ -31,3 +31,17 @@ jobs:
           cache-dependency-path: pipeline/requirements.txt
       - run: pip install -r pipeline/requirements.txt pytest
       - run: python -m pytest -q
+
+  # Worker de reportes (D50): sin dependencias npm; los tests usan node:sqlite como doble de D1.
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: node --test --no-warnings=ExperimentalWarning
+        working-directory: worker
