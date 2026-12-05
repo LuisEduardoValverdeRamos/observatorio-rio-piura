@@ -83,6 +83,8 @@
     });
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
+    // El lienzo está dentro de un contenedor aria-hidden: no debe recibir el foco. Los puntos son botones aparte.
+    map.getCanvas().setAttribute("tabindex", "-1");
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("El mapa interactivo no terminó de cargar")), 20000);
       map.once("load", () => { clearTimeout(timer); resolve(); });
