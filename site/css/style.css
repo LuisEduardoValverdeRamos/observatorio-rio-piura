@@ -581,7 +581,7 @@ pre.bulletin { white-space: pre-wrap; word-break: break-word; background: var(--
   .band { padding: 48px 0; }
   .band-top { padding-top: 40px; }
 }
-.page h1 { font-size: 20px; line-height: 28px; margin: 0 0 8px; }
+.page h1 { font-size: 20px; line-height: 28px; font-weight: 700; margin: 0 0 16px; }
 @media (min-width: 720px) { .page h1 { font-size: 36px; line-height: 40px; font-weight: 700; letter-spacing: -.02em; } }
 h3.spaced, h2.spaced { margin-top: 48px; }
 .updated { color: var(--muted); font-size: 12px; line-height: 16px; margin-bottom: 24px; }
