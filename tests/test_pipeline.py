@@ -144,6 +144,7 @@ def test_site_build_expands_shared_parts(tmp_path):
 def test_rain_zones_go_inside_the_rain_page(tmp_path):
     import json
     import re
+    import unicodedata
 
     from pipeline.build_site import build
 
@@ -152,12 +153,17 @@ def test_rain_zones_go_inside_the_rain_page(tmp_path):
     assert "<!--RAIN_ZONES-->" not in page
     zones = json.loads(re.search(r'<script type="application/json" id="rain-zones">(.*?)</script>', page).group(1))
     assert zones["other"]["title"]
+    # Como en zoneOf (app.js): sin tildes ni diferencia de mayúsculas.
+    plain = lambda text: unicodedata.normalize("NFD", text).encode("ascii", "ignore").decode().upper().strip()
     seen = {}
     for z in zones["zones"]:
         assert z["id"] and z["title"] and z["meaning"]
         for d in z.get("districts", []):
-            assert d not in seen, f"{d} está en {seen[d]} y en {z['id']}"
-            seen[d] = z["id"]
+            assert plain(d) not in seen, f"{d} está en {seen[plain(d)]} y en {z['id']}"
+            seen[plain(d)] = z["id"]
+    # Una estación mandada a «otras» no puede estar asignada también a una zona por código.
+    by_code = {str(c) for z in zones["zones"] for c in z.get("stations", [])}
+    assert not by_code & {str(c) for c in zones["other"].get("stations", [])}
 
 
 def test_downstream_eta_uses_data_time():
