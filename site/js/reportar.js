@@ -395,6 +395,17 @@
     writeDrafts(readDrafts().filter((d) => d.id !== id));
   }
 
+  // Un borrador visto hace más días de los que acepta el Worker ya no se puede enviar: se borra.
+  function pruneDrafts() {
+    const list = readDrafts();
+    const fresh = list.filter((d) => {
+      const seen = Date.parse(d && d.campos && d.campos.visto);
+      return Number.isFinite(seen) && Date.now() - seen <= MAX_DAYS * 86400000;
+    });
+    if (fresh.length !== list.length) writeDrafts(fresh);
+    return list.length - fresh.length;
+  }
+
   function showDrafts() {
     const list = readDrafts();
     $("borradores").hidden = !list.length;
@@ -402,9 +413,16 @@
     const lost = list.filter((d) => d.sinFoto).length;
     const one = list.length === 1;
     $("borradores-texto").textContent =
-      (one ? "Hay 1 reporte guardado que todavía no se envió. Se enviará solo" : `Hay ${list.length} reportes guardados que todavía no se enviaron. Se enviarán solos`) +
-      " cuando vuelva la señal, si esta página sigue abierta." +
+      (one ? "Hay 1 reporte guardado que todavía no se envió." : `Hay ${list.length} reportes guardados que todavía no se enviaron.`) +
+      " Se intentará de nuevo cuando vuelva la señal o cuando vuelva a abrir esta página." +
       (lost ? " La foto no cupo en la memoria del navegador: se enviará sin foto." : "");
+  }
+
+  // Qué decir cuando el reporte queda guardado, según por qué no se envió.
+  function savedMessage(kind) {
+    if (kind === "limite") return "Su reporte quedó guardado en este teléfono. Use «Enviar ahora» dentro de una hora.";
+    if (kind === "servidor") return "Su reporte quedó guardado en este teléfono. Se intentará de nuevo al volver a abrir esta página, o use «Enviar ahora» más tarde.";
+    return "Su reporte quedó guardado en este teléfono. Se enviará cuando vuelva la señal, o puede usar «Enviar ahora».";
   }
 
   // ---------- Envío ----------
@@ -414,19 +432,24 @@
     $("reintentar").disabled = busy;
   }
 
-  // Resultado: "ok", "guardar" (sin señal o error del servidor: reintentar), "campos" o "rechazado".
+  // Resultado: "ok", "guardar" (reintentar; kind dice por qué: "red", "limite" o "servidor"),
+  // "campos", "verificacion" o "rechazado".
   async function transmit(draft) {
     let token = "";
     try {
       token = await turnstileToken();
     } catch (e) {
-      return { result: "guardar", message: "No se pudo completar la verificación contra robots." };
+      return { result: "guardar", kind: "red", message: "No se pudo completar la verificación contra robots." };
     }
     const body = new FormData();
     for (const [key, value] of Object.entries(draft.campos)) if (value) body.append(key, value);
     if (draft.foto) {
-      const blob = typeof draft.foto === "string" ? await (await fetch(draft.foto)).blob() : draft.foto;
-      body.append("foto", blob, "foto.jpg");
+      try {
+        const blob = typeof draft.foto === "string" ? await (await fetch(draft.foto)).blob() : draft.foto;
+        body.append("foto", blob, "foto.jpg");
+      } catch (e) {
+        // La foto guardada no se pudo recuperar: el reporte sale sin ella antes que no salir.
+      }
     }
     if (token) body.append("cf-turnstile-response", token);
     let res;
@@ -437,14 +460,15 @@
       res = await fetch(cfg.endpoint, { method: "POST", body, mode: "cors", credentials: "omit", signal: controller.signal });
       data = await res.json().catch(() => ({}));
     } catch (e) {
-      return { result: "guardar", message: "No hay conexión o el servidor no respondió." };
+      return { result: "guardar", kind: "red", message: "No hay conexión o el servidor no respondió." };
     } finally {
       clearTimeout(timer);
       spendToken();
     }
     if (res.ok && data.ok) return { result: "ok", code: data.codigo };
     if (data.campos) return { result: "campos", fields: data.campos, message: data.mensaje };
-    if (res.status === 429 || res.status >= 500) return { result: "guardar", message: data.mensaje || "El servidor no pudo recibir el reporte." };
+    if (res.status === 429) return { result: "guardar", kind: "limite", message: data.mensaje || "Se enviaron muchos reportes desde su conexión." };
+    if (res.status >= 500) return { result: "guardar", kind: "servidor", message: data.mensaje || "El servidor no pudo recibir el reporte." };
     if (data.error === "verificacion") return { result: "verificacion", message: data.mensaje };
     return { result: "rechazado", message: data.mensaje || "El reporte no se pudo enviar." };
   }
@@ -504,7 +528,8 @@
     const saved = await saveDraft(draft);
     if (saved === "ok" || saved === "sin-foto") {
       resetForm();
-      setStatus(`${out.message} Su reporte quedó guardado en este teléfono${saved === "sin-foto" ? ", sin la foto porque no cupo en la memoria del navegador" : ""}. Se enviará cuando vuelva la señal, o puede usar «Enviar ahora».`);
+      const photoNote = saved === "sin-foto" ? " La foto no cupo en la memoria del navegador: se enviará sin foto." : "";
+      setStatus(`${out.message} ${savedMessage(out.kind)}${photoNote}`);
       showDrafts();
     } else if (saved === "lleno") {
       setStatus(`${out.message} Ya hay ${MAX_DRAFTS} reportes guardados sin enviar en este teléfono: envíelos antes de guardar otro.`);
@@ -522,21 +547,26 @@
     $("borradores-texto").textContent = "Enviando los reportes guardados…";
     const codes = [];
     const problems = [];
-    for (const draft of list) {
-      const out = await transmit(draft);
-      if (out.result === "ok") {
-        dropDraft(draft.id);
-        codes.push(out.code);
-      } else if (out.result === "guardar" || out.result === "verificacion") {
-        problems.push(out.message);
-        break;
-      } else {
-        // El servidor lo rechazó (por ejemplo, tiene más de 7 días): no tiene sentido reintentarlo.
-        dropDraft(draft.id);
-        problems.push(`Un reporte guardado no se pudo enviar: ${Object.values(out.fields || {})[0] || out.message}`);
+    try {
+      for (const draft of list) {
+        const out = await transmit(draft);
+        if (out.result === "ok") {
+          dropDraft(draft.id);
+          codes.push(out.code);
+        } else if (out.result === "guardar" || out.result === "verificacion") {
+          problems.push(out.kind ? `${out.message} ${savedMessage(out.kind)}` : out.message);
+          break;
+        } else {
+          // El servidor lo rechazó (por ejemplo, es de hace más días de los que se aceptan): no tiene sentido reintentarlo.
+          dropDraft(draft.id);
+          problems.push(`Un reporte guardado no se pudo enviar: ${Object.values(out.fields || {})[0] || out.message}`);
+        }
       }
+    } catch (e) {
+      problems.push("No se pudieron enviar los reportes guardados. Siguen en este teléfono.");
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
     showDrafts();
     if (problems.length && $("borradores").hidden) setStatus(problems.join(" "));
     else if (problems.length) $("borradores-texto").textContent = `${problems.join(" ")} ${$("borradores-texto").textContent}`;
@@ -681,6 +711,9 @@
   $("enviar").disabled = false;
   $("cargando").hidden = true;
   updateCounter();
+  if (pruneDrafts()) setStatus(`Se borraron reportes guardados de hace más de ${MAX_DAYS} días: ya no se pueden enviar.`);
   showDrafts();
+  // Si la persona vuelve a la página con señal, lo guardado se envía sin esperar al botón.
+  if (navigator.onLine && readDrafts().length) retryDrafts();
   loadRecent();
 })();
