@@ -77,7 +77,8 @@ def test_what_is_missing_to_open(tmp_path, monkeypatch):
     assert reportes.is_open(ready, today)
     missing = lambda **change: reportes.missing_to_open({**ready, **change}, today)
     assert missing(anpd="pendiente") == ["anpd"]
-    assert missing(endpoint="http://w.example") == ["endpoint (debe empezar con https://)"]
+    for wrong in ("http://w.example/reportes", "https://w.example", "https://w.example/reportes/", "https://w.example/admin"):
+        assert missing(endpoint=wrong) == ["endpoint (https://… del Worker, terminado en /reportes)"], wrong
     assert missing(fecha_borrado="31-05-2027") == ["fecha_borrado (formato AAAA-MM-DD)"]
     assert missing(fecha_borrado="2027-06-30") == ["FECHA_BORRADO en worker/wrangler.toml (debe ser igual a fecha_borrado)"]
     assert not reportes.is_open({**ready, "abierto": False}, today)

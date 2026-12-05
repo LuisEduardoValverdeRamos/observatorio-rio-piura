@@ -14,6 +14,7 @@ abierto: false
 
 # Dirección completa a la que el formulario envía el reporte: la del Worker más «/reportes».
 # Ejemplo: https://observatorio-reportes.SU-SUBDOMINIO.workers.dev/reportes (worker/README.md, paso 9).
+# Tiene que empezar con https:// y terminar en /reportes; si no, el formulario no envía nada.
 # Vacío: el formulario se puede llenar pero no envía nada.
 endpoint: ""
 

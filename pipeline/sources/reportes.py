@@ -122,8 +122,8 @@ def missing_to_open(cfg: Mapping, today: date | None = None) -> list[str]:
     temporada terminó y la pestaña se cierra sola en el siguiente armado."""
     missing = [key for key in REQUIRED_TO_OPEN if not str(cfg.get(key) or "").strip()]
     endpoint = str(cfg.get("endpoint") or "").strip()
-    if endpoint and not endpoint.startswith("https://"):
-        missing.append("endpoint (debe empezar con https://)")
+    if endpoint and not re.fullmatch(r"https://[^/\s]+/reportes", endpoint):
+        missing.append("endpoint (https://… del Worker, terminado en /reportes)")
     deletion = str(cfg.get("fecha_borrado") or "").strip()
     if deletion:
         try:

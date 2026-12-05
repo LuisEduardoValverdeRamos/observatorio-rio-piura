@@ -197,7 +197,7 @@ def write_report_page(out: Path) -> None:
         anpd_html = f"<p>El banco de datos está inscrito en el Registro Nacional de Protección de Datos Personales con el código {esc(anpd)}.</p>"
 
     endpoint = str(cfg.get("endpoint") or "").strip()
-    endpoint = endpoint if endpoint.startswith("https://") else ""
+    endpoint = endpoint if re.fullmatch(r"https://[^/\s]+/reportes", endpoint) else ""
     if is_open:
         notice = ""
     elif endpoint:
