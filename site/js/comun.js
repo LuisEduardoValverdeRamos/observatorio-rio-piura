@@ -457,7 +457,11 @@ function renderHeader(data, fromCache) {
     msg = `Sin dato reciente de ${listJoin(stale.map((s) => `${esc(s.name)} (${s.time_local ? `último dato ${ago(s.time_local)}` : "sin dato en 72 horas"})`))}.`;
   }
   $("stale").hidden = !msg;
-  if ($("stale").innerHTML !== msg) $("stale").innerHTML = `${msg ? icon("circle-alert") : ""}<span>${msg}</span>`;
+  // role="alert": solo se reescribe si el texto cambió, para que no se anuncie en cada refresco.
+  if (state.staleMsg !== msg) {
+    state.staleMsg = msg;
+    $("stale").innerHTML = msg ? `${icon("circle-alert")}<span>${msg}</span>` : "";
+  }
 }
 
 // «EN VIVO» con pulso solo si la última actualización tiene menos de 3 horas (principio 1), viene de la
