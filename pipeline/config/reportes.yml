@@ -1,0 +1,118 @@
+# Pestaña «Reportar»: reportes ciudadanos revisados (D50, docs/reporte-ciudadano.md).
+# build_site.py lee este archivo para armar site/reportar.html; pipeline/sources/reportes.py, para
+# saber qué estación de caudal corresponde a cada distrito. Nada de este archivo es secreto: todo
+# termina en la página pública. Los secretos (token de administración, clave secreta de Turnstile)
+# van en Cloudflare con «wrangler secret put» y en variables de entorno del laptop, nunca aquí.
+
+# true: la página se enlaza en el menú y en el pie, y los buscadores pueden indexarla.
+# false: la página existe en el sitio armado, sin enlaces y con «noindex», solo para pruebas.
+# El armado solo la abre si además están completos endpoint, turnstile_site_key, contacto_borrado,
+# fecha_borrado y anpd (ver abajo). Si falta alguno, la deja cerrada y lo dice en la salida.
+abierto: false
+
+# Dirección completa a la que el formulario envía el reporte: la del Worker más «/reportes».
+# Ejemplo: https://observatorio-reportes.SU-SUBDOMINIO.workers.dev/reportes (worker/README.md, paso 9).
+# Vacío: el formulario se puede llenar pero no envía nada.
+endpoint: ""
+
+# Clave del sitio (pública) del widget de Turnstile, el filtro de Cloudflare contra robots.
+# La clave secreta del mismo widget va en el Worker con «wrangler secret put TURNSTILE_SECRET».
+# Vacío: el formulario no carga Turnstile y el Worker se apoya solo en el campo trampa y el límite por hora.
+turnstile_site_key: ""
+
+# Dónde pide una persona que se borre su reporte, con su código (correo o página web).
+# Pendiente: el correo público del proyecto no está decidido (D04). No usar el correo personal de Luis.
+contacto_borrado: ""
+
+# Fecha (AAAA-MM-DD) en que se borran todos los datos crudos: lo enviado tal cual, las fotos no
+# publicadas y los descartados. Lo publicado queda en el archivo abierto de la temporada.
+# Propuesta: 2027-05-31. Debe coincidir con FECHA_BORRADO en worker/wrangler.toml.
+fecha_borrado: ""
+
+# Inscripción del banco de datos ante la Autoridad Nacional de Protección de Datos Personales
+# (Ley 29733). Escriba el código que dé el registro (SIPDP), o «no aplica» si Luis decide que no
+# corresponde. Mientras diga «pendiente», la página no se abre.
+anpd: pendiente
+
+# Versión del texto de consentimiento. Si cambia lo que se informa en la casilla, súbala (v2, v3...):
+# cada reporte guarda la versión que la persona aceptó.
+version_condiciones: v1
+
+# Horas que un reporte revisado se muestra en «Reportes revisados», contadas desde la hora en que se vio.
+ventana_horas: 48
+
+# Teléfonos del recuadro de urgencias, en este orden. El nombre de cada uno sale de contacts.yml;
+# un número que no esté en contacts.yml no se muestra.
+telefonos_urgencia: ["116", "105", "115", "106"]
+
+# Listas cerradas del formulario. Los códigos (id) deben ser los mismos de worker/src/listas.js:
+# el Worker rechaza cualquier otro. Un test compara las dos listas.
+tipos:
+  - {id: calle, texto: Calle o camino con agua de lluvia}
+  - {id: rio, texto: El río o un dren se salió}
+  - {id: quebrada, texto: Una quebrada bajó con agua o lodo}
+  - {id: casas, texto: Agua dentro de casas}
+  - {id: corte, texto: Camino o puente cortado}
+  - {id: desague, texto: Desagüe o buzón que rebalsa}
+  - {id: sin_agua, texto: En mi zona no hay agua}
+  - {id: otro, texto: Otra cosa}
+
+# Profundidad referida al cuerpo de una persona adulta. Los centímetros son aproximados y los fija
+# el observatorio (siguiendo a PetaBencana); no son una medida oficial.
+profundidades:
+  - {id: bajo, texto: Ya bajó, cm: ""}
+  - {id: tobillo, texto: Hasta el tobillo, cm: menos de 20 cm}
+  - {id: rodilla, texto: Hasta la rodilla, cm: unos 50 cm}
+  - {id: cintura, texto: Hasta la cintura, cm: cerca de 1 m}
+  - {id: pecho, texto: Más arriba de la cintura, cm: más de 1 m}
+  - {id: no_se, texto: No sé, cm: ""}
+
+tendencias:
+  - {id: sube, texto: Sube}
+  - {id: igual, texto: Sigue igual}
+  - {id: baja, texto: Baja}
+  - {id: no_se, texto: No sé}
+
+# Estación de caudal de referencia de cada zona (códigos de stations.yml). El caudal a la hora del
+# reporte se muestra como contexto, sin afirmar que el río causó lo reportado.
+zonas:
+  - id: ciudad
+    nombre: Ciudad de Piura
+    estacion: "210503"        # Puente Eguiguren
+  - id: bajo_piura
+    nombre: Bajo Piura
+    estacion: "210503"        # Puente Eguiguren: aguas abajo no hay estación
+  - id: bajo_chira
+    nombre: Bajo Chira
+    estacion: "47E0B1DE"      # Puente Simón Rodríguez (Amotape)
+
+# Distritos del formulario. El Worker acepta además «otro» (otro distrito, sin estación de referencia).
+distritos:
+  - {id: piura, nombre: Piura, zona: ciudad}
+  - {id: castilla, nombre: Castilla, zona: ciudad}
+  - {id: veintiseis-de-octubre, nombre: Veintiséis de Octubre, zona: ciudad}
+  - {id: catacaos, nombre: Catacaos, zona: bajo_piura}
+  - {id: cura-mori, nombre: Cura Mori, zona: bajo_piura}
+  - {id: el-tallan, nombre: El Tallán, zona: bajo_piura}
+  - {id: la-arena, nombre: La Arena, zona: bajo_piura}
+  - {id: la-union, nombre: La Unión, zona: bajo_piura}
+  - {id: bernal, nombre: Bernal, zona: bajo_piura}
+  - {id: bellavista-de-la-union, nombre: Bellavista de la Unión, zona: bajo_piura}
+  - {id: rinconada-llicuar, nombre: Rinconada Llicuar, zona: bajo_piura}
+  - {id: vice, nombre: Vice, zona: bajo_piura}
+  - {id: cristo-nos-valga, nombre: Cristo Nos Valga, zona: bajo_piura}
+  - {id: sechura, nombre: Sechura, zona: bajo_piura}
+  - {id: sullana, nombre: Sullana, zona: bajo_chira}
+  - {id: bellavista-sullana, nombre: Bellavista (Sullana), zona: bajo_chira}
+  - {id: marcavelica, nombre: Marcavelica, zona: bajo_chira}
+  - {id: querecotillo, nombre: Querecotillo, zona: bajo_chira}
+  - {id: salitral-sullana, nombre: Salitral (Sullana), zona: bajo_chira}
+  - {id: ignacio-escudero, nombre: Ignacio Escudero, zona: bajo_chira}
+  - {id: miguel-checa, nombre: Miguel Checa, zona: bajo_chira}
+  - {id: la-huaca, nombre: La Huaca, zona: bajo_chira}
+  - {id: amotape, nombre: Amotape, zona: bajo_chira}
+  - {id: arenal, nombre: Arenal, zona: bajo_chira}
+  - {id: tamarindo, nombre: Tamarindo, zona: bajo_chira}
+  - {id: vichayal, nombre: Vichayal, zona: bajo_chira}
+  - {id: colan, nombre: Colán, zona: bajo_chira}
+  - {id: paita, nombre: Paita, zona: bajo_chira}
