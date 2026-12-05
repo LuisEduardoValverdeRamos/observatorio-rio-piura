@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from pipeline.bulletin.image import render_png
+from pipeline.bulletin.image import band_lines, render_png
 from pipeline.bulletin.text import headlines
 from pipeline.bulletin.text import render_bulletin as _render
 from pipeline.models import Latest
@@ -59,6 +59,16 @@ def test_upstream_cut_in_orange_is_listed_with_its_last_reading():
     latest = _latest({"47E0415A": {"quality": "stale", "value": 900.0, "status": "naranja", "time_local": "2026-11-28T12:00:00-05:00", "trend": STALE_TREND}})
     text = render_bulletin(latest)
     assert "• Aguas arriba, Puente Ñácara: último dato 12:00: 900 m³/s, NARANJA; sin dato desde entonces" in text
+
+
+def test_image_band_says_when_a_red_reading_is_old():
+    latest = _latest({"210503": {"quality": "stale", "value": 1950.0, "status": "rojo", "time_local": "2026-11-28T12:00:00-05:00", "trend": STALE_TREND}})
+    city = next(s for s in latest.stations if s.code == "210503")
+    main, detail = band_lines(city)
+    assert main.replace("\xa0", " ") == "ROJO · 1 950 m³/s · SIN DATO RECIENTE"
+    assert "sin dato desde entonces" in detail
+    live = next(s for s in latest.stations if s.code == "47E0B1DE")
+    assert "SIN DATO RECIENTE" not in band_lines(live)[0]
 
 
 def test_image_renders_with_stale_stations(tmp_path):

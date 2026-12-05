@@ -46,23 +46,34 @@ def _since(s: StationState) -> str:
     return fmt.day_hour(s.time_local) if s.time_local else "hace más de 72 horas"
 
 
+def band_lines(s: StationState | None) -> tuple[str, str]:
+    """Línea grande y línea de detalle de la franja de un río. Regla del dato viejo (D49): un último dato en
+    color conserva el color y la línea grande lo dice («ROJO · 1 770 m³/s · SIN DATO RECIENTE»); si era
+    normal o sin umbral, la franja va en gris y el valor solo aparece como último dato."""
+    if s is None or s.value is None:
+        return "SIN DATO", "Sin dato en las últimas 72 horas"
+    if s.quality == "ok":
+        trend = s.trend.label or "sin dato de tendencia"
+        return f"{_status_label(s)} · {fmt.value(s.value, s.unit)}", f"Dato de las {fmt.hour(s.time_local)} · {trend}"
+    if is_old_alert(s):
+        return f"{_status_label(s)} · {fmt.value(s.value, s.unit)} · SIN DATO RECIENTE", f"Último dato: {_since(s)} · sin dato desde entonces"
+    return "SIN DATO RECIENTE", f"Último dato: {fmt.value(s.value, s.unit)}, {_since(s)}"
+
+
+def _fitted(draw: ImageDraw.ImageDraw, text: str, size: int, width: float) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """La fuente negrita más grande, desde size, con la que el texto cabe en el ancho."""
+    while size > 28 and draw.textlength(text, font=_font(size, True)) > width:
+        size -= 2
+    return _font(size, True)
+
+
 def _band(draw: ImageDraw.ImageDraw, y: int, title: str, s: StationState | None) -> int:
-    """Regla del dato viejo (D49): un último dato en color conserva el color con su hora; si era normal
-    o sin umbral, la franja va en gris y el valor solo aparece como último dato."""
     fill, ink = STATUS_COLORS[shown_status(s) if s else None]
     h = 172
     draw.rounded_rectangle((MARGIN, y, W - MARGIN, y + h), radius=22, fill=fill)
     draw.text((MARGIN + 30, y + 18), title, font=_font(34, True), fill=ink)
-    if s is None or s.value is None:
-        main, detail = "SIN DATO", "Sin dato en las últimas 72 horas"
-    elif s.quality == "ok":
-        trend = s.trend.label or "sin dato de tendencia"
-        main, detail = f"{_status_label(s)} · {fmt.value(s.value, s.unit)}", f"Dato de las {fmt.hour(s.time_local)} · {trend}"
-    elif is_old_alert(s):
-        main, detail = f"{_status_label(s)} · {fmt.value(s.value, s.unit)}", f"Último dato: {_since(s)} · sin dato desde entonces"
-    else:
-        main, detail = "SIN DATO RECIENTE", f"Último dato: {fmt.value(s.value, s.unit)}, {_since(s)}"
-    draw.text((MARGIN + 30, y + 62), main, font=_font(54, True), fill=ink)
+    main, detail = band_lines(s)
+    draw.text((MARGIN + 30, y + 62), main, font=_fitted(draw, main, 54, W - 2 * MARGIN - 60), fill=ink)
     draw.text((MARGIN + 30, y + 126), detail, font=_font(30), fill=ink)
     return y + h + 20
 
