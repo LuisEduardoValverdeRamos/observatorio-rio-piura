@@ -30,13 +30,12 @@ function niceStep(range, parts) {
 
 // Dibuja una o varias series con umbrales. Opciones:
 //   series: [{name, cls, pts: [[t, v]], old (sin dato reciente)}], unit, th (umbrales), tMin, tMax,
-//   mode: "hours" | "days", compact (miniatura sin ejes), area, now, endLabels, label.
+//   mode: "hours" | "days", area, now, endLabels, label.
 // Devuelve los umbrales que quedaron fuera de la escala.
 function lineChart(box, o) {
-  const compact = !!o.compact;
   const W = Math.max(240, box.clientWidth || 600);
-  const H = o.height || (compact ? 112 : 300);
-  const m = compact ? { l: 1, r: 1, t: 16, b: 18 } : { l: 48, r: o.endLabels ? 124 : 14, t: 24, b: 30 };
+  const H = o.height || 300;
+  const m = { l: 48, r: o.endLabels ? 124 : 14, t: 24, b: 30 };
   const maxGap = o.mode === "days" ? 1.5 * DAY_MS : 3 * HOUR_MS;
   const series = o.series.map((s) => ({ ...s, pts: s.pts.filter(([t, v]) => v !== null && t >= o.tMin && t <= o.tMax) }));
   const values = series.flatMap((s) => s.pts.map(([, v]) => v));
@@ -53,7 +52,7 @@ function lineChart(box, o) {
   if (!(hi > 0)) hi = 1;
   hi *= 1.12;
   const step = niceStep(hi, 5);
-  if (!compact) hi = Math.ceil(hi / step) * step;
+  hi = Math.ceil(hi / step) * step;
   const x = (t) => m.l + (t - o.tMin) / (o.tMax - o.tMin) * (W - m.l - m.r);
   const y = (v) => H - m.b - v / hi * (H - m.t - m.b);
   const x0 = m.l, x1 = W - m.r, yBase = y(0);
@@ -61,13 +60,11 @@ function lineChart(box, o) {
   // Franjas y líneas de umbral.
   let zones = "", lines = "", thLabels = "";
   const hidden = [];
-  const inScale = limits.filter((k) => th[k] <= hi);
-  const labelled = compact ? (inScale.find((k) => th[k] > vmax) || inScale[inScale.length - 1]) : null;
   limits.forEach((k, i) => {
     if (th[k] > hi) { hidden.push(`${TH_NAME[k]} ${val(th[k], o.unit)}`); return; }
     const top = limits[i + 1] !== undefined && th[limits[i + 1]] < hi ? th[limits[i + 1]] : hi;
     zones += `<rect class="zone zone-${k}" x="${x0}" y="${y(top).toFixed(1)}" width="${x1 - x0}" height="${(y(th[k]) - y(top)).toFixed(1)}"/>`;
-    const text = compact ? (k === labelled ? `Umbral ${TH_NAME[k]} · ${val(th[k], o.unit)}` : "") : `Umbral ${TH_NAME[k]} · ${val(th[k], o.unit)}`;
+    const text = `Umbral ${TH_NAME[k]} · ${val(th[k], o.unit)}`;
     // Se prueban cuatro lugares (arriba o abajo de la línea, a la izquierda o a la derecha) y se elige
     // el primero que deja la curva a 12 px o más del texto; si ninguno, el que más se aleja.
     const ly = y(th[k]);
@@ -81,21 +78,19 @@ function lineChart(box, o) {
     const best = spots.find((sp) => room(sp) >= 12) || spots.slice().sort((a, b) => room(b) - room(a))[0] || [false, -5];
     const [atRight, dy] = best;
     // Si la curva pasa de todos modos por el rótulo, el rótulo lleva fondo para leerse sobre ella.
-    const bg = text && room(best) < 12
+    const bg = room(best) < 12
       ? `<rect class="th-bg" x="${(atRight ? x1 - 8 - tw : x0 + 2).toFixed(1)}" y="${(ly + dy - 11).toFixed(1)}" width="${(tw + 6).toFixed(1)}" height="15"/>`
       : "";
     lines += `<g class="th th-${k}"><line x1="${x0}" x2="${x1}" y1="${ly.toFixed(1)}" y2="${ly.toFixed(1)}"/></g>`;
-    if (text) thLabels += `<g class="th th-${k}">${bg}<text x="${atRight ? x1 - 5 : x0 + 5}" y="${(ly + dy).toFixed(1)}"${atRight ? ' text-anchor="end"' : ""}>${text}</text></g>`;
+    thLabels += `<g class="th th-${k}">${bg}<text x="${atRight ? x1 - 5 : x0 + 5}" y="${(ly + dy).toFixed(1)}"${atRight ? ' text-anchor="end"' : ""}>${text}</text></g>`;
   });
 
   // Ejes.
   let grid = "";
-  if (!compact) {
-    for (let v = 0; v <= hi + 1e-9; v += step) {
-      grid += `<line x1="${x0}" x2="${x1}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${x0 - 7}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${num(v, step < 1 ? 1 : 0)}</text>`;
-    }
-    grid += `<text class="unit" x="0" y="11">${unitLabel(o.unit)}</text>`;
+  for (let v = 0; v <= hi + 1e-9; v += step) {
+    grid += `<line x1="${x0}" x2="${x1}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${x0 - 7}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${num(v, step < 1 ? 1 : 0)}</text>`;
   }
+  grid += `<text class="unit" x="0" y="11">${unitLabel(o.unit)}</text>`;
   let xAxis = `<line class="base" x1="${x0}" x2="${x1}" y1="${yBase}" y2="${yBase}"/>`;
   if (o.mode === "days") {
     let lastMonth = "";
@@ -112,7 +107,7 @@ function lineChart(box, o) {
       if (t < o.tMin) continue;
       const label = weekdayFmt.format(t).replace(".", "").replace(",", "");
       xAxis += `<line class="tick" x1="${x(t).toFixed(1)}" x2="${x(t).toFixed(1)}" y1="${m.t}" y2="${yBase}"/>`;
-      if (x1 - x(t) > 46) xAxis += `<text x="${(x(t) + 4).toFixed(1)}" y="${H - (compact ? 4 : 9)}">${label}</text>`;
+      if (x1 - x(t) > 46) xAxis += `<text x="${(x(t) + 4).toFixed(1)}" y="${H - 9}">${label}</text>`;
     }
   }
 
@@ -135,7 +130,7 @@ function lineChart(box, o) {
     paths += `<path class="series ${cls}" d="${d}"/>`;
     const last = s.pts[s.pts.length - 1];
     if (last) {
-      ends += `<circle class="end ${cls}" cx="${x(last[0]).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="${compact ? 3 : 4}"/>`;
+      ends += `<circle class="end ${cls}" cx="${x(last[0]).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="4"/>`;
       labels.push({ y: y(last[1]), cls: s.cls || "", name: s.name, value: last[1], old: s.old });
     }
   });
@@ -151,9 +146,8 @@ function lineChart(box, o) {
 
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(o.label || "Gráfico")}">
       ${zones}<g class="grid axis">${grid}</g><g class="axis">${xAxis}</g>${lines}${paths}${thLabels}${nowLine}${ends}${endText}
-      ${compact ? "" : `<line class="cross" y1="${m.t}" y2="${yBase}" visibility="hidden"/><rect class="hit" x="${x0}" y="0" width="${x1 - x0}" height="${H}" fill="transparent"/>`}
-    </svg>${compact ? "" : `<div class="tip" hidden></div>`}`;
-  if (compact) return hidden;
+      <line class="cross" y1="${m.t}" y2="${yBase}" visibility="hidden"/><rect class="hit" x="${x0}" y="0" width="${x1 - x0}" height="${H}" fill="transparent"/>
+    </svg><div class="tip" hidden></div>`;
 
   // Cursor: muestra la hora y el valor de cada serie en el punto más cercano.
   const svg = box.querySelector("svg"), hit = box.querySelector(".hit"), cross = box.querySelector(".cross"), tip = box.querySelector(".tip");
