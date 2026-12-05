@@ -200,7 +200,8 @@ test("borrar por código: el reporte y su foto; si estaba publicado queda anotad
   const { data } = await call(env, "/admin/api/publicados", { token: PIPELINE });
   assert.deepEqual(data.retirados, [{ id: 1, visto_en: "2026-12-05T18:30:00Z" }], "con la hora vista, para saber su temporada");
   assert.equal((await call(env, `/admin/api/reportes/${code}`, { method: "DELETE" })).res.status, 404);
-  assert.equal((await call(env, "/admin/api/reportes/R-%3Cscript%3E", { method: "DELETE" })).res.status, 400);
+  assert.equal((await call(env, "/admin/api/reportes/R-%3Cscript%3Ealert%3C%2Fscript%3E", { method: "DELETE" })).res.status, 400);
+  assert.equal((await call(env, "/admin/api/reportes/R-7K2Q", { method: "DELETE" })).res.status, 400, "los códigos tienen seis caracteres");
 });
 
 test("borrar todo pide la frase y borra reportes, fotos y huellas; el contador de números sigue", async () => {

@@ -18,7 +18,7 @@ test("un reporte válido se guarda como «recibido» y se responde con su códig
   const env = makeEnv();
   const { res, data } = await send(env, { lat: "-5.27183", lon: "-80.68021" });
   assert.equal(res.status, 201);
-  assert.match(data.codigo, /^R-[2-9A-HJKMNP-TW-Z]{4}$/);
+  assert.match(data.codigo, /^R-[2-9A-HJKMNP-TW-Z]{6}$/);
   assert.equal(res.headers.get("access-control-allow-origin"), ORIGIN);
   const [row] = env.DB.rows("SELECT * FROM reportes");
   assert.equal(row.codigo, data.codigo);

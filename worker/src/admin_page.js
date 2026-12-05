@@ -53,7 +53,7 @@ export const ADMIN_HTML = `<!doctype html>
 
     <section id="borrar" hidden>
       <h2>Borrar un reporte</h2>
-      <p>Si alguien pide que se borre su reporte, pídale el código que recibió al enviarlo (por ejemplo, R-7K2Q). Se borran el reporte y su foto; si estaba publicado, sale del sitio y del archivo abierto en la siguiente actualización.</p>
+      <p>Si alguien pide que se borre su reporte, pídale el código que recibió al enviarlo (por ejemplo, R-7K2Q4M). Se borran el reporte y su foto; si estaba publicado, sale del sitio y del archivo abierto en la siguiente actualización.</p>
       <form id="borrar-uno">
         <label for="codigo">Código del reporte</label>
         <input id="codigo" autocomplete="off" autocapitalize="characters" required>

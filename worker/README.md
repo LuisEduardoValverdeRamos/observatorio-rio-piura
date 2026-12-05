@@ -4,7 +4,7 @@ Recibe el formulario de `site/reportar.html`, guarda los reportes para que usted
 
 Qué hace, en corto:
 
-- `POST /reportes`: recibe un reporte. Revisa cada campo contra las listas cerradas, vuelve a redondear la ubicación a 0,005°, quita los metadatos de la foto, cuenta los envíos por hora con una huella de la conexión (no guarda la IP) y responde con un código como `R-7K2Q`.
+- `POST /reportes`: recibe un reporte. Revisa cada campo contra las listas cerradas, vuelve a redondear la ubicación a 0,005°, quita los metadatos de la foto, cuenta los envíos por hora con una huella de la conexión (no guarda la IP) y responde con un código como `R-7K2Q4M`.
 - `/admin`: la página donde usted revisa, publica o descarta, aprueba o rechaza cada foto y borra reportes. Pide su clave una vez por sesión.
 - `/admin/api/publicados`: lo publicado, sin datos personales, para el pipeline del laptop.
 - Cada hora borra las huellas de conexión de más de 24 horas. Desde `FECHA_BORRADO`, deja de recibir reportes y borra todos los datos crudos.

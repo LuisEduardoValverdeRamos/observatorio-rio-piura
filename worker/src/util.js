@@ -65,23 +65,26 @@ export async function safeEqual(a, b) {
   return diff === 0;
 }
 
-// Código del reporte: «R-» y cuatro caracteres sin los que se confunden (0/O, 1/I/L, U/V).
+// Código del reporte: «R-» y seis caracteres sin los que se confunden (0/O, 1/I/L, U/V). Son 29^6,
+// unos 594 millones: adivinar uno para pedir el borrado de un reporte ajeno no es práctico.
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTWXYZ";
+export const CODE_LENGTH = 6;
 export function newCode() {
   const limit = 256 - (256 % ALPHABET.length); // sin sesgo: se descartan los bytes del último tramo
   let out = "";
-  while (out.length < 4) {
-    for (const b of crypto.getRandomValues(new Uint8Array(8))) {
-      if (b < limit && out.length < 4) out += ALPHABET[b % ALPHABET.length];
+  while (out.length < CODE_LENGTH) {
+    for (const b of crypto.getRandomValues(new Uint8Array(12))) {
+      if (b < limit && out.length < CODE_LENGTH) out += ALPHABET[b % ALPHABET.length];
     }
   }
   return `R-${out}`;
 }
 
+// Acepta el código con o sin «R-», en minúsculas o con espacios: «r 7k2q4m», «R7K2Q4M».
 export function normalizeCode(text) {
   const raw = String(text || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const body = raw.startsWith("R") && raw.length === 5 ? raw.slice(1) : raw;
-  return /^[A-Z0-9]{4}$/.test(body) ? `R-${body}` : null;
+  const body = raw.startsWith("R") && raw.length === CODE_LENGTH + 1 ? raw.slice(1) : raw;
+  return new RegExp(`^[A-Z0-9]{${CODE_LENGTH}}$`).test(body) ? `R-${body}` : null;
 }
 
 // Hora en UTC, sin milisegundos, para que las cadenas se ordenen bien en SQLite.

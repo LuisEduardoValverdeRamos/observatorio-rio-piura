@@ -9,7 +9,7 @@
 -- (teléfonos, documentos) y la página pide confirmación si hay números o una arroba.
 CREATE TABLE IF NOT EXISTS reportes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,      -- número público del reporte (va al archivo abierto)
-  codigo TEXT NOT NULL UNIQUE,               -- código privado que recibe la persona (R-7K2Q); sirve para pedir el borrado
+  codigo TEXT NOT NULL UNIQUE,               -- código privado que recibe la persona (R-7K2Q4M); sirve para pedir el borrado
   envio_id TEXT UNIQUE,                      -- identificador al azar que pone el teléfono: un reintento no crea otro reporte
   estado TEXT NOT NULL DEFAULT 'recibido'
     CHECK (estado IN ('recibido', 'publicado', 'confirmado', 'descartado')),
