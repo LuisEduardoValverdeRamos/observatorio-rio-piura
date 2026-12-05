@@ -120,6 +120,8 @@ p { margin: 0 0 16px; }
 .b, .strong { font-weight: 600; }
 .muted { color: var(--muted); }
 .num { font-variant-numeric: tabular-nums; }
+/* Una cifra de tabla no se parte en dos renglones («1 900» con espacio común en el HTML). */
+td.num { white-space: nowrap; }
 .nowrap { white-space: nowrap; }
 .lead { font-size: 15px; line-height: 24px; }
 .label { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
