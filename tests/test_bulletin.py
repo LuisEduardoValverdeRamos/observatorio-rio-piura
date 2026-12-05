@@ -64,11 +64,43 @@ def test_upstream_cut_in_orange_is_listed_with_its_last_reading():
 def test_image_band_says_when_a_red_reading_is_old():
     latest = _latest({"210503": {"quality": "stale", "value": 1950.0, "status": "rojo", "time_local": "2026-11-28T12:00:00-05:00", "trend": STALE_TREND}})
     city = next(s for s in latest.stations if s.code == "210503")
-    main, detail = band_lines(city)
+    main, detail = band_lines(city, latest.generated_at_utc)
     assert main.replace("\xa0", " ") == "ROJO · 1 950 m³/s · SIN DATO RECIENTE"
     assert "sin dato desde entonces" in detail
     live = next(s for s in latest.stations if s.code == "47E0B1DE")
-    assert "SIN DATO RECIENTE" not in band_lines(live)[0]
+    assert "SIN DATO RECIENTE" not in band_lines(live, latest.generated_at_utc)[0]
+
+
+TO_CITY = {"to_code": "210503", "to_name": "Puente Eguiguren (ciudad de Piura)", "source": "prueba", "status": "estimate"}
+
+
+def test_upstream_cut_while_rising_gets_arrival_from_its_last_reading():
+    # Ñácara normal (400 m³/s), subiendo 100 m³/s en 6 h, cortada a las 12:00; el boletín es de las 16:36.
+    series = [[f"2026-11-28T{h:02d}:00", 300.0 + (h - 6) * 100 / 6] for h in range(6, 13)]
+    latest = _latest({"47E0415A": {"quality": "stale", "value": 400.0, "status": "normal", "time_local": "2026-11-28T12:00:00-05:00",
+                                   "trend": STALE_TREND, "series_72h": series, "downstream": [{**TO_CITY, "hours_min": 10.0, "hours_max": 36.0}]}})
+    text = render_bulletin(latest)
+    assert ("• Aguas arriba, Puente Ñácara: sin dato reciente (último: 400 m³/s, 28 nov, 12:00), subía. Con ese dato, el agua "
+            "llegaría a la ciudad entre el 28 nov, 22:00 y el 30 nov, 00:00 (estimación con el último dato)") in text
+
+
+def test_old_color_expires_after_24_hours():
+    # Ñácara cortada en naranja hace 30,6 h: su ventana (hasta 36 h) sigue abierta, pero pasaron 24 h.
+    latest = _latest({"47E0415A": {"quality": "stale", "value": 900.0, "status": "naranja", "time_local": "2026-11-27T10:00:00-05:00",
+                                   "trend": STALE_TREND, "downstream": [{**TO_CITY, "hours_min": 10.0, "hours_max": 36.0}]}})
+    text = render_bulletin(latest)
+    assert "• Puente Ñácara: sin dato reciente: el último dato (27 nov, 10:00) estaba en naranja\n" in text
+    assert "NARANJA" not in text and "llegaría" not in text
+
+
+def test_old_color_expires_when_the_arrival_window_is_over():
+    # Tambogrande cortada en amarillo hace 20,6 h: menos de 24 h, pero su ventana (7-18 h) ya terminó.
+    latest = _latest({"47E0522C": {"quality": "stale", "value": 800.0, "status": "amarillo", "time_local": "2026-11-27T20:00:00-05:00",
+                                   "trend": STALE_TREND, "downstream": [{**TO_CITY, "hours_min": 7.0, "hours_max": 18.0}]}})
+    text = render_bulletin(latest)
+    assert "• Tambogrande: sin dato reciente: el último dato (27 nov, 20:00) estaba en amarillo; la hora estimada de llegada a la ciudad ya pasó" in text
+    tambogrande = next(s for s in latest.stations if s.code == "47E0522C")
+    assert band_lines(tambogrande, latest.generated_at_utc) == ("SIN DATO RECIENTE", "El último dato (27 nov, 20:00) estaba en amarillo")
 
 
 def test_image_renders_with_stale_stations(tmp_path):

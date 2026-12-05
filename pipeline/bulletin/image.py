@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 from pipeline import fmt
-from pipeline.bulletin.text import is_old_alert, is_rain_warning, shown_status, status_label
+from pipeline.bulletin.text import is_expired_alert, is_old_alert, is_rain_warning, shown_status, status_label
 from pipeline.models import Latest, StationState
 
 W, H = 1080, 1350
@@ -38,25 +39,27 @@ def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.I
     return ImageFont.load_default(size)
 
 
-def _status_label(s: StationState | None) -> str:
-    return "SIN DATO" if s is None else status_label(s)
+def _status_label(s: StationState | None, now: datetime) -> str:
+    return "SIN DATO" if s is None else status_label(s, now)
 
 
 def _since(s: StationState) -> str:
     return fmt.day_hour(s.time_local) if s.time_local else "hace más de 72 horas"
 
 
-def band_lines(s: StationState | None) -> tuple[str, str]:
+def band_lines(s: StationState | None, now: datetime) -> tuple[str, str]:
     """Línea grande y línea de detalle de la franja de un río. Regla del dato viejo (D49): un último dato en
-    color conserva el color y la línea grande lo dice («ROJO · 1 770 m³/s · SIN DATO RECIENTE»); si era
-    normal o sin umbral, la franja va en gris y el valor solo aparece como último dato."""
+    color conserva el color y la línea grande lo dice («ROJO · 1 770 m³/s · SIN DATO RECIENTE») hasta que
+    vence su plazo; si era normal o sin umbral, o si venció, la franja va en gris."""
     if s is None or s.value is None:
         return "SIN DATO", "Sin dato en las últimas 72 horas"
     if s.quality == "ok":
         trend = s.trend.label or "sin dato de tendencia"
-        return f"{_status_label(s)} · {fmt.value(s.value, s.unit)}", f"Dato de las {fmt.hour(s.time_local)} · {trend}"
-    if is_old_alert(s):
-        return f"{_status_label(s)} · {fmt.value(s.value, s.unit)} · SIN DATO RECIENTE", f"Último dato: {_since(s)} · sin dato desde entonces"
+        return f"{_status_label(s, now)} · {fmt.value(s.value, s.unit)}", f"Dato de las {fmt.hour(s.time_local)} · {trend}"
+    if is_old_alert(s, now):
+        return f"{_status_label(s, now)} · {fmt.value(s.value, s.unit)} · SIN DATO RECIENTE", f"Último dato: {_since(s)} · sin dato desde entonces"
+    if is_expired_alert(s, now):
+        return "SIN DATO RECIENTE", f"El último dato ({_since(s)}) estaba en {s.status}"
     return "SIN DATO RECIENTE", f"Último dato: {fmt.value(s.value, s.unit)}, {_since(s)}"
 
 
@@ -67,12 +70,12 @@ def _fitted(draw: ImageDraw.ImageDraw, text: str, size: int, width: float) -> Im
     return _font(size, True)
 
 
-def _band(draw: ImageDraw.ImageDraw, y: int, title: str, s: StationState | None) -> int:
-    fill, ink = STATUS_COLORS[shown_status(s) if s else None]
+def _band(draw: ImageDraw.ImageDraw, y: int, title: str, s: StationState | None, now: datetime) -> int:
+    fill, ink = STATUS_COLORS[shown_status(s, now) if s else None]
     h = 172
     draw.rounded_rectangle((MARGIN, y, W - MARGIN, y + h), radius=22, fill=fill)
     draw.text((MARGIN + 30, y + 18), title, font=_font(34, True), fill=ink)
-    main, detail = band_lines(s)
+    main, detail = band_lines(s, now)
     draw.text((MARGIN + 30, y + 62), main, font=_fitted(draw, main, 54, W - 2 * MARGIN - 60), fill=ink)
     draw.text((MARGIN + 30, y + 126), detail, font=_font(30), fill=ink)
     return y + h + 20
@@ -96,17 +99,17 @@ def _wrapped(draw: ImageDraw.ImageDraw, y: int, text: str, size: int, bold: bool
     return y
 
 
-def _row(draw: ImageDraw.ImageDraw, y: int, s: StationState) -> int:
-    fill, ink = STATUS_COLORS[shown_status(s)]
+def _row(draw: ImageDraw.ImageDraw, y: int, s: StationState, now: datetime) -> int:
+    fill, ink = STATUS_COLORS[shown_status(s, now)]
     draw.line((MARGIN, y - 10, W - MARGIN, y - 10), fill=LINE, width=2)
     draw.text((MARGIN, y), s.name, font=_font(34, True), fill=INK)
     detail = (s.trend.label or "sin dato de tendencia") if s.quality == "ok" else f"sin dato desde {_since(s)}"
     draw.text((MARGIN, y + 44), f"{s.place} · {detail}", font=_font(26), fill=MUTED)
-    # Un dato viejo normal no se muestra como caudal de ahora.
-    value = fmt.value(s.value, s.unit) if s.quality == "ok" or is_old_alert(s) else "—"
+    # Un dato viejo normal, o en color pero vencido, no se muestra como caudal de ahora.
+    value = fmt.value(s.value, s.unit) if s.quality == "ok" or is_old_alert(s, now) else "—"
     vw = draw.textlength(value, font=_font(34, True))
     draw.text((W - MARGIN - vw, y), value, font=_font(34, True), fill=INK)
-    label = _status_label(s)
+    label = _status_label(s, now)
     lw = draw.textlength(label, font=_font(24, True))
     draw.rounded_rectangle((W - MARGIN - lw - 28, y + 44, W - MARGIN, y + 80), radius=18, fill=fill)
     draw.text((W - MARGIN - lw - 14, y + 48), label, font=_font(24, True), fill=ink)
@@ -134,17 +137,18 @@ def render_png(latest: Latest, path: Path) -> None:
         more = f" (y {len(rain) - 1} más)" if len(rain) > 1 else ""
         y = _wrapped(draw, y, f"Lluvia: aviso N.° {w.number} de SENAMHI{more}, nivel {fmt.warning_level(w.level)}, {when}.", 28, True) + 12
 
-    y = _band(draw, y, "Río Piura en la ciudad (Puente Eguiguren)", st.get("210503"))
+    now = latest.generated_at_utc
+    y = _band(draw, y, "Río Piura en la ciudad (Puente Eguiguren)", st.get("210503"), now)
     draw.text((MARGIN, y - 8), "Bajo Piura: no tiene estación. La referencia es la ciudad.", font=_font(28, True), fill=INK)
     y += 46
     draw.text((MARGIN, y), "Aguas arriba de la ciudad", font=_font(28, True), fill=MUTED)
     y += 50
     for code in ("47E0415A", "47E0522C"):
         if code in st:
-            y = _row(draw, y, st[code])
+            y = _row(draw, y, st[code], now)
 
     y += 6
-    y = _band(draw, y, "Río Chira en Amotape (Puente Simón Rodríguez)", st.get("47E0B1DE"))
+    y = _band(draw, y, "Río Chira en Amotape (Puente Simón Rodríguez)", st.get("47E0B1DE"), now)
     text = "El Chira pasa por Sullana y Amotape, no por el Bajo Piura."
     outflow = next((r for r in (latest.pechp.rows if latest.pechp else []) if r.label == "Poechos: descarga total al Chira"), None)
     if outflow and outflow.at_07h is not None:
