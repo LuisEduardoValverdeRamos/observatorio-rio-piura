@@ -281,6 +281,7 @@ function adminApp(L) {
     const pub = h("div", { class: "publico" },
       h("h3", null, "Lo que se publica"),
       h("label", { for: lugar.id }, "Lugar de referencia"),
+      h("p", { class: "small" }, "Quite números de casa, nombres y teléfonos."),
       lugar,
       h("label", { for: nota.id }, "Texto (opcional)"),
       nota,
