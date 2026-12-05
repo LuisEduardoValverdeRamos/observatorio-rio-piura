@@ -10,6 +10,8 @@ const HOVER = matchMedia("(hover: hover)");
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const UPLOT_JS = "vendor/uplot-1.6.31/uPlot.iife.min.js";
 const UPLOT_CSS = "vendor/uplot-1.6.31/uPlot.min.css";
+// uPlot multiplica por la densidad de la pantalla el tamaño de letra de los ejes: va en px CSS, sin escalar.
+const AXIS_FONT = `12px Inter, "Segoe UI", system-ui, sans-serif`;
 const ML_JS = "js/mapa-interactivo.js";
 const IMPACTS_URL = "data/impactos.json";
 const DETAIL_KEY = "observatorio-piura:mapa-detallado";
@@ -23,7 +25,7 @@ const CONF = { documented: "documentado", press: "versión de prensa", testimony
 Object.assign(state, {
   view: "summary", code: null, pushed: false, origin: null, first: true,
   mode: "72", crests: false, area: null, season: null, seasonFailed: false,
-  impacts: null, impactsFailed: false, plot: null,
+  impacts: null, impactsFailed: false, plot: null, plotWatch: null,
 });
 
 function loadScript(src) {
@@ -1007,7 +1009,19 @@ function ensureUplot() {
 }
 
 function destroyPlot() {
+  if (state.plotWatch) { state.plotWatch.disconnect(); state.plotWatch = null; }
   if (state.plot) { state.plot.destroy(); state.plot = null; }
+}
+
+// Alto del gráfico: más bajo en el celular.
+const plotHeight = () => (DESK.matches ? 240 : 200);
+
+// Ancho en píxeles de un texto con la letra de los ejes, para que el eje Y deje sitio a «1 000».
+let measureCtx = null;
+function textWidth(str) {
+  measureCtx = measureCtx || document.createElement("canvas").getContext("2d");
+  measureCtx.font = AXIS_FONT;
+  return measureCtx.measureText(str).width;
 }
 
 // Escala: el máximo de la serie o el umbral siguiente, si no está más de tres veces arriba; con los máximos
@@ -1086,6 +1100,18 @@ async function drawHydro(animate) {
     return;
   }
   if (stationByCode(state.code) !== s || $("hydro") !== box) return;
+  // En la hoja inferior el contenedor puede no tener ancho todavía: se espera a que lo tenga.
+  if (!box.clientWidth && window.ResizeObserver) {
+    const wait = new ResizeObserver(() => {
+      if (!box.clientWidth) return;
+      wait.disconnect();
+      if (state.plotWatch === wait) state.plotWatch = null;
+      if ($("hydro") === box) drawHydro(animate);
+    });
+    state.plotWatch = wait;
+    wait.observe(box);
+    return;
+  }
   box.innerHTML = "";
   box.classList.toggle("enter", !!animate && !REDUCED.matches);
   // Un hueco de más de 3 horas (1,5 días en la temporada) corta la línea.
@@ -1096,9 +1122,10 @@ async function drawHydro(animate) {
     xs.push(t / 1000); ys.push(v);
   });
   const c = (n) => cssVar(n, box);
-  const pr = window.uPlot.pxRatio || 1;
-  const font = `${12 * pr}px Inter, "Segoe UI", system-ui, sans-serif`;
-  const bold = `600 ${12 * pr}px Inter, "Segoe UI", system-ui, sans-serif`;
+  // Lo que dibujan los ganchos va en píxeles del lienzo: ahí sí se multiplica por la densidad.
+  const pr = window.uPlot.pxRatio || devicePixelRatio || 1;
+  const font = `${Math.round(12 * pr)}px Inter, "Segoe UI", system-ui, sans-serif`;
+  const bold = `600 ${Math.round(12 * pr)}px Inter, "Segoe UI", system-ui, sans-serif`;
   const chartC = c("--chart");
   const levels = [["yellow", "--s-amarillo", "38", "--th-yellow", "Amarillo"], ["orange", "--s-naranja", "33", "--th-orange", "Naranja"], ["red", "--s-rojo", "1f", "--th-red", "Rojo"]];
   const text = (ctx, str, x, y, align, color, f) => {
@@ -1138,14 +1165,44 @@ async function drawHydro(animate) {
       ctx.strokeStyle = c("--ink-2"); ctx.lineWidth = 1 * pr;
       ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + width, y); ctx.stroke();
       const other = stationLabel(p.reference_station).toLowerCase() !== s.name.toLowerCase();
-      text(ctx, `${String(p.date).slice(0, 4)} · ${num(p.value)} ${unitLabel(unit)}${other ? " (otra estación)" : ""}`, left + width - 4 * pr, y - 4 * pr, "right", c("--ink-2"), font);
+      // Si una línea de umbral pasa justo encima, el rótulo va debajo del máximo.
+      const crowded = levels.some(([k]) => {
+        const v = th[k];
+        if (v === null || v === undefined || v > hi) return false;
+        const ty = u.valToPos(v, "y", true);
+        return ty < y && ty > y - 16 * pr;
+      });
+      // En pantallas angostas el rótulo va corto; la nota de abajo dice dónde se midió.
+      const crestText = narrow ? `${String(p.date).slice(0, 4)} · ${num(p.value)}` : `${String(p.date).slice(0, 4)} · ${num(p.value)} ${unitLabel(unit)}${other ? " (otra estación)" : ""}`;
+      text(ctx, crestText, left + width - 4 * pr, crowded ? y + 15 * pr : y - 4 * pr, "right", c("--ink-2"), font);
     }
     ctx.setLineDash([]);
+    // Rótulo de cada umbral: arriba o abajo de la línea, a la izquierda o a la derecha; el primer lugar
+    // que deja la curva a 8 px o más del texto o, si ninguno, el que más se aleja.
+    const { height } = u.bbox;
+    ctx.font = bold;
     levels.forEach(([k, , , line, name]) => {
       const v = th[k];
       if (v === null || v === undefined || v > hi) return;
+      const label = `${name} · ${num(v, decimals(unit))}`;
       const y = u.valToPos(v, "y", true);
-      text(ctx, `${name} · ${num(v, decimals(unit))}`, left + 6 * pr, Math.max(top + 12 * pr, y - 4 * pr), "left", c(line), bold);
+      const tw = ctx.measureText(label).width, th12 = 12 * pr;
+      const spots = [[false, -4 * pr], [true, -4 * pr], [false, 15 * pr], [true, 15 * pr]]
+        .filter(([, dy]) => y + dy - th12 >= top && y + dy <= top + height - 2 * pr);
+      const room = ([right, dy]) => {
+        const xa = right ? left + width - 6 * pr - tw : left + 6 * pr, xb = xa + tw, mid = y + dy - th12 / 2;
+        let d = Infinity;
+        for (let i = 0; i < xs.length; i++) {
+          if (ys[i] === null) continue;
+          const px = u.valToPos(xs[i], "x", true);
+          if (px >= xa - 4 * pr && px <= xb + 4 * pr) d = Math.min(d, Math.abs(u.valToPos(ys[i], "y", true) - mid));
+        }
+        return d / pr;
+      };
+      // 8 px de aire más medio alto de letra, medido desde el centro del rótulo.
+      const best = spots.find((sp) => room(sp) >= 14) || spots.slice().sort((a, b) => room(b) - room(a))[0] || [false, -4 * pr];
+      const [right, dy] = best;
+      text(ctx, label, right ? left + width - 6 * pr : left + 6 * pr, Math.max(top + th12, y + dy), right ? "right" : "left", c(line), bold);
     });
     // Último dato: un punto al final de la línea.
     const i = ys.length - 1 - [...ys].reverse().findIndex((v) => v !== null);
@@ -1175,7 +1232,9 @@ async function drawHydro(animate) {
     return out;
   };
   const width = Math.max(240, box.clientWidth);
-  const height = DESK.matches ? 240 : 200;
+  const height = plotHeight();
+  const narrow = width < 480;
+  const fmtY = (v) => num(v, decimals(unit));
   const opts = {
     width, height,
     padding: [12, 8, 0, 0],
@@ -1185,15 +1244,17 @@ async function drawHydro(animate) {
     tzDate: (ts) => window.uPlot.tzDate(new Date(ts * 1000), TZ),
     axes: [
       {
-        stroke: c("--muted"), font, size: 32, gap: 6,
+        stroke: c("--muted"), font: AXIS_FONT, size: 32, gap: 6, space: narrow ? 64 : 80,
         grid: { stroke: c("--line"), width: 1, dash: [2, 4] }, ticks: { show: false },
         splits: days ? undefined : limaMidnights,
         values: (u, sp) => sp.map((v) => (days ? day(v * 1000) : weekdayFmt.format(v * 1000).replace(".", "").replace(",", ""))),
       },
       {
-        stroke: c("--muted"), font, size: 52, gap: 6,
+        stroke: c("--muted"), font: AXIS_FONT, gap: 6, space: 28,
+        // Ancho fijo de 48 px, o más si el número más largo no cabe.
+        size: (u, vals) => Math.max(48, Math.ceil(Math.max(0, ...(vals || []).map((t) => textWidth(String(t))))) + 14),
         grid: { stroke: c("--line"), width: 1 }, ticks: { show: false },
-        values: (u, sp) => sp.map((v) => num(v, decimals(unit))),
+        values: (u, sp) => sp.map(fmtY),
       },
     ],
     series: [{}, { stroke: chartC, width: 2, fill: chartC + "1f", points: { show: false }, spanGaps: false }],
@@ -1201,6 +1262,20 @@ async function drawHydro(animate) {
   };
   state.plot = new window.uPlot(opts, [xs, ys], box);
   box.appendChild(tip);
+  // Si cambia el ancho del contenedor (giro del teléfono, panel, hoja), el gráfico se ajusta sin rehacerse.
+  if (window.ResizeObserver) {
+    let lastW = width;
+    const plot = state.plot;
+    const watch = new ResizeObserver(() => {
+      const w = Math.max(240, box.clientWidth);
+      if (!box.clientWidth || (w === lastW && plot.height === plotHeight()) || state.plot !== plot) return;
+      lastW = w;
+      tip.hidden = true;
+      plot.setSize({ width: w, height: plotHeight() });
+    });
+    watch.observe(box);
+    state.plotWatch = watch;
+  }
   // En pantallas táctiles, arrastrar el dedo sobre el gráfico mueve el cursor.
   const over = state.plot.over;
   over.style.touchAction = "pan-y";
@@ -1368,7 +1443,8 @@ window.addEventListener("resize", () => {
   if (innerWidth === lastWidth) return;
   lastWidth = innerWidth;
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (state.view === "station" && state.plot) drawHydro(false); }, 200);
+  // Sin ResizeObserver, el gráfico se rehace con el ancho nuevo.
+  if (!window.ResizeObserver) resizeTimer = setTimeout(() => { if (state.view === "station" && state.plot) drawHydro(false); }, 200);
 });
 DESK.addEventListener && DESK.addEventListener("change", () => { sheet.set(sheet.pos); showTip(null); });
 document.addEventListener("obs:tema", () => { if (state.view === "station" && state.plot) drawHydro(false); });
