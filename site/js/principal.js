@@ -18,7 +18,6 @@ const NUDGE = { "47E0D438": [-12, -9] };
 const TONE = { normal: "n", amarillo: "a", naranja: "o", rojo: "r", none: "x" };
 const KIND = { record: "Máximo registrado", impact: "Qué pasó", nodamage: "Sin desborde", reference: "Referencia" };
 const CONF = { documented: "documentado", press: "versión de prensa", testimony: "testimonio o crónica", estimate: "estimación" };
-const LEVEL_PLURAL = { rojo: "rojos", naranja: "naranja", amarillo: "amarillos" };
 
 Object.assign(state, {
   view: "summary", code: null, pushed: false, origin: null, first: true,
@@ -642,16 +641,19 @@ function longDate(iso) {
   return `el ${f.format(d).replace(/ de (\d{4})$/, " de $1")} a las ${hour(iso)}`;
 }
 
-// Texto de SENAMHI para un nivel: el aviso vigente de ese nivel, primero el de la misma estación, después
-// el del mismo río, después Piura o Chira. Sin aviso, «sin dato verificado».
+// Texto de SENAMHI para un nivel: solo un aviso vigente de ese nivel para la misma estación o para el mismo
+// río (el de la estación o su cuenca), primero el de la estación y, entre varios, el más reciente. Se nombra
+// el aviso, la estación, el río y la fecha. Sin aviso de ese nivel para ese río, se dice.
 function levelText(level, s, data) {
   const squash = (t) => plain(stationLabel(t)).replace(/[^A-Z0-9]/g, "");
-  const list = (data.hydro_warnings || []).filter((w) => w.level === level && w.danger);
-  if (!list.length) return "Texto de SENAMHI para este nivel: sin dato verificado.";
-  const rank = (w) => (squash(w.station) === squash(s.name) ? 0 : plain(riverOf(w)) === plain(s.river) ? 1 : ["PIURA", "CHIRA"].includes(plain(riverOf(w))) ? 2 : 3);
-  const w = list.slice().sort((a, b) => rank(a) - rank(b) || String(b.issued_utc || "").localeCompare(String(a.issued_utc || "")))[0];
+  const rivers = [s.river, s.basin].map(plain);
+  const own = (w) => squash(w.station) === squash(s.name);
+  const list = (data.hydro_warnings || []).filter((w) => w.level === level && w.danger && (own(w) || (riverOf(w) && rivers.includes(plain(riverOf(w))))));
+  if (!list.length) return `No hay un aviso ${level} vigente de SENAMHI para este río.`;
+  const w = list.slice().sort((a, b) => (own(b) ? 1 : 0) - (own(a) ? 1 : 0) || String(b.issued_utc || "").localeCompare(String(a.issued_utc || "")))[0];
   const first = w.danger.split(". ")[0].replace(/\.$/, "");
-  return `En sus avisos ${LEVEL_PLURAL[level]}, SENAMHI escribe «${esc(first.charAt(0).toLowerCase() + first.slice(1))}» (aviso N.° ${esc(w.number)}, ${esc(stationLabel(w.station))}, ${day(w.issued_utc)}).`;
+  const river = riverOf(w) ? `, río ${esc(riverOf(w))}` : "";
+  return `En el aviso N.° ${esc(w.number)} (${esc(level)}) para ${esc(stationLabel(w.station))}${river}, del ${day(w.issued_utc)}, SENAMHI escribe «${esc(first.charAt(0).toLowerCase() + first.slice(1))}».`;
 }
 
 function sourcesHtml(row, area) {
