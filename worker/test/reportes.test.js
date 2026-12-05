@@ -123,6 +123,22 @@ test("sin IP_KEY el Worker no recibe reportes", async () => {
   assert.equal(env.DB.rows("SELECT * FROM reportes").length, 0);
 });
 
+test("un reintento con el mismo envio_id no crea otro reporte ni cuenta en el límite", async () => {
+  const env = makeEnv({ LIMITE_POR_HORA: "1" });
+  const envio_id = "3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b";
+  const first = await send(env, { envio_id }, { photo: sampleJpeg() });
+  assert.equal(first.res.status, 201);
+  const again = await send(env, { envio_id: envio_id.toUpperCase() }, { photo: sampleJpeg() });
+  assert.equal(again.res.status, 200);
+  assert.equal(again.data.codigo, first.data.codigo);
+  assert.equal(again.data.repetido, true);
+  assert.equal(env.DB.rows("SELECT * FROM reportes").length, 1);
+  assert.equal(env.FOTOS.objects.size, 1);
+  assert.deepEqual(env.DB.rows("SELECT n FROM envios"), [{ n: 1 }], "el reintento no se contó");
+  assert.equal((await send(env, { envio_id: "00000000-0000-4000-8000-000000000001" })).res.status, 429, "otro envío sí cuenta");
+  assert.equal((await send(env, { envio_id: "no-es-un-uuid" })).res.status, 400);
+});
+
 test("la tarea programada borra las huellas de más de 24 h", async () => {
   const env = makeEnv();
   await send(env);

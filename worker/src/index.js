@@ -117,6 +117,11 @@ export async function handleReport(request, env, now = new Date()) {
     const result = validate(form, now);
     if (!result.ok) return reply({ ok: false, error: "validacion", mensaje: "Revise los campos marcados.", campos: result.errors }, 400);
 
+    // Reintento de un envío que ya llegó (se perdió la respuesta): se devuelve el mismo código, sin
+    // guardar otro reporte ni contarlo en el límite por hora.
+    const earlier = await sameSubmission(env, result.data.envio_id);
+    if (earlier) return reply({ ok: true, codigo: earlier, repetido: true }, 200);
+
     let image = null;
     const photo = form.get("foto");
     if (photo && typeof photo !== "string" && photo.size > 0) {
@@ -179,21 +184,33 @@ export async function underHourlyLimit(env, ip, now) {
   return n <= limit;
 }
 
+async function sameSubmission(env, envioId) {
+  if (!envioId) return null;
+  const row = await env.DB.prepare("SELECT codigo FROM reportes WHERE envio_id = ?").bind(envioId).first();
+  return row ? row.codigo : null;
+}
+
+// Devuelve el código del reporte guardado. Si mientras tanto llegó el mismo envío (dos reintentos a la
+// vez), devuelve el código de ese.
 async function store(env, data, image, now) {
   const stamp = isoUtc(now);
   for (let attempt = 0; attempt < 6; attempt++) {
     const codigo = newCode();
     const key = image ? `fotos/${codigo}.jpg` : null;
     const { meta } = await env.DB.prepare(
-      `INSERT INTO reportes (codigo, tipo, profundidad, tendencia, distrito, lugar, detalle, lat_celda, lon_celda,
+      `INSERT INTO reportes (codigo, envio_id, tipo, profundidad, tendencia, distrito, lugar, detalle, lat_celda, lon_celda,
                              visto_en, recibido_en, consentimiento, foto_estado, foto_clave, actualizado_en)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (codigo) DO NOTHING`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
     ).bind(
-      codigo, data.tipo, data.profundidad, data.tendencia, data.distrito, data.lugar, data.detalle,
+      codigo, data.envio_id, data.tipo, data.profundidad, data.tendencia, data.distrito, data.lugar, data.detalle,
       data.lat, data.lon, isoUtc(data.visto), stamp, data.consentimiento,
       image ? "pendiente" : "ninguna", key, stamp,
     ).run();
-    if (!meta.changes) continue; // el código ya existía: se prueba otro
+    if (!meta.changes) {
+      const earlier = await sameSubmission(env, data.envio_id);
+      if (earlier) return earlier;
+      continue; // el código ya existía: se prueba otro
+    }
     if (image) {
       try {
         await env.FOTOS.put(key, image.bytes, { httpMetadata: { contentType: "image/jpeg" } });

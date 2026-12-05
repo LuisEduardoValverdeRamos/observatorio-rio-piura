@@ -135,8 +135,19 @@
       visto: `${String(data.get("visto")).slice(0, 16)}-05:00`,
       consentimiento: $("consentimiento").checked ? $("consentimiento").value : "",
       sitio_web: data.get("sitio_web") || "",
+      // Un identificador por reporte: si se pierde la respuesta y se reintenta, el Worker no lo guarda dos veces.
+      envio_id: uuid(),
     };
-    return { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, creado: Date.now(), campos, foto: photoBlob };
+    return { id: campos.envio_id, creado: Date.now(), campos, foto: photoBlob };
+  }
+
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const hex = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   }
 
   function resetForm() {

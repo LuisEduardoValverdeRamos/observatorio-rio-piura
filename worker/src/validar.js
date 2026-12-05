@@ -100,5 +100,12 @@ export function validate(form, now = new Date()) {
   if (!/^v\d{1,3}$/.test(consentimiento)) errors.consentimiento = "Para enviar, marque la casilla de consentimiento.";
   data.consentimiento = consentimiento;
 
+  // Identificador del envío (UUID que genera el teléfono). Es opcional; si viene, debe ser un UUID.
+  const envio = field(form, "envio_id").trim().toLowerCase();
+  if (envio && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(envio)) {
+    errors.envio_id = "El envío no es válido. Vuelva a cargar la página.";
+  }
+  data.envio_id = envio || null;
+
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, data };
 }
