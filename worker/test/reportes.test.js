@@ -191,6 +191,8 @@ test("GET / dice si falta configurar algo, sin mostrar secretos; otros métodos 
   assert.match(await text(makeEnv({ TURNSTILE: undefined })), /Turnstile: FALTA/);
   assert.match(await text(makeEnv({ IP_KEY: "" })), /huellas de conexión: FALTA/);
   assert.match(await text(makeEnv()), /Turnstile: desactivado/);
+  assert.match(await text(makeEnv({ FECHA_BORRADO: "2027-05-31" })), /Borrado programado: 2027-05-31/);
+  assert.match(await text(makeEnv()), /Borrado programado: sin fecha/);
   assert.equal((await worker.fetch(new Request("https://w.example/", { method: "POST" }), makeEnv())).status, 405);
 });
 

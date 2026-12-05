@@ -27,8 +27,9 @@ import json
 import logging
 import os
 import re
+import tomllib
 from collections.abc import Callable, Mapping
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -38,7 +39,7 @@ from PIL import Image
 from pydantic import BaseModel, ValidationError
 
 from pipeline import files
-from pipeline.settings import CONFIG_DIR, DATA_DIR, HISTORY_DIR, LIMA, USER_AGENT
+from pipeline.settings import CONFIG_DIR, DATA_DIR, HISTORY_DIR, LIMA, ROOT, USER_AGENT
 from pipeline.transform import derive, history
 
 log = logging.getLogger(__name__)
@@ -46,6 +47,7 @@ log = logging.getLogger(__name__)
 ENV_URL = "OBSERVATORIO_REPORTES_URL"
 ENV_TOKEN = "OBSERVATORIO_REPORTES_TOKEN"
 CONFIG_PATH = CONFIG_DIR / "reportes.yml"
+WRANGLER_TOML = ROOT / "worker" / "wrangler.toml"
 REPORTES_DIR = DATA_DIR / "reportes"
 CELL = 0.005
 MAX_SIDE = 1280
@@ -94,25 +96,40 @@ def load_config(path: Path | None = None) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def missing_to_open(cfg: Mapping) -> list[str]:
-    """Lo que falta en reportes.yml para abrir la pestaña al público (vacío: nada)."""
+def wrangler_deletion_date() -> str:
+    """FECHA_BORRADO de worker/wrangler.toml (la del repositorio; la desplegada se ve en GET / del Worker)."""
+    try:
+        data = tomllib.loads(WRANGLER_TOML.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return ""
+    return str((data.get("vars") or {}).get("FECHA_BORRADO") or "").strip()
+
+
+def missing_to_open(cfg: Mapping, today: date | None = None) -> list[str]:
+    """Lo que falta para abrir la pestaña al público (vacío: nada). Pasada la fecha de borrado, la
+    temporada terminó y la pestaña se cierra sola en el siguiente armado."""
     missing = [key for key in REQUIRED_TO_OPEN if not str(cfg.get(key) or "").strip()]
     endpoint = str(cfg.get("endpoint") or "").strip()
     if endpoint and not endpoint.startswith("https://"):
         missing.append("endpoint (debe empezar con https://)")
-    date = str(cfg.get("fecha_borrado") or "").strip()
-    if date:
+    deletion = str(cfg.get("fecha_borrado") or "").strip()
+    if deletion:
         try:
-            datetime.strptime(date, "%Y-%m-%d")
+            day = datetime.strptime(deletion, "%Y-%m-%d").date()
         except ValueError:
             missing.append("fecha_borrado (formato AAAA-MM-DD)")
+        else:
+            if (today or datetime.now(LIMA).date()) >= day:
+                missing.append("fecha_borrado (ya pasó: la recepción de esta temporada terminó)")
+            if wrangler_deletion_date() != deletion:
+                missing.append("FECHA_BORRADO en worker/wrangler.toml (debe ser igual a fecha_borrado)")
     if str(cfg.get("anpd") or "pendiente").strip().lower() == "pendiente":
         missing.append("anpd")
     return missing
 
 
-def is_open(cfg: Mapping) -> bool:
-    return cfg.get("abierto") is True and not missing_to_open(cfg)
+def is_open(cfg: Mapping, today: date | None = None) -> bool:
+    return cfg.get("abierto") is True and not missing_to_open(cfg, today)
 
 
 def district_stations(cfg: Mapping) -> dict[str, tuple[str, str | None]]:

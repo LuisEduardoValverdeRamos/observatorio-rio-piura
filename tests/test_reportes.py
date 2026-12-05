@@ -7,7 +7,7 @@ import io
 import json
 import re
 import zlib
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -56,13 +56,39 @@ def test_the_tab_only_opens_with_everything_in_place():
     cfg = reportes.load_config()
     # Si alguien pone abierto: true sin completar lo demás, este test lo avisa antes de publicar.
     assert not cfg["abierto"] or not reportes.missing_to_open(cfg)
+
+
+def test_open_requires_the_same_deletion_date_in_wrangler_toml():
+    cfg = reportes.load_config()
+    if cfg["abierto"]:
+        assert reportes.wrangler_deletion_date() == str(cfg["fecha_borrado"]), "FECHA_BORRADO de wrangler.toml"
+
+
+def _wrangler(tmp_path, monkeypatch, deletion: str) -> None:
+    path = tmp_path / "wrangler.toml"
+    path.write_text(f'name = "x"\n[vars]\nFECHA_BORRADO = "{deletion}"\n', encoding="utf-8")
+    monkeypatch.setattr(reportes, "WRANGLER_TOML", path)
+
+
+def test_what_is_missing_to_open(tmp_path, monkeypatch):
+    _wrangler(tmp_path, monkeypatch, "2027-05-31")
+    today = date(2026, 12, 5)
     ready = {"abierto": True, "endpoint": "https://w.example/reportes", "turnstile_site_key": "0x4AAA", "contacto_borrado": "datos@example.pe", "fecha_borrado": "2027-05-31", "anpd": "no aplica"}
-    assert reportes.is_open(ready)
-    assert reportes.missing_to_open({**ready, "anpd": "pendiente"}) == ["anpd"]
-    assert reportes.missing_to_open({**ready, "endpoint": "http://w.example"}) == ["endpoint (debe empezar con https://)"]
-    assert reportes.missing_to_open({**ready, "fecha_borrado": "31-05-2027"}) == ["fecha_borrado (formato AAAA-MM-DD)"]
-    assert not reportes.is_open({**ready, "abierto": False})
-    assert not reportes.is_open({**ready, "contacto_borrado": ""})
+    assert reportes.is_open(ready, today)
+    missing = lambda **change: reportes.missing_to_open({**ready, **change}, today)
+    assert missing(anpd="pendiente") == ["anpd"]
+    assert missing(endpoint="http://w.example") == ["endpoint (debe empezar con https://)"]
+    assert missing(fecha_borrado="31-05-2027") == ["fecha_borrado (formato AAAA-MM-DD)"]
+    assert missing(fecha_borrado="2027-06-30") == ["FECHA_BORRADO en worker/wrangler.toml (debe ser igual a fecha_borrado)"]
+    assert not reportes.is_open({**ready, "abierto": False}, today)
+    assert not reportes.is_open({**ready, "contacto_borrado": ""}, today)
+
+
+def test_the_tab_closes_by_itself_on_the_deletion_date(tmp_path, monkeypatch):
+    _wrangler(tmp_path, monkeypatch, "2027-05-31")
+    ready = {"abierto": True, "endpoint": "https://w.example/reportes", "turnstile_site_key": "0x4AAA", "contacto_borrado": "datos@example.pe", "fecha_borrado": "2027-05-31", "anpd": "no aplica"}
+    assert reportes.is_open(ready, date(2027, 5, 30))
+    assert reportes.missing_to_open(ready, date(2027, 5, 31)) == ["fecha_borrado (ya pasó: la recepción de esta temporada terminó)"]
 
 
 # ---------- Archivo de reportes ----------

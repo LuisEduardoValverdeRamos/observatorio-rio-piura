@@ -63,7 +63,7 @@ Todo se hace en PowerShell, en este equipo. Node.js ya está instalado (versión
    npx wrangler r2 bucket create observatorio-reportes-fotos
    ```
 
-8. **Revise `wrangler.toml`.** `ALLOWED_ORIGINS` ya tiene el sitio de GitHub Pages; agregue el dominio propio cuando exista, separado por una coma. Escriba en `FECHA_BORRADO` la fecha de borrado que decida (la propuesta es `2027-05-31`) y la misma en `pipeline/config/reportes.yml`.
+8. **Revise `wrangler.toml`.** `ALLOWED_ORIGINS` ya tiene el sitio de GitHub Pages; agregue el dominio propio cuando exista, separado por una coma. Escriba en `FECHA_BORRADO` la fecha de borrado que decida (la propuesta es `2027-05-31`) y la misma en `pipeline/config/reportes.yml`: si no coinciden, el armado no abre la pestaña. Cada vez que cambie `wrangler.toml`, vuelva a correr `npx wrangler deploy` (paso 9): lo que vale es lo desplegado, y `GET /` lo muestra (paso 15).
 
 9. **Despliegue el Worker.** Al final muestra la dirección, de la forma `https://observatorio-reportes.SU-SUBDOMINIO.workers.dev`. Anótela.
    ```
@@ -100,7 +100,7 @@ Todo se hace en PowerShell, en este equipo. Node.js ya está instalado (versión
       ```
       curl.exe https://observatorio-reportes.SU-SUBDOMINIO.workers.dev/
       ```
-      Debe decir «Turnstile: activo» y «Clave de las huellas de conexión: activa». Si dice «FALTA», el Worker no recibe reportes: vuelva al paso 12.
+      Debe decir «Turnstile: activo», «Clave de las huellas de conexión: activa» y «Borrado programado:» con la misma fecha de `reportes.yml`. Si dice «FALTA», el Worker no recibe reportes: vuelva al paso 12. Si la fecha no es la correcta, corrija `wrangler.toml` y despliegue de nuevo.
     - Con el sitio publicado, abra `…/observatorio-rio-piura/reportar.html` (dice «Página de prueba») y envíe un reporte de prueba con foto. Anote el código.
     - Abra `https://observatorio-reportes.SU-SUBDOMINIO.workers.dev/admin`, escriba el `ADMIN_TOKEN` y publique el reporte.
     - Después de la siguiente corrida horaria, el reporte aparece en «Reportes revisados» y en `data/reportes/`.

@@ -7,7 +7,9 @@
 # true: la página se enlaza en el menú y en el pie, y los buscadores pueden indexarla.
 # false: la página existe en el sitio armado, sin enlaces y con «noindex», solo para pruebas.
 # El armado solo la abre si además están completos endpoint, turnstile_site_key, contacto_borrado,
-# fecha_borrado y anpd (ver abajo). Si falta alguno, la deja cerrada y lo dice en la salida.
+# fecha_borrado y anpd (ver abajo), si fecha_borrado es igual a FECHA_BORRADO de worker/wrangler.toml
+# y si esa fecha todavía no llegó. Si algo falta o no cuadra, la deja cerrada y lo dice en la salida.
+# Desde la fecha de borrado, la pestaña se cierra sola en el siguiente armado.
 abierto: false
 
 # Dirección completa a la que el formulario envía el reporte: la del Worker más «/reportes».
@@ -17,16 +19,16 @@ endpoint: ""
 
 # Clave del sitio (pública) del widget de Turnstile, el filtro de Cloudflare contra robots.
 # La clave secreta del mismo widget va en el Worker con «wrangler secret put TURNSTILE_SECRET».
-# Vacío: el formulario no carga Turnstile y el Worker se apoya solo en el campo trampa y el límite por hora.
+# Vacío: el formulario no carga Turnstile, y el Worker, que lo exige, rechaza los envíos.
 turnstile_site_key: ""
 
 # Dónde pide una persona que se borre su reporte, con su código (correo o página web).
 # Pendiente: el correo público del proyecto no está decidido (D04). No usar el correo personal de Luis.
 contacto_borrado: ""
 
-# Fecha (AAAA-MM-DD) en que se borran todos los datos crudos: lo enviado tal cual, las fotos no
-# publicadas y los descartados. Lo publicado queda en el archivo abierto de la temporada.
-# Propuesta: 2027-05-31. Debe coincidir con FECHA_BORRADO en worker/wrangler.toml.
+# Fecha (AAAA-MM-DD) en que se borra todo lo guardado en Cloudflare: lo enviado tal cual, todas las
+# fotos (también las publicadas) y los descartados. El texto publicado queda en el archivo abierto de
+# la temporada. Propuesta: 2027-05-31. Debe ser igual a FECHA_BORRADO en worker/wrangler.toml.
 fecha_borrado: ""
 
 # Inscripción del banco de datos ante la Autoridad Nacional de Protección de Datos Personales

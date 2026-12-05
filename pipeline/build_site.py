@@ -146,7 +146,7 @@ def write_report_page(out: Path) -> None:
     esc = lambda t: html.escape(str(t), quote=True)
     is_open = reportes.is_open(cfg)
     if cfg.get("abierto") is True and not is_open:
-        print(f"Reportar sigue cerrada: falta en reportes.yml {', '.join(reportes.missing_to_open(cfg))}.")
+        print(f"Reportar sigue cerrada. Falta o no cuadra: {', '.join(reportes.missing_to_open(cfg))}.")
 
     contacts = {str(c["number"]): c for c in yaml.safe_load((CONFIG_DIR / "contacts.yml").read_text(encoding="utf-8")) or []}
     urgent = [contacts[n] for n in map(str, cfg.get("telefonos_urgencia") or []) if n in contacts]

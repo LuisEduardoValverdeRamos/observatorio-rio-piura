@@ -68,10 +68,13 @@ export function statusText(env) {
     falta: "FALTA el secreto TURNSTILE_SECRET: no se reciben reportes",
   }[turnstileMode(env)];
   const ipKey = String(env.IP_KEY || "").length >= MIN_IP_KEY ? "activa" : "FALTA el secreto IP_KEY: no se reciben reportes";
+  const date = String(env.FECHA_BORRADO || "");
+  const deletion = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "sin fecha (FECHA_BORRADO está vacío en wrangler.toml)";
   return [
     "Observatorio Río Piura: recepción de reportes ciudadanos.",
     `Turnstile: ${turnstile}`,
     `Clave de las huellas de conexión: ${ipKey}`,
+    `Borrado programado: ${deletion}`,
     "",
   ].join("\n");
 }
