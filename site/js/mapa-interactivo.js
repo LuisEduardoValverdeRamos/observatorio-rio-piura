@@ -98,8 +98,9 @@
         return [p.x, p.y];
       },
       zoom() { return map.getZoom(); },
-      zoomIn() { map.zoomIn({ duration: reduced ? 0 : 250 }); },
-      zoomOut() { map.zoomOut({ duration: reduced ? 0 : 250 }); },
+      // Alrededor del centro de lo visible: en el celular, la franja de mapa sobre la hoja inferior.
+      zoomIn(box) { map.zoomIn({ duration: reduced ? 0 : 250, offset: [0, -(box.h - box.vh) / 2] }); },
+      zoomOut(box) { map.zoomOut({ duration: reduced ? 0 : 250, offset: [0, -(box.h - box.vh) / 2] }); },
       // Lleva el punto al centro de lo visible; en el celular, la franja de mapa sobre la hoja inferior.
       centerOn(lon, lat, box) {
         const offset = box ? [0, -(box.h - box.vh) / 2] : [0, 0];

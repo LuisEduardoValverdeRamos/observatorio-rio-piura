@@ -207,8 +207,9 @@ const svgEngine = {
     this.cy = fy - (py - r.height / 2) / this.s;
     this.apply();
   },
-  zoomIn() { this.zoomAt(1.5); },
-  zoomOut() { this.zoomAt(1 / 1.5); },
+  // Los botones acercan y alejan alrededor del centro de lo visible (en el celular, sobre la hoja).
+  zoomIn(box) { this.zoomAt(1.5, box.w / 2, box.vh / 2); },
+  zoomOut(box) { this.zoomAt(1 / 1.5, box.w / 2, box.vh / 2); },
   // Lleva el punto al centro de lo visible (en el celular, la franja de mapa sobre la hoja).
   centerOn(lon, lat) {
     const box = visibleBox();
@@ -547,8 +548,8 @@ function mapColors() {
 }
 
 function setupMapControls() {
-  $("zoom-in").addEventListener("click", () => { map.touched = true; map.engine && map.engine.zoomIn(); });
-  $("zoom-out").addEventListener("click", () => { map.touched = true; map.engine && map.engine.zoomOut(); });
+  $("zoom-in").addEventListener("click", () => { map.touched = true; map.engine && map.engine.zoomIn(visibleBox()); });
+  $("zoom-out").addEventListener("click", () => { map.touched = true; map.engine && map.engine.zoomOut(visibleBox()); });
   const btn = $("layers-btn"), box = $("layers");
   btn.addEventListener("click", () => {
     box.hidden = !box.hidden;
