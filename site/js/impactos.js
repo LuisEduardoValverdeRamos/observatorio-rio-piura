@@ -44,7 +44,7 @@ function render(impacts, latest) {
       const old = st.quality !== "ok" || Date.now() - new Date(st.time_local).getTime() > (latest.stale_after_minutes || 180) * 60000;
       if (st.value !== null) {
         rows.push(old
-          ? { type: "now", flow: st.value, label: `ÚLTIMO DATO (${when(st.time_local)})`, text: `, sin dato reciente: ${st.name}` }
+          ? { type: "now", flow: st.value, label: "ÚLTIMO DATO", text: `: ${st.name}, ${when(st.time_local)} (sin dato reciente)` }
           : { type: "now", flow: st.value, label: "HOY", text: `: ${st.name}, dato del ${when(st.time_local)}` });
       }
     }
