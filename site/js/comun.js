@@ -392,7 +392,7 @@ function bajoSummary(by, data) {
   if (moving.length) {
     const first = Math.min(...moving.map((a) => a.from));
     const last = Math.max(...moving.map((a) => a.to));
-    return `${what}. Esa agua llegaría a la ciudad ${windowText(first, last)} (estimación${moving.some((a) => a.old) ? " con el último dato" : ""}).`;
+    return `${what}. Esa agua llegaría a la ciudad ${windowText(first, last)} (estimación del observatorio${moving.some((a) => a.old) ? " con el último dato" : ""}).`;
   }
   if (high.length || rising.length || risingOld.length) return `${what}.`;
   const onTheWay = ok.filter((s) => passedPeak(s) !== null);
