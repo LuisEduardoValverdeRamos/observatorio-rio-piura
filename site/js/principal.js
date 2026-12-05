@@ -1,0 +1,1307 @@
+"use strict";
+
+// Portada (D51): mapa a pantalla completa con un panel a la izquierda (escritorio) o una hoja inferior
+// (celular). Usa las reglas y el formato de comun.js. El mapa empieza como un dibujo liviano (SVG del
+// armado, analysis/mapa/build_map.py); después, si la conexión lo permite, se cambia por MapLibre
+// (mapa-interactivo.js) con los mismos puntos y rótulos en HTML.
+
+const DESK = matchMedia("(min-width: 900px)");
+const HOVER = matchMedia("(hover: hover)");
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
+const UPLOT_JS = "vendor/uplot-1.6.31/uPlot.iife.min.js";
+const UPLOT_CSS = "vendor/uplot-1.6.31/uPlot.min.css";
+const ML_JS = "js/mapa-interactivo.js";
+const IMPACTS_URL = "data/impactos.json";
+const DETAIL_KEY = "observatorio-piura:mapa-detallado";
+// Alamor queda casi encima de La Ardilla (confluencia): se corre unos píxeles para poder tocarlo.
+const NUDGE = { "47E0D438": [-12, -9] };
+const TONE = { normal: "n", amarillo: "a", naranja: "o", rojo: "r", none: "x" };
+const KIND = { record: "Máximo registrado", impact: "Qué pasó", nodamage: "Sin desborde", reference: "Referencia" };
+const CONF = { documented: "documentado", press: "versión de prensa", testimony: "testimonio o crónica", estimate: "estimación" };
+const LEVEL_PLURAL = { rojo: "rojos", naranja: "naranja", amarillo: "amarillos" };
+
+Object.assign(state, {
+  view: "summary", code: null, pushed: false, origin: null, first: true,
+  mode: "72", crests: false, area: null, season: null, seasonFailed: false,
+  impacts: null, impactsFailed: false, plot: null,
+});
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = src;
+    el.async = true;
+    el.onload = resolve;
+    el.onerror = () => reject(new Error("No se pudo cargar " + src));
+    document.head.appendChild(el);
+  });
+}
+
+function loadCss(href) {
+  if (document.querySelector(`link[href="${href}"]`)) return;
+  const el = document.createElement("link");
+  el.rel = "stylesheet";
+  el.href = href;
+  document.head.appendChild(el);
+}
+
+function cssVar(name, el = document.documentElement) {
+  return getComputedStyle(el).getPropertyValue(name).trim();
+}
+
+function stationByCode(code) {
+  return state.data ? state.data.stations.find((s) => s.code === code) : null;
+}
+
+// ---------- Hoja inferior (celular): asomada, media o completa ----------
+
+const sheet = {
+  pos: "half",
+  order: ["peek", "half", "full"],
+  heights() {
+    const h = $("app").clientHeight;
+    const half = Math.round(h * 0.5);
+    return { peek: Math.min(176, Math.round(h * 0.4)), half, full: Math.max(h - 160, half + 48) };
+  },
+  set(pos) {
+    this.pos = pos;
+    if (DESK.matches) return;
+    $("app").style.setProperty("--sheet-h", `${this.heights()[pos]}px`);
+    const i = this.order.indexOf(pos);
+    $("sheet-handle").setAttribute("aria-label", i < 2 ? "Mostrar más del panel" : "Mostrar menos del panel");
+    $("panel").dataset.sheet = pos;
+  },
+  step(dir) {
+    const i = this.order.indexOf(this.pos);
+    this.set(this.order[Math.max(0, Math.min(2, i + dir))]);
+  },
+  init() {
+    const bar = $("sheet-bar"), panel = $("panel"), handle = $("sheet-handle");
+    let start = null;
+    bar.addEventListener("pointerdown", (ev) => {
+      if (DESK.matches) return;
+      start = { y: ev.clientY, h: panel.getBoundingClientRect().height, t: performance.now(), moved: false };
+      bar.setPointerCapture(ev.pointerId);
+      panel.classList.add("dragging");
+    });
+    bar.addEventListener("pointermove", (ev) => {
+      if (!start) return;
+      const dy = ev.clientY - start.y;
+      if (Math.abs(dy) > 4) start.moved = true;
+      const hs = this.heights();
+      const h = Math.max(hs.peek - 40, Math.min(hs.full + 24, start.h - dy));
+      $("app").style.setProperty("--sheet-h", `${h}px`);
+    });
+    const end = (ev) => {
+      if (!start) return;
+      panel.classList.remove("dragging");
+      const dy = ev.clientY - start.y;
+      if (!start.moved) { start = null; return; }
+      const speed = dy / Math.max(1, performance.now() - start.t);
+      const h = start.h - dy;
+      start = null;
+      const hs = this.heights();
+      let pos = this.order.reduce((best, p) => (Math.abs(hs[p] - h) < Math.abs(hs[best] - h) ? p : best), "half");
+      if (Math.abs(speed) > 0.6) pos = this.order[Math.max(0, Math.min(2, this.order.indexOf(this.pos) + (speed < 0 ? 1 : -1)))];
+      this.set(pos);
+    };
+    bar.addEventListener("pointerup", end);
+    bar.addEventListener("pointercancel", end);
+    // Con un toque o con el teclado: Enter sube un paso (y desde «completa» baja a «media»); flechas arriba y abajo.
+    handle.addEventListener("click", () => this.set(this.pos === "full" ? "half" : this.order[this.order.indexOf(this.pos) + 1]));
+    handle.addEventListener("keydown", (ev) => {
+      if (ev.key === "ArrowUp") { ev.preventDefault(); this.step(1); }
+      if (ev.key === "ArrowDown") { ev.preventDefault(); this.step(-1); }
+      if (ev.key === "Home") { ev.preventDefault(); this.set("full"); }
+      if (ev.key === "End") { ev.preventDefault(); this.set("peek"); }
+    });
+    this.set(this.pos);
+  },
+};
+
+// ---------- Mapa ----------
+
+const map = {
+  engine: null,
+  frame: null,      // proyección del dibujo: lon0, lat0, kx, ky
+  info: null,       // encuadre, límites, rótulos y estaciones (JSON del armado)
+  markers: new Map(),
+  touched: false,
+  ml: null,
+  mlLoading: false,
+};
+
+// Posición en pantalla (píxeles dentro de #map) de un punto en longitud y latitud: la da el motor activo.
+const toFrame = (lat, lon) => [(lon - map.frame.lon0) * map.frame.kx, (map.frame.lat0 - lat) * map.frame.ky];
+const toGeo = (x, y) => [map.frame.lon0 + x / map.frame.kx, map.frame.lat0 - y / map.frame.ky];
+
+// Visible del mapa: en el celular, lo que no tapa la hoja inferior (con la altura a la que va, aunque
+// todavía se esté moviendo).
+function visibleBox() {
+  const r = $("map").getBoundingClientRect();
+  const cover = DESK.matches ? 0 : Math.min(r.height - 80, sheet.heights()[sheet.pos]);
+  return { w: r.width, h: r.height, vh: r.height - Math.max(0, cover) };
+}
+
+// Mapa liviano: el SVG del armado, con zoom y arrastre propios. Los trazos no cambian de grosor.
+const svgEngine = {
+  kind: "svg",
+  cx: 0, cy: 0, s: 1, fitS: 1,
+  // Encuadre de referencia: en el celular, con la hoja a media altura, aunque esté en otra posición.
+  fit() {
+    const [vx, vy, vw, vh] = map.info.view;
+    const r = $("map").getBoundingClientRect();
+    const avail = DESK.matches ? r.height : r.height - Math.min(r.height - 80, sheet.heights().half);
+    this.s = this.fitS = Math.min(r.width / vw, avail / vh);
+    this.cx = vx + vw / 2;
+    this.cy = vy + vh / 2 + (r.height - avail) / 2 / this.s;
+    this.apply();
+  },
+  // El centro puede salir del marco hasta media pantalla: así una estación del borde se puede llevar al
+  // centro de la franja visible del celular.
+  clamp() {
+    const [bx, by, bw, bh] = map.info.bounds;
+    this.s = Math.max(this.fitS * 0.7, Math.min(this.fitS * 10, this.s));
+    const r = $("map").getBoundingClientRect();
+    const mx = r.width / 2 / this.s, my = r.height / 2 / this.s;
+    this.cx = Math.max(bx - mx, Math.min(bx + bw + mx, this.cx));
+    this.cy = Math.max(by - my, Math.min(by + bh + my, this.cy));
+  },
+  apply() {
+    this.clamp();
+    const r = $("map").getBoundingClientRect();
+    const svg = $("basemap");
+    const w = r.width / this.s, h = r.height / this.s;
+    svg.setAttribute("viewBox", `${(this.cx - w / 2).toFixed(2)} ${(this.cy - h / 2).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
+    // La franja rayada del Bajo Piura mide 26 px de ancho a cualquier zoom.
+    const u = 1 / this.s;
+    const pat = $("mb-hatch");
+    pat.setAttribute("width", (7 * u).toFixed(3));
+    pat.setAttribute("height", (7 * u).toFixed(3));
+    const line = pat.querySelector("line");
+    line.setAttribute("y2", (7 * u).toFixed(3));
+    line.setAttribute("stroke-width", (1.6 * u).toFixed(3));
+    svg.querySelector(".mb-band").setAttribute("stroke-width", (26 * u).toFixed(3));
+    layoutOverlay();
+  },
+  project(lon, lat) {
+    const [x, y] = toFrame(lat, lon);
+    const r = $("map").getBoundingClientRect();
+    return [r.width / 2 + (x - this.cx) * this.s, r.height / 2 + (y - this.cy) * this.s];
+  },
+  zoomAt(factor, px, py) {
+    const r = $("map").getBoundingClientRect();
+    if (px === undefined) { px = r.width / 2; py = r.height / 2; }
+    const fx = this.cx + (px - r.width / 2) / this.s, fy = this.cy + (py - r.height / 2) / this.s;
+    this.s *= factor;
+    this.clamp();
+    this.cx = fx - (px - r.width / 2) / this.s;
+    this.cy = fy - (py - r.height / 2) / this.s;
+    this.apply();
+  },
+  zoomIn() { this.zoomAt(1.5); },
+  zoomOut() { this.zoomAt(1 / 1.5); },
+  // Lleva el punto al centro de lo visible (en el celular, la franja de mapa sobre la hoja).
+  centerOn(lon, lat) {
+    const box = visibleBox();
+    const [x, y] = toFrame(lat, lon);
+    this.cx = x;
+    this.cy = y + (box.h / 2 - box.vh / 2) / this.s;
+    this.apply();
+  },
+  // Centro y zoom equivalentes en MapLibre, para que el cambio de mapa no mueva nada: a zoom z, el mundo
+  // mide 512·2^z píxeles de ancho (360 grados de longitud).
+  view() {
+    return { center: toGeo(this.cx, this.cy), zoom: Math.log2((this.s * map.frame.kx * 360) / 512) };
+  },
+  resize() { if (map.touched) this.apply(); else this.fit(); },
+};
+
+// Arrastre, rueda y pellizco sobre el mapa liviano. Los botones de las estaciones no arrastran.
+function setupSvgGestures() {
+  const el = $("map");
+  const pts = new Map();
+  let last = null;
+  const skip = (t) => t.closest(".mk, .ctl, .legend-box, .attr, .ml-activate, .tip-card");
+  el.addEventListener("pointerdown", (ev) => {
+    if (map.engine !== svgEngine || skip(ev.target)) return;
+    el.setPointerCapture(ev.pointerId);
+    pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    last = null;
+  });
+  el.addEventListener("pointermove", (ev) => {
+    if (map.engine !== svgEngine || !pts.has(ev.pointerId)) return;
+    const prev = pts.get(ev.pointerId);
+    pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    map.touched = true;
+    if (pts.size === 1) {
+      svgEngine.cx -= (ev.clientX - prev[0]) / svgEngine.s;
+      svgEngine.cy -= (ev.clientY - prev[1]) / svgEngine.s;
+      svgEngine.apply();
+    } else if (pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      const dist = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const r = el.getBoundingClientRect();
+      if (last) svgEngine.zoomAt(dist / last, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top);
+      last = dist;
+    }
+  });
+  const up = (ev) => { pts.delete(ev.pointerId); last = null; };
+  el.addEventListener("pointerup", up);
+  el.addEventListener("pointercancel", up);
+  el.addEventListener("wheel", (ev) => {
+    if (map.engine !== svgEngine || skip(ev.target)) return;
+    ev.preventDefault();
+    map.touched = true;
+    const r = el.getBoundingClientRect();
+    svgEngine.zoomAt(Math.pow(1.0015, -ev.deltaY), ev.clientX - r.left, ev.clientY - r.top);
+  }, { passive: false });
+  el.addEventListener("dblclick", (ev) => {
+    if (map.engine !== svgEngine || skip(ev.target)) return;
+    map.touched = true;
+    const r = el.getBoundingClientRect();
+    svgEngine.zoomAt(1.6, ev.clientX - r.left, ev.clientY - r.top);
+  });
+}
+
+// Rótulos de pueblos, zonas y ríos, en HTML: se leen nítidos a cualquier zoom.
+function buildLabels() {
+  const layer = $("overlay");
+  map.labels = map.info.labels.map(([lat, lon, text, cls, dx, dy, anchor]) => {
+    const el = document.createElement("span");
+    el.className = `lb ${cls}`;
+    el.textContent = text;
+    el.setAttribute("aria-hidden", "true");
+    layer.appendChild(el);
+    let dot = null;
+    if (cls === "lb-town") {
+      dot = document.createElement("span");
+      dot.className = "lb lb-dot";
+      dot.setAttribute("aria-hidden", "true");
+      layer.appendChild(dot);
+    }
+    return { lat, lon, el, dot, dx, dy, ax: anchor === "middle" ? "-50%" : anchor === "end" ? "-100%" : "0" };
+  });
+}
+
+// Puntos grises mientras llegan los datos, en el lugar de cada estación (stations.yml).
+function skeletonMarkers() {
+  for (const [code, lat, lon] of map.info.stations) {
+    const b = document.createElement("span");
+    b.className = "mk skel";
+    b.dataset.code = code;
+    b.innerHTML = `<span class="d sk"></span>`;
+    b.setAttribute("aria-hidden", "true");
+    $("overlay").appendChild(b);
+    map.markers.set(code, { el: b, lat, lon, skel: true });
+  }
+}
+
+function layoutOverlay() {
+  if (!map.engine) return;
+  const r = $("map").getBoundingClientRect();
+  const place = (el, x, y, extra = "") => {
+    const out = x < -60 || y < -40 || x > r.width + 60 || y > r.height + 40;
+    el.style.visibility = out ? "hidden" : "";
+    if (!out) el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${extra}`;
+  };
+  for (const l of map.labels || []) {
+    const [x, y] = map.engine.project(l.lon, l.lat);
+    place(l.el, x + l.dx, y + l.dy, ` translate(${l.ax}, -12px)`);
+    if (l.dot) place(l.dot, x, y);
+  }
+  for (const [code, m] of map.markers) {
+    const [x, y] = map.engine.project(m.lon, m.lat);
+    const [nx, ny] = NUDGE[code] || [0, 0];
+    place(m.el, x + nx, y + ny);
+  }
+  placeTip();
+}
+
+// Un botón por estación: color e ícono según su estado, halo para amarillo, naranja y rojo (con pulso en
+// rojo), borde punteado para el último dato en color (D49) y hueco punteado sin dato reciente o sin umbral.
+function updateMarkers(data) {
+  const layer = $("overlay");
+  const [bx, by, bw, bh] = map.info.bounds;
+  const onMap = data.stations.filter((s) => {
+    const [x, y] = toFrame(s.lat, s.lon);
+    return x >= bx && x <= bx + bw && y >= by && y <= by + bh;
+  });
+  for (const [code, m] of map.markers) {
+    if (m.skel || !onMap.some((s) => s.code === code)) { m.el.remove(); map.markers.delete(code); }
+  }
+  // Los puntos en color van encima de los normales.
+  const rank = (s) => LEVEL_RANK[toneOf(s, data)] || 0;
+  for (const s of onMap.slice().sort((a, b) => rank(a) - rank(b))) {
+    const tone = toneOf(s, data);
+    const t = TONE[tone] || "x";
+    const big = tone !== "none" && tone !== "normal";
+    const old = isOldAlert(s, data);
+    let m = map.markers.get(s.code);
+    if (!m) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.code = s.code;
+      b.addEventListener("click", () => openStation(s.code, { from: b }));
+      b.addEventListener("pointerenter", () => { if (HOVER.matches) showTip(s.code, true); });
+      b.addEventListener("pointerleave", () => showTip(null));
+      b.addEventListener("focus", () => showTip(s.code, true));
+      b.addEventListener("blur", () => showTip(null));
+      m = { el: b, lat: s.lat, lon: s.lon };
+      map.markers.set(s.code, m);
+    }
+    layer.appendChild(m.el);
+    m.lat = s.lat; m.lon = s.lon;
+    m.el.className = `mk t-${t}${big ? " big" : ""}${old ? " old" : ""}${state.code === s.code ? " on" : ""}`;
+    const when = !s.time_local ? "sin dato en 72 horas" : isLive(s, data) ? `dato de las ${hour(s.time_local)}` : `último dato del ${dayHour(s.time_local)}`;
+    m.el.setAttribute("aria-label", `${s.name}: ${val(s.value, s.unit)}, ${stateWords(s, data)}, ${when}`);
+    m.el.innerHTML = `<span class="h"></span><span class="ring"></span><span class="d">${big ? icon(STATUS[tone].icon) : ""}</span>`;
+  }
+  layoutOverlay();
+}
+
+// Ficha junto al punto: al pasar el puntero o al enfocar (escritorio); con una estación abierta, una
+// ficha corta fija junto a ella.
+function showTip(code, hover) {
+  const tip = $("tip");
+  const data = state.data;
+  map.tipCode = code || (DESK.matches ? state.code : null);
+  map.tipHover = !!(code && hover);
+  const s = map.tipCode && data ? stationByCode(map.tipCode) : null;
+  if (!s || !map.markers.has(s.code)) { tip.hidden = true; return; }
+  const live = isLive(s, data);
+  const when = !s.time_local ? "sin dato en 72 horas" : live ? `dato de las ${hour(s.time_local)}` : `último dato: ${dayHour(s.time_local)}, ${ago(s.time_local)}`;
+  if (map.tipHover) {
+    const trend = live && s.trend.label ? `<p class="row t12">${icon(TREND_ICON[s.trend.label], "s")}${TREND_WORD[s.trend.label]}${s.trend.delta_6h !== null ? ` · ${signed(s.trend.delta_6h, s.unit)} en 6 h` : ""}</p>` : "";
+    tip.className = "card tip-card";
+    tip.innerHTML = `<p class="b">${esc(s.name)}</p>
+      <p class="t12 muted">${esc(RIVER_NAME[s.river_id] || s.river)} · ${esc(s.place)} · ${when}</p>
+      <div class="row between"><span class="num"><span class="t20${live ? "" : " muted"}">${num(s.value, decimals(s.unit))}</span> <span class="t12 muted">${unitLabel(s.unit)}</span></span><span>${stationPill(s, data)}</span></div>
+      ${trend}<p class="t12 muted">Toque para ver el gráfico y qué pasó en crecidas anteriores.</p>`;
+  } else {
+    tip.className = "card tip-card pin";
+    tip.innerHTML = `<p class="b">${esc(s.name)}</p><p class="t12 muted num">${val(s.value, s.unit)} · ${stateWords(s, data)} · ${live ? hour(s.time_local) : dayHour(s.time_local)}</p>`;
+  }
+  tip.hidden = false;
+  placeTip();
+}
+
+function placeTip() {
+  const tip = $("tip");
+  if (tip.hidden || !map.tipCode || !map.engine) return;
+  const m = map.markers.get(map.tipCode);
+  if (!m) { tip.hidden = true; return; }
+  const r = $("map").getBoundingClientRect();
+  const [x, y] = map.engine.project(m.lon, m.lat);
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = x + 24, top = y - h / 2;
+  if (!map.tipHover) { left = x - w / 2; top = y + 28; }
+  if (left + w > r.width - 8) left = x - 24 - w;
+  left = Math.max(8, Math.min(r.width - w - 8, left));
+  top = Math.max(8, Math.min(r.height - h - 8, top));
+  tip.style.transform = `translate(${left.toFixed(0)}px, ${top.toFixed(0)}px)`;
+}
+
+function selectMarker(code) {
+  for (const [c, m] of map.markers) m.el.classList.toggle("on", c === code);
+  showTip(null);
+}
+
+// Lleva una estación a la vista si quedó fuera (escritorio) o al centro de la franja visible (celular).
+function focusMap(code) {
+  const m = map.markers.get(code);
+  if (!m || !map.engine) return;
+  const box = visibleBox();
+  const [x, y] = map.engine.project(m.lon, m.lat);
+  if (!DESK.matches || x < 64 || y < 64 || x > box.w - 64 || y > box.vh - 64) map.engine.centerOn(m.lon, m.lat, box);
+}
+
+function mapColors() {
+  const names = ["sea", "land", "lake", "lake-edge", "border", "trib", "river", "canal"];
+  return Object.fromEntries(names.map((n) => [n, cssVar(`--map-${n}`)]));
+}
+
+function setupMapControls() {
+  $("zoom-in").addEventListener("click", () => { map.touched = true; map.engine && map.engine.zoomIn(); });
+  $("zoom-out").addEventListener("click", () => { map.touched = true; map.engine && map.engine.zoomOut(); });
+  const btn = $("layers-btn"), box = $("layers");
+  btn.addEventListener("click", () => {
+    box.hidden = !box.hidden;
+    btn.setAttribute("aria-expanded", String(!box.hidden));
+  });
+  document.addEventListener("click", (ev) => {
+    if (!box.hidden && !ev.target.closest("#map-ctl")) { box.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+  });
+  const osm = $("layer-osm");
+  osm.checked = detailOn();
+  osm.addEventListener("change", () => {
+    try { localStorage.setItem(DETAIL_KEY, osm.checked ? "1" : "0"); } catch (_) { /* vale para esta visita */ }
+    if (map.ml) map.ml.setDetail(osm.checked);
+    else if (osm.checked) startInteractive();
+  });
+  $("ml-activate").addEventListener("click", () => startInteractive());
+  // En el celular, la leyenda empieza cerrada.
+  if (!DESK.matches) $("legend").open = false;
+}
+
+function detailOn() {
+  try { return localStorage.getItem(DETAIL_KEY) === "1"; } catch (_) { return false; }
+}
+
+function canUseWebGL() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl")));
+  } catch (_) {
+    return false;
+  }
+}
+
+// MapLibre solo con buena conexión: sin ahorro de datos y más rápida que 3G. Si el navegador no lo dice, se carga.
+function connectionAllows() {
+  const c = navigator.connection;
+  if (!c) return true;
+  if (c.saveData) return false;
+  return !["slow-2g", "2g", "3g"].includes(c.effectiveType);
+}
+
+async function startInteractive() {
+  if (map.ml || map.mlLoading) return;
+  const note = $("ml-state");
+  if (!canUseWebGL()) {
+    note.textContent = "Este navegador no puede mostrar el mapa interactivo. Se usa el mapa liviano.";
+    $("ml-activate").hidden = true;
+    return;
+  }
+  map.mlLoading = true;
+  $("ml-activate").hidden = true;
+  note.textContent = "Cargando el mapa interactivo…";
+  try {
+    if (!window.ObsMapa) await loadScript(ML_JS);
+    const engine = await window.ObsMapa.create($("ml-box"), { ...svgEngine.view(), detail: detailOn(), colors: mapColors() });
+    map.ml = engine;
+    map.engine = engine;
+    engine.onMove(layoutOverlay);
+    $("map").classList.add("ml-on");
+    layoutOverlay();
+    note.textContent = "Mapa interactivo activo.";
+  } catch (err) {
+    console.error(err);
+    note.textContent = "No se pudo cargar el mapa interactivo. Se usa el mapa liviano.";
+    $("map").classList.remove("ml-on");
+  } finally {
+    map.mlLoading = false;
+  }
+}
+
+function initMap() {
+  const svg = $("basemap");
+  map.frame = { lon0: Number(svg.dataset.lon0), lat0: Number(svg.dataset.lat0), kx: Number(svg.dataset.kx), ky: Number(svg.dataset.ky) };
+  map.info = JSON.parse($("mapa-datos").textContent);
+  map.engine = svgEngine;
+  buildLabels();
+  skeletonMarkers();
+  svgEngine.fit();
+  setupSvgGestures();
+  setupMapControls();
+  if (window.ResizeObserver) {
+    let last = "";
+    new ResizeObserver(() => {
+      const r = $("map").getBoundingClientRect();
+      const key = `${Math.round(r.width)}x${Math.round(r.height)}`;
+      if (key === last) return;
+      last = key;
+      if (map.engine === svgEngine) svgEngine.resize();
+      else if (map.engine) { map.engine.resize(); layoutOverlay(); }
+      if (state.view === "station") focusMap(state.code);
+    }).observe($("map"));
+  }
+  document.addEventListener("obs:tema", () => { if (map.ml) map.ml.setColors(mapColors()); });
+}
+
+// ---------- Resumen ----------
+
+// Accesos cortos: lo último de Avisos, Lluvia y Poechos en una línea. Antes eran los recuadros de «Ver más».
+function quickTexts(data) {
+  const hydro = data.hydro_warnings.filter((w) => w.level);
+  const rain = data.weather_warnings.filter((w) => isRain(w.title) && w.status !== "Próximo");
+  const soon = data.weather_warnings.filter((w) => isRain(w.title) && w.status === "Próximo");
+  const parts = [];
+  if (hydro.length) parts.push(`${hydro.length === 1 ? "1 aviso de ríos" : `${hydro.length} avisos de ríos`} (${hydro.map((w) => `${riverOf(w) || stationLabel(w.station)}, ${w.level}`).join("; ")})`);
+  if (rain.length) parts.push(`${rain.length} de lluvia`);
+  const later = soon.length ? ` ${soon.length === 1 ? "1 aviso de lluvia próximo" : `${soon.length} avisos de lluvia próximos`}.` : "";
+  const avisos = parts.length ? `Vigentes: ${parts.join(" y ")}.${later}` : later.trim() || "Sin avisos de ríos ni de lluvia en la última consulta.";
+
+  let lluvia = "Dónde llovió más y cuánto llueve ahora en la sierra.";
+  const top = data.rain_day && data.rain_day.stations[0];
+  if (top) lluvia = top.value_mm > 0
+    ? `Mayor lluvia del ${dateLabel(data.rain_day.date)}: ${num(top.value_mm, 1)}${NBSP}mm en ${titleCase(top.name)}.`
+    : `El ${dateLabel(data.rain_day.date)} no llovió en las estaciones de SENAMHI en Piura.`;
+
+  const poechos = data.reservoirs.find((r) => /Poechos/i.test(r.name));
+  const out = (data.pechp?.rows || []).find((r) => /descarga total/i.test(r.label));
+  const bits = [];
+  if (poechos) bits.push(`Poechos lleno al ${num(poechos.pct, 0)}${NBSP}%`);
+  if (out && out.at_07h !== null) bits.push(`descargaba ${val(out.at_07h, out.unit)} al Chira (07:00 del ${dateLabel(data.pechp.date)})`);
+  const poechosText = bits.length ? bits.join("; ") + "." : "Cuánto se ha llenado Poechos y cuánta agua descarga al Chira.";
+
+  // Cuentan las estaciones al día y las que se cortaron en color (D49); las que no tienen dato
+  // reciente se dicen aparte, y «ninguna sobre un umbral» solo vale si todas las que tienen umbral están al día.
+  const n = data.stations.length;
+  const colored = data.stations.filter((s) => toneOf(s, data) !== "none");
+  const counts = listJoin(["rojo", "naranja", "amarillo"].map((l) => [l, colored.filter((s) => s.status === l).length]).filter(([, k]) => k).map(([l, k]) => `${k} en ${l}`));
+  const old = data.stations.filter((s) => !isLive(s, data)).length;
+  const allRatedLive = data.stations.filter(hasThresholds).every((s) => isLive(s, data));
+  let rios;
+  if (old === n) rios = `Sin dato reciente de las ${n} estaciones.${counts ? ` En su último dato: ${counts}.` : ""}`;
+  else if (counts) rios = `${n} estaciones; ${counts}${old ? `; ${old} sin dato reciente` : ""}.`;
+  else if (allRatedLive) rios = `${n} estaciones, ninguna sobre un umbral${old ? `; ${old} sin dato reciente` : ""}.`;
+  else rios = `${n} estaciones; ${old} sin dato reciente y ninguna de las demás sobre un umbral.`;
+  return { avisos, lluvia, poechos: poechosText, rios };
+}
+
+// Tarjeta de un río: su estación de referencia, el estado, el valor con su hora, 72 horas y la tendencia.
+function riverCard(s, river, where, data, lines) {
+  const live = isLive(s, data);
+  const when = !s.time_local ? "sin dato en 72 horas" : live ? hour(s.time_local) : `último dato: ${dayHour(s.time_local)}, ${ago(s.time_local)}`;
+  const trend = live && s.trend.label
+    ? `<span class="trend">${icon(TREND_ICON[s.trend.label], "s")}${TREND_WORD[s.trend.label]}${s.trend.delta_6h !== null ? `<span class="river-delta"> · ${signed(s.trend.delta_6h, s.unit)} en 6 h</span>` : ""}</span>`
+    : `<span class="muted">${live ? "Sin dato de tendencia" : "Sin dato reciente"}</span>`;
+  const th = live && hasThresholds(s) ? thresholdText(s) : isOldAlert(s, data) ? `${STATUS[s.status].label.toLowerCase()} en el último dato` : "";
+  return `<button class="card river${live ? "" : " old"}" type="button" data-code="${esc(s.code)}" aria-label="${esc(river)}, ${esc(where.toLowerCase())}: ${esc(val(s.value, s.unit))}, ${esc(stateWords(s, data))}. Ver la estación ${esc(s.name)}">
+    <span class="river-head"><span class="b">${river}</span><span class="row">${stationPill(s, data)}</span></span>
+    <span class="river-val"><span><span class="num"><span class="t20${live ? "" : " big-old"}">${num(s.value, decimals(s.unit))}</span> <span class="t12 muted">${unitLabel(s.unit)}</span></span>
+      <span class="t12 muted river-where">${where} · ${esc(s.name)} · ${when}</span></span>${sparkline(s)}</span>
+    <span class="river-trend t12">${trend}${th ? `<span class="muted river-th">${capitalize(th)}</span>` : ""}</span>
+    ${lines.filter(Boolean).map((t) => `<span class="t12 muted river-line">${t}</span>`).join("")}
+  </button>`;
+}
+
+function stationRow(s, data, extra = "") {
+  const live = isLive(s, data);
+  const tone = toneOf(s, data);
+  const st = stateOf(s, data);
+  const sub = s.value === null || !s.time_local ? "sin dato en 72 horas"
+    : live ? `${val(s.value, s.unit)}${s.trend.label ? ` · ${s.trend.label}` : ""}` : `último dato ${dayHour(s.time_local)}`;
+  return `<button class="st${extra}" type="button" data-code="${esc(s.code)}">
+    <span class="st-ic t-${TONE[tone] || "x"}">${icon(st.icon)}</span>
+    <span><span class="st-name">${esc(s.name)}</span><span class="st-sub num">${esc(s.place)} · ${sub}</span></span>
+    <span class="st-chips">${stationPill(s, data)}</span>
+  </button>`;
+}
+
+function renderSummary(data) {
+  const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
+  const city = by[CITY], amotape = by[AMOTAPE];
+  const facts = quickTexts(data);
+  let html = `<div class="rivers">`;
+  if (city) html += riverCard(city, "Río Piura", "En la ciudad", data, [`${`<span class="hatch" style="vertical-align: -3px; margin-right: 8px"></span>`}Bajo Piura: sin estación. La referencia es la ciudad.`]);
+  if (amotape) {
+    const warn = warningFor(amotape, data);
+    html += riverCard(amotape, "Río Chira", "En Amotape", data, [
+      warn && warn.danger ? `Aviso de SENAMHI N.° ${esc(warn.number)}: ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}.` : "",
+      "El Chira no pasa por el Bajo Piura.",
+    ]);
+  }
+  html += `</div>`;
+  html += `<div class="bajo-row"><span class="hatch" aria-hidden="true"></span><div>
+      <p class="b t15">Bajo Piura · sin estación de medición</p>
+      <p>124 km de río de la ciudad al mar sin medir. ${esc(capitalize(bajoSummary(by, data)))} <a href="bajo-piura.html">Ver Bajo Piura</a></p>
+    </div></div>`;
+  html += rainNoticeHtml(data);
+  html += `<div class="m-actions only-m"><a class="btn" href="#estaciones">${icon("list", "s")}Las ${data.stations.length} estaciones</a><a class="btn primary" href="que-hacer.html">${icon("phone", "s")}Qué hacer</a></div>`;
+  html += `<nav class="quick" aria-label="Más datos">
+      <a class="card" href="avisos.html">${icon("triangle-alert")}<span><span class="quick-title">Avisos de SENAMHI</span><span class="quick-text">${esc(facts.avisos)}</span></span>${icon("chevron-right", "s")}</a>
+      <a class="card" href="lluvia.html">${icon("cloud-rain")}<span><span class="quick-title">Lluvia</span><span class="quick-text">${esc(facts.lluvia)}</span></span>${icon("chevron-right", "s")}</a>
+      <a class="card" href="poechos.html">${icon("droplets")}<span><span class="quick-title">Poechos y reservorios</span><span class="quick-text">${esc(facts.poechos)}</span></span>${icon("chevron-right", "s")}</a>
+    </nav>`;
+
+  const groups = riverGroups(data);
+  const gap = `<div class="st gap"><span class="st-ic"><span class="hatch"></span></span><span><span class="st-name">Bajo Piura</span><span class="st-sub">124 km de río hasta el mar, sin estación de medición</span></span><span></span></div>`;
+  html += `<section id="estaciones" aria-labelledby="est-h" tabindex="-1">
+    <h2 class="label" id="est-h">Estaciones, de la sierra al mar</h2>
+    <p class="t12 muted" style="margin: 8px 0 0">${esc(facts.rios)} <a href="rios.html">Ver la lista con gráficos</a></p>
+    ${groups.map((g) => `<div class="group">${esc(g.title)}${g.context ? ` <span class="muted">· solo de referencia, fuera del mapa</span>` : ""}</div>
+      ${g.list.map((s) => stationRow(s, data, g.context ? " ref" : "")).join("")}${g.id === "piura" ? gap : ""}`).join("")}
+  </section>`;
+  $("summary").innerHTML = html;
+  $("summary").querySelectorAll("[data-code]").forEach((el) => el.addEventListener("click", () => openStation(el.dataset.code, { from: el })));
+  const say = [city && `Río Piura en la ciudad: ${stateWords(city, data)}`, amotape && `Río Chira en Amotape: ${stateWords(amotape, data)}`].filter(Boolean).join(". ");
+  if (state.said !== say) { state.said = say; $("sr-status").textContent = say + "."; }
+}
+
+// ---------- Estación ----------
+
+function seasonPeakNow(s) {
+  return (s.season_peaks || [])[0] || null;
+}
+
+function longDate(iso) {
+  const d = new Date(iso);
+  const f = new Intl.DateTimeFormat("es-PE", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
+  return `el ${f.format(d).replace(/ de (\d{4})$/, " de $1")} a las ${hour(iso)}`;
+}
+
+// Texto de SENAMHI para un nivel: el aviso vigente de ese nivel, primero el de la misma estación, después
+// el del mismo río, después Piura o Chira. Sin aviso, «sin dato verificado».
+function levelText(level, s, data) {
+  const squash = (t) => plain(stationLabel(t)).replace(/[^A-Z0-9]/g, "");
+  const list = (data.hydro_warnings || []).filter((w) => w.level === level && w.danger);
+  if (!list.length) return "Texto de SENAMHI para este nivel: sin dato verificado.";
+  const rank = (w) => (squash(w.station) === squash(s.name) ? 0 : plain(riverOf(w)) === plain(s.river) ? 1 : ["PIURA", "CHIRA"].includes(plain(riverOf(w))) ? 2 : 3);
+  const w = list.slice().sort((a, b) => rank(a) - rank(b) || String(b.issued_utc || "").localeCompare(String(a.issued_utc || "")))[0];
+  const first = w.danger.split(". ")[0].replace(/\.$/, "");
+  return `En sus avisos ${LEVEL_PLURAL[level]}, SENAMHI escribe «${esc(first.charAt(0).toLowerCase() + first.slice(1))}» (aviso N.° ${esc(w.number)}, ${esc(stationLabel(w.station))}, ${day(w.issued_utc)}).`;
+}
+
+function sourcesHtml(row, area) {
+  const link = (s) => (s.url ? `<a href="${safeUrl(s.url)}" rel="noopener">${esc(s.label)}</a>` : esc(s.label));
+  const list = row.sources || [];
+  const more = list.length > 2 ? ` y ${list.length - 2} más (<a href="impactos.html#${esc(area.id)}">ver todas</a>)` : "";
+  return `Fuente: ${list.slice(0, 2).map(link).join("; ")}${more}. Confianza: ${CONF[row.confidence] || esc(row.confidence)}.`;
+}
+
+// Peldaños de «Cómo afecta este nivel a la zona», de mayor a menor caudal: umbrales de SENAMHI, máximos
+// históricos y de temporada, hechos de impacts.yml del área (con su fuente) y el dato de ahora.
+function ladderHtml(s, data, area) {
+  const rungs = [];
+  const th = s.thresholds || {};
+  for (const [k, level] of [["red", "rojo"], ["orange", "naranja"], ["yellow", "amarillo"]]) {
+    if (th[k] === null || th[k] === undefined) continue;
+    rungs.push({ v: th[k], node: `n-${TONE[level]}`, html: `${chip({ ...STATUS[level], label: `Umbral ${level}` })}<p class="t12 muted">${levelText(level, s, data)}</p>` });
+  }
+  const rows = area ? area.rows.slice() : [];
+  const used = new Set();
+  const rowRung = (r, title, extra) => ({
+    v: r.flow,
+    approx: r.flow_approx,
+    node: r.flow_approx || r.confidence === "estimate" ? "dash" : "",
+    html: `<p class="b">${esc(title || `${r.year} · ${KIND[r.kind] || "Qué pasó"}`)}</p>
+      <p class="t12 muted">${esc(r.reference)}${extra || ""}. ${esc(r.text)}</p>
+      <p class="t12 muted">${sourcesHtml(r, area)}</p>`,
+  });
+  for (const p of s.historical_peaks || []) {
+    const year = String(p.date).slice(0, 4);
+    const other = stationLabel(p.reference_station).toLowerCase() !== s.name.toLowerCase();
+    const i = rows.findIndex((r, j) => !used.has(j) && String(r.year) === year && Math.abs(r.flow - p.value) < 1);
+    if (i >= 0) {
+      used.add(i);
+      rungs.push(rowRung(rows[i], `${year} · ${p.event}`, other ? " (otra estación)" : ""));
+    } else {
+      rungs.push({ v: p.value, node: "", html: `<p class="b">${esc(year)} · ${esc(p.event)}</p>
+        <p class="t12 muted">${esc(p.reference_station)}${other ? ", otra estación" : ""}. Fuente: <a href="${safeUrl(p.url)}" rel="noopener">${esc(p.source)}</a>.</p>` });
+    }
+  }
+  rows.forEach((r, j) => { if (!used.has(j)) rungs.push(rowRung(r)); });
+  for (const sp of s.season_peaks || []) {
+    rungs.push({ v: sp.value, node: "", html: `<p class="b">Máximo de la temporada ${esc(sp.season)}</p>
+      <p class="t12 muted">En esta estación, ${longDate(sp.time_local)}. Archivo del observatorio con los datos horarios de SENAMHI${sp.data_from ? `, desde el ${day(sp.data_from)} ${sp.data_from.slice(0, 4)}` : ""}.</p>` });
+  }
+  if (s.value !== null && s.time_local) {
+    const live = isLive(s, data);
+    const ref = live && hasThresholds(s) ? thresholdText(s) : "";
+    const words = capitalize(stateWords(s, data));
+    rungs.push({ v: s.value, now: true, node: "n-now", html: `<p class="b">${live ? `Ahora, a las ${hour(s.time_local)}` : `Último dato, ${atTime(s.time_local)}`}</p>
+      <p class="t12 muted">${live ? `${words}${ref ? `, ${ref.startsWith("sobre") ? "" : "al "}${ref}` : ""}.` : `Sin dato reciente. ${words}.`}</p>` });
+  }
+  rungs.sort((a, b) => b.v - a.v || (a.now ? 1 : 0) - (b.now ? 1 : 0));
+  return `<div class="ladder">${rungs.map((r) => `<div class="rung${r.now ? " now" : ""}">
+      <span class="v num">${r.approx ? "~" : ""}${num(r.v, decimals(s.unit))}</span><span class="rail"><span class="node ${r.node}"></span></span>
+      <div class="txt">${r.html}</div></div>`).join("")}</div>`;
+}
+
+function areasOf(s) {
+  return state.impacts ? state.impacts.areas.filter((a) => a.station_code === s.code) : [];
+}
+
+const shortArea = (a) => a.title.replace(/\s*\(.*\)$/, "").split(",")[0];
+
+function renderLadder() {
+  const box = $("ladder-box");
+  const s = stationByCode(state.code);
+  if (!box || !s) return;
+  const areas = areasOf(s);
+  const area = areas.find((a) => a.id === state.area) || areas[0] || null;
+  const th = hasThresholds(s);
+  if (!th && !area && !(s.historical_peaks || []).length && !(s.season_peaks || []).length) {
+    box.innerHTML = `<p class="t12 muted">SENAMHI no publica umbrales para esta estación y no hay máximos históricos con fuente.</p>`;
+    return;
+  }
+  const tabs = areas.length > 1
+    ? `<div class="seg area-tabs" role="group" aria-label="Zona">${areas.map((a) => `<button type="button" data-area="${esc(a.id)}" aria-pressed="${a === area}">${esc(shortArea(a))}</button>`).join("")}</div>`
+    : "";
+  const intro = `Umbrales de SENAMHI y lo que pasó en crecidas anteriores, de mayor a menor caudal.${area ? ` Fuentes de cada hecho en <a href="impactos.html#${esc(area.id)}">Qué pasó en cada zona</a>.` : ""}`;
+  const failed = state.impactsFailed ? `<p class="t12 muted">No se pudieron cargar los hechos de crecidas anteriores. Están en <a href="impactos.html">Qué pasó en cada zona</a>.</p>` : "";
+  box.innerHTML = `${tabs}
+    ${area ? `<p class="t12"><strong>${esc(area.title)}.</strong> ${esc(area.note)}</p>` : ""}
+    <p class="t12 muted">${intro}</p>${failed}
+    ${ladderHtml(s, state.data, area)}
+    ${area && area.gaps ? `<p class="t12 muted">Sin dato verificado: ${esc(area.gaps)}</p>` : ""}`;
+  box.querySelectorAll("[data-area]").forEach((b) => b.addEventListener("click", () => { state.area = b.dataset.area; renderLadder(); }));
+}
+
+async function loadImpacts() {
+  if (state.impacts || state.impactsLoading) return;
+  state.impactsLoading = true;
+  try {
+    const res = await fetch(IMPACTS_URL, { cache: "no-cache" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    state.impacts = await res.json();
+    state.impactsFailed = false;
+  } catch (_) {
+    state.impactsFailed = true;
+  } finally {
+    state.impactsLoading = false;
+  }
+  if (state.view === "station") renderLadder();
+}
+
+// Últimas 24 horas antes del último dato: último, media, máximo y mínimo, con su hora.
+function last24(s) {
+  const pts = seriesOf(s).filter(([, v]) => v !== null);
+  if (!pts.length) return null;
+  const tEnd = pts[pts.length - 1][0];
+  const win = pts.filter(([t]) => t > tEnd - DAY_MS);
+  const max = win.reduce((a, p) => (p[1] > a[1] ? p : a));
+  const min = win.reduce((a, p) => (p[1] < a[1] ? p : a));
+  return { last: pts[pts.length - 1], mean: win.reduce((a, p) => a + p[1], 0) / win.length, max, min, n: win.length };
+}
+
+// Llegada a la ciudad desde una estación de aguas arriba (Ñácara, Tambogrande). Estimación del observatorio.
+function arrivalNote(s, data) {
+  const links = (s.downstream || []).filter((l) => isCity(l) && typeof l.hours_min === "number");
+  if (!links.length || s.value === null || !s.time_local) return "";
+  const name = esc(s.name.replace("Puente ", ""));
+  const arr = arrival(s, data);
+  const live = isLive(s, data);
+  const hours = `entre ${num(Math.min(...links.map((l) => l.hours_min)))} y ${num(Math.max(...links.map((l) => l.hours_max)))} horas`;
+  let text;
+  if (arr.moving) text = live ? `El agua que pasa ahora por ${name} llegaría a la ciudad ${arr.text}.` : `Con el último dato, el agua que pasó por ${name} ${atTime(s.time_local)} llegaría a la ciudad ${arr.text}.`;
+  else if (arr.passed && live) text = "La hora estimada de llegada a la ciudad ya pasó.";
+  else if (live && passedPeak(s) !== null) text = `Pasó una crecida hace ${passedPeak(s)} h (máximo de ${val(s.peak_72h.value, s.unit)}): esa agua puede estar en camino a la ciudad.`;
+  else text = `Si el caudal sube aquí, el agua llega a la ciudad ${hours} después.`;
+  return `<div class="note">${icon("history", "s")}<p><span class="estimate">Estimación</span>${text} Tiempo calculado por el observatorio con las crecidas de 2026; no es un pronóstico oficial.</p></div>`;
+}
+
+function stationHtml(s, data) {
+  const live = isLive(s, data);
+  const what = s.variable === "level" ? "Nivel" : "Caudal";
+  const warn = warningFor(s, data);
+  const sp = seasonPeakNow(s);
+  const month = monthLongFmt.format(new Date(data.generated_at_utc)).toLowerCase();
+  // Con cuatro cifras o más, el caudal va a lo ancho y los otros dos datos debajo.
+  const wide = s.value !== null && Math.abs(s.value) >= 1000;
+  const crests = (s.historical_peaks || []).length > 0;
+  const csvMonth = s.time_local ? new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit" }).format(new Date(s.time_local)).slice(0, 7) : null;
+  const trendWord = live && s.trend.label ? TREND_WORD[s.trend.label] : "Sin dato";
+  const delta = live ? (s.trend.delta_6h !== null ? `${signed(s.trend.delta_6h, s.unit)} en 6 h` : s.trend.delta_3h !== null ? `${signed(s.trend.delta_3h, s.unit)} en 3 h` : "") : "Sin dato reciente";
+  const stNote = s.value === null || !s.time_local ? "Sin dato en 72 horas"
+    : !live ? lastData(s, data)
+    : !hasThresholds(s) ? "SENAMHI no publica umbrales para esta estación"
+    : capitalize(thresholdText(s));
+  const areas = areasOf(s);
+  const h24 = last24(s);
+  const actions = data.actions || [];
+  const quote = (a) => `<div class="card quote"><span class="b">${esc(a.title)}</span><blockquote>«${esc(a.quote)}»</blockquote><a href="${safeUrl(a.url)}" rel="noopener">${esc(a.source)}</a></div>`;
+  const official = officialDiffers(s, data)
+    ? `<div class="note">${icon("info", "s")}<p>El mapa del Observatorio SENAMHI muestra esta estación en ${STATUS[s.status_official].label.toLowerCase()}. El color de aquí sale de comparar el último dato con los umbrales de SENAMHI. Si no coinciden, guíese por los avisos de SENAMHI.</p></div>`
+    : "";
+  return `
+    <div class="row between">
+      <button class="back only-d" type="button" data-close>${icon("chevron-left")}Todos los ríos</button>
+      <span class="only-m"></span>
+      <button class="icon-btn" type="button" data-close aria-label="Cerrar y volver al resumen">${icon("x")}</button>
+    </div>
+    <div class="st-head" style="margin-top: -16px">
+      <p class="label">${esc(RIVER_NAME[s.river_id] || s.river)} · ${esc(s.place)}</p>
+      <h2 id="st-title" tabindex="-1">${esc(s.name)}</h2>
+      ${s.note ? `<p class="t12 muted">${esc(s.note)}</p>` : ""}
+    </div>
+    <div class="sec" style="gap: 16px">
+      <div class="tiles${wide ? " wide" : ""}">
+        <div class="card tile flow${live ? "" : " old"}">
+          <span class="t12 muted">${what}</span>
+          <span class="num"><span class="t36">${num(s.value, decimals(s.unit))}</span> <span class="t12">${unitLabel(s.unit)}</span></span>
+          <span class="t12 muted">${!s.time_local ? "Sin dato en 72 horas" : live ? `Dato de las ${hour(s.time_local)}<span class="tile-src"> · provisional, de SENAMHI</span>` : `Último dato: ${dayHour(s.time_local)}, ${ago(s.time_local)}`}</span>
+        </div>
+        <div class="card tile">
+          <span class="t12 muted">Tendencia</span>
+          <span class="row t20">${live && s.trend.label ? icon(TREND_ICON[s.trend.label]) : ""}${trendWord}</span>
+          <span class="t12 muted num">${delta}</span>
+        </div>
+        <div class="card tile">
+          <span class="t12 muted">Estado</span>
+          <span class="row" style="flex-wrap: wrap">${stationPill(s, data)}</span>
+          <span class="t12 muted">${stNote}</span>
+        </div>
+      </div>
+      ${warn ? `<div class="warn l-${esc(warn.level)}">${icon("triangle-alert")}<div><p class="b">Aviso de SENAMHI N.° ${esc(warn.number)} · ${esc(warn.level)}</p><p>«${esc(warn.danger)}» <a href="avisos.html">Ver el aviso</a></p></div></div>` : ""}
+      ${official}
+      ${arrivalNote(s, data)}
+      <div class="note">${icon("info", "s")}<p>${sp ? `Máximo de esta temporada: ${val(sp.value, s.unit)} (${dayHour(sp.time_local)}). ` : ""}Rango normal para ${month}: sin dato todavía; hace falta una serie de varios años.</p></div>
+    </div>
+
+    <section class="sec" aria-labelledby="h-hydro">
+      <div class="sec-head">
+        <h3 id="h-hydro">${state.mode === "season" ? `${what}: máximo de cada día en la temporada` : `${what} de las últimas 72 horas`}</h3>
+        <div class="seg" role="group" aria-label="Periodo"><button type="button" data-mode="72" aria-pressed="${state.mode === "72"}">72 h</button><button type="button" data-mode="season" aria-pressed="${state.mode === "season"}">Temporada</button></div>
+      </div>
+      ${crests ? `<button class="switch" type="button" role="switch" aria-checked="${state.crests}" id="crests"><span class="tr"></span>Mostrar máximos históricos</button>` : ""}
+      <div class="hydro" id="hydro"><span class="sk"></span></div>
+      <p class="t12 muted" id="hydro-note"></p>
+      <details class="table"><summary><span>Ver los datos en tabla</span></summary><div class="table-scroll" id="hydro-table"></div></details>
+    </section>
+
+    ${h24 ? `<section class="sec" aria-labelledby="h-24">
+      <h3 id="h-24">${live ? "Últimas 24 horas" : "Las 24 horas antes del último dato"}</h3>
+      <table class="tbl"><tbody>
+        <tr><th scope="row">Último dato (${live ? hour(h24.last[0]) : dayHour(h24.last[0])})</th><td class="num b">${val(h24.last[1], s.unit)}</td></tr>
+        <tr><th scope="row">Media</th><td class="num">${val(h24.mean, s.unit)}</td></tr>
+        <tr><th scope="row">Máximo (${dayHour(h24.max[0])})</th><td class="num">${val(h24.max[1], s.unit)}</td></tr>
+        <tr><th scope="row">Mínimo (${dayHour(h24.min[0])})</th><td class="num">${val(h24.min[1], s.unit)}</td></tr>
+      </tbody></table>
+      <p class="t12 muted">Calculado por el observatorio con ${h24.n} datos horarios de SENAMHI.</p>
+    </section>` : ""}
+
+    <section class="sec" aria-labelledby="h-ladder">
+      <h3 id="h-ladder">Cómo afecta este nivel a la zona</h3>
+      <div class="sec" id="ladder-box" style="gap: 16px"><span class="sk" style="height: 120px"></span></div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-que">
+      <div><h3 id="h-que">Qué hacer</h3><p class="t12 muted" style="margin: 8px 0 0">La alerta y la orden de evacuar las dan su municipalidad, el COER Piura o INDECI, no este observatorio ni el color del río.</p></div>
+      ${actions.slice(0, 2).map(quote).join("")}
+      ${actions.length > 2 ? `<details class="fold" style="margin: 0"><summary><span>Otras recomendaciones de INDECI (${actions.length - 2})</span></summary><div class="sec" style="gap: 8px">${actions.slice(2).map(quote).join("")}</div></details>` : ""}
+      <ul class="phones">${(data.contacts || []).map((c) => `<li><a class="phone-row" href="tel:${esc(c.number)}"><span class="phone num">${esc(c.number)}</span><span>${esc(c.label)}</span></a></li>`).join("")}</ul>
+      <p class="t12" style="margin: 0"><a href="que-hacer.html">Ver todas las recomendaciones y teléfonos</a></p>
+    </section>
+
+    <section class="sec" aria-labelledby="h-more">
+      <h3 id="h-more">Más sobre esta estación</h3>
+      <div class="links">
+        ${areas.map((a) => `<a class="lk" href="impactos.html#${esc(a.id)}">${icon("history")}<span>Qué pasó en ${esc(shortArea(a))} en crecidas anteriores</span>${icon("chevron-right", "s")}</a>`).join("")}
+        <a class="lk" href="rio.html">${icon("book-open")}<span>Cómo funciona el río</span>${icon("chevron-right", "s")}</a>
+        ${csvMonth ? `<a class="lk" href="data/history/${csvMonth}/${encodeURIComponent(s.code)}.csv" download>${icon("download")}<span>Descargar los datos del mes (CSV)</span>${icon("chevron-right", "s")}</a>` : ""}
+        <a class="lk" href="rios.html#e-${encodeURIComponent(s.code)}">${icon("list")}<span>Ver en la lista de estaciones</span>${icon("chevron-right", "s")}</a>
+        <a class="lk" href="${safeUrl(s.source_url || data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">${icon("external-link")}<span>Ver en el Observatorio SENAMHI</span>${icon("chevron-right", "s")}</a>
+      </div>
+    </section>
+
+    <section class="sec share" aria-labelledby="h-share">
+      <h3 id="h-share">Compartir el boletín</h3>
+      <div class="share-btns">
+        <a class="btn wa" data-share="wa" href="data/boletin.txt" rel="noopener">${icon("message-circle", "s")}Enviar por WhatsApp</a>
+        <button class="btn" data-share="copy" type="button">${icon("copy", "s")}Copiar texto</button>
+        <a class="btn" href="data/boletin.png" download="observatorio-rio-piura.png">${icon("download", "s")}Descargar imagen</a>
+      </div>
+      <p class="t12 muted" data-share="msg" role="status" style="margin: 0"></p>
+    </section>
+
+    <p class="legal">Este observatorio no es una fuente de alerta oficial. La alerta y la orden de evacuar las dan su municipalidad, el COER Piura o INDECI. Los umbrales y avisos son de SENAMHI; las tendencias y los tiempos de llegada son estimaciones del observatorio, no un pronóstico oficial. Datos provisionales de SENAMHI, sujetos a revisión.</p>`;
+}
+
+function renderStation(animate) {
+  const s = stationByCode(state.code);
+  const view = $("view-station");
+  if (!s) { showSummary(false); return; }
+  destroyPlot();
+  view.innerHTML = stationHtml(s, state.data);
+  view.classList.remove("enter");
+  if (animate && !REDUCED.matches) {
+    void view.offsetWidth;
+    view.classList.add("enter");
+  }
+  view.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeStation));
+  view.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+  const sw = $("crests");
+  if (sw) sw.addEventListener("click", () => { state.crests = !state.crests; sw.setAttribute("aria-checked", String(state.crests)); drawHydro(false); });
+  bindShare(view);
+  if (state.impacts || state.impactsFailed) renderLadder();
+  else loadImpacts();
+  drawHydro(!!animate);
+}
+
+async function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll("#view-station [data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  const s = stationByCode(state.code);
+  const what = s && s.variable === "level" ? "Nivel" : "Caudal";
+  $("h-hydro").textContent = mode === "season" ? `${what}: máximo de cada día en la temporada` : `${what} de las últimas 72 horas`;
+  if (mode === "season" && !state.season) {
+    state.seasonFailed = false;
+    drawHydro(false);
+    try {
+      const res = await fetch(SEASON_URL, { cache: "no-cache" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      state.season = await res.json();
+    } catch (_) {
+      // No se guarda el fallo: al tocar «Temporada» otra vez se vuelve a intentar.
+      state.season = null;
+      state.seasonFailed = true;
+    }
+  }
+  drawHydro(true);
+}
+
+// ---------- Hidrograma (uPlot) ----------
+
+let uplotReady = null;
+function ensureUplot() {
+  if (window.uPlot) return Promise.resolve(true);
+  if (!uplotReady) {
+    loadCss(UPLOT_CSS);
+    uplotReady = loadScript(UPLOT_JS).then(() => true, () => { uplotReady = null; return false; });
+  }
+  return uplotReady;
+}
+
+function destroyPlot() {
+  if (state.plot) { state.plot.destroy(); state.plot = null; }
+}
+
+// Escala: el máximo de la serie o el umbral siguiente, si no está más de tres veces arriba; con los máximos
+// históricos, hasta el mayor de ellos.
+function yTop(values, th, crests) {
+  const limits = TH_KEYS.map((k) => th[k]).filter((v) => v !== null && v !== undefined);
+  const vmax = Math.max(...values);
+  let hi = vmax;
+  const next = limits.find((v) => v > vmax);
+  if (next !== undefined && (vmax <= 0 || next <= vmax * 3)) hi = next;
+  if (crests.length) hi = Math.max(hi, ...crests.map((c) => c.value));
+  if (!(hi > 0)) hi = 1;
+  return hi * 1.12;
+}
+
+async function drawHydro(animate) {
+  const box = $("hydro");
+  const s = stationByCode(state.code);
+  if (!box || !s) return;
+  destroyPlot();
+  const data = state.data;
+  const unit = s.unit;
+  let pts, tMin, tMax, days = false;
+  if (state.mode === "season") {
+    const item = state.season ? state.season.stations.find((x) => x.code === s.code) : null;
+    if (!state.season) {
+      box.innerHTML = state.seasonFailed
+        ? `<p class="t12 muted">No se pudo cargar la temporada. Revise su conexión y toque «Temporada» otra vez.</p>`
+        : `<span class="sk"></span><span class="sr-only">Cargando la temporada.</span>`;
+      $("hydro-table").innerHTML = "";
+      $("hydro-note").textContent = "";
+      return;
+    }
+    if (!item || item.daily_max.length < 2) {
+      box.innerHTML = `<p class="t12 muted">Todavía no hay datos guardados de la temporada para esta estación.</p>`;
+      $("hydro-table").innerHTML = "";
+      $("hydro-note").textContent = "";
+      return;
+    }
+    pts = item.daily_max.map(([d, v]) => [new Date(d + "T12:00:00-05:00").getTime(), v]);
+    tMin = pts[0][0]; tMax = pts[pts.length - 1][0]; days = true;
+    $("hydro-table").innerHTML = `<table><thead><tr><th scope="col">Día</th><th scope="col" class="r">Máximo (${unitLabel(unit)})</th></tr></thead><tbody>${
+      item.daily_max.slice().reverse().map(([d, v]) => `<tr><td>${dateLabel(d)} ${d.slice(0, 4)}</td><td class="r num">${num(v, decimals(unit))}</td></tr>`).join("")}</tbody></table>`;
+  } else {
+    ({ tMin, tMax } = window72());
+    pts = seriesOf(s).filter(([t]) => t >= tMin && t <= tMax);
+    $("hydro-table").innerHTML = `<table><thead><tr><th scope="col">Hora (Perú)</th><th scope="col" class="r">${unitLabel(unit)}</th></tr></thead><tbody>${
+      pts.slice().reverse().map(([t, v]) => `<tr><td>${dayHour(t)}</td><td class="r num">${num(v, decimals(unit))}</td></tr>`).join("")}</tbody></table>`;
+  }
+  const values = pts.map(([, v]) => v).filter((v) => v !== null);
+  if (values.length < 2) {
+    box.innerHTML = `<p class="t12 muted">Sin datos suficientes para el gráfico.</p>`;
+    $("hydro-note").textContent = "";
+    return;
+  }
+  const th = s.thresholds || {};
+  const crests = state.crests ? (s.historical_peaks || []) : [];
+  const hi = yTop(values, th, crests);
+  const hidden = TH_KEYS.filter((k) => th[k] !== null && th[k] !== undefined && th[k] > hi).map((k) => `${TH_NAME[k]} desde ${val(th[k], unit)}`);
+  const notes = [];
+  if (!isLive(s, data)) notes.push(s.time_local ? `Sin dato reciente: el último es del ${dayHour(s.time_local)} (${ago(s.time_local)}).` : "Sin dato en las últimas 72 horas.");
+  if (hidden.length) notes.push(`Fuera de la escala: ${listJoin(hidden)}.`);
+  if (crests.length && crests.some((c) => stationLabel(c.reference_station).toLowerCase() !== s.name.toLowerCase())) {
+    notes.push(`Los máximos de ${listJoin(crests.map((c) => String(c.date).slice(0, 4)))} se midieron en ${listJoin([...new Set(crests.map((c) => c.reference_station))])}, otro punto del mismo río.`);
+  }
+  if (days) notes.push("Los cortes en la línea son días sin dato guardado.");
+  if (s.thresholds_source === "config") notes.push("Umbrales de SENAMHI, según la copia que guarda el observatorio.");
+  notes.push(`Umbrales y datos: ${s.source}.`);
+  $("hydro-note").textContent = notes.join(" ");
+  const last = pts.filter(([, v]) => v !== null).pop();
+  box.setAttribute("role", "img");
+  box.setAttribute("aria-label", `${s.name}: ${days ? "máximo de cada día de la temporada" : "últimas 72 horas"}, entre ${val(Math.min(...values), unit)} y ${val(Math.max(...values), unit)}; último dato ${val(last[1], unit)} (${dayHour(last[0])}).${hasThresholds(s) ? ` Umbrales de SENAMHI: ${TH_KEYS.filter((k) => th[k] !== null && th[k] !== undefined).map((k) => `${TH_NAME[k]} ${val(th[k], unit)}`).join(", ")}.` : ""} Los datos están en la tabla de abajo.`);
+
+  if (!(await ensureUplot())) {
+    box.innerHTML = `<p class="t12 muted">No se pudo cargar el gráfico. Los datos están en la tabla.</p>`;
+    return;
+  }
+  if (stationByCode(state.code) !== s || $("hydro") !== box) return;
+  box.innerHTML = "";
+  box.classList.toggle("enter", !!animate && !REDUCED.matches);
+  // Un hueco de más de 3 horas (1,5 días en la temporada) corta la línea.
+  const xs = [], ys = [];
+  const gap = days ? 1.5 * DAY_MS : 3 * HOUR_MS;
+  pts.forEach(([t, v], i) => {
+    if (i && t - pts[i - 1][0] > gap) { xs.push((pts[i - 1][0] + t) / 2000); ys.push(null); }
+    xs.push(t / 1000); ys.push(v);
+  });
+  const c = (n) => cssVar(n, box);
+  const pr = window.uPlot.pxRatio || 1;
+  const font = `${12 * pr}px Inter, "Segoe UI", system-ui, sans-serif`;
+  const bold = `600 ${12 * pr}px Inter, "Segoe UI", system-ui, sans-serif`;
+  const chartC = c("--chart");
+  const levels = [["yellow", "--s-amarillo", "38", "--th-yellow", "Amarillo"], ["orange", "--s-naranja", "33", "--th-orange", "Naranja"], ["red", "--s-rojo", "1f", "--th-red", "Rojo"]];
+  const text = (ctx, str, x, y, align, color, f) => {
+    ctx.font = f; ctx.textAlign = align; ctx.lineJoin = "round";
+    ctx.lineWidth = 4 * pr; ctx.strokeStyle = c("--surface"); ctx.strokeText(str, x, y);
+    ctx.fillStyle = color; ctx.fillText(str, x, y);
+  };
+  const drawBands = (u) => {
+    const { ctx } = u;
+    const { left, top, width, height } = u.bbox;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(left, top, width, height); ctx.clip();
+    levels.forEach(([k, fill, alpha], i) => {
+      const v = th[k];
+      if (v === null || v === undefined || v > hi) return;
+      const nextV = levels.slice(i + 1).map(([kk]) => th[kk]).find((x) => x !== null && x !== undefined);
+      const y0 = u.valToPos(v, "y", true), y1 = nextV !== undefined && nextV < hi ? u.valToPos(nextV, "y", true) : top;
+      ctx.fillStyle = c(fill) + alpha;
+      ctx.fillRect(left, y1, width, y0 - y1);
+    });
+    levels.forEach(([k, , , line]) => {
+      const v = th[k];
+      if (v === null || v === undefined || v > hi) return;
+      const y = Math.round(u.valToPos(v, "y", true)) + 0.5;
+      ctx.strokeStyle = c(line); ctx.lineWidth = 1.5 * pr; ctx.setLineDash([6 * pr, 4 * pr]);
+      ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + width, y); ctx.stroke();
+    });
+    ctx.restore();
+  };
+  const drawLabels = (u) => {
+    const { ctx } = u;
+    const { left, top, width } = u.bbox;
+    ctx.save();
+    ctx.setLineDash([2 * pr, 3 * pr]);
+    for (const p of crests) {
+      const y = Math.round(u.valToPos(p.value, "y", true)) + 0.5;
+      ctx.strokeStyle = c("--ink-2"); ctx.lineWidth = 1 * pr;
+      ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + width, y); ctx.stroke();
+      const other = stationLabel(p.reference_station).toLowerCase() !== s.name.toLowerCase();
+      text(ctx, `${String(p.date).slice(0, 4)} · ${num(p.value)} ${unitLabel(unit)}${other ? " (otra estación)" : ""}`, left + width - 4 * pr, y - 4 * pr, "right", c("--ink-2"), font);
+    }
+    ctx.setLineDash([]);
+    levels.forEach(([k, , , line, name]) => {
+      const v = th[k];
+      if (v === null || v === undefined || v > hi) return;
+      const y = u.valToPos(v, "y", true);
+      text(ctx, `${name} · ${num(v, decimals(unit))}`, left + 6 * pr, Math.max(top + 12 * pr, y - 4 * pr), "left", c(line), bold);
+    });
+    // Último dato: un punto al final de la línea.
+    const i = ys.length - 1 - [...ys].reverse().findIndex((v) => v !== null);
+    if (i >= 0 && i < ys.length) {
+      const x = u.valToPos(xs[i], "x", true), y = u.valToPos(ys[i], "y", true);
+      ctx.fillStyle = chartC; ctx.strokeStyle = c("--surface"); ctx.lineWidth = 2 * pr;
+      ctx.beginPath(); ctx.arc(x, y, 4 * pr, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  };
+  const tip = document.createElement("div");
+  tip.className = "hydro-tip";
+  tip.hidden = true;
+  const moveTip = (u) => {
+    const i = u.cursor.idx;
+    if (i === null || i === undefined || ys[i] === null || u.cursor.left < 0) { tip.hidden = true; return; }
+    tip.hidden = false;
+    tip.innerHTML = `${days ? day(xs[i] * 1000) : dayHour(xs[i] * 1000)}<b class="num">${val(ys[i], unit)}</b>`;
+    const ox = u.over.offsetLeft, x = u.valToPos(xs[i], "x") + ox;
+    const w = tip.offsetWidth;
+    tip.style.left = `${Math.max(0, Math.min(box.clientWidth - w, x - w / 2))}px`;
+    tip.style.top = `${Math.max(0, u.valToPos(ys[i], "y") + u.over.offsetTop - 64)}px`;
+  };
+  const limaMidnights = (u, ax, min, max) => {
+    const out = [];
+    for (let t = Math.ceil((min * 1000 - 5 * HOUR_MS) / DAY_MS) * DAY_MS + 5 * HOUR_MS; t <= max * 1000; t += DAY_MS) out.push(t / 1000);
+    return out;
+  };
+  const width = Math.max(240, box.clientWidth);
+  const height = DESK.matches ? 240 : 200;
+  const opts = {
+    width, height,
+    padding: [12, 8, 0, 0],
+    legend: { show: false },
+    cursor: { y: false, drag: { x: false, y: false, setScale: false }, points: { size: 8, width: 2, fill: chartC, stroke: c("--surface") } },
+    scales: { x: { time: true, range: () => [tMin / 1000, tMax / 1000] }, y: { range: () => [0, hi] } },
+    tzDate: (ts) => window.uPlot.tzDate(new Date(ts * 1000), TZ),
+    axes: [
+      {
+        stroke: c("--muted"), font, size: 32, gap: 6,
+        grid: { stroke: c("--line"), width: 1, dash: [2, 4] }, ticks: { show: false },
+        splits: days ? undefined : limaMidnights,
+        values: (u, sp) => sp.map((v) => (days ? day(v * 1000) : weekdayFmt.format(v * 1000).replace(".", "").replace(",", ""))),
+      },
+      {
+        stroke: c("--muted"), font, size: 52, gap: 6,
+        grid: { stroke: c("--line"), width: 1 }, ticks: { show: false },
+        values: (u, sp) => sp.map((v) => num(v, decimals(unit))),
+      },
+    ],
+    series: [{}, { stroke: chartC, width: 2, fill: chartC + "1f", points: { show: false }, spanGaps: false }],
+    hooks: { drawAxes: [drawBands], draw: [drawLabels], setCursor: [moveTip] },
+  };
+  state.plot = new window.uPlot(opts, [xs, ys], box);
+  box.appendChild(tip);
+  // En pantallas táctiles, arrastrar el dedo sobre el gráfico mueve el cursor.
+  const over = state.plot.over;
+  over.style.touchAction = "pan-y";
+  over.addEventListener("pointermove", (ev) => {
+    if (ev.pointerType === "mouse") return;
+    const r = over.getBoundingClientRect();
+    state.plot.setCursor({ left: ev.clientX - r.left, top: ev.clientY - r.top });
+  });
+  over.addEventListener("pointerleave", () => { tip.hidden = true; });
+}
+
+// ---------- Navegación entre el resumen y una estación ----------
+
+function codeFromHash() {
+  const m = location.hash.match(/^#estacion=([^&]+)/) || location.hash.match(/^#e-(.+)$/);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]); } catch (_) { return null; }
+}
+
+function openStation(code, opts = {}) {
+  if (!stationByCode(code)) return;
+  if (opts.from) state.origin = { el: opts.from, code };
+  const url = "#estacion=" + encodeURIComponent(code);
+  if (state.view === "station" && state.pushed) history.replaceState({ estacion: code }, "", url);
+  else { history.pushState({ estacion: code }, "", url); state.pushed = true; }
+  showStation(code, true);
+}
+
+function showStation(code, animate) {
+  const s = stationByCode(code);
+  if (!s) { showSummary(false); return; }
+  const changed = state.code !== code;
+  state.code = code;
+  state.view = "station";
+  if (changed) { state.area = null; state.crests = false; }
+  $("view-summary").hidden = true;
+  $("view-station").hidden = false;
+  renderStation(animate);
+  $("panel-scroll").scrollTop = 0;
+  selectMarker(code);
+  if (DESK.matches) showTip(null);
+  if (!DESK.matches) sheet.set("full");
+  focusMap(code);
+  document.title = `${s.name} · Observatorio Río Piura`;
+  const title = $("st-title");
+  if (title) title.focus({ preventScroll: true });
+}
+
+function closeStation() {
+  if (state.pushed && history.state && history.state.estacion) { history.back(); return; }
+  history.replaceState(null, "", location.pathname + location.search);
+  showSummary(true);
+}
+
+function showSummary(restore) {
+  const code = state.code;
+  state.view = "summary";
+  state.code = null;
+  state.pushed = false;
+  destroyPlot();
+  $("view-station").hidden = true;
+  $("view-station").innerHTML = "";
+  $("view-summary").hidden = false;
+  selectMarker(null);
+  if (!DESK.matches) sheet.set("half");
+  document.title = "Observatorio Río Piura";
+  if (!restore) return;
+  // El foco vuelve a donde estaba: el punto del mapa, la tarjeta o la fila que abrió la estación.
+  const o = state.origin;
+  let el = o && o.el && o.el.isConnected ? o.el : null;
+  if (!el && code) el = document.querySelector(`#summary [data-code="${CSS.escape(code)}"]`) || (map.markers.get(code) || {}).el;
+  if (el && el.focus) el.focus({ preventScroll: false });
+  state.origin = null;
+}
+
+window.addEventListener("popstate", () => {
+  const code = codeFromHash();
+  if (code && stationByCode(code)) { state.pushed = !!(history.state && history.state.estacion); showStation(code, true); }
+  else if (state.view === "station") { state.pushed = false; showSummary(true); }
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && state.view === "station" && !ev.defaultPrevented) { ev.preventDefault(); closeStation(); }
+});
+
+// ---------- Datos ----------
+
+function render(data, fromCache) {
+  renderHeader(data, fromCache);
+  $("skeleton").hidden = true;
+  $("panel").removeAttribute("aria-busy");
+  $("snapshot").open = false;
+  renderSummary(data);
+  updateMarkers(data);
+  if (state.first) {
+    state.first = false;
+    // Enlaces viejos: rios.html#e-CODE llega aquí como #e-CODE; se cambia a #estacion=CODE.
+    const code = codeFromHash();
+    if (code && stationByCode(code)) {
+      history.replaceState(null, "", "#estacion=" + encodeURIComponent(code));
+      showStation(code, false);
+    }
+    afterFirstDraw();
+  } else if (state.view === "station") {
+    const top = $("panel-scroll").scrollTop;
+    renderStation(false);
+    $("panel-scroll").scrollTop = top;
+  }
+  if (state.view === "station") selectMarker(state.code);
+}
+
+function failed() {
+  $("skeleton").hidden = true;
+  $("panel").removeAttribute("aria-busy");
+  const tag = $("live-tag");
+  if (tag) tag.hidden = true;
+  $("summary").innerHTML = `<div class="banner">${icon("circle-alert")}<span>No se pudieron cargar los datos. Abajo está el último boletín en texto. Consulte también el <a href="${SENAMHI_URL}" rel="noopener">Observatorio SENAMHI</a>.</span></div>`;
+  $("snapshot").open = true;
+  for (const [, m] of map.markers) m.el.remove();
+  map.markers.clear();
+}
+
+// Después del primer dibujo: se trae uPlot en segundo plano y, si la conexión lo permite, el mapa interactivo.
+function afterFirstDraw() {
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
+  idle(() => ensureUplot());
+  const go = () => {
+    if (detailOn() || connectionAllows()) setTimeout(startInteractive, 400);
+    else $("ml-activate").hidden = false;
+  };
+  if (document.readyState === "complete") go();
+  else window.addEventListener("load", go, { once: true });
+}
+
+let resizeTimer;
+let lastWidth = innerWidth;
+window.addEventListener("resize", () => {
+  if (!DESK.matches) sheet.set(sheet.pos);
+  if (innerWidth === lastWidth) return;
+  lastWidth = innerWidth;
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (state.view === "station" && state.plot) drawHydro(false); }, 200);
+});
+DESK.addEventListener && DESK.addEventListener("change", () => { sheet.set(sheet.pos); showTip(null); });
+document.addEventListener("obs:tema", () => { if (state.view === "station" && state.plot) drawHydro(false); });
+
+// Al iniciar: hoja, mapa con puntos grises y la etiqueta «EN VIVO» en gris mientras llegan los datos.
+sheet.init();
+initMap();
+if (!readCache()) {
+  const tag = $("live-tag");
+  tag.hidden = false;
+  tag.classList.add("sk");
+  tag.setAttribute("aria-hidden", "true");
+}
+startData({ render, failed });

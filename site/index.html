@@ -2,92 +2,109 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Observatorio Río Piura</title>
 <meta name="description" content="Cuánta agua traen ahora los ríos Piura y Chira, comparada con los umbrales oficiales de SENAMHI. Datos de cada hora, para Piura y el Bajo Piura.">
-<meta name="theme-color" content="#0f2e44">
-<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css">
-<noscript><style>#updated, #map-info, #copy { display: none; }</style></noscript>
+<!--@include head.html-->
+<noscript><style>#map-ctl, #legend, .upd-panel { display: none; }</style></noscript>
 <!--OPENGRAPH-->
 </head>
-<body>
+<body class="app-page">
 <!--@include header.html-->
 
-<main id="contenido">
-  <section class="band band-top" aria-label="Situación actual">
-    <div class="wrap">
-      <h1>Ríos Piura y Chira ahora</h1>
-      <p class="updated" id="updated">Cargando datos…</p>
-      <div class="banner" id="stale" role="alert" hidden></div>
-      <div id="rain-notice"></div>
-      <p class="sr-only" id="sr-status" aria-live="polite"></p>
-      <div class="river-grid" id="situation"></div>
-
-      <div class="share-bar" id="share">
-        <span class="share-label">Compartir el boletín</span>
-        <a class="btn primary" id="wa" href="data/boletin.txt" rel="noopener">Enviar por WhatsApp</a>
-        <button class="btn" id="copy" type="button">Copiar texto</button>
-        <a class="btn" href="data/boletin.png" download="observatorio-rio-piura.png">Descargar imagen</a>
-        <span class="small" id="copy-msg" role="status"></span>
-      </div>
-      <details class="fold" id="snapshot" open>
-        <summary><span>Ver el boletín en texto</span></summary>
-        <pre class="bulletin"><!--SNAPSHOT-->Si este texto no cambia en unos segundos, revise su conexión. El boletín más reciente está en <a href="data/boletin.txt">este archivo de texto</a>.</pre>
-      </details>
+<div class="app" id="app">
+  <main class="panel" id="panel" aria-label="Estado de los ríos" aria-busy="true">
+    <div class="sheet-bar" id="sheet-bar">
+      <button class="sheet-handle" id="sheet-handle" type="button" aria-label="Mostrar más del panel" aria-controls="panel"><span></span></button>
     </div>
-  </section>
+    <div class="panel-scroll" id="panel-scroll">
+      <div class="view" id="view-summary">
+        <p class="t12 muted upd-panel" data-updated></p>
+        <div class="banner" id="stale" role="alert" hidden></div>
+        <div class="view-head">
+          <h1 id="contenido" tabindex="-1">Ríos Piura y Chira ahora</h1>
+          <p class="t12 muted">Estado según los umbrales de SENAMHI, con el último dato de cada estación.</p>
+        </div>
+        <div class="skeleton" id="skeleton">
+          <span class="sr-only">Cargando los datos de la última hora.</span>
+          <div class="sk-cards" aria-hidden="true">
+            <div class="sk-card"><span class="sk" style="width: 80px; height: 20px"></span><span class="sk" style="width: 88px; height: 24px"></span><span class="sk" style="width: 104px; height: 28px"></span><span class="sk" style="width: 120px; height: 16px"></span></div>
+            <div class="sk-card"><span class="sk" style="width: 80px; height: 20px"></span><span class="sk" style="width: 72px; height: 24px"></span><span class="sk" style="width: 112px; height: 28px"></span><span class="sk" style="width: 128px; height: 16px"></span></div>
+          </div>
+          <span class="sk" style="height: 48px" aria-hidden="true"></span>
+          <div class="sk-cards" aria-hidden="true"><span class="sk" style="height: 48px"></span><span class="sk" style="height: 48px"></span></div>
+        </div>
+        <p class="sr-only" id="sr-status" aria-live="polite"></p>
+        <div id="summary"></div>
 
-  <section class="band alt" id="mapa">
-    <div class="wrap">
-      <h2>Dónde está cada estación</h2>
-      <div class="map-cols">
-        <figure class="map-fig">
-          <!--@include mapa.svg-->
-          <div class="map-info" id="map-info" aria-live="polite"></div>
-          <figcaption>
-            <span class="map-key"><span class="dot s-normal"></span>Normal</span>
-            <span class="map-key"><span class="dot s-amarillo"></span>Amarillo</span>
-            <span class="map-key"><span class="dot s-naranja"></span>Naranja</span>
-            <span class="map-key"><span class="dot s-rojo"></span>Rojo</span>
-            <span class="map-key"><span class="dot s-none"></span>Sin dato reciente o sin umbral</span>
-            <span class="map-key"><span class="dot s-rojo old"></span>Borde punteado: color del último dato, sin dato reciente</span>
-            <span class="map-credit">Colores según los umbrales de SENAMHI. Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.</span>
-          </figcaption>
-        </figure>
+        <section class="share" aria-labelledby="share-h">
+          <h2 class="t15 b" id="share-h" style="margin: 0">Compartir el boletín</h2>
+          <div class="share-btns">
+            <a class="btn wa" data-share="wa" id="wa" href="data/boletin.txt" rel="noopener"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg>Enviar por WhatsApp</a>
+            <button class="btn" data-share="copy" id="copy" type="button"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Copiar texto</button>
+            <a class="btn" href="data/boletin.png" download="observatorio-rio-piura.png"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Descargar imagen</a>
+          </div>
+          <p class="t12 muted" data-share="msg" role="status" style="margin: 0"></p>
+          <details class="fold" id="snapshot" open style="margin: 0">
+            <summary><span>Ver el boletín en texto</span></summary>
+            <pre class="bulletin"><!--SNAPSHOT-->Si este texto no cambia en unos segundos, revise su conexión. El boletín más reciente está en <a href="data/boletin.txt">este archivo de texto</a>.</pre>
+          </details>
+        </section>
 
-        <div class="howto" id="como-leer">
-          <h3>Cómo leer el mapa</h3>
-          <ol class="steps">
+        <details class="fold howto" style="margin: 0">
+          <summary><span>Cómo leer el mapa</span></summary>
+          <ol>
             <li><strong>Llueve en la sierra</strong><span>En Canchaque, Chalaco o Huarmaca. Ahí empieza la crecida, la subida fuerte del río. <a href="lluvia.html">Ver lluvia</a></span></li>
             <li><strong>El río crece primero aguas arriba</strong><span>Es decir, antes de la ciudad: en Puente Ñácara (Chulucanas) y en Tambogrande.</span></li>
             <li><strong>Llega a la ciudad de Piura</strong><span>Entre 10 y 36 horas después que en Puente Ñácara. Es una estimación del observatorio.</span></li>
             <li><strong>Sigue al Bajo Piura</strong><span>124 km de río sin estaciones, hasta el mar. <a href="bajo-piura.html">Ver Bajo Piura</a></span></li>
           </ol>
-          <p class="howto-note"><strong>Poechos está en otro río, el Chira.</strong> Sus descargas van hacia Sullana y Amotape, no al Bajo Piura. <a href="rio.html">Cómo funciona el río</a></p>
-        </div>
+          <p class="t12"><strong>Poechos está en otro río, el Chira.</strong> Sus descargas van hacia Sullana y Amotape, no al Bajo Piura. <a href="rio.html">Cómo funciona el río</a></p>
+        </details>
+      </div>
+      <div class="view" id="view-station" hidden></div>
+<!--@include footer.html-->
+    </div>
+  </main>
+
+  <section class="map" id="map" aria-label="Mapa de las estaciones de los ríos Piura y Chira">
+<!--@include mapa-base.html-->
+    <div class="ml-box" id="ml-box" aria-hidden="true"></div>
+    <div class="overlay" id="overlay"></div>
+    <details class="legend-box card" id="legend" open>
+      <summary><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>Leyenda</summary>
+      <div class="legend-body">
+        <p class="t12 b" style="margin: 0">Estado según los umbrales de SENAMHI</p>
+        <div class="lg"><span class="d t-n"></span>Normal</div>
+        <div class="lg"><span class="d t-a"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-circle-alert"/></svg></span>Amarillo</div>
+        <div class="lg"><span class="d t-o"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-triangle-alert"/></svg></span>Naranja</div>
+        <div class="lg"><span class="d t-r"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-octagon-alert"/></svg></span>Rojo</div>
+        <div class="lg"><span class="d t-x"></span>Sin umbral o sin dato reciente</div>
+        <div class="lg"><span class="d t-old"></span>Borde punteado: color del último dato, sin dato reciente</div>
+        <div class="lg"><span class="hatch"></span>Bajo Piura: sin estación de medición</div>
+      </div>
+    </details>
+    <script>if (innerWidth < 900) document.getElementById("legend").open = false;</script>
+    <div class="ctl" id="map-ctl">
+      <div class="zoom">
+        <button type="button" id="zoom-in" aria-label="Acercar"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg></button>
+        <button type="button" id="zoom-out" aria-label="Alejar"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-minus"/></svg></button>
+      </div>
+      <button class="icon-btn" type="button" id="layers-btn" aria-label="Capas del mapa" aria-expanded="false" aria-controls="layers"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-layers"/></svg></button>
+      <div class="card layers" id="layers" hidden>
+        <p class="b" style="color: var(--ink)">Capas del mapa</p>
+        <label><input type="checkbox" id="layer-osm">Mapa detallado (OpenStreetMap)</label>
+        <p>Calles, pueblos y relieve de OpenStreetMap. Se piden a los servidores de OpenStreetMap: úselo con buena conexión.</p>
+        <p id="ml-state"></p>
       </div>
     </div>
+    <button class="btn ml-activate" type="button" id="ml-activate" hidden><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-map"/></svg>Activar mapa interactivo</button>
+    <div class="card tip-card" id="tip" hidden></div>
+    <p class="attr" style="margin: 0">Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a></p>
   </section>
+</div>
 
-  <section class="band" id="mas">
-    <div class="wrap">
-      <h2>Ver más</h2>
-      <ul class="tiles" id="tiles">
-        <li><a class="tile" href="bajo-piura.html"><strong>Bajo Piura</strong><span>Mapa del río de la ciudad al mar, y qué viene de Chulucanas y Tambogrande.</span></a></li>
-        <li><a class="tile" href="avisos.html"><strong>Avisos de SENAMHI</strong><span id="t-avisos">Avisos de SENAMHI sobre ríos y lluvia.</span></a></li>
-        <li><a class="tile" href="rios.html"><strong>Ríos y estaciones</strong><span id="t-rios">Gráficos de 72 horas y de la temporada.</span></a></li>
-        <li><a class="tile" href="lluvia.html"><strong>Lluvia</strong><span id="t-lluvia">Dónde llovió más y cuánto llueve ahora en la sierra.</span></a></li>
-        <li><a class="tile" href="poechos.html"><strong>Poechos y reservorios</strong><span id="t-poechos">Cuánto se ha llenado Poechos y cuánta agua descarga al Chira.</span></a></li>
-        <li><a class="tile" href="que-hacer.html"><strong>Qué hacer y teléfonos</strong><span>Recomendaciones de INDECI. Defensa Civil: 115.</span></a></li>
-        <li><a class="tile" href="impactos.html"><strong>Qué pasó en cada zona</strong><span>Crecidas de 1983, 1998, 2017 y 2023, con su caudal.</span></a></li>
-        <li><a class="tile" href="rio.html"><strong>Cómo funciona el río</strong><span>De la sierra al mar, y cuánto aguanta el río.</span></a></li>
-      </ul>
-    </div>
-  </section>
-</main>
-
-<!--@include footer.html-->
-<script src="js/app.js" defer></script>
+<script src="js/comun.js" defer></script>
+<script src="js/ui.js" defer></script>
+<script src="js/principal.js" defer></script>
 </body>
 </html>
