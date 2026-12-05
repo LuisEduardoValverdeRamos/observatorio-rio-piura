@@ -658,6 +658,7 @@ main.wrap > #revisados, main.wrap > #datos { margin-top: 44px; padding-top: 26px
 #datos > summary h2 { display: inline; margin: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
 #datos > summary:hover h2 { text-decoration-thickness: 3px; }
 #datos h3 { margin-top: 22px; }
+#revisados-estado.stale { color: var(--ink); font-weight: 700; }
 .reports { list-style: none; margin: 0; padding: 0; }
 .report { border: 1px solid var(--line); border-left: 6px solid var(--s-none-edge); padding: 14px 16px 4px; margin: 0 0 14px; }
 .report p { margin: 0 0 8px; }

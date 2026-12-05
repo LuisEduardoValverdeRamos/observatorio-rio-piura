@@ -626,11 +626,15 @@
       .sort((a, b) => Date.parse(b.visto_utc) - Date.parse(a.visto_utc));
     const list = $("revisados-lista");
     list.replaceChildren();
-    if (!items.length) {
-      $("revisados-estado").textContent = `No hay reportes revisados de las últimas ${hours} horas.`;
-      return;
-    }
-    $("revisados-estado").textContent = data.generado_utc ? `Lista actualizada el ${when(new Date(data.generado_utc))}.` : "";
+    // La lista la escribe la corrida horaria: si el equipo que la corre se apagó, se dice.
+    const generated = data && Date.parse(data.generado_utc);
+    const stale = Number.isFinite(generated) && now - generated > 3 * 3600000;
+    const stamp = Number.isFinite(generated)
+      ? ` Lista actualizada el ${when(new Date(generated))}.${stale ? " Hace más de 3 horas que no se actualiza: puede faltar lo último." : ""}`
+      : "";
+    const status = $("revisados-estado");
+    status.classList.toggle("stale", stale);
+    status.textContent = ((items.length ? "" : `No hay reportes revisados de las últimas ${hours} horas.`) + stamp).trim();
     for (const r of items) list.append(reportItem(r, now));
   }
 
