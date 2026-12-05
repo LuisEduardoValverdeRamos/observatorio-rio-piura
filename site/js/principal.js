@@ -1286,6 +1286,12 @@ window.addEventListener("popstate", () => {
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape" && state.view === "station" && !ev.defaultPrevented) { ev.preventDefault(); closeStation(); }
 });
+// Con una estación abierta, «Ir al contenido» lleva a su título: el del resumen está oculto.
+document.querySelector(".skip")?.addEventListener("click", (ev) => {
+  if (state.view !== "station") return;
+  ev.preventDefault();
+  $("st-title")?.focus();
+});
 
 // ---------- Datos ----------
 
