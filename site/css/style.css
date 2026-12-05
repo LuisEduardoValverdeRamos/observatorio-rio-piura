@@ -435,7 +435,6 @@ html:not(.js) .skeleton { display: none; }
 /* ---------- Portada: vista «Resumen» ---------- */
 .view-head h1 { margin: 0; }
 .view-head h1:focus { outline: none; }
-.view-head p { margin: 8px 0 0; }
 /* Titular (headline en principal.js): lo que viene al Bajo Piura y el río con el peor color, en tamaño de
    título; la hora, debajo y más chica. WhatsApp y «Copiar texto» justo debajo, en una fila. */
 .headline { display: flex; flex-direction: column; gap: 16px; }
@@ -443,8 +442,8 @@ html:not(.js) .skeleton { display: none; }
 .hl-time { display: block; margin-top: 8px; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--muted); }
 .hl-share .share-btns { flex-wrap: nowrap; }
 .hl-share .share-btns .wa { flex: 1 1 auto; }
-.headline .hl-share p { margin: 0; }
-.headline .hl-share p:not(:empty) { margin-top: 8px; }
+.hl-share p { margin: 0; }
+.hl-share p:not(:empty) { margin-top: 8px; }
 /* En el celular el titular va en 15 px: con la hoja a media altura se ven el titular, los botones y el
    comienzo de la tarjeta del río Piura. */
 @media (max-width: 899px) {
