@@ -459,12 +459,17 @@ html:not(.js) .skeleton { display: none; }
 #summary { display: flex; flex-direction: column; gap: 24px; }
 #summary:empty { display: none; }
 @media (max-width: 899px) { #summary { gap: 16px; } }
-/* Tarjeta de río: un botón con el estado, el valor, la hora, la tendencia, los umbrales y el aviso; debajo,
-   fuera del botón, las notas con enlace. En el celular va completa: la hora y el aviso no se pliegan. */
-.river { display: flex; flex-direction: column; gap: 8px; padding: 16px; min-width: 0; transition: border-color .2s; }
+/* Tarjeta de río: el estado, el valor, la hora, la tendencia, los umbrales y el aviso. El nombre del río es
+   el botón que abre la estación; su ::after cubre la tarjeta, así que toda ella se toca. Los botones «i» y
+   los enlaces van encima. En el celular va completa: la hora y el aviso no se pliegan. */
+.river { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 16px; min-width: 0; transition: border-color .2s; }
 .river:hover { border-color: var(--line-2); }
 .river p { margin: 0; }
-.river-main { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.river-main { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.river-main::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+.river-main:focus-visible { outline: none; }
+.river-main:focus-visible::after { outline: 3px solid var(--focus); outline-offset: 2px; }
+.river a, .river .info > summary { position: relative; z-index: 1; }
 .river-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .river-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; max-width: 100%; }
 .river-val { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; min-width: 0; }
@@ -473,8 +478,15 @@ html:not(.js) .skeleton { display: none; }
 /* Umbral amarillo en la miniatura (la escala parte de 0): línea punteada con el color de rótulo del umbral. */
 .spark .th-line { fill: none; stroke: var(--th-yellow); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .river.old .spark .series { stroke: var(--muted); stroke-dasharray: 3 2; }
-.river-trend { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.river-trend { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
 .river-where, .river-line { display: block; }
+/* Botón «i» (un <details>): explica m³/s, umbral o tendencia. Toque de 44 px que no agranda la línea; la
+   explicación se abre debajo, a lo ancho de la tarjeta (o de las tres cifras de la estación). */
+.info { display: inline-block; vertical-align: middle; margin: -14px -8px -14px -6px; }
+.info > summary { list-style: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; color: var(--muted); }
+.info > summary::-webkit-details-marker { display: none; }
+.info > summary:hover, .info[open] > summary { color: var(--link); }
+.info-pop { position: absolute; left: 16px; right: 16px; z-index: 2; margin-top: -8px; padding: 8px 16px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); box-shadow: var(--shadow); color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0; text-transform: none; white-space: normal; }
 .river-warn { color: var(--ink); }
 .river .big-old { color: var(--muted); }
 @media (max-width: 359px) { .river .spark { width: 88px; } }
@@ -528,7 +540,9 @@ pre.bulletin { white-space: pre-wrap; word-break: break-word; background: var(--
 .st-head { display: flex; flex-direction: column; gap: 8px; }
 .st-head h2 { margin: 0; font-size: 20px; line-height: 28px; }
 .st-head p { margin: 0; }
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* Las explicaciones de los botones «i» de las tres cifras se abren a lo ancho de las tres. */
+.tiles { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tiles .info-pop { left: 0; right: 0; }
 .tile { padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .tile .num { white-space: nowrap; }
 .tile .row { flex-wrap: wrap; min-width: 0; }

@@ -663,9 +663,38 @@ function thresholdsLine(s) {
   return `Umbrales de SENAMHI: ${parts.join(" · ")} ${unitLabel(s.unit)}.`;
 }
 
+// Explicaciones cortas de los botones «i», tomadas del glosario (la tendencia en 6 horas es la de D33).
+const GLOSS = {
+  "m3/s": ["m³/s", `Metros cúbicos por segundo, la unidad del caudal: cuánta agua pasa por el río en un segundo. Un metro cúbico son ${num(1000)} litros. Con ${num(1000)}${NBSP}m³/s, el río llenaría una piscina olímpica cada dos segundos y medio.`],
+  m: ["el nivel en metros", "Altura del agua en la regla o el sensor de la estación, en metros. Cada estación tiene su propio cero: un nivel no se compara con el de otra estación."],
+  umbral: ["un umbral", "Valor de caudal o nivel que SENAMHI fija para cada estación. Al pasarlo, el río pasa de un estado a otro: normal, amarillo, naranja o rojo. Cada estación tiene los suyos; el observatorio no fija umbrales propios."],
+  tendencia: ["la tendencia", `Cómo cambió el caudal en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que aumentó al menos un 5${NBSP}%, o 5${NBSP}m³/s si el río trae poca agua; «bajando», lo mismo hacia abajo; si no, «estable». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
+};
+
+// Botón «i» con su explicación: un <details>, que funciona con el dedo, con el teclado y sin JavaScript. La
+// explicación se abre debajo de la línea, a lo ancho de la tarjeta (style.css).
+function info(key) {
+  const [term, text] = GLOSS[key];
+  return `<details class="info"><summary>${icon("info", "s")}<span class="sr-only">Qué es ${term}</span></summary><div class="info-pop">${text} <a href="glosario.html">Ver el glosario</a></div></details>`;
+}
+
+// Un botón «i» abierto a la vez: un toque fuera lo cierra; Escape también, sin cerrar la estación.
+function setupInfo() {
+  document.addEventListener("click", (ev) => {
+    document.querySelectorAll("details.info[open]").forEach((d) => { if (!d.contains(ev.target)) d.open = false; });
+  });
+  $("panel").addEventListener("keydown", (ev) => {
+    const open = ev.key === "Escape" && ev.target.closest && ev.target.closest("details.info[open]");
+    if (!open) return;
+    ev.preventDefault();
+    open.open = false;
+    open.querySelector("summary").focus();
+  });
+}
+
 // Tarjeta de un río: su estación de referencia, el estado, el valor con la hora del dato, 72 horas, la
-// tendencia, los umbrales y el aviso de SENAMHI. Todo eso es un botón que abre la estación; las notas con
-// enlace (notes) van debajo, fuera del botón. En el celular la tarjeta va completa.
+// tendencia, los umbrales y el aviso de SENAMHI. El nombre del río es el botón que abre la estación y cubre
+// toda la tarjeta; los botones «i» y los enlaces quedan encima, fuera de él. En el celular va completa.
 function riverCard(s, river, where, data, lines, notes = []) {
   const live = isLive(s, data);
   const when = !s.time_local ? "Sin dato en 72 horas" : live ? `Dato de las ${hour(s.time_local)}` : `Último dato: ${dayHour(s.time_local)} (${ago(s.time_local)})`;
@@ -675,15 +704,13 @@ function riverCard(s, river, where, data, lines, notes = []) {
   const th = live && hasThresholds(s) ? thresholdText(s) : isOldAlert(s, data) ? `${STATUS[s.status].label.toLowerCase()} en el último dato` : "";
   const warn = warningFor(s, data);
   return `<article class="card river${live ? "" : " old"}">
-    <button class="river-main" type="button" data-code="${esc(s.code)}">
-      <span class="river-head"><span class="b">${river}</span><span class="river-chips">${stationPill(s, data)}</span></span>
-      <span class="river-val"><span><span class="num"><span class="t20${live ? "" : " big-old"}">${num(s.value, decimals(s.unit))}</span> <span class="t12 muted">${unitLabel(s.unit)}</span></span>
-        <span class="t12 muted river-where">${where} · ${esc(s.name)}</span><span class="t12 river-where">${when}</span></span>${sparkline(s)}</span>
-      <span class="river-trend t12">${trend}${th ? `<span class="muted river-th">${capitalize(th)}</span>` : ""}</span>
-      <span class="t12 muted river-line">${thresholdsLine(s)}</span>
-      ${warn && warn.danger ? `<span class="t12 river-line river-warn">${icon("triangle-alert", "s")} Aviso de SENAMHI N.° ${esc(warn.number)} (${esc(warn.level)}): ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}.</span>` : ""}
-      ${lines.filter(Boolean).map((t) => `<span class="t12 muted river-line">${t}</span>`).join("")}
-    </button>
+    <div class="river-head"><button class="river-main" type="button" data-code="${esc(s.code)}">${river}<span class="sr-only">: ver ${esc(s.name)}</span></button><span class="river-chips">${stationPill(s, data)}</span></div>
+    <div class="river-val"><div><div><span class="num"><span class="t20${live ? "" : " big-old"}">${num(s.value, decimals(s.unit))}</span> <span class="t12 muted">${unitLabel(s.unit)}</span></span>${info(s.unit === "m" ? "m" : "m3/s")}</div>
+      <span class="t12 muted river-where">${where} · ${esc(s.name)}</span><span class="t12 river-where">${when}</span></div>${sparkline(s)}</div>
+    <div class="river-trend t12"><span>${trend}${info("tendencia")}</span>${th ? `<span class="muted river-th">${capitalize(th)}</span>` : ""}</div>
+    <div class="t12 muted river-line">${thresholdsLine(s)}${hasThresholds(s) ? info("umbral") : ""}</div>
+    ${warn && warn.danger ? `<p class="t12 river-line river-warn">${icon("triangle-alert", "s")} Aviso de SENAMHI N.° ${esc(warn.number)} (${esc(warn.level)}): ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}.</p>` : ""}
+    ${lines.filter(Boolean).map((t) => `<p class="t12 muted river-line">${t}</p>`).join("")}
     ${notes.map((t) => `<p class="t12 muted">${t}</p>`).join("")}
   </article>`;
 }
@@ -954,17 +981,17 @@ function stationHtml(s, data) {
     <div class="sec" style="gap: 16px">
       <div class="tiles${wide ? " wide" : ""}">
         <div class="card tile flow${live ? "" : " old"}">
-          <span class="t12 muted">${what}</span>
+          <div class="t12 muted">${what}${info(s.unit === "m" ? "m" : "m3/s")}</div>
           <span class="num"><span class="t36">${num(s.value, decimals(s.unit))}</span> <span class="t12">${unitLabel(s.unit)}</span></span>
           <span class="t12 muted">${!s.time_local ? "Sin dato en 72 horas" : live ? `Dato de las ${hour(s.time_local)}<span class="tile-src"> · provisional, de SENAMHI</span>` : `Último dato: ${dayHour(s.time_local)}, ${ago(s.time_local)}`}</span>
         </div>
         <div class="card tile">
-          <span class="t12 muted">Tendencia</span>
+          <div class="t12 muted">Tendencia${info("tendencia")}</div>
           <span class="row t20">${live && s.trend.label ? icon(TREND_ICON[s.trend.label]) : ""}${trendWord}</span>
           <span class="t12 muted num">${delta}</span>
         </div>
         <div class="card tile">
-          <span class="t12 muted">Estado</span>
+          <div class="t12 muted">Estado${hasThresholds(s) ? info("umbral") : ""}</div>
           <span class="row" style="flex-wrap: wrap">${stationPill(s, data)}</span>
           <span class="t12 muted">${stNote}</span>
         </div>
@@ -1534,6 +1561,7 @@ document.addEventListener("obs:tema", () => { if (state.view === "station" && st
 // Al iniciar: hoja, mapa con puntos grises y la etiqueta «EN VIVO» en gris mientras llegan los datos.
 sheet.init();
 initMap();
+setupInfo();
 if (!readCache()) {
   const tag = $("live-tag");
   tag.hidden = false;
