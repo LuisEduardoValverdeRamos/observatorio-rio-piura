@@ -12,7 +12,7 @@
 import { handleAdmin, publicPhoto, purgeAll } from "./admin.js";
 import { ImageError, cleanJpeg } from "./imagen.js";
 import { validate } from "./validar.js";
-import { connectionKey, corsHeaders, hmacHex, isoUtc, json, limaDate, newCode } from "./util.js";
+import { allowedOrigins, connectionKey, corsHeaders, hmacHex, isoUtc, json, limaDate, newCode } from "./util.js";
 
 // El teléfono manda la foto reducida a 1 280 px (unos 100-400 KB). 1,5 MB deja margen y mantiene el
 // trabajo del Worker dentro de los 10 ms de CPU del plan gratuito.
@@ -41,8 +41,9 @@ export default {
       }
     }
     if (url.pathname === "/") {
-      return new Response("Observatorio Río Piura: recepción de reportes ciudadanos.\n", {
-        headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" },
+      if (request.method !== "GET") return json({ ok: false, mensaje: "Use GET." }, 405, { allow: "GET" });
+      return new Response(statusText(env), {
+        headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "x-content-type-options": "nosniff" },
       });
     }
     return json({ ok: false, mensaje: "No existe." }, 404);
@@ -52,6 +53,28 @@ export default {
     await cleanup(env, new Date(event.scheduledTime));
   },
 };
+
+// «activo», «desactivado» (TURNSTILE = "no", solo para probar en el equipo) o «falta» (no se reciben reportes).
+export function turnstileMode(env) {
+  if (env.TURNSTILE === "no") return "desactivado";
+  return env.TURNSTILE_SECRET ? "activo" : "falta";
+}
+
+// GET /: para comprobar la configuración desplegada sin entrar a /admin. No muestra secretos.
+export function statusText(env) {
+  const turnstile = {
+    activo: "activo",
+    desactivado: "desactivado (TURNSTILE = \"no\"): solo para probar en el equipo, nunca en Cloudflare",
+    falta: "FALTA el secreto TURNSTILE_SECRET: no se reciben reportes",
+  }[turnstileMode(env)];
+  const ipKey = String(env.IP_KEY || "").length >= MIN_IP_KEY ? "activa" : "FALTA el secreto IP_KEY: no se reciben reportes";
+  return [
+    "Observatorio Río Piura: recepción de reportes ciudadanos.",
+    `Turnstile: ${turnstile}`,
+    `Clave de las huellas de conexión: ${ipKey}`,
+    "",
+  ].join("\n");
+}
 
 export function seasonClosed(env, now) {
   const date = String(env.FECHA_BORRADO || "");
@@ -69,8 +92,10 @@ export async function handleReport(request, env, now = new Date()) {
     if (seasonClosed(env, now)) {
       return reply({ ok: false, error: "cerrado", mensaje: "La recepción de reportes de esta temporada terminó." }, 410);
     }
-    if (String(env.IP_KEY || "").length < MIN_IP_KEY) {
-      console.error("reportes: falta el secreto IP_KEY");
+    // Sin la clave de las huellas o sin Turnstile, el Worker no recibe nada: es mejor que el teléfono
+    // guarde el reporte y reintente que aceptar envíos sin filtro. GET / dice qué falta.
+    if (String(env.IP_KEY || "").length < MIN_IP_KEY || turnstileMode(env) === "falta") {
+      console.error("reportes: falta configurar IP_KEY o TURNSTILE_SECRET");
       return reply({ ok: false, error: "configuracion", mensaje: "La recepción de reportes no está lista. Se reintentará." }, 503);
     }
     const size = Number(request.headers.get("content-length"));
@@ -106,8 +131,9 @@ export async function handleReport(request, env, now = new Date()) {
       }
     }
 
-    if (env.TURNSTILE_SECRET) {
-      const check = await verifyTurnstile(env.TURNSTILE_SECRET, form.get("cf-turnstile-response"));
+    if (turnstileMode(env) === "activo") {
+      const hostnames = allowedOrigins(env).map((o) => new URL(o).hostname);
+      const check = await verifyTurnstile(env.TURNSTILE_SECRET, form.get("cf-turnstile-response"), hostnames);
       if (check === "error") return reply({ ok: false, error: "verificacion_caida", mensaje: "No se pudo comprobar el envío. Se reintentará." }, 503);
       if (!check) return reply({ ok: false, error: "verificacion", mensaje: "La verificación contra robots no pasó o venció. Vuelva a intentarlo." }, 403);
     }
@@ -125,13 +151,15 @@ export async function handleReport(request, env, now = new Date()) {
 }
 
 // true: pasó; false: no pasó; "error": Turnstile no respondió (el teléfono guarda el borrador y reintenta).
-export async function verifyTurnstile(secret, token) {
+// Además del éxito se comprueba el dominio donde se resolvió el desafío: un token sacado de otro sitio
+// con la misma clave no sirve.
+export async function verifyTurnstile(secret, token, hostnames) {
   if (typeof token !== "string" || !token || token.length > 2048) return false;
   try {
     const res = await fetch(TURNSTILE_URL, { method: "POST", body: new URLSearchParams({ secret, response: token }) });
     if (!res.ok) return "error";
     const data = await res.json();
-    if (data.success === true) return true;
+    if (data.success === true) return hostnames.includes(data.hostname);
     return (data["error-codes"] || []).includes("internal-error") ? "error" : false;
   } catch {
     return "error";

@@ -26,6 +26,9 @@ ALLOWED_ORIGINS = "https://luiseduardovalverderamos.github.io"
 # Los operadores móviles ponen a muchos teléfonos detrás de una misma IPv4 (CGNAT): un límite bajo
 # bloquearía a vecinos que reportan a la vez. El límite solo frena avalanchas; contra robots está Turnstile.
 # LIMITE_POR_HORA = "20"
+# Sin el secreto TURNSTILE_SECRET el Worker no recibe reportes. Solo para probar en el equipo con
+# «npx wrangler dev» se puede desactivar Turnstile con TURNSTILE = "no" en worker/.dev.vars.
+# Nunca lo escriba aquí: este archivo es el que se despliega.
 # Fecha (AAAA-MM-DD, hora de Perú) en que se borran todos los datos crudos. Desde ese día el Worker
 # deja de recibir reportes y la tarea programada borra todo. Debe coincidir con fecha_borrado en
 # pipeline/config/reportes.yml. Vacío: no se borra solo.

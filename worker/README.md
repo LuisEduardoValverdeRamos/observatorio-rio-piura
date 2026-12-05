@@ -96,7 +96,11 @@ Todo se hace en PowerShell, en este equipo. Node.js ya está instalado (versión
     La tarea programada las toma en su siguiente corrida; si no, cierre sesión en Windows y vuelva a entrar. Nunca ponga el token en un archivo del repositorio: `data/` se sube a GitHub cada hora.
 
 15. **Pruebe.**
-    - `curl.exe https://observatorio-reportes.SU-SUBDOMINIO.workers.dev/` responde «Observatorio Río Piura: recepción de reportes ciudadanos».
+    - Revise la configuración desplegada:
+      ```
+      curl.exe https://observatorio-reportes.SU-SUBDOMINIO.workers.dev/
+      ```
+      Debe decir «Turnstile: activo» y «Clave de las huellas de conexión: activa». Si dice «FALTA», el Worker no recibe reportes: vuelva al paso 12.
     - Con el sitio publicado, abra `…/observatorio-rio-piura/reportar.html` (dice «Página de prueba») y envíe un reporte de prueba con foto. Anote el código.
     - Abra `https://observatorio-reportes.SU-SUBDOMINIO.workers.dev/admin`, escriba el `ADMIN_TOKEN` y publique el reporte.
     - Después de la siguiente corrida horaria, el reporte aparece en «Reportes revisados» y en `data/reportes/`.
@@ -135,5 +139,5 @@ Si algo falla, `npx wrangler tail` muestra en vivo los errores del Worker. Los m
 ## Para desarrollar
 
 - Tests, sin instalar nada: `node --test` en esta carpeta. Usan SQLite en memoria (`node:sqlite`) con el mismo `schema.sql` como doble de D1, un doble de R2 y un `fetch` falso para Turnstile.
-- Prueba local con Wrangler (opcional): cree `worker/.dev.vars` (no se sube al repositorio) con `ADMIN_TOKEN=…`, `PIPELINE_TOKEN=…` y, para pruebas, las claves de Turnstile que siempre pasan (`1x0000000000000000000000000000000AA` como secreto y `1x00000000000000000000AA` como clave del sitio, https://developers.cloudflare.com/turnstile/troubleshooting/testing/). Luego `npx wrangler d1 execute observatorio-reportes --local --file schema.sql` y `npx wrangler dev`.
+- Prueba local con Wrangler (opcional): cree `worker/.dev.vars` (no se sube al repositorio) con `ADMIN_TOKEN=…`, `PIPELINE_TOKEN=…`, `IP_KEY=…` y `TURNSTILE=no`, que desactiva Turnstile solo en su equipo. Cloudflare publica claves de prueba de Turnstile (https://developers.cloudflare.com/turnstile/troubleshooting/testing/), pero el Worker comprueba además el dominio donde se resolvió el desafío. Luego `npx wrangler d1 execute observatorio-reportes --local --file schema.sql` y `npx wrangler dev`.
 - Las listas cerradas de `src/listas.js` deben coincidir con `pipeline/config/reportes.yml`; `tests/test_reportes.py` lo comprueba.

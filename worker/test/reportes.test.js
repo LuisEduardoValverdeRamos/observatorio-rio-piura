@@ -133,19 +133,22 @@ test("la tarea programada borra las huellas de más de 24 h", async () => {
   assert.equal(env.DB.rows("SELECT * FROM reportes").length, 1, "los reportes no se tocan");
 });
 
-test("Turnstile: se verifica con el secreto y se rechaza si no pasa", async () => {
-  const env = makeEnv({ TURNSTILE_SECRET: "1x0000000000000000000000000000000AA" });
+test("Turnstile: se verifica con el secreto y el dominio, y se rechaza si no pasa", async () => {
+  const env = makeEnv({ TURNSTILE: undefined, TURNSTILE_SECRET: "1x0000000000000000000000000000000AA" });
   const calls = [];
   globalThis.fetch = async (url, init) => {
     calls.push({ url: String(url), body: String(init.body) });
-    const ok = String(init.body).includes("response=bueno");
-    return Response.json({ success: ok, "error-codes": ok ? [] : ["invalid-input-response"] });
+    const body = String(init.body);
+    const ok = body.includes("response=bueno") || body.includes("response=otro_sitio");
+    const hostname = body.includes("otro_sitio") ? "sitio-copiado.example" : "luiseduardovalverderamos.github.io";
+    return Response.json({ success: ok, hostname, "error-codes": ok ? [] : ["invalid-input-response"] });
   };
   assert.equal((await send(env, { "cf-turnstile-response": "bueno" })).res.status, 201);
   assert.match(calls[0].url, /challenges\.cloudflare\.com\/turnstile\/v0\/siteverify/);
   assert.match(calls[0].body, /secret=1x0/);
   assert.ok(!calls[0].body.includes("remoteip"), "no se envía la IP");
   assert.equal((await send(env, { "cf-turnstile-response": "malo" })).res.status, 403);
+  assert.equal((await send(env, { "cf-turnstile-response": "otro_sitio" })).res.status, 403, "token resuelto en otro dominio");
   assert.equal((await send(env)).res.status, 403, "sin token");
 
   globalThis.fetch = async () => { throw new TypeError("sin red"); };
@@ -154,9 +157,25 @@ test("Turnstile: se verifica con el secreto y se rechaza si no pasa", async () =
   assert.equal(env.DB.rows("SELECT * FROM reportes").length, 1);
 });
 
-test("sin secreto de Turnstile no se consulta a Cloudflare", async () => {
+test("sin TURNSTILE_SECRET no se reciben reportes, salvo TURNSTILE = \"no\" explícito", async () => {
   globalThis.fetch = async () => { throw new Error("no debía consultar"); };
-  assert.equal((await send(makeEnv())).res.status, 201);
+  const missing = await send(makeEnv({ TURNSTILE: undefined }));
+  assert.equal(missing.res.status, 503);
+  assert.equal(missing.data.error, "configuracion");
+  assert.equal((await send(makeEnv({ TURNSTILE: "si" }))).res.status, 503, "solo «no» lo desactiva");
+  assert.equal((await send(makeEnv({ TURNSTILE: "no" }))).res.status, 201, "desarrollo en el equipo");
+});
+
+test("GET / dice si falta configurar algo, sin mostrar secretos; otros métodos no", async () => {
+  const text = async (env) => (await worker.fetch(new Request("https://w.example/"), env)).text();
+  const ok = await text(makeEnv({ TURNSTILE: undefined, TURNSTILE_SECRET: "secreto-que-no-debe-verse" }));
+  assert.match(ok, /Turnstile: activo/);
+  assert.match(ok, /huellas de conexión: activa/);
+  assert.ok(!ok.includes("secreto-que-no-debe-verse") && !ok.includes("k".repeat(43)));
+  assert.match(await text(makeEnv({ TURNSTILE: undefined })), /Turnstile: FALTA/);
+  assert.match(await text(makeEnv({ IP_KEY: "" })), /huellas de conexión: FALTA/);
+  assert.match(await text(makeEnv()), /Turnstile: desactivado/);
+  assert.equal((await worker.fetch(new Request("https://w.example/", { method: "POST" }), makeEnv())).status, 405);
 });
 
 test("la foto se guarda en R2 sin metadatos y queda pendiente", async () => {

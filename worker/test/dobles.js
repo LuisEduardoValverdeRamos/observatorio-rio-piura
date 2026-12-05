@@ -103,6 +103,7 @@ export function makeEnv(overrides = {}) {
     ADMIN_TOKEN: ADMIN,
     PIPELINE_TOKEN: PIPELINE,
     IP_KEY: "k".repeat(43),
+    TURNSTILE: "no", // como en el equipo de desarrollo; las pruebas de Turnstile lo quitan
     ...overrides,
   };
 }
