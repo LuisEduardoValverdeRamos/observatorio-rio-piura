@@ -19,11 +19,19 @@ export function toCell(value) {
   return Number((Math.round(value / CELL) * CELL).toFixed(3));
 }
 
+// Caracteres de control e invisibles (anchos cero, marcas y cambios de dirección, BOM), por código
+// numérico para que el archivo no los contenga.
+const INVISIBLE = [[0x0, 0x1f], [0x7f, 0x9f], [0x200b, 0x200f], [0x202a, 0x202e], [0x2066, 0x2069], [0xfeff, 0xfeff]];
+const isInvisible = (ch) => {
+  const code = ch.codePointAt(0);
+  return INVISIBLE.some(([from, to]) => code >= from && code <= to);
+};
+
 // Quita caracteres de control e invisibles y junta los espacios.
 export function cleanText(value) {
-  return String(value ?? "")
-    .normalize("NFC")
-    .replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/g, " ")
+  return [...String(value ?? "").normalize("NFC")]
+    .map((ch) => (isInvisible(ch) ? " " : ch))
+    .join("")
     .replace(/\s+/g, " ")
     .trim();
 }

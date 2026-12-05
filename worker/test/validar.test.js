@@ -77,5 +77,15 @@ test("el consentimiento debe traer la versión aceptada", () => {
 });
 
 test("se quitan caracteres de control e invisibles", () => {
-  assert.equal(cleanText("Calle\u0000 Lima​‮ 12\t"), "Calle Lima 12");
+  const invisible = String.fromCodePoint(0x0, 0x200b, 0x200f, 0x202e, 0x2066, 0xfeff);
+  assert.equal(cleanText(`Calle${invisible[0]} Lima${invisible.slice(1)} 12\t`), "Calle Lima 12");
+});
+
+test("los fuentes no contienen caracteres invisibles escritos tal cual", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const dir = new URL("../src/", import.meta.url);
+  for (const name of readdirSync(dir)) {
+    const text = readFileSync(new URL(name, dir), "utf8");
+    assert.ok(![...text].some((ch) => /[\p{Cf}]/u.test(ch)), name);
+  }
 });

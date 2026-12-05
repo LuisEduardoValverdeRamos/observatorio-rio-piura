@@ -21,7 +21,7 @@
   const JPEG_QUALITY = 0.7;
   const MAX_LUGAR = 120;
   const MAX_DETALLE = 280;
-  const NBSP = " ";
+  const NBSP = String.fromCharCode(160); // espacio que no se corta entre el número y la unidad
   const label = (list, id) => ((cfg[list] || []).find((x) => x.id === id) || {}).texto || "";
 
   const limaParts = (date) => {
