@@ -569,6 +569,8 @@ function setupMapControls() {
   btn.addEventListener("click", () => {
     box.hidden = !box.hidden;
     btn.setAttribute("aria-expanded", String(!box.hidden));
+    // En el celular la leyenda y las capas ocupan el mismo lugar: se abre una a la vez.
+    if (!box.hidden && !DESK.matches) setLegend(false, false);
   });
   document.addEventListener("click", (ev) => {
     if (!box.hidden && !ev.target.closest("#map-ctl")) { box.hidden = true; btn.setAttribute("aria-expanded", "false"); }
@@ -592,7 +594,10 @@ function setupMapControls() {
   NARROW.addEventListener && NARROW.addEventListener("change", offerMap);
   // Leyenda: abierta en la computadora y cerrada en el celular (lo pone un script en index.html antes de
   // pintar), salvo que el usuario la haya abierto o cerrado; esa elección se recuerda en el teléfono.
-  $("legend-btn").addEventListener("click", () => setLegend($("legend-body").hidden, true));
+  $("legend-btn").addEventListener("click", () => {
+    setLegend($("legend-body").hidden, true);
+    if (!$("legend-body").hidden && !DESK.matches) { box.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+  });
   DESK.addEventListener && DESK.addEventListener("change", () => { if (legendChoice() === null) setLegend(DESK.matches, false); });
 }
 
