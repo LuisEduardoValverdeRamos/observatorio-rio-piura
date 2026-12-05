@@ -1,25 +1,35 @@
+<!--@include icons.svg-->
 <a class="skip" href="#contenido">Ir al contenido</a>
-<header class="site-header">
-  <div class="wrap">
-    <a class="site-name" href="./">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 19c3.25 0 3.25-3.5 6.5-3.5S12.75 19 16 19s3.25-3.5 6.5-3.5S25.75 19 29 19M3 26c3.25 0 3.25-3.5 6.5-3.5S12.75 26 16 26s3.25-3.5 6.5-3.5S25.75 26 29 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M16 3v8m-3.5-3.5L16 11l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Observatorio Río Piura
-    </a>
-    <span class="site-tag">Piloto · servicio ciudadano, no oficial</span>
+<header class="topbar">
+  <a class="brand" href="./">
+    <span class="mark"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-waves"/></svg></span>
+    <span class="brand-text"><span class="brand-name">Observatorio Río Piura</span><span class="brand-sub">Piloto ciudadano · no oficial</span></span>
+  </a>
+  <div class="live">
+    <span class="live-tag" id="live-tag" hidden></span>
+    <span class="live-text" data-updated></span>
   </div>
+  <div class="grow"></div>
+  <a class="btn primary call" href="que-hacer.html"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg><span class="call-text">Qué hacer y teléfonos</span></a>
+  <button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label="Usar modo oscuro"><svg class="i i-moon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></button>
+  <details class="menu" id="menu">
+    <summary class="btn menu-btn"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg><span class="menu-label">Más<span class="sr-only"> secciones</span></span></summary>
+    <nav class="service-nav" aria-label="Secciones">
+      <ul>
+        <li><a href="./">Mapa y resumen</a></li>
+        <li><a href="rios.html">Lista de estaciones</a></li>
+        <li><a href="bajo-piura.html">Bajo Piura</a></li>
+        <li><a href="avisos.html">Avisos de SENAMHI</a></li>
+        <li><a href="lluvia.html">Lluvia</a></li>
+        <li><a href="poechos.html">Poechos y reservorios</a></li>
+        <li><a href="que-hacer.html">Qué hacer</a></li>
+        <li><a href="rio.html">Cómo funciona el río</a></li>
+        <li><a href="impactos.html">Qué pasó en cada zona</a></li>
+        <li><a href="glosario.html">Glosario</a></li>
+        <li><a href="estado.html">Estado del sistema</a></li>
+        <li><a href="acerca.html">Acerca del observatorio</a></li>
+      </ul>
+      <button class="btn theme-in-menu" type="button" data-theme-toggle aria-label="Usar modo oscuro"><svg class="i s i-moon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg><svg class="i s i-sun" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg><span data-theme-text>Usar modo oscuro</span></button>
+    </nav>
+  </details>
 </header>
-<nav class="service-nav" aria-label="Menú principal">
-  <div class="wrap">
-    <ul>
-      <li><a href="./">Inicio</a></li>
-      <li><a href="rios.html">Ríos</a></li>
-      <li><a href="bajo-piura.html">Bajo Piura</a></li>
-      <li><a href="avisos.html">Avisos</a></li>
-      <li><a href="lluvia.html">Lluvia</a></li>
-      <li><a href="poechos.html">Poechos</a></li>
-      <li><a href="que-hacer.html">Qué hacer</a></li>
-      <li><a href="rio.html">Cómo funciona el río</a></li>
-    </ul>
-  </div>
-  <script>(function () { var a = document.querySelector(".service-nav [aria-current]"); if (a && innerWidth < 900 && a.scrollIntoView) a.scrollIntoView({ inline: "center", block: "nearest" }); })();</script>
-</nav>

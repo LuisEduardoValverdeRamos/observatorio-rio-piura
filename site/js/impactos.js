@@ -3,7 +3,9 @@
 // Declaraciones de impacto por zona (capa 2), estilo NWS: filas ordenadas de mayor a menor caudal,
 // con los umbrales oficiales y el caudal de hoy intercalados. Todo viene de data/impactos.json y data/latest.json.
 const NBSP = "\u00a0";
-const TH = [["red", "UMBRAL ROJO", "s-rojo"], ["orange", "UMBRAL NARANJA", "s-naranja"], ["yellow", "UMBRAL AMARILLO", "s-amarillo"]];
+const TH = [["red", "UMBRAL ROJO", "s-r", "octagon-alert"], ["orange", "UMBRAL NARANJA", "s-o", "triangle-alert"], ["yellow", "UMBRAL AMARILLO", "s-a", "circle-alert"]];
+// Íconos del sprite de la página (site/_inc/icons.svg): el estado nunca va solo por color (D51).
+const icon = (name) => `<svg class="i" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
 const KIND = { record: "MÁXIMO REGISTRADO", impact: "QUÉ PASÓ", nodamage: "SIN DESBORDE", reference: "REFERENCIA" };
 const CONF = { documented: "documentado", press: "versión de prensa", testimony: "testimonio o crónica", estimate: "estimación" };
 const hourFmt = new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -16,7 +18,7 @@ const num = (v) => (v === null || v === undefined ? "—" : Math.round(v).toStri
 
 function rowHtml(r) {
   if (r.type === "threshold") {
-    return `<tr class="th-row"><td class="r num"><strong>${num(r.flow)}</strong></td><td><span class="pill ${r.cls}">${r.label}</span> <span class="small muted">SENAMHI</span></td></tr>`;
+    return `<tr class="th-row"><td class="r num"><strong>${num(r.flow)}</strong></td><td><span class="chip ${r.cls}">${icon(r.icon)}${r.label}</span> <span class="small muted">SENAMHI</span></td></tr>`;
   }
   if (r.type === "now") {
     return `<tr class="now-row"><td class="r num"><strong>${num(r.flow)}</strong></td><td><strong>${esc(r.label)}</strong>${esc(r.text)}</td></tr>`;
@@ -24,7 +26,7 @@ function rowHtml(r) {
   const link = (u) => (/^https:/i.test(String(u || "")) ? esc(u) : "#");
   const sources = (r.sources || []).map((s) => (s.url ? `<a href="${link(s.url)}" rel="noopener">${esc(s.label)}</a>` : esc(s.label))).join("; ");
   return `<tr><td class="r num">${r.flow_approx ? "~" : ""}${num(r.flow)}</td><td>
-      <div><span class="pill s-none">${KIND[r.kind] || "IMPACTO"}</span> <strong>${esc(r.year)}</strong> · ${esc(r.reference)}</div>
+      <div><span class="chip s-x">${KIND[r.kind] || "IMPACTO"}</span> <strong>${esc(r.year)}</strong> · ${esc(r.reference)}</div>
       <p>${esc(r.text)}</p>
       <div class="small muted">Fuente: ${sources}. Confianza: ${CONF[r.confidence] || esc(r.confidence)}.</div>
     </td></tr>`;
@@ -39,7 +41,7 @@ function render(impacts, latest) {
     const st = stations[area.station_code];
     const rows = area.rows.map((r) => ({ ...r, type: "impact" }));
     if (st) {
-      for (const [k, label, cls] of TH) if (st.thresholds[k]) rows.push({ type: "threshold", flow: st.thresholds[k], label, cls });
+      for (const [k, label, cls, ic] of TH) if (st.thresholds[k]) rows.push({ type: "threshold", flow: st.thresholds[k], label, cls, icon: ic });
       // Un dato de más de 3 horas no se rotula «hoy»: se dice que es el último, con su fecha.
       const old = st.quality !== "ok" || Date.now() - new Date(st.time_local).getTime() > (latest.stale_after_minutes || 180) * 60000;
       if (st.value !== null) {

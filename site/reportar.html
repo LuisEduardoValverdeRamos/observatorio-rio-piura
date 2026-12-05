@@ -2,16 +2,13 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reportar qué pasó en su zona · Observatorio Río Piura</title>
 <meta name="description" content="Cuéntenos qué pasó en su zona con la lluvia o el río. El observatorio revisa cada reporte y publica un resumen sin datos personales.">
 <!--ROBOTS-->
-<meta name="theme-color" content="#0f2e44">
-<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css">
+<!--@include head.html-->
 <noscript><style>#reporte, #revisados { display: none; }</style></noscript>
 </head>
-<body class="inner">
+<body class="page inner">
 <!--@include header.html-->
 <div class="wrap">
   <nav class="breadcrumb" aria-label="Ruta"><a href="./">Inicio</a> <span aria-hidden="true">›</span> Reportar</nav>
@@ -185,6 +182,7 @@
 </main>
 <!--@include footer.html-->
 <script type="application/json" id="reportar-config"><!--REPORTAR_CONFIG--></script>
+<script src="js/ui.js" defer></script>
 <script src="js/reportar.js" defer></script>
 </body>
 </html>

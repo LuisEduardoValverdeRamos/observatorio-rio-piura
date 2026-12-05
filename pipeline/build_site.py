@@ -57,7 +57,8 @@ def open_graph(bulletin: str, version: str) -> str:
 
 
 def expand_includes(out: Path) -> None:
-    """Cabecera, pie y mapa compartidos: cada <!--@include x--> se reemplaza por site/_inc/x.
+    """Piezas compartidas: cada <!--@include x--> se reemplaza por site/_inc/x (cabecera de <head>, barra
+    superior con su sprite de íconos, pie y mapas). Una pieza puede incluir otra.
 
     En el menú se marca la página actual con aria-current.
     """
@@ -65,10 +66,13 @@ def expand_includes(out: Path) -> None:
     parts = with_report_link(parts)
     for page in out.glob("*.html"):
         text = page.read_text(encoding="utf-8")
-        missing = [name for name in INCLUDE.findall(text) if name not in parts]
-        if missing:
-            raise SystemExit(f"{page.name}: falta site/_inc/{missing[0]}")
-        text = INCLUDE.sub(lambda m: parts[m.group(1)].rstrip("\n"), text)
+        for _ in range(3):
+            missing = [name for name in INCLUDE.findall(text) if name not in parts]
+            if missing:
+                raise SystemExit(f"{page.name}: falta site/_inc/{missing[0]}")
+            text = INCLUDE.sub(lambda m: parts[m.group(1)].rstrip("\n"), text)
+        if INCLUDE.search(text):
+            raise SystemExit(f"{page.name}: inclusiones anidadas más de tres niveles")
         href = "./" if page.name == "index.html" else page.name
         text = text.replace(f'<li><a href="{href}">', f'<li><a href="{href}" aria-current="page">', 1)
         page.write_text(text, encoding="utf-8", newline="\n")
