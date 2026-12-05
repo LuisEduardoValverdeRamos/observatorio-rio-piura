@@ -242,10 +242,10 @@ Hecho:
 
 Verificado:
 - Tests: Python, 98; Worker, 53.
-- Sitio armado en una carpeta temporal y servido en local. Capturas con Chrome sin ventana (por el protocolo de depuración, para emular 390 y 360 px y el modo oscuro): portada y estación (Eguiguren y Simón Rodríguez) a 1440×900 y 390×844, en claro y oscuro; 360 px sin desborde horizontal; skeleton con conexión lenta; datos viejos con una copia alterada de `latest.json` solo en la carpeta de salida; Lista de estaciones, Bajo Piura, Qué pasó en cada zona y Qué hacer.
+- Sitio armado en una carpeta temporal y servido en local. Capturas con Chrome sin ventana (por el protocolo de depuración, para emular 390 y 360 px y el modo oscuro): portada y estación (Eguiguren y Simón Rodríguez) a 1440×900 y 390×844, en claro y oscuro; 360 px sin desborde horizontal con los datos del día (con datos viejos sí había desborde: ver abajo); skeleton con conexión lenta; datos viejos con una copia alterada de `latest.json` solo en la carpeta de salida; Lista de estaciones, Bajo Piura, Qué pasó en cada zona y Qué hacer.
 - MapLibre cargó con SwiftShader (WebGL por software) y dibujó la geometría propia; con WebGL apagado queda el mapa SVG y todo funciona. Dos errores encontrados y corregidos en el camino: el CSS de MapLibre dejaba su contenedor con alto 0, y el límite del mapa forzaba el zoom en pantallas altas de celular.
 - Flujo: abrir una estación desde la lista pone `#estacion=…` y lleva el foco al título; Escape vuelve al resumen y el foco a la fila; Atrás cierra la estación; `#e-…` se convierte en `#estacion=…`; la hoja va de media a completa y a asomada con el teclado; el modo oscuro se guarda.
-- Carga inicial de la portada: 154 KB comprimidos (límite: 200 KB).
+- Carga inicial de la portada: 154 KB comprimidos (límite: 200 KB); después de la revisión, 134 KB.
 
 Queda: probar MapLibre con WebGL real, la capa de teselas de OpenStreetMap y un teléfono con 3G; revisar con lector de pantalla; las decisiones de D51 para Luis. No se hizo push ni merge.
 

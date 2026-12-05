@@ -35,7 +35,7 @@ El detalle y las limitaciones están en [`docs/fuentes-datos-rio-piura.md`](docs
 ```
 
 - `pipeline/`: consulta las fuentes una vez por hora y por estación, normaliza, valida, calcula estado y tendencia, y escribe `data/`.
-- `site/`: HTML, CSS y JavaScript sin paso de compilación ni pedidos a otros servidores. Lee un solo `data/latest.json` por carga. Las tres dependencias (la tipografía Inter, uPlot para el gráfico y MapLibre para el mapa interactivo) y los íconos de Lucide se sirven desde `site/vendor/`, con su versión y su licencia (`site/vendor/README.md`). La carga inicial de la portada pesa unos 154 KB comprimidos; MapLibre se pide después y solo con buena conexión.
+- `site/`: HTML, CSS y JavaScript sin paso de compilación ni pedidos a otros servidores. Lee un solo `data/latest.json` por carga. Las tres dependencias (la tipografía Inter, uPlot para el gráfico y MapLibre para el mapa interactivo) y los íconos de Lucide se sirven desde `site/vendor/`, con su versión y su licencia (`site/vendor/README.md`). La carga inicial de la portada pesa unos 134 KB comprimidos; uPlot se pide al abrir la primera estación y MapLibre solo con 4G informada por el navegador o a pedido del usuario.
 - `.github/workflows/fetch.yml`: arma y publica el sitio en GitHub Pages con cada commit a `main`. Los datos se consultan desde un equipo en el Perú con `pipeline/actualizar_local.ps1`, porque SENAMHI no responde desde los servidores de GitHub.
 
 ### Correrlo en su computadora
