@@ -11,12 +11,40 @@ from datetime import datetime, timedelta
 
 from pipeline import fmt
 from pipeline.models import Latest, StationState
+from pipeline.settings import LIMA
 
 TREND_TEXT = {"subiendo": "subiendo", "estable": "estable", "bajando": "bajando", None: "sin dato de tendencia"}
 RAIN_WORDS = ("PRECIPITACI", "LLUVIA", "TORMENTA", "CHUBASCO")
 # El color acompaña al nombre del nivel, nunca lo reemplaza.
 DOT = {"normal": "🟢", "amarillo": "🟡", "naranja": "🟠", "rojo": "🔴"}
 NO_DOT = "⚪"
+COLORED = ("amarillo", "naranja", "rojo")
+
+
+def is_old_alert(s: StationState) -> bool:
+    """Regla del dato viejo (D49): si el último dato estaba en amarillo, naranja o rojo, conserva su color."""
+    return s.quality != "ok" and s.value is not None and s.status in COLORED and not s.thresholds.is_empty()
+
+
+def shown_status(s: StationState) -> str | None:
+    """Nivel que se muestra: el de los umbrales con dato al día, o el de un último dato en color."""
+    if s.value is None or s.thresholds.is_empty():
+        return None
+    if s.quality == "ok" or is_old_alert(s):
+        return s.status
+    return None
+
+
+def last_reading(s: StationState, now: datetime) -> str:
+    """«sin dato reciente (último: 253 m³/s, 4 dic, 10:00)» o, si estaba sobre un umbral,
+    «último dato 05:00: 1 950 m³/s, ROJO; sin dato desde entonces»."""
+    if s.value is None or s.time_local is None:
+        return "sin dato en 72 horas"
+    if is_old_alert(s):
+        same_day = s.time_local.astimezone(LIMA).date() == now.astimezone(LIMA).date()
+        when = fmt.hour(s.time_local) if same_day else fmt.day_hour(s.time_local)
+        return f"último dato {when}: {fmt.value(s.value, s.unit)}, {fmt.STATUS_LABEL[s.status]}; sin dato desde entonces"
+    return f"sin dato reciente (último: {fmt.value(s.value, s.unit)}, {fmt.day_hour(s.time_local)})"
 
 
 def next_update(now: datetime) -> datetime:
@@ -34,27 +62,24 @@ def is_rain_warning(title: str) -> bool:
     return any(word in title.upper() for word in RAIN_WORDS)
 
 
-def _age_note(s: StationState, now) -> str:
-    if s.time_local is None:
-        return " (sin dato reciente)"
-    if s.quality == "stale":
-        hours = round((now - s.time_local).total_seconds() / 3600)
-        return f" ⚠️ dato de hace {hours} h ({fmt.day_hour(s.time_local)})"
-    return f" (dato de las {fmt.hour(s.time_local)})"
-
-
-def _status(s: StationState) -> str:
+def status_label(s: StationState) -> str:
     if s.value is None:
         return "SIN DATO"
-    return fmt.STATUS_LABEL.get(s.status, "SIN UMBRAL") if s.status else "SIN UMBRAL"
+    if s.quality != "ok" and not is_old_alert(s):
+        return "SIN DATO RECIENTE"
+    level = shown_status(s)
+    return fmt.STATUS_LABEL[level] if level else "SIN UMBRAL"
 
 
 def _dot(s: StationState) -> str:
-    return NO_DOT if s.value is None else DOT.get(s.status, NO_DOT)
+    return DOT.get(shown_status(s), NO_DOT)
 
 
 def _threshold_hint(s: StationState) -> str:
+    """Solo con dato al día: un dato viejo no dice cuánto falta para el umbral siguiente."""
     th = s.thresholds
+    if s.quality != "ok":
+        return ""
     if s.status == "rojo" and th.red is not None:
         return f"Sobre el umbral rojo ({fmt.value(th.red, s.unit)})"
     if s.next_threshold:
@@ -84,11 +109,15 @@ def _pechp_row(latest: Latest, label: str):
 
 
 def _reading(s: StationState, now) -> str:
-    return f"{fmt.value(s.value, s.unit)}, {TREND_TEXT[s.trend.label]}{_age_note(s, now)}"
+    if s.quality != "ok":
+        text = last_reading(s, now)
+        return text[:1].upper() + text[1:]
+    return f"{fmt.value(s.value, s.unit)}, {TREND_TEXT[s.trend.label]} (dato de las {fmt.hour(s.time_local)})"
 
 
 def _river_block(title: str, s: StationState, now) -> list[str]:
-    lines = [f"{_dot(s)} *{title}: {_status(s)}*", f"• {_reading(s, now)}"]
+    old = " (sin dato reciente)" if is_old_alert(s) else ""
+    lines = [f"{_dot(s)} *{title}: {status_label(s)}{old}*", f"• {_reading(s, now)}"]
     hint = _threshold_hint(s)
     if hint:
         lines.append(f"• {hint}")
@@ -96,18 +125,27 @@ def _river_block(title: str, s: StationState, now) -> list[str]:
 
 
 def _upstream_lines(st: dict, now) -> list[str]:
+    """Aguas arriba de la ciudad. Un dato viejo nunca se suma a los de ahora: va en su propia línea."""
     up = [st[c] for c in ("47E0415A", "47E0522C") if c in st]
     if not up:
         return []
-    moving = [s for s in up if s.quality == "ok" and ((s.status and s.status != "normal") or s.trend.label == "subiendo")]
-    if moving:
-        return [f"• Aguas arriba, {s.name}: {fmt.value(s.value, s.unit)}, {_status(s)}, {TREND_TEXT[s.trend.label]}.{_upstream_hint(s)}".rstrip(".") for s in moving]
-    values = " y ".join(f"{s.name} {fmt.value(s.value, s.unit)}" for s in up)
-    states = {(_status(s), TREND_TEXT[s.trend.label]) for s in up}
+    live = [s for s in up if s.quality == "ok"]
+    moving = [s for s in live if (s.status and s.status != "normal") or s.trend.label == "subiendo"]
+    alerts = [s for s in up if is_old_alert(s)]
+    stale = [f"• {s.name}: {last_reading(s, now)}" for s in up if s.quality != "ok" and not is_old_alert(s)]
+    lines = [f"• Aguas arriba, {s.name}: {fmt.value(s.value, s.unit)}, {status_label(s)}, {TREND_TEXT[s.trend.label]}.{_upstream_hint(s)}".rstrip(".") for s in moving]
+    lines += [f"• Aguas arriba, {s.name}: {last_reading(s, now)}.{_upstream_hint(s)}".rstrip(".") for s in alerts]
+    if moving or alerts:
+        return lines + stale
+    calm = [s for s in live if s not in moving]
+    if not calm:
+        return stale
+    values = " y ".join(f"{s.name} {fmt.value(s.value, s.unit)}" for s in calm)
+    states = {(status_label(s), TREND_TEXT[s.trend.label]) for s in calm}
     if len(states) == 1:
         state, trend = states.pop()
-        return [f"• Aguas arriba: {values}, en {state} y {trend}"]
-    return [f"• Aguas arriba: {values}"]
+        return [f"• Aguas arriba: {values}, en {state} y {trend}"] + stale
+    return [f"• Aguas arriba: {values}"] + stale
 
 
 def headlines(bulletin: str) -> list[str]:

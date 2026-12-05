@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 from pipeline import fmt
-from pipeline.bulletin.text import is_rain_warning
+from pipeline.bulletin.text import is_old_alert, is_rain_warning, shown_status, status_label
 from pipeline.models import Latest, StationState
 
 W, H = 1080, 1350
@@ -39,24 +39,31 @@ def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.I
 
 
 def _status_label(s: StationState | None) -> str:
-    if s is None or s.value is None:
-        return "SIN DATO"
-    if s.status is None:
-        return "SIN UMBRAL"
-    return fmt.STATUS_LABEL[s.status]
+    return "SIN DATO" if s is None else status_label(s)
+
+
+def _since(s: StationState) -> str:
+    return fmt.day_hour(s.time_local) if s.time_local else "hace más de 72 horas"
 
 
 def _band(draw: ImageDraw.ImageDraw, y: int, title: str, s: StationState | None) -> int:
-    fill, ink = STATUS_COLORS[s.status if s else None]
+    """Regla del dato viejo (D49): un último dato en color conserva el color con su hora; si era normal
+    o sin umbral, la franja va en gris y el valor solo aparece como último dato."""
+    fill, ink = STATUS_COLORS[shown_status(s) if s else None]
     h = 172
     draw.rounded_rectangle((MARGIN, y, W - MARGIN, y + h), radius=22, fill=fill)
     draw.text((MARGIN + 30, y + 18), title, font=_font(34, True), fill=ink)
-    value = fmt.value(s.value, s.unit) if s else "s/d"
-    draw.text((MARGIN + 30, y + 62), f"{_status_label(s)} · {value}", font=_font(54, True), fill=ink)
-    trend = s.trend.label if s and s.trend.label else "sin dato de tendencia"
-    when = f"Dato de las {fmt.hour(s.time_local)}" if s and s.time_local else "Sin dato reciente"
-    stale = " · DESACTUALIZADO" if s and s.quality == "stale" else ""
-    draw.text((MARGIN + 30, y + 126), f"{when} · {trend}{stale}", font=_font(30), fill=ink)
+    if s is None or s.value is None:
+        main, detail = "SIN DATO", "Sin dato en las últimas 72 horas"
+    elif s.quality == "ok":
+        trend = s.trend.label or "sin dato de tendencia"
+        main, detail = f"{_status_label(s)} · {fmt.value(s.value, s.unit)}", f"Dato de las {fmt.hour(s.time_local)} · {trend}"
+    elif is_old_alert(s):
+        main, detail = f"{_status_label(s)} · {fmt.value(s.value, s.unit)}", f"Último dato: {_since(s)} · sin dato desde entonces"
+    else:
+        main, detail = "SIN DATO RECIENTE", f"Último dato: {fmt.value(s.value, s.unit)}, {_since(s)}"
+    draw.text((MARGIN + 30, y + 62), main, font=_font(54, True), fill=ink)
+    draw.text((MARGIN + 30, y + 126), detail, font=_font(30), fill=ink)
     return y + h + 20
 
 
@@ -79,12 +86,13 @@ def _wrapped(draw: ImageDraw.ImageDraw, y: int, text: str, size: int, bold: bool
 
 
 def _row(draw: ImageDraw.ImageDraw, y: int, s: StationState) -> int:
-    fill, ink = STATUS_COLORS[s.status]
+    fill, ink = STATUS_COLORS[shown_status(s)]
     draw.line((MARGIN, y - 10, W - MARGIN, y - 10), fill=LINE, width=2)
     draw.text((MARGIN, y), s.name, font=_font(34, True), fill=INK)
-    trend = s.trend.label or "sin dato de tendencia"
-    draw.text((MARGIN, y + 44), f"{s.place} · {trend}", font=_font(26), fill=MUTED)
-    value = fmt.value(s.value, s.unit)
+    detail = (s.trend.label or "sin dato de tendencia") if s.quality == "ok" else f"sin dato desde {_since(s)}"
+    draw.text((MARGIN, y + 44), f"{s.place} · {detail}", font=_font(26), fill=MUTED)
+    # Un dato viejo normal no se muestra como caudal de ahora.
+    value = fmt.value(s.value, s.unit) if s.quality == "ok" or is_old_alert(s) else "—"
     vw = draw.textlength(value, font=_font(34, True))
     draw.text((W - MARGIN - vw, y), value, font=_font(34, True), fill=INK)
     label = _status_label(s)
