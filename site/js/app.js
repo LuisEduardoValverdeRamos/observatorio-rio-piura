@@ -199,6 +199,12 @@ function officialDiffers(s, data) {
   return isLive(s, data) && hasThresholds(s) && STATUS[s.status_official] && s.status_official !== s.status;
 }
 
+// Aviso hidrológico de SENAMHI vigente para la estación, emparejado por nombre («PTE. SIMÓN RODRÍGUEZ»).
+function warningFor(s, data) {
+  const key = plain(stationLabel(s.name));
+  return (data.hydro_warnings || []).find((w) => w.level && STATUS[w.level] && plain(stationLabel(w.station)) === key) || null;
+}
+
 function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
@@ -834,8 +840,21 @@ function groupSummary(list, data) {
   }
   const rising = live.filter((s) => s.trend.label === "subiendo" && s !== lead);
   if (rising.length) parts.push(`Sube en ${listJoin(rising.map(where))}.`);
+  // Si el mapa de SENAMHI muestra otro color, se nombra ese color y el aviso vigente de cada estación.
   const differs = list.filter((s) => officialDiffers(s, data));
-  if (differs.length) parts.push(`En ${listJoin(differs.map((s) => s.name))}, el mapa de SENAMHI muestra otro estado.`);
+  if (differs.length) {
+    let text = `El mapa de SENAMHI muestra ${listJoin(differs.map((s) => `${s.name} en ${STATUS[s.status_official].label.toLowerCase()}`))}`;
+    const warned = differs.map((s) => [s, warningFor(s, data)]).filter(([, w]) => w);
+    const levels = [...new Set(warned.map(([, w]) => w.level))];
+    if (levels.length === 1) {
+      const k = warned.length;
+      const who = k === 1 ? warned[0][0].name : k === differs.length ? (k === 2 ? "las dos" : `las ${COUNT_WORD[k] || k}`) : listJoin(warned.map(([s]) => s.name));
+      text += `; hay ${k > 1 ? `avisos ${levels[0]} vigentes` : `aviso ${levels[0]} vigente`} para ${who}`;
+    } else if (levels.length > 1) {
+      text += `; hay avisos vigentes: ${listJoin(warned.map(([s, w]) => `${w.level} para ${s.name}`))}`;
+    }
+    parts.push(`${text}.`);
+  }
   const when = (s) => (s.time_local ? `último dato: ${dayHour(s.time_local)}` : "sin dato en 72 horas");
   const latest = old.map((s) => s.time_local).filter(Boolean).sort().pop();
   if (old.length && (live.length || rated.length)) parts.push(`Sin dato reciente de ${listJoin(old.map((s) => `${s.name} (${when(s)})`))}.`);
@@ -847,7 +866,7 @@ function groupSummary(list, data) {
 function diffNote(list, data) {
   const differs = list.filter((s) => officialDiffers(s, data));
   if (!differs.length) return "";
-  return `<p class="small note-diff">El estado de esta página sale de comparar el dato de la última hora con los umbrales que SENAMHI publica para cada estación. Para ${listJoin(differs.map((s) => esc(s.name)))}, el <a href="${safeUrl(data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">mapa del Observatorio SENAMHI</a> muestra otro color a la misma hora, y el observatorio no sabe con qué regla lo calcula. Si no coinciden, vale lo que diga SENAMHI.</p>`;
+  return `<p class="small note-diff">El color de esta página sale de comparar el último dato de cada estación con los umbrales de SENAMHI. Para ${listJoin(differs.map((s) => esc(s.name)))}, a la misma hora, el <a href="${safeUrl(data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">mapa del Observatorio SENAMHI</a> muestra otro color y no sabemos con qué regla. Si no coinciden, guíese por los avisos de SENAMHI (<a href="avisos.html">Ver avisos</a>).</p>`;
 }
 
 function reachOf(rid, data) {
@@ -898,7 +917,9 @@ function stateNote(s, data) {
 
 function stationRow(s, data) {
   const live = isLive(s, data);
-  const official = officialDiffers(s, data) ? `<span class="cell-note">Mapa de SENAMHI: ${STATUS[s.status_official].label.toLowerCase()}</span>` : "";
+  const warn = warningFor(s, data);
+  const official = (officialDiffers(s, data) ? `<span class="cell-note">Mapa de SENAMHI: ${STATUS[s.status_official].label.toLowerCase()}</span>` : "")
+    + (warn ? `<span class="cell-note"><a href="avisos.html">Aviso SENAMHI N.° ${esc(warn.number)}: ${esc(warn.level)}</a></span>` : "");
   return `<tr data-code="${esc(s.code)}"${live ? "" : ' class="old"'}>
     <th scope="row" class="c-name"><button class="name-btn" type="button" data-code="${esc(s.code)}">${esc(s.name)}</button><span class="cell-note">${esc(s.place)}</span></th>
     <td class="c-state">${stationPill(s, data)}<span class="cell-note${live ? "" : " strong"}">${stateNote(s, data)}</span>${official}</td>
