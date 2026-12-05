@@ -1162,11 +1162,14 @@ function rainZones() {
 
 const plain = (text) => String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().trim();
 
-// Primero por código de estación (completo o hasta antes de un «_»), después por distrito.
-function zoneOf(st, zones) {
+// Primero las estaciones que van a «otras» sin importar su distrito; después por código de estación
+// (completo o hasta antes de un «_») y, si no, por distrito. null = «Otras estaciones».
+function zoneOf(st, cfg) {
   const code = String(st.code);
-  return zones.find((z) => (z.stations || []).some((c) => code === String(c) || code.startsWith(`${c}_`)))
-    || zones.find((z) => (z.districts || []).some((d) => plain(d) === plain(st.district)))
+  const listed = (z) => (z.stations || []).some((c) => code === String(c) || code.startsWith(`${c}_`));
+  if (listed(cfg.other)) return null;
+  return cfg.zones.find(listed)
+    || cfg.zones.find((z) => (z.districts || []).some((d) => plain(d) === plain(st.district)))
     || null;
 }
 
@@ -1189,7 +1192,7 @@ function renderRain(data) {
   const cfg = rainZones();
   const other = { id: "otras", title: cfg.other.title || "Otras estaciones", meaning: cfg.other.meaning || "" };
   const groups = [...cfg.zones, other].map((z) => ({ z, items: [] }));
-  for (const s of unique) groups.find((g) => g.z === (zoneOf(s, cfg.zones) || other)).items.push(s);
+  for (const s of unique) groups.find((g) => g.z === (zoneOf(s, cfg) || other)).items.push(s);
   // Dos estaciones distintas con el mismo nombre se distinguen por su código.
   const repeated = new Set(unique.map((s) => titleCase(s.name)).filter((n, i, all) => all.indexOf(n) !== i));
   const max = Math.max(...unique.map((s) => s.value_mm), 1e-9);
@@ -1218,7 +1221,7 @@ function renderRain(data) {
     ${extreme ? `<p class="small muted"><span class="bar flag key-bar" aria-hidden="true"></span>«Día extremadamente lluvioso» es la calificación de SENAMHI para un día con tanta lluvia como pocas veces se registra en esa estación (por encima de su percentil 99). Esas barras van en otro color.</p>` : ""}
     <details class="table"><summary><span>Ver las ${unique.length} estaciones</span></summary>
       <div class="table-scroll"><table><thead><tr><th scope="col">Estación</th><th scope="col">Zona</th><th scope="col" class="r">Lluvia</th></tr></thead><tbody>${
-        unique.map((s) => `<tr><th scope="row">${esc(titleCase(s.name))}<span class="cell-note">${esc(titleCase(s.district))}${s.extreme ? ` · ${esc(s.extreme.toLowerCase())}` : ""}</span></th><td>${esc((zoneOf(s, cfg.zones) || other).title)}</td><td class="r num">${num(s.value_mm, 1)}${NBSP}mm</td></tr>`).join("")
+        unique.map((s) => `<tr><th scope="row">${esc(titleCase(s.name))}<span class="cell-note">${esc(titleCase(s.district))}${s.extreme ? ` · ${esc(s.extreme.toLowerCase())}` : ""}</span></th><td>${esc((zoneOf(s, cfg) || other).title)}</td><td class="r num">${num(s.value_mm, 1)}${NBSP}mm</td></tr>`).join("")
       }</tbody></table></div>
     </details>`;
 }

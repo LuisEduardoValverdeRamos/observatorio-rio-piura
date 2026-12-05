@@ -2,9 +2,10 @@
 #
 # build_site.py inserta este archivo en lluvia.html (sin otra descarga) y el navegador asigna cada
 # estación de la lluvia diaria de SENAMHI (rain_day en data/latest.json) a una zona:
-#   1. por código de estación (stations): el código completo o su comienzo hasta antes de un «_»
+#   1. si su código está en other.stations, va a «Otras estaciones» aunque su distrito esté en una zona;
+#   2. por código de estación (stations): el código completo o su comienzo hasta antes de un «_»
 #      (SENAMHI publica «P-5.3398_-79.8579_MALACASI» y «…_MALACASI-2» para la misma estación);
-#   2. si no, por distrito (districts), sin tildes ni mayúsculas que importen.
+#   3. si no, por distrito (districts), sin tildes ni mayúsculas que importen.
 # Las estaciones que no calzan van a «Otras estaciones». Un distrito puede tener tierras en dos
 # cuencas: la asignación por distrito es aproximada. Antes de agregar un distrito, anote la fuente.
 #
@@ -21,7 +22,7 @@
 zones:
   - id: piura-alto
     title: Río Piura, antes de la ciudad
-    meaning: Esta lluvia baja al río Piura. Puede subir el caudal en Ñácara, Tambogrande y la ciudad horas después.
+    meaning: Esta lluvia baja al río Piura y puede subir su caudal aguas abajo, hasta la ciudad, horas después.
     districts: [Huarmaca, Canchaque, San Miguel de El Faique, Chalaco, Santo Domingo, Morropón, San Juan de Bigote, Buenos Aires, Chulucanas, Tambo Grande]
     stations:
       - "47E067B6"           # Salitral (Morropón): hay otro distrito Salitral en Sullana, en la cuenca del Chira
@@ -44,4 +45,6 @@ zones:
 
 other:
   title: Otras estaciones
-  meaning: Estaciones de Piura que el observatorio todavía no asignó a una zona.
+  meaning: Estaciones cuya lluvia no se asignó a una zona; puede ir a otros ríos.
+  stations:
+    - "100105"  # Porculla (distrito de Huarmaca): está en la divisoria y puede drenar hacia Olmos o el Huancabamba, no al Piura; sin fuente, no se asigna
