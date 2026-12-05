@@ -34,7 +34,7 @@ from typing import Literal
 
 import requests
 import yaml
-from PIL import Image, UnidentifiedImageError
+from PIL import Image
 from pydantic import BaseModel, ValidationError
 
 from pipeline import files
@@ -49,6 +49,7 @@ CONFIG_PATH = CONFIG_DIR / "reportes.yml"
 REPORTES_DIR = DATA_DIR / "reportes"
 CELL = 0.005
 MAX_SIDE = 1280
+MAX_SOURCE_SIDE = 4096  # el mismo tope que aplica el Worker (worker/src/imagen.js)
 # Lo que tiene que estar en reportes.yml para abrir la pestaña al público.
 REQUIRED_TO_OPEN = ("endpoint", "turnstile_site_key", "contacto_borrado", "fecha_borrado")
 
@@ -162,11 +163,19 @@ def fetch_published(base: str, token: str, since: datetime, getter: Getter) -> t
 
 
 def clean_photo(data: bytes) -> tuple[bytes, int, int]:
-    """Vuelve a guardar la foto como JPEG, sin EXIF ni otros metadatos, con el lado mayor ≤ 1280 px."""
+    """Vuelve a guardar la foto como JPEG, sin EXIF, comentarios ni otros metadatos, con el lado mayor
+    ≤ 1280 px. Antes de decodificarla mira su tamaño en la cabecera: una foto «bomba» (pocos KB que
+    dicen medir 60 000 px) se rechaza sin ocupar memoria. Lanza ValueError u OSError si no sirve."""
     with Image.open(io.BytesIO(data)) as img:
+        if img.format != "JPEG":
+            raise ValueError(f"la foto no es JPEG ({img.format})")
+        if max(img.size) > MAX_SOURCE_SIDE:
+            raise ValueError(f"la foto dice medir {img.size[0]} × {img.size[1]} px")
+        img.draft("RGB", (MAX_SIDE, MAX_SIDE))  # decodifica ya reducida, con menos memoria
         img.load()
         rgb = img.convert("RGB")
     rgb.thumbnail((MAX_SIDE, MAX_SIDE))
+    rgb.info.clear()  # sin esto, Pillow vuelve a escribir el comentario y otros datos de la original
     out = io.BytesIO()
     rgb.save(out, "JPEG", quality=80, optimize=True)
     return out.getvalue(), rgb.width, rgb.height
@@ -326,9 +335,9 @@ def sync_photos(published: list[Published], base: str, token: str, getter: Gette
                 status, body = getter(f"{base}/admin/api/publicados/{item.id}/foto", token)
                 if status != 200:
                     raise ReportsUnavailable(f"HTTP {status}")
-                data, _, _ = clean_photo(body)
-            except (ReportsUnavailable, UnidentifiedImageError, OSError) as exc:
-                log.warning("Foto del reporte %s: %s; se reintenta en la próxima corrida", item.id, exc)
+                data = clean_photo(body)[0]
+            except Exception as exc:  # una foto mala no debe frenar las demás fotos ni el archivo (D50)
+                log.warning("Foto del reporte %s: %s: %s; no se muestra", item.id, type(exc).__name__, exc)
                 continue
             files.write_bytes(path, data)
 
@@ -365,9 +374,12 @@ def write_recent(root: Path, rows: dict[int, dict[str, str]], cfg: Mapping, stat
         # La foto se ve desde el Worker; la copia local solo da el tamaño y confirma que es una imagen sana.
         photo = root / "fotos" / f"{row['id']}.jpg"
         if row["foto"] and base and photo.exists():
-            item["foto"] = f"{base}/fotos/{row['id']}.jpg"
-            with Image.open(photo) as img:
-                item["foto_ancho"], item["foto_alto"] = img.size
+            try:
+                with Image.open(photo) as img:
+                    item["foto_ancho"], item["foto_alto"] = img.size
+                item["foto"] = f"{base}/fotos/{row['id']}.jpg"
+            except OSError as exc:
+                log.warning("Copia local de la foto %s ilegible (%s); no se muestra", row["id"], exc)
         recent.append(item)
     payload = {"generado_utc": now.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "ventana_horas": hours, "reportes": recent}
     files.write_text(root / "recientes.json", json.dumps(payload, ensure_ascii=False, indent=1) + "\n")

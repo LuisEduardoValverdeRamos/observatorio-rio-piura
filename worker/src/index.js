@@ -10,12 +10,14 @@
 // FECHA_BORRADO. Secretos (wrangler secret put): ADMIN_TOKEN, PIPELINE_TOKEN, TURNSTILE_SECRET, IP_KEY.
 
 import { handleAdmin, publicPhoto, purgeAll } from "./admin.js";
-import { ImageError, stripMetadata } from "./imagen.js";
+import { ImageError, cleanJpeg } from "./imagen.js";
 import { validate } from "./validar.js";
 import { connectionKey, corsHeaders, hmacHex, isoUtc, json, limaDate, newCode } from "./util.js";
 
-export const MAX_BODY = 4 * 1024 * 1024;
-export const MAX_PHOTO = 3 * 1024 * 1024;
+// El teléfono manda la foto reducida a 1 280 px (unos 100-400 KB). 1,5 MB deja margen y mantiene el
+// trabajo del Worker dentro de los 10 ms de CPU del plan gratuito.
+export const MAX_PHOTO = 1.5 * 1024 * 1024;
+export const MAX_BODY = 2 * 1024 * 1024;
 // Envíos por hora y conexión. Con CGNAT, un operador móvil pone a muchos teléfonos detrás de una
 // misma IPv4: el límite solo frena avalanchas; contra robots está Turnstile.
 const DEFAULT_LIMIT_PER_HOUR = 20;
@@ -94,10 +96,10 @@ export async function handleReport(request, env, now = new Date()) {
     const photo = form.get("foto");
     if (photo && typeof photo !== "string" && photo.size > 0) {
       if (photo.size > MAX_PHOTO) {
-        return reply({ ok: false, error: "validacion", mensaje: "Revise los campos marcados.", campos: { foto: "La foto pesa más de 3 MB." } }, 413);
+        return reply({ ok: false, error: "validacion", mensaje: "Revise los campos marcados.", campos: { foto: "La foto pesa más de 1,5 MB." } }, 413);
       }
       try {
-        image = stripMetadata(new Uint8Array(await photo.arrayBuffer()));
+        image = cleanJpeg(new Uint8Array(await photo.arrayBuffer()));
       } catch (err) {
         if (!(err instanceof ImageError)) throw err;
         return reply({ ok: false, error: "validacion", mensaje: "Revise los campos marcados.", campos: { foto: err.message } }, 415);
@@ -153,7 +155,7 @@ async function store(env, data, image, now) {
   const stamp = isoUtc(now);
   for (let attempt = 0; attempt < 6; attempt++) {
     const codigo = newCode();
-    const key = image ? `fotos/${codigo}.${image.type === "image/png" ? "png" : "jpg"}` : null;
+    const key = image ? `fotos/${codigo}.jpg` : null;
     const { meta } = await env.DB.prepare(
       `INSERT INTO reportes (codigo, tipo, profundidad, tendencia, distrito, lugar, detalle, lat_celda, lon_celda,
                              visto_en, recibido_en, consentimiento, foto_estado, foto_clave, actualizado_en)
@@ -166,7 +168,7 @@ async function store(env, data, image, now) {
     if (!meta.changes) continue; // el código ya existía: se prueba otro
     if (image) {
       try {
-        await env.FOTOS.put(key, image.bytes, { httpMetadata: { contentType: image.type } });
+        await env.FOTOS.put(key, image.bytes, { httpMetadata: { contentType: "image/jpeg" } });
       } catch (err) {
         await env.DB.prepare("DELETE FROM reportes WHERE codigo = ?").bind(codigo).run();
         throw err;

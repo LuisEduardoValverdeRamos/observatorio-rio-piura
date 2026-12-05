@@ -6,6 +6,7 @@ import csv
 import io
 import json
 import re
+import zlib
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -101,7 +102,9 @@ def _published(**extra) -> dict:
 
 
 class FakeWorker:
-    def __init__(self, published: list[dict], retired: list[int] | None = None, photo: bytes | None = None) -> None:
+    """photo: la misma foto para todos, o un diccionario {id: foto}."""
+
+    def __init__(self, published: list[dict], retired: list[int] | None = None, photo: bytes | dict | None = None) -> None:
         self.published, self.retired, self.photo = published, retired or [], photo
         self.calls: list[str] = []
 
@@ -109,7 +112,8 @@ class FakeWorker:
         self.calls.append(url)
         assert token == "p" * 43
         if "/foto" in url:
-            return (200, self.photo) if self.photo else (404, b"{}")
+            photo = self.photo.get(int(url.split("/")[-2])) if isinstance(self.photo, dict) else self.photo
+            return (200, photo) if photo else (404, b"{}")
         body = {"ok": True, "publicados": self.published, "retirados": self.retired}
         return 200, json.dumps(body).encode()
 
@@ -219,6 +223,53 @@ def test_offline_does_not_ask_the_worker(tmp_path):
     assert "--offline" in reportes.update(NOW, offline=True, getter=forbidden, env=ENV, root=root)
     reportes.update(NOW, getter=FakeWorker([_published(foto=False)]), env=ENV, root=root, history_root=tmp_path)
     assert reportes.update(NOW, offline=True, getter=forbidden, env=ENV, root=root, history_root=tmp_path) == "sin consultar el Worker"
+
+
+PHONE = (ROOT / "worker" / "test" / "fixtures" / "telefono.jpg").read_bytes()
+
+
+def _with_size(jpeg: bytes, width: int, height: int) -> bytes:
+    """La misma foto con otra medida escrita en su cabecera (SOF0): así se arma una foto «bomba».
+    Se recorren los segmentos: la miniatura que va dentro del EXIF también tiene un SOF0."""
+    data = bytearray(jpeg)
+    i = 2
+    while data[i + 1] != 0xC0:
+        i += 2 + int.from_bytes(data[i + 2:i + 4], "big")
+    data[i + 5:i + 9] = height.to_bytes(2, "big") + width.to_bytes(2, "big")
+    return bytes(data)
+
+
+def _png_bomb() -> bytes:
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return len(body).to_bytes(4, "big") + kind + body + zlib.crc32(kind + body).to_bytes(4, "big")
+
+    header = (60000).to_bytes(4, "big") * 2 + bytes([8, 0, 0, 0, 0])
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(b"\0" * 60001 * 20)) + chunk(b"IEND", b"")
+
+
+def test_clean_photo_drops_comment_and_every_metadata_block():
+    data, width, height = reportes.clean_photo(PHONE)
+    assert (width, height) == (640, 480)
+    for gone in (b"\xff\xfe", b"COMENTARIO", b"Exif", b"SAMSUNG", b"XMP_CIUDAD", b"ICC_PROFILE", b"IPTC", b"SEGUNDA"):
+        assert gone not in data, gone
+    with Image.open(io.BytesIO(data)) as img:
+        assert not img.info.get("comment") and not img.getexif()
+
+
+@pytest.mark.parametrize("bad", [_with_size(PHONE, 60000, 60000), _png_bomb(), b"<html>no es una foto</html>"])
+def test_clean_photo_refuses_bombs_and_non_jpeg_without_decoding(bad):
+    with pytest.raises(Exception):
+        reportes.clean_photo(bad)
+
+
+def test_a_bomb_photo_does_not_stop_the_run(tmp_path):
+    root = tmp_path / "reportes"
+    worker = FakeWorker([_published(), _published(id=13)], photo={12: _with_size(PHONE, 60000, 60000), 13: PHONE})
+    assert reportes.update(NOW, getter=worker, env=ENV, root=root, history_root=tmp_path) == "2 publicados, 0 retirados"
+    assert not (root / "fotos" / "12.jpg").exists() and (root / "fotos" / "13.jpg").exists()
+    assert [r["id"] for r in _archive(root)] == ["12", "13"]
+    recent = {r["id"]: r for r in json.loads((root / "recientes.json").read_text(encoding="utf-8"))["reportes"]}
+    assert recent[12]["foto"] is None and recent[13]["foto"].endswith("/fotos/13.jpg")
 
 
 def test_invalid_items_are_skipped(tmp_path):
