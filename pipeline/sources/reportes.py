@@ -354,7 +354,14 @@ def update(
                 rows[key] = archive_row(item, cfg, stations, rows.get(key))
             note = f"{len(published)} publicados, {len(gone)} retirados"
 
-    if published is not None:
+    # Desde la fecha de borrado, las fotos ya no existen en el Worker: se borran también las copias
+    # locales y la página deja de pedirlas. El texto publicado sigue en el archivo.
+    expired = deletion_date_passed(cfg, now)
+    if expired:
+        for path in photos.glob("*.jpg"):
+            path.unlink(missing_ok=True)
+        note += "; fecha de borrado cumplida: sin fotos"
+    elif published is not None:
         sync_photos(published, base, token, getter, photos)
     for row in rows.values():
         seen = datetime.fromisoformat(row["hora_observada"])
@@ -362,8 +369,16 @@ def update(
             row.update(flow_context(row["estacion_ref"], seen, history_root))
 
     write_archive(root, rows)
-    write_recent(root, rows, cfg, stations, now, base)
+    write_recent(root, rows, cfg, stations, now, "" if expired else base)
     return note
+
+
+def deletion_date_passed(cfg: Mapping, now: datetime) -> bool:
+    try:
+        day = datetime.strptime(str(cfg.get("fecha_borrado") or "").strip(), "%Y-%m-%d").date()
+    except ValueError:
+        return False
+    return now.astimezone(LIMA).date() >= day
 
 
 def sync_photos(published: list[Published], base: str, token: str, getter: Getter, photos: Path) -> None:

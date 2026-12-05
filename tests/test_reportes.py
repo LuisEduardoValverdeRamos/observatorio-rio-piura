@@ -298,6 +298,20 @@ def test_a_bomb_photo_does_not_stop_the_run(tmp_path):
     assert recent[12]["foto"] is None and recent[13]["foto"].endswith("/fotos/13.jpg")
 
 
+def test_on_the_deletion_date_the_local_photo_copies_are_deleted(tmp_path, monkeypatch):
+    root = tmp_path / "reportes"
+    reportes.update(NOW, getter=FakeWorker([_published()], photo=PHONE), env=ENV, root=root, history_root=tmp_path)
+    assert (root / "fotos" / "2026-2027-12.jpg").exists()
+    cfg = tmp_path / "reportes.yml"
+    cfg.write_text(reportes.CONFIG_PATH.read_text(encoding="utf-8").replace('fecha_borrado: ""', 'fecha_borrado: "2026-12-05"'), encoding="utf-8")
+    monkeypatch.setattr(reportes, "CONFIG_PATH", cfg)
+    note = reportes.update(NOW, getter=FakeWorker([]), env=ENV, root=root, history_root=tmp_path)
+    assert "fecha de borrado cumplida" in note
+    assert not list((root / "fotos").glob("*.jpg"))
+    assert _archive(root)[0]["lugar_referencia"], "el texto publicado queda"
+    assert json.loads((root / "recientes.json").read_text(encoding="utf-8"))["reportes"][0]["foto"] is None
+
+
 def test_invalid_items_are_skipped(tmp_path):
     root = tmp_path / "reportes"
     worker = FakeWorker(
