@@ -124,11 +124,38 @@ function isLive(s, data) {
   return s.value !== null && s.quality === "ok" && !isStale(s.time_local, data);
 }
 
+// Plazo del dato viejo (D49, regla provisional del observatorio, pendiente de Luis): el color o la hora
+// de llegada de una estación cortada se dan, como máximo, hasta 24 horas después de su último dato.
+// pipeline/bulletin/text.py usa el mismo plazo para el boletín.
+const OLD_DATA_HOURS = 24;
+
+// Ventana de llegada a la ciudad calculada desde la hora del último dato, con los tiempos de tránsito
+// que trae latest.json (transit.yml). null si la estación no tiene tramo hacia la ciudad.
+function travelWindow(s) {
+  const links = (s.downstream || []).filter((l) => isCity(l) && typeof l.hours_min === "number" && typeof l.hours_max === "number");
+  if (!links.length || !s.time_local) return null;
+  const t0 = new Date(s.time_local).getTime();
+  return { from: t0 + Math.min(...links.map((l) => l.hours_min)) * HOUR_MS, to: t0 + Math.max(...links.map((l) => l.hours_max)) * HOUR_MS };
+}
+
+// Un último dato deja de usarse para color u hora de llegada si tiene 24 horas o más, o si ya terminó
+// la ventana estimada de llegada a la ciudad.
+function oldExpired(s) {
+  if (!s.time_local) return true;
+  const win = travelWindow(s);
+  return Date.now() - new Date(s.time_local).getTime() >= OLD_DATA_HOURS * HOUR_MS || (win !== null && win.to < Date.now());
+}
+
 // Regla asimétrica para el dato viejo (D49): si el último dato estaba en amarillo, naranja o rojo, ese
-// color se mantiene, con su hora y una marca de dato viejo, para que no se lea como normal. Si era
-// normal o sin umbral, la estación queda en gris, «Sin dato reciente».
+// color se mantiene, con su hora y una marca de dato viejo, para que no se lea como normal, mientras no
+// venza el plazo de oldExpired. Si era normal o sin umbral, la estación queda en gris, «Sin dato reciente».
 function isOldAlert(s, data) {
-  return s.value !== null && !isLive(s, data) && hasThresholds(s) && LEVEL_RANK[s.status] > 0;
+  return s.value !== null && !isLive(s, data) && hasThresholds(s) && LEVEL_RANK[s.status] > 0 && !oldExpired(s);
+}
+
+// Último dato en color cuyo plazo ya venció: va en gris y solo se cuenta en texto, con su fecha.
+function isExpiredAlert(s, data) {
+  return s.value !== null && !isLive(s, data) && hasThresholds(s) && LEVEL_RANK[s.status] > 0 && oldExpired(s);
 }
 
 // Estado que se muestra: el de los umbrales de SENAMHI con dato al día; sin dato al día, solo el color
@@ -170,12 +197,19 @@ function atTime(iso) {
   return day(iso) === day(Date.now()) ? `a las ${hour(iso)}` : `el ${day(iso)} a las ${hour(iso)}`;
 }
 
-// «Último dato: 253 m³/s, 4 dic, 10:00» o, si estaba sobre un umbral, «Último dato, 05:00: 1 950 m³/s, ROJO».
+// «Último dato: 253 m³/s, 4 dic, 10:00»; si estaba sobre un umbral, «Último dato, 05:00: 1 950 m³/s, ROJO»;
+// y si ese color ya venció, «El último dato (3 dic, 07:00) estaba en naranja; la hora estimada de llegada
+// a la ciudad ya pasó». Sin punto final.
 function lastData(s, data) {
   if (!s.time_local || s.value === null) return "Sin dato en 72 horas";
   if (data && isOldAlert(s, data)) {
     const when = day(s.time_local) === day(Date.now()) ? hour(s.time_local) : `${day(s.time_local)} a las ${hour(s.time_local)}`;
     return `Último dato, ${when}: ${val(s.value, s.unit)}, ${STATUS[s.status].label}`;
+  }
+  if (data && isExpiredAlert(s, data)) {
+    const win = travelWindow(s);
+    const passed = win && win.to < Date.now() ? "; la hora estimada de llegada a la ciudad ya pasó" : "";
+    return `El último dato (${dayHour(s.time_local)}) estaba en ${s.status}${passed}`;
   }
   return `Último dato: ${val(s.value, s.unit)}, ${dayHour(s.time_local)}`;
 }
@@ -507,7 +541,7 @@ function bajoSummary(by, data) {
   const high = up.filter((s) => toneOf(s, data) !== "none" && s.status !== "normal");
   const rising = ok.filter((s) => s.trend.label === "subiendo");
   // Una estación cortada mientras subía también cuenta, con su último dato.
-  const risingOld = up.filter((s) => !isLive(s, data) && !high.includes(s) && s.value !== null && lastTrend(s) === "subiendo");
+  const risingOld = up.filter((s) => !isLive(s, data) && !high.includes(s) && s.value !== null && !oldExpired(s) && lastTrend(s) === "subiendo");
   const noData = up.filter((s) => !isLive(s, data) && !high.includes(s) && !risingOld.includes(s));
   const since = (s) => ` (último dato ${atTime(s.time_local)}; sin dato desde entonces)`;
   const level = (s) => `${s.name} en ${STATUS[s.status].label.toLowerCase()}${isLive(s, data) ? "" : since(s)}`;
@@ -696,6 +730,8 @@ function arrival(s, data) {
   const trend = live ? s.trend.label : lastTrend(s);
   const moving = (hasThresholds(s) && LEVEL_RANK[s.status] > 0) || trend === "subiendo";
   if (!moving || !links.length) return { text: live ? "Sin subida ahora" : "Sin dato reciente", moving: false };
+  // Una estación cortada hace 24 horas o más, o cuya ventana ya terminó, no da hora de llegada (D49).
+  if (!live && oldExpired(s)) return { text: "Sin dato reciente", moving: false, passed: travelWindow(s).to < Date.now(), old: true };
   const t0 = new Date(s.time_local).getTime();
   const from = Math.min(...links.map((l) => (live && l.eta_from_local ? new Date(l.eta_from_local).getTime() : t0 + l.hours_min * HOUR_MS)));
   const to = Math.max(...links.map((l) => (live && l.eta_to_local ? new Date(l.eta_to_local).getTime() : t0 + l.hours_max * HOUR_MS)));
@@ -718,7 +754,7 @@ function upstreamLine(s, data) {
     let html = `${head} sin dato reciente. ${lastData(s, data)}.`;
     const text = `Con ese dato, el agua que pasó por ${esc(s.name.replace("Puente ", ""))} ${s.time_local ? atTime(s.time_local) : ""} llegaría a la ciudad ${arr.text} (estimación con el último dato).`;
     if (arr.moving) html += ` ${isOldAlert(s, data) ? `<strong>${text}</strong>` : text}`;
-    else if (arr.passed) html += " Con ese dato, la hora estimada de llegada a la ciudad ya pasó.";
+    else if (arr.passed && !isExpiredAlert(s, data)) html += " Con ese dato, la hora estimada de llegada a la ciudad ya pasó.";
     return { html, moving: arr.moving, old: true };
   }
   const trend = s.trend.label ? ` y ${s.trend.label}` : "";
@@ -744,7 +780,7 @@ function renderBajo(data) {
   } else if (city && city.value !== null) {
     const ref = isOldAlert(city, data) ? thresholdText(city) : "";
     cityHtml = `<p class="bajo-state">${stationPill(city, data)}</p>
-      <p>${lastData(city, data)} (${ago(city.time_local)}), en Puente Eguiguren, la última estación antes del Bajo Piura.${ref ? ` Estaba ${ref.startsWith("sobre") ? "" : "al "}${ref}.` : ""} Consulte el <a href="${safeUrl(data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>.</p>`;
+      <p>Puente Eguiguren, la última estación antes del Bajo Piura, no tiene dato reciente. ${lastData(city, data)} (${ago(city.time_local)}).${ref ? ` Estaba ${ref.startsWith("sobre") ? "" : "al "}${ref}.` : ""} Consulte el <a href="${safeUrl(data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>.</p>`;
   }
   $("bajo-city").innerHTML = cityHtml;
 
@@ -868,10 +904,14 @@ function groupSummary(list, data) {
     }
     parts.push(`${text}.`);
   }
-  const when = (s) => (s.time_local ? `último dato: ${dayHour(s.time_local)}` : "sin dato en 72 horas");
+  // Un último dato en color ya vencido (D49) se cuenta solo en texto: «último dato: 3 dic, 07:00, en naranja».
+  const when = (s) => (!s.time_local ? "sin dato en 72 horas" : `último dato: ${dayHour(s.time_local)}${isExpiredAlert(s, data) ? `, en ${s.status}` : ""}`);
   const latest = old.map((s) => s.time_local).filter(Boolean).sort().pop();
   if (old.length && (live.length || rated.length)) parts.push(`Sin dato reciente de ${listJoin(old.map((s) => `${s.name} (${when(s)})`))}.`);
-  else if (latest) parts.push(`El dato más reciente es del ${dayHour(latest)}.`);
+  else if (latest) {
+    parts.push(`El dato más reciente es del ${dayHour(latest)}.`);
+    for (const s of old.filter((x) => isExpiredAlert(x, data))) parts.push(`El último dato de ${s.name} (${dayHour(s.time_local)}) estaba en ${s.status}.`);
+  }
   return { state: stale ? { ...state, old: true } : state, tone, text: esc(parts.join(" ")) };
 }
 
@@ -923,6 +963,7 @@ function sparkline(station) {
 // Debajo de la etiqueta de estado: cuánto falta para el umbral siguiente, o por qué no hay estado.
 function stateNote(s, data) {
   if (s.value === null || !s.time_local) return "Sin dato en 72 horas";
+  if (isExpiredAlert(s, data)) return lastData(s, data);
   if (!isLive(s, data)) return `${isOldAlert(s, data) ? "Sin dato reciente. " : ""}${lastData(s, data)} (${ago(s.time_local)})`;
   if (!hasThresholds(s)) return "SENAMHI no publica umbrales para esta estación";
   return capitalize(thresholdText(s));
