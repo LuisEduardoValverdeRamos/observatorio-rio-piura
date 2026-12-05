@@ -172,6 +172,20 @@ def test_menu_has_two_groups_and_the_footer_keeps_the_rest(tmp_path):
     assert 'href="glosario.html"' in foot and 'href="estado.html"' in foot and 'href="que-hacer.html"' in foot
 
 
+def test_every_page_has_the_guide_and_its_button(tmp_path):
+    from pipeline.build_site import build
+
+    out = build(tmp_path / "sitio")
+    for page in out.glob("*.html"):
+        if page.name == "poechos.html":
+            continue
+        text = page.read_text(encoding="utf-8")
+        # Guía de uso (tres pantallas) y su botón «?» en la barra de todas las páginas.
+        assert '<dialog class="guide" id="guide" aria-label="Guía de uso">' in text, page.name
+        assert 'data-guide-open aria-label="Guía de uso"' in text and text.count('class="guide-page"') == 3, page.name
+        assert '<symbol id="i-circle-help"' in text, page.name
+
+
 def test_capacity_table_lives_in_impactos(tmp_path):
     from pipeline.build_site import build
 

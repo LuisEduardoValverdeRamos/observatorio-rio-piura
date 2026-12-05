@@ -240,6 +240,9 @@ th:last-child, td:last-child { padding-right: 0; }
 @media (min-width: 340px) { .updbar .nw { white-space: nowrap; } }
 .js .app-page .updbar { display: block; min-height: 24px; }
 .theme-in-menu { display: none; width: 100%; margin-top: 8px; justify-content: flex-start; }
+.call { flex: none; }
+/* Botón «?» de la guía de uso: sin JavaScript no hace nada, así que no se muestra. */
+html:not(.js) .guide-btn { display: none; }
 
 /* Menú «Más»: un <details> que se abre bajo el botón. */
 .menu { position: relative; }
@@ -270,16 +273,52 @@ th:last-child, td:last-child { padding-right: 0; }
 }
 /* Hasta 519 px la línea de la hora ocupa dos renglones. */
 @media (max-width: 519px) { .js .app-page .updbar { min-height: 40px; } }
+/* En el celular caben la marca, «EN VIVO», el teléfono, «?» y el menú: los botones van más juntos y la
+   etiqueta vieja («SIN DATO RECIENTE», «DATO GUARDADO») se parte en dos renglones. */
 @media (max-width: 479px) {
+  .topbar-row { gap: 4px; padding: 0 4px 0 12px; }
+  .updbar { padding-left: 12px; }
+  .live { margin-left: 4px; }
   .brand-name { white-space: normal; font-size: 15px; line-height: 16px; max-width: 7.2em; }
-  .live-tag.is-old { height: auto; min-height: 24px; padding: 2px 8px; white-space: normal; max-width: 92px; line-height: 12px; border-radius: 12px; }
+  .live-tag { gap: 6px; padding: 0 6px; letter-spacing: .02em; }
+  .live-tag.is-old { height: auto; min-height: 24px; padding: 2px 6px; white-space: normal; max-width: 96px; line-height: 12px; border-radius: 12px; }
   .theme-btn { display: none; }
   .theme-in-menu { display: inline-flex; }
-  .call, .menu > summary { border: 0; }
+  .call, .guide-btn, .menu > summary { border: 0; }
+}
+/* Hasta 399 px no cabe el cuadro del logo: queda el nombre, que también lleva a la portada. */
+@media (max-width: 399px) {
+  .mark { display: none; }
 }
 @media (max-width: 359px) {
   .brand-name { font-size: 12px; line-height: 16px; max-width: 6.4em; }
 }
+
+/* ---------- Guía de uso (primera visita y botón «?») ---------- */
+.guide { width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); overflow-y: auto; overscroll-behavior: contain; }
+.guide[open] { animation: guide-in .2s ease-out; }
+@keyframes guide-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.guide::backdrop { background: rgba(13, 30, 45, .55); }
+.guide-box { display: flex; flex-direction: column; gap: 16px; padding: 16px 24px 24px; }
+.guide-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.guide-count { display: flex; align-items: center; gap: 16px; margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--muted); }
+.guide-dots { display: inline-flex; gap: 8px; }
+.guide-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); }
+.guide-dots span.on { background: var(--brand); }
+.guide-skip { min-height: 40px; padding: 0 8px; margin-right: -8px; border: 0; background: none; font: inherit; font-weight: 600; color: var(--link); text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
+.guide-skip:hover { color: var(--link-hover); }
+.guide-page h2 { margin-bottom: 8px; }
+.guide-page h2:focus { outline: none; }
+.guide-page h2:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.guide-page p, .guide-page ul { margin: 0 0 8px; }
+.guide-page ul { padding-left: 24px; }
+.guide-page li { margin-bottom: 4px; }
+.guide-page .inset { margin: 16px 0 8px; }
+.guide-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.guide-nav { display: flex; justify-content: flex-end; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.guide-nav [data-guide-back] { margin-right: auto; }
+.guide-nav .btn { min-height: 44px; min-width: 96px; }
+@media (max-width: 479px) { .guide-box { padding: 8px 16px 16px; } }
 
 /* ---------- Pie ---------- */
 footer { container-type: inline-size; background: var(--surface-2); border-top: 1px solid var(--line); color: var(--ink-2); font-size: 12px; line-height: 16px; }
