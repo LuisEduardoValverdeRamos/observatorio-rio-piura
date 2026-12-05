@@ -99,6 +99,16 @@ def write_what_to_do(out: Path) -> None:
     page.write_text(text, encoding="utf-8", newline="\n")
 
 
+def write_rain_zones(out: Path) -> None:
+    """Las zonas de lluvia (rain_zones.yml) van dentro de lluvia.html: la página no pide otro archivo."""
+    zones = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8")) or {}
+    data = json.dumps(zones, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    page = out / "lluvia.html"
+    text = page.read_text(encoding="utf-8")
+    text = text.replace("<!--RAIN_ZONES-->", f'<script type="application/json" id="rain-zones">{data}</script>')
+    page.write_text(text, encoding="utf-8", newline="\n")
+
+
 def build(out: Path) -> Path:
     out = out.resolve()
     protected = [ROOT, ROOT / "site", ROOT / "data", ROOT / "pipeline", ROOT.parent]
@@ -112,6 +122,7 @@ def build(out: Path) -> Path:
     shutil.copytree(ROOT / "site", out, ignore=shutil.ignore_patterns("_inc"))
     expand_includes(out)
     write_what_to_do(out)
+    write_rain_zones(out)
     (out / "data").mkdir(exist_ok=True)
     for name in PUBLIC_DATA:
         src = DATA_DIR / name

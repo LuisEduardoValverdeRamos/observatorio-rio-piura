@@ -1,0 +1,66 @@
+# Zonas de la página «Lluvia» (site/lluvia.html): qué implica la lluvia de un día según dónde cae.
+#
+# build_site.py inserta este archivo en lluvia.html (sin otra descarga) y el navegador asigna cada
+# estación de la lluvia diaria de SENAMHI (rain_day en data/latest.json) a una zona:
+#   1. si su código está en other.stations, va a «Otras estaciones» aunque su distrito esté en una zona;
+#   2. por código de estación (stations): el código completo o su comienzo hasta antes de un «_»
+#      (SENAMHI publica «P-5.3398_-79.8579_MALACASI» y «…_MALACASI-2» para la misma estación);
+#   3. si no, por distrito (districts), sin tildes ni mayúsculas que importen.
+# Las estaciones que no calzan van a «Otras estaciones». Un distrito puede tener tierras en dos
+# cuencas: la asignación por distrito es aproximada. Antes de agregar un distrito, anote la fuente.
+#
+# Fuentes de la asignación:
+# - Parte alta y media del Piura y del Chira: CLAUDE.md §3 y la cuenca de cada estación en
+#   pipeline/config/stations.yml (estaciones hidrológicas y rain_stations).
+# - Ciudad de Piura: zona «ciudad» de impacts.yml (Piura, Castilla y Veintiséis de Octubre).
+# - Bajo Piura: CLAUDE.md §3 y los distritos del ámbito de ANA 2014 (docs/tiempos-transito.md §4).
+# - Bajo Chira: CLAUDE.md §3 y la zona «bajo-chira» de impacts.yml.
+# - La inundación de la ciudad del 26-28 nov 2026 fue por lluvia, con el río normal en Puente
+#   Eguiguren: docs/fuentes-datos-rio-piura.md §3.
+#
+# Los textos (meaning) no dan tiempos: entre la lluvia y la subida del río solo se sabe que pasan horas.
+zones:
+  - id: piura-alto
+    title: Río Piura, antes de la ciudad
+    meaning: Esta lluvia baja al río Piura y puede subir su caudal aguas abajo, hasta la ciudad, horas después.
+    districts: [Huarmaca, Canchaque, San Miguel de El Faique, Chalaco, Santo Domingo, Morropón, San Juan de Bigote, Buenos Aires, Chulucanas, Tambo Grande]
+    stations:
+      - "47E067B6"           # Salitral (Morropón): hay otro distrito Salitral en Sullana, en la cuenca del Chira
+      - "P-5.3398_-79.8579"  # Malacasí, distrito de Salitral (Morropón)
+
+  - id: ciudad-bajo-piura
+    title: Ciudad de Piura y Bajo Piura
+    meaning: Cae directo en calles, drenes y chacras. Puede inundar aunque el río esté normal, como pasó en la ciudad del 26 al 28 de noviembre.
+    districts: [Piura, Castilla, Veintiséis de Octubre, Catacaos, Cura Mori, El Tallán, La Arena, La Unión, Bellavista de la Unión, Bernal, Rinconada Llicuar, Cristo Nos Valga, Vice, Sechura]
+
+  - id: chira-alto
+    title: Parte alta del río Chira
+    meaning: Esta lluvia va a la cuenca del Chira, a sus ríos y a los reservorios Poechos y San Lorenzo. Puede subir el caudal del Chira.
+    districts: [Suyo, Lancones, Ayabaca, Sapillica, Las Lomas]
+
+  - id: bajo-chira
+    title: Bajo Chira
+    meaning: Cae directo en calles y chacras del valle del Chira, después de Poechos.
+    districts: [Sullana, Marcavelica, Querecotillo, Ignacio Escudero, La Huaca, Amotape, Tamarindo, Vichayal, Colán]
+
+# Nombres de estaciones y distritos como se escriben en el resto del sitio. SENAMHI los publica en
+# mayúsculas y a veces sin tildes; aquí solo se agregan tildes o la forma que ya usa el sitio
+# (Tambogrande en una palabra, como la estación hidrológica). La clave se compara sin tildes.
+names:
+  MALACASI: Malacasí
+  MORROPON: Morropón
+  PUENTE MACARA: Puente Macará
+  PUENTE ÑACARA: Puente Ñácara
+  PUENTE SIMON RODRIGUEZ: Puente Simón Rodríguez
+  TAMBO GRANDE: Tambogrande
+  COLAN: Colán
+  LA UNION: La Unión
+  EL TALLAN: El Tallán
+  BELLAVISTA DE LA UNION: Bellavista de la Unión
+  VEINTISEIS DE OCTUBRE: Veintiséis de Octubre
+
+other:
+  title: Otras estaciones
+  meaning: Estaciones cuya lluvia no se asignó a una zona; puede ir a otros ríos.
+  stations:
+    - "100105"  # Porculla (distrito de Huarmaca): está en la divisoria y puede drenar hacia Olmos o el Huancabamba, no al Piura; sin fuente, no se asigna

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ríos y estaciones · Observatorio Río Piura</title>
-<meta name="description" content="Caudal de las estaciones de SENAMHI en los ríos Piura, Chira y Tumbes: gráficos de 72 horas y de la temporada, con sus umbrales.">
+<meta name="description" content="Cómo están los ríos Piura, Chira y Tumbes en cada estación de SENAMHI: estado según los umbrales oficiales, caudal, tendencia y gráficos de 72 horas y de la temporada.">
 <meta name="theme-color" content="#0f2e44">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
@@ -21,17 +21,10 @@
       <div class="banner" id="stale" role="alert" hidden></div>
       <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
       <div id="rivers" hidden>
-        <h2>Río Piura: de Chulucanas a la ciudad</h2>
-        <p class="chart-sub">Agua que pasó en las últimas 72 horas por Ñácara (Chulucanas), Tambogrande y Eguiguren (ciudad), en metros cúbicos por segundo (m³/s).</p>
-        <div class="legend" id="flow-legend"></div>
-        <div class="chart" id="flow-chart"></div>
-        <details class="table">
-          <summary><span>Ver los datos en tabla</span></summary>
-          <div class="table-scroll" id="flow-table"></div>
-        </details>
+        <h2>Cómo están los ríos</h2>
+        <ul class="river-summary" id="river-summary"></ul>
+        <p class="small muted">Estado según los umbrales de SENAMHI, con el último dato de cada estación (de las últimas 3 horas; si no lo hay, se dice). Toque el nombre de un río para ver sus estaciones.</p>
 
-        <h2 class="spaced">Todas las estaciones</h2>
-        <p class="chart-sub">Ordenadas de la sierra hacia el mar. Toque el nombre de una estación para ver su gráfico.</p>
         <div id="cards"></div>
 
         <div id="hydro">

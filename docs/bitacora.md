@@ -191,3 +191,19 @@ Visto de paso: la consulta de lluvia diaria de SENAMHI respondió HTTP 404 en la
 
 Misma mañana. A las 07:20 la corrida horaria se cayó: el cambio de texto del 119 en `contacts.yml` dejó dos puntos sin comillas. Se corrigió a las 07:24 (317f249); el agente de backend lo detectó y agregó un test que lee todos los YAML. Se fusionó la rama `pulido-backend` (D48) y se aplicaron los hallazgos altos y medios de la revisión técnica del sitio. Verificado: 53 tests, publicación con las acciones nuevas y capturas a 1280 y 390 px.
 
+## 2026-12-05 (sábado) — páginas más claras
+
+Luis leyó Ríos, Bajo Piura, Lluvia y Poechos y pidió ordenarlas y simplificarlas (D49). Se trabajó en la rama `paginas-claras`, en una copia aparte del repositorio; `main` no se tocó.
+
+Hecho: resumen de los ríos al inicio de Ríos y un gráfico por río; «Sin dato reciente» y «Sin umbral» con la misma regla en todo el sitio; mapa propio del Bajo Piura; lluvia por zona, con lo que implica; Poechos sin la tabla del PECHP. Una sola consulta a Overpass: overpass-api.de respondió 502 y se usó el servidor alterno.
+
+Verificado en la primera versión: 54 tests; capturas a 1280 y 360 px de las cuatro páginas y la portada, en modo claro y oscuro; sin errores en la consola. La prueba con los datos corridos 5 horas hacia atrás se hizo antes del código final y ya no vale (ver abajo).
+
+Misma tarde. Una revisión independiente encontró un error crítico: con la primera versión, una estación que se cortaba en amarillo, naranja o rojo pasaba a gris, y el río podía salir «NORMAL» con Eguiguren cortado en rojo. Se corrigió con la regla asimétrica de D49 y se aplicaron los demás hallazgos (acceso a Ríos con todo viejo, «HOY» con datos de 24 h en «Qué pasó en cada zona», avisos de SENAMHI en Ríos, reintento sin conexión, boletín e imagen, Porculla, textos, mapa del Bajo Piura a 360 px). Quedan sin hacer B12, S3 y S4 de la revisión.
+
+Verificado en la segunda ronda: 59 tests; casos en Node con un DOM mínimo (Eguiguren cortado en rojo a las 05:00, Ñácara cortada en naranja, todo 5 horas viejo, todo normal con estaciones viejas, lluvia en cero, sin conexión con la página abierta); capturas de esos escenarios a 1280 y 360 px sobre una copia armada del sitio, con los datos alterados solo en esa copia; sin errores en la consola en seis páginas. El mapa de la portada sigue idéntico.
+
+Tercera ronda, misma tarde. La revisión confirmó el arreglo y pidió más: el color de un último dato no caducaba (podía quedar 72 horas); los avisos se emparejaban solo por nombre y con el primero que aparecía; el boletín no daba la hora de llegada de una estación normal cortada mientras subía; la imagen no distinguía un rojo viejo; la leyenda del mapa usaba el punteado para dos cosas; la tabla de umbrales marcaba el rojo viejo como actual. Se agregó el plazo de D49 (24 horas o el fin de la ventana de llegada, pendiente de Luis) y se corrigió lo demás. Verificado: 63 tests; casos en Node para los avisos (dos avisos de La Ardilla, «SAN PEDRO» del Tumbes, «TAMBO GRANDE») y para el plazo (Ñácara cortada hace 20, 30 y 50 horas; Tambogrande cortada en amarillo con su ventana ya terminada); capturas del caso vencido y del mapa a 360 px.
+
+Queda: las decisiones pendientes de D49 y probar el mapa del Bajo Piura en un teléfono real.
+

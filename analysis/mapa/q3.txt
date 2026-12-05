@@ -1,0 +1,9 @@
+[out:json][timeout:90][bbox:-5.95,-81.05,-5.15,-80.45];
+(
+  node["place"]["name"~"^(Bellavista|Bellavista de la Uni[oó]n|Rinconada Llicuar|Rinconada|Llicuar|San Cristo|Cristo Nos Valga|Pedregal Grande|Pedregal Chico|Pedregal|Narihual[aá]|La Legua|Simbil[aá]|Cura Mori|El Tall[aá]n|Chato Chico|Chato Grande|Parachique|Puerto Rico)$",i];
+  way["natural"~"water|wetland|bay"]["name"~"Virril",i];
+  relation["natural"~"water|wetland|bay"]["name"~"Virril",i];
+  node["natural"]["name"~"Virril",i];
+  way["waterway"]["name"~"Piura|13.08|Sechura|Virril",i];
+);
+out geom qt;
