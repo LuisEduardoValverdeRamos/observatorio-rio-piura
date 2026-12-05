@@ -80,6 +80,14 @@
       pitchWithRotate: false,
       touchPitch: false,
       fadeDuration: 0,
+      // En el celular el mapa se mueve con dos dedos: un dedo solo no lo arrastra sin querer. Los avisos de
+      // MapLibre, en español.
+      cooperativeGestures: !!opts.cooperative,
+      locale: {
+        "CooperativeGesturesHandler.WindowsHelpText": "Use Ctrl + rueda del ratón para acercar el mapa",
+        "CooperativeGesturesHandler.MacHelpText": "Use ⌘ + rueda del ratón para acercar el mapa",
+        "CooperativeGesturesHandler.MobileHelpText": "Use dos dedos para mover el mapa",
+      },
     });
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
@@ -112,6 +120,7 @@
       },
       onMove(fn) { map.on("move", fn); },
       resize() { map.resize(); },
+      setCooperative(on) { if (on) map.cooperativeGestures.enable(); else map.cooperativeGestures.disable(); },
       setDetail(on) { map.setLayoutProperty("osm", "visibility", on ? "visible" : "none"); },
       setColors(c) {
         map.setPaintProperty("sea", "background-color", c.sea);

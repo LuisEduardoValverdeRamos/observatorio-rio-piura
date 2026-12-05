@@ -335,6 +335,10 @@ footer li a:hover { text-decoration: underline; }
 .map.ml-on .ml-box { opacity: 1; }
 .map.ml-on .basemap { opacity: 0; pointer-events: none; }
 .ml-box .maplibregl-ctrl-attrib, .ml-box .maplibregl-ctrl-logo { display: none; }
+/* Aviso de MapLibre «Use dos dedos para mover el mapa»: sobre los puntos, bajo los botones, y en el celular
+   solo en la franja de mapa que deja la hoja. */
+.map .maplibregl-cooperative-gesture-screen { z-index: 6; padding: 16px; background: rgba(13, 30, 45, .6); font: 600 15px/24px var(--font); text-align: center; }
+@media (max-width: 899px) { .map .maplibregl-cooperative-gesture-screen { bottom: var(--sheet-h); } }
 
 /* Capa de puntos y rótulos, en HTML encima del dibujo, con la misma proyección. */
 .overlay { position: absolute; inset: 0; pointer-events: none; z-index: 5; }

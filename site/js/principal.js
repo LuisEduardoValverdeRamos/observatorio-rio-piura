@@ -7,6 +7,7 @@
 
 const DESK = matchMedia("(min-width: 900px)");
 const HOVER = matchMedia("(hover: hover)");
+const COARSE = matchMedia("(pointer: coarse)");
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const UPLOT_JS = "vendor/uplot-1.6.31/uPlot.iife.min.js";
 const UPLOT_CSS = "vendor/uplot-1.6.31/uPlot.min.css";
@@ -584,6 +585,9 @@ function interactiveChosen() {
   try { return localStorage.getItem(ML_KEY) === "1"; } catch (_) { return false; }
 }
 
+// MapLibre pide dos dedos para mover el mapa en el celular: pantalla angosta (con hoja inferior) y táctil.
+const cooperative = () => !DESK.matches && COARSE.matches;
+
 function canUseWebGL() {
   try {
     const c = document.createElement("canvas");
@@ -613,7 +617,7 @@ async function startInteractive() {
   note.textContent = "Cargando el mapa interactivo…";
   try {
     if (!window.ObsMapa) await loadScript(ML_JS);
-    const engine = await window.ObsMapa.create($("ml-box"), { ...svgEngine.view(), detail: detailOn(), colors: mapColors() });
+    const engine = await window.ObsMapa.create($("ml-box"), { ...svgEngine.view(), detail: detailOn(), colors: mapColors(), cooperative: cooperative() });
     map.ml = engine;
     map.engine = engine;
     engine.onMove(layoutOverlay);
@@ -652,6 +656,7 @@ function initMap() {
     }).observe($("map"));
   }
   document.addEventListener("obs:tema", () => { if (map.ml) map.ml.setColors(mapColors()); });
+  for (const q of [DESK, COARSE]) q.addEventListener && q.addEventListener("change", () => { if (map.ml) map.ml.setCooperative(cooperative()); });
 }
 
 // ---------- Resumen ----------
