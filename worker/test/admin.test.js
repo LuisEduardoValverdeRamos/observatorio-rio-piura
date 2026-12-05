@@ -36,7 +36,7 @@ test("/admin: la página se sirve sin datos y con cabeceras de seguridad", async
   const html = await res.text();
   assert.match(html, /Clave de administración/);
   const script = await (await call(env, "/admin/admin.js", { token: null })).res.text();
-  assert.match(script, /"sin_agua":"En mi zona no hay agua"/);
+  assert.match(script, /"sin_agua":"En mi zona no hay inundación"/);
   assert.doesNotThrow(() => new Function(script), "el JavaScript de la página es válido");
 });
 

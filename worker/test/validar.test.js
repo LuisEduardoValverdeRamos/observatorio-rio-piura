@@ -41,7 +41,7 @@ test("faltan los campos obligatorios", () => {
   assert.equal(result.errors.tendencia, undefined, "la tendencia es opcional");
 });
 
-test("«en mi zona no hay agua» no lleva profundidad ni tendencia", () => {
+test("«en mi zona no hay inundación» no lleva profundidad ni tendencia", () => {
   const result = validate(reportForm({ tipo: "sin_agua", profundidad: "", tendencia: "sube" }), NOW);
   assert.equal(result.ok, true);
   assert.equal(result.data.profundidad, null);

@@ -160,7 +160,7 @@
     updateCounter();
   }
 
-  // ---------- «En mi zona no hay agua» no pide profundidad ----------
+  // ---------- «En mi zona no hay inundación» no pide profundidad ----------
   function toggleDepth() {
     const sinAgua = (form.querySelector('[name="tipo"]:checked') || {}).value === "sin_agua";
     for (const id of ["campo-profundidad", "campo-tendencia"]) {

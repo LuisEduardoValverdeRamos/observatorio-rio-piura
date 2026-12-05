@@ -56,7 +56,7 @@ tipos:
   - {id: casas, texto: Agua dentro de casas}
   - {id: corte, texto: Camino o puente cortado}
   - {id: desague, texto: Desagüe o buzón que rebalsa}
-  - {id: sin_agua, texto: En mi zona no hay agua}
+  - {id: sin_agua, texto: En mi zona no hay inundación}
   - {id: otro, texto: Otra cosa}
 
 # Profundidad referida al cuerpo de una persona adulta. Los centímetros son aproximados y los fija

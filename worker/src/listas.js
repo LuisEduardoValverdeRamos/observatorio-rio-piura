@@ -8,7 +8,7 @@ export const TIPOS = {
   casas: "Agua dentro de casas",
   corte: "Camino o puente cortado",
   desague: "Desagüe o buzón que rebalsa",
-  sin_agua: "En mi zona no hay agua",
+  sin_agua: "En mi zona no hay inundación",
   otro: "Otra cosa",
 };
 
