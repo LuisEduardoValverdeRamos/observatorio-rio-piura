@@ -1,14 +1,14 @@
 *🌊 OBSERVATORIO RÍO PIURA*
-5 dic, 09:20 (hora de Perú)
+5 dic, 10:20 (hora de Perú)
 
 🟢 *Río Piura en la ciudad: NORMAL*
-• 543 m³/s, estable (dato de las 09:00)
+• 549 m³/s, estable (dato de las 10:00)
 • Pasa a amarillo desde 900 m³/s
-• Aguas arriba, Puente Ñácara: 531 m³/s, NORMAL, subiendo. De ahí a la ciudad tarda entre 10 y 36 h (estimación del observatorio)
+• Aguas arriba: Puente Ñácara 496 m³/s y Tambogrande 253 m³/s
 • Bajo Piura: no tiene estación. El último punto medido es la ciudad (Puente Eguiguren)
 
 🔴 *Río Chira en Amotape: ROJO*
-• 1 770 m³/s, subiendo (dato de las 09:00)
+• 1 813 m³/s, subiendo (dato de las 10:00)
 • Sobre el umbral rojo (1 300 m³/s)
 • Poechos descargó 395 m³/s al Chira a las 07:00 del 4 dic (PECHP)
 
@@ -16,9 +16,6 @@
 • Lluvia: aviso N.° 496, nivel extremo, vigente hasta el 5 dic
 • Lluvia: aviso N.° 501, nivel extremo, del 6 dic al 8 dic
 • Mayor lluvia del 4 dic: 84,7 mm en Bernal
-• Ríos: aviso N.° 1823 (naranja), río Chira, estación La Ardilla: probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río
-• Ríos: aviso N.° 1830 (rojo), río Tumbes, estación Cabo Inga: probable desborde del río
-• Ríos: aviso N.° 1826 (rojo), río Tumbes, estación El Tigre: se espera desborde del río
 
 La alerta y la orden de evacuar las dan su municipalidad o el COER Piura.
 Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 SAMU (urgencias médicas)
