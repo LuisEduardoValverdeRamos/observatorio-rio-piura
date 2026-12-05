@@ -1092,10 +1092,14 @@ function renderDetail() {
 function renderDetailSide(station) {
   const th = station.thresholds;
   const rows = [["rojo", "Rojo", th.red], ["naranja", "Naranja", th.orange], ["amarillo", "Amarillo", th.yellow]].filter((r) => r[2] !== null && r[2] !== undefined);
-  const now = toneOf(station, state.data) === "none" ? null : station.status;
+  // Se marca el nivel de ahora; si la estación se cortó en color, ese nivel se rotula «último dato» (D49).
+  const live = isLive(station, state.data) && hasThresholds(station);
+  const now = live ? station.status : isOldAlert(station, state.data) ? station.status : null;
+  const mark = (key) => (now !== key ? "" : live ? "" : `<span class="cell-note">último dato, ${atTime(station.time_local)}</span>`);
+  const cls = (key) => (now !== key ? "" : live ? ' class="current"' : ' class="last"');
   $("chart-legend").innerHTML = `<h3>Umbrales de SENAMHI</h3>` + (rows.length
-    ? `<table class="levels"><tbody>${rows.map(([key, name, v]) => `<tr${now === key ? ' class="current"' : ""}><td><span class="chip s-${key}" aria-hidden="true"></span>${name}</td><td class="r num">desde ${val(v, station.unit)}</td></tr>`).join("")}
-      <tr${now === "normal" ? ' class="current"' : ""}><td><span class="chip s-normal" aria-hidden="true"></span>Normal</td><td class="r num">menos de ${val(rows[rows.length - 1][2], station.unit)}</td></tr></tbody></table>`
+    ? `<table class="levels"><tbody>${rows.map(([key, name, v]) => `<tr${cls(key)}><td><span class="chip s-${key}" aria-hidden="true"></span>${name}${mark(key)}</td><td class="r num">desde ${val(v, station.unit)}</td></tr>`).join("")}
+      <tr${cls("normal")}><td><span class="chip s-normal" aria-hidden="true"></span>Normal</td><td class="r num">menos de ${val(rows[rows.length - 1][2], station.unit)}</td></tr></tbody></table>`
     : `<p class="small muted">SENAMHI no publica umbrales para esta estación.</p>`);
 
   const refs = [];

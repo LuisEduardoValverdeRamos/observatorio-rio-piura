@@ -563,6 +563,7 @@ select { font: inherit; padding: 6px 8px; min-height: 40px; max-width: 100%; bor
 table.levels td { padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: .93rem; }
 table.levels tr:last-child td { border-bottom: 0; }
 table.levels tr.current td { font-weight: 700; }
+table.levels tr.last .cell-note { color: var(--ink-2); }
 .chip { display: inline-block; width: 13px; height: 13px; margin-right: 8px; vertical-align: -1px; border: 1px solid var(--ink-2); }
 table.refs th { font-weight: 400; font-size: .93rem; padding: 8px 12px 8px 0; }
 table.refs td { font-weight: 700; white-space: nowrap; padding: 8px 0; font-size: .93rem; }
