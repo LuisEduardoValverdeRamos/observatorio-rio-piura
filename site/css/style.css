@@ -271,8 +271,13 @@ html:not(.js) .guide-btn { display: none; }
   .menu > summary { width: 40px; padding: 0; }
   .service-nav { position: fixed; left: 8px; right: 8px; top: 64px; width: auto; max-height: calc(100vh - 80px); }
 }
-/* Hasta 519 px la línea de la hora ocupa dos renglones. */
-@media (max-width: 519px) { .js .app-page .updbar { min-height: 40px; } }
+/* Hasta 519 px la hora va en su versión corta, en un renglón. En la portada se omite «datos provisionales»:
+   lo dice la nota legal del panel, y así el mapa no pierde alto. */
+.upd-short { display: none; }
+@media (max-width: 519px) {
+  .upd-long, .app-page .upd-prov { display: none; }
+  .upd-short { display: inline; }
+}
 /* En el celular caben la marca, «EN VIVO», el teléfono, «?» y el menú: los botones van más juntos y la
    etiqueta vieja («SIN DATO RECIENTE», «DATO GUARDADO») se parte en dos renglones. */
 @media (max-width: 479px) {

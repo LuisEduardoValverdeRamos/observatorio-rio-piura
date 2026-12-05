@@ -481,15 +481,17 @@ function sparkline(station, cls = "spark") {
 // anterior, para que en el celular la línea se parta entre partes y no a mitad de una.
 function renderHeader(data, fromCache) {
   const gen = data.generated_at_utc;
-  const parts = [
-    `<span class="nw">Actualizado ${ago(gen)} · ${dayHour(gen)}, hora de Perú</span>`,
-    `<span class="nw">datos provisionales de SENAMHI</span>`,
-  ];
-  if (fromCache) parts.push("no se pudo actualizar: se muestran los últimos datos guardados en este teléfono");
+  // En el celular va la versión corta, en un renglón: «16:20, hora de Perú · actualizado hace 40 min».
+  const today = day(gen) === day(new Date().toISOString());
+  let html = `<span class="nw upd-long">Actualizado ${ago(gen)} · ${dayHour(gen)}, hora de Perú</span>`
+    + `<span class="nw upd-short">${today ? hour(gen) : dayHour(gen)}, hora de Perú · actualizado ${ago(gen)}</span>`;
+  // Cada parte lleva su separador adentro, para poder ocultarla sin dejar un «·» suelto.
+  const more = (text, cls = "") => { html += `<span class="${cls}">${NBSP}· <span class="nw">${text}</span></span>`; };
+  more("datos provisionales de SENAMHI", "upd-prov");
+  if (fromCache) more("no se pudo actualizar: se muestran los últimos datos guardados en este teléfono");
   // Una fuente caída no merece un recuadro: si eso deja un dato atrasado, lo avisa el recuadro de abajo.
   const failed = data.sources.filter((s) => !s.ok).length;
-  if (failed) parts.push(`<span class="nw">${failed === 1 ? "1 fuente no respondió" : `${failed} fuentes no respondieron`} (<a href="estado.html">ver</a>)</span>`);
-  const html = parts.join(`${NBSP}· `);
+  if (failed) more(`${failed === 1 ? "1 fuente no respondió" : `${failed} fuentes no respondieron`} (<a href="estado.html">ver</a>)`);
   document.querySelectorAll("[data-updated]").forEach((el) => { el.innerHTML = html; });
   renderLive(data, fromCache);
 
