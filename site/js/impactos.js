@@ -43,7 +43,7 @@ function render(impacts, latest) {
       if (st.value !== null) rows.push({ type: "now", flow: st.value, text: `${st.name}, dato de las ${when(st.time_local).split(" ").pop()}` });
     }
     rows.sort((a, b) => b.flow - a.flow);
-    return `<section class="zone">
+    return `<section class="zone" id="${esc(area.id)}">
       <h2>${esc(area.title.replace(/\s*\(.*\)$/, ""))}${/\(.*\)$/.test(area.title) ? `<span class="zone-places">${esc(area.title.match(/\((.*)\)$/)[1])}</span>` : ""}</h2>
       <p class="small">${esc(area.note)}</p>
       <div class="table-wrap"><table class="impacts"><thead><tr><th scope="col" class="r">m³/s</th><th scope="col">Qué pasó</th></tr></thead><tbody>${rows.map(rowHtml).join("")}</tbody></table></div>
@@ -55,5 +55,10 @@ function render(impacts, latest) {
 Promise.all([
   fetch("data/impactos.json", { cache: "no-cache" }).then((r) => r.json()),
   fetch("data/latest.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
-]).then(([impacts, latest]) => render(impacts, latest))
+]).then(([impacts, latest]) => {
+  render(impacts, latest);
+  // Las zonas se dibujan después de cargar: el enlace a una zona (impactos.html#bajo-piura) baja hasta ella ahora.
+  const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (target) target.scrollIntoView();
+})
   .catch(() => { $("intro").textContent = "No se pudieron cargar los registros históricos. Revise su conexión y vuelva a intentar."; });

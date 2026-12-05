@@ -173,7 +173,6 @@ p { margin: 0 0 12px; max-width: 44em; }
 .cols > * { min-width: 0; }
 @media (min-width: 880px) {
   .cols { grid-template-columns: 1fr 1fr; gap: 56px; }
-  #bajo .cols { grid-template-columns: 3fr 2fr; }
 }
 
 /* ---------- Situación actual ---------- */
@@ -276,6 +275,36 @@ p { margin: 0 0 12px; max-width: 44em; }
 .map-key .dot.s-none { background: var(--bg); border: 2px solid var(--s-none-edge); }
 .map-credit { flex-basis: 100%; color: var(--muted); font-size: .8rem; }
 
+/* Bajo Piura: en el celular, el río en la ciudad, el mapa y lo que viene de aguas arriba; en pantalla
+   ancha, el texto a la izquierda y el mapa a la derecha. */
+.bajo-cols { display: grid; gap: 28px; grid-template-areas: "a" "map" "b"; }
+.bajo-cols > * { min-width: 0; }
+.bajo-a { grid-area: a; }
+.bajo-b { grid-area: b; }
+.bajo-fig { grid-area: map; }
+@media (min-width: 880px) {
+  .bajo-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-rows: auto 1fr; grid-template-areas: "a map" "b map"; gap: 30px 52px; align-items: start; }
+}
+.bajo-fig .bajo-map { max-width: 520px; }
+.bajo-fig figcaption { max-width: 520px; margin-top: 10px; }
+.bajo-state { font-size: 1.15rem; margin-bottom: 6px; }
+.bajo-state .pill { font-size: .9rem; padding: 4px 10px; margin-right: 6px; vertical-align: 2px; }
+.bajo-map .m-river path { stroke-width: 3.4; }
+@media (max-width: 600px) {
+  .bajo-map .m-name { font-size: 14px; }
+  .bajo-map .m-place, .bajo-map .m-water, .bajo-map .m-rivername { font-size: 12.5px; }
+  .bajo-map .m-note { font-size: 12px; }
+  .bajo-map .m-gap-label { font-size: 13.5px; }
+}
+.m-lake-bajo { fill: var(--c3); fill-opacity: .22; stroke: var(--c3); stroke-opacity: .55; stroke-width: .7; }
+.m-lake-temp { fill: var(--c3); fill-opacity: .07; stroke: var(--c3); stroke-opacity: .7; stroke-width: .9; stroke-dasharray: 3 2; }
+.m-place { font-size: 10px; fill: var(--ink-2); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+.m-city-name { font-weight: 700; }
+.m-gap-label { font-size: 12px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+.m-scale { fill: none; stroke: var(--ink-2); stroke-width: 1.2; }
+.m-city .dot { stroke: #13202b; stroke-width: 1.4; }
+.m-city .ring { fill: none; stroke: var(--ink); stroke-width: 1.8; }
+
 /* Accesos de la portada: un tema por recuadro, con lo último en una línea. */
 .tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 @media (min-width: 620px) { .tiles { grid-template-columns: 1fr 1fr; gap: 16px; } }
@@ -299,11 +328,6 @@ pre.bulletin { white-space: pre-wrap; word-break: break-word; background: var(--
 
 /* ---------- Bajo Piura ---------- */
 .estimate { display: inline-block; background: var(--ink); color: var(--bg); font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 1px 6px; margin-right: 6px; }
-.facts dl { margin: 0 0 16px; }
-.facts dl div { padding: 14px 0; border-top: 1px solid var(--line); }
-.facts dl div:last-child { border-bottom: 1px solid var(--line); }
-.facts dt { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
-.facts dd { margin: 4px 0 0; color: var(--ink-2); }
 .inset { border-left: 6px solid var(--line); padding: 4px 0 4px 16px; margin: 0 0 18px; color: var(--ink-2); }
 
 /* ---------- Desplegables ---------- */
@@ -369,63 +393,74 @@ th:last-child, td:last-child { padding-right: 0; }
 .table-scroll { max-height: 320px; overflow: auto; border: 1px solid var(--line); padding: 0 12px; background: var(--bg); }
 .band.alt table { background: transparent; }
 
-table.reach { margin-bottom: 12px; }
-table.reach .cell-note.strong { color: var(--ink); font-size: .95rem; }
-table.reach td:last-child .cell-note { margin-top: 4px; }
-table.reach td.r .cell-note { white-space: nowrap; }
-table.reach th[scope="row"] { width: 34%; }
 .group-title { margin: 6px 0 4px; font-size: 1.05rem; }
 .name-btn { font: inherit; font-weight: 700; color: var(--link); background: none; border: 0; padding: 0; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; cursor: pointer; }
 .name-btn:hover { color: var(--link-hover); text-decoration-thickness: 3px; }
-table.stations .c-value { font-weight: 700; white-space: nowrap; }
-table.stations .c-value.old { color: var(--muted); }
-table.stations .c-when { color: var(--muted); white-space: nowrap; }
-table.stations .c-when.stale { color: var(--ink); font-weight: 700; }
+table.stations .c-value { white-space: nowrap; }
+table.stations .c-value .strong { font-size: 1.05rem; }
+table.stations .c-state .pill { margin-bottom: 4px; }
+table.stations .c-state .cell-note.strong { color: var(--ink); font-weight: 700; }
 table.stations .c-spark { width: 130px; }
 table.stations tr.selected th, table.stations tr.selected td { background: var(--band); }
 .spark { width: 120px; height: 28px; display: block; }
 .spark .series { stroke-width: 1.5; }
+tr.old .spark .series { stroke: var(--muted); stroke-dasharray: 3 2; }
 .gap-row th, .gap-row td { background: var(--band); color: var(--ink-2); }
 .gap-row th { padding-left: 12px; }
+.note-diff { border-left: 4px solid var(--line); padding: 2px 0 2px 12px; margin: 10px 0 0; color: var(--ink-2); }
 
 @media (min-width: 860px) {
   table.stations { table-layout: fixed; }
-  table.stations th:nth-child(1) { width: 22%; }
-  table.stations th:nth-child(2) { width: 12%; }
+  table.stations th:nth-child(1) { width: 25%; }
+  table.stations th:nth-child(2) { width: 31%; }
   table.stations th:nth-child(3) { width: 14%; }
-  table.stations th:nth-child(4) { width: 13%; }
-  table.stations th:nth-child(5) { width: 16%; }
-  table.stations th:nth-child(6) { width: 12%; }
-  table.stations th:nth-child(7) { width: 11%; }
+  table.stations th:nth-child(4) { width: 16%; }
+  table.stations th:nth-child(5) { width: 14%; }
   table.stations .spark { width: 100%; max-width: 120px; }
 }
 
-/* En pantallas angostas cada estación se lee como un bloque de tres líneas. */
+/* En pantallas angostas cada estación se lee como un bloque: nombre y caudal arriba; estado y
+   tendencia debajo. Sin dato reciente, el bloque muestra solo el nombre y el último dato. */
 @media (max-width: 859px) {
   table.stations thead { position: absolute; left: -999px; }
   table.stations, table.stations tbody { display: block; }
   table.stations tr {
     display: grid;
     grid-template-columns: 1fr auto;
-    grid-template-areas: "name value" "trend state" "th when";
-    gap: 3px 14px;
+    grid-template-areas: "name value" "state trend";
+    gap: 8px 14px;
     padding: 14px 0;
     border-bottom: 1px solid var(--line-soft);
   }
   table.stations tr:first-child { border-top: 1px solid var(--line); }
   table.stations th, table.stations td { display: block; padding: 0; border: 0; }
   table.stations .c-name { grid-area: name; }
-  table.stations .c-value { grid-area: value; font-size: 1.25rem; text-align: right; }
-  table.stations .c-trend { grid-area: trend; font-size: .95rem; }
-  table.stations .c-trend .cell-note, table.stations .c-th .cell-note, table.stations .c-when .cell-note { display: inline; margin-left: 6px; }
-  table.stations .c-state { grid-area: state; justify-self: end; text-align: right; }
-  table.stations .c-th { grid-area: th; font-size: .88rem; color: var(--muted); }
-  table.stations .c-when { grid-area: when; justify-self: end; font-size: .88rem; }
+  table.stations .c-value { grid-area: value; text-align: right; }
+  table.stations .c-value .strong { font-size: 1.25rem; }
+  table.stations .c-state { grid-area: state; }
+  table.stations .c-trend { grid-area: trend; justify-self: end; text-align: right; font-size: .95rem; }
+  table.stations tr.old { grid-template-areas: "name name" "state state"; }
+  table.stations tr.old .c-value, table.stations tr.old .c-trend { display: none; }
   table.stations .c-spark { display: none; }
   table.stations tr.gap-row { padding: 12px; background: var(--band); }
   table.stations tr.gap-row th, table.stations tr.gap-row td { grid-column: 1 / -1; padding: 0; }
   table.stations tr.selected { background: var(--band); }
 }
+
+/* Resumen de Ríos y estaciones: una línea por río, con el borde del color de su peor estado. */
+.river-summary { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 10px; }
+@media (min-width: 880px) { .river-summary { grid-template-columns: 1fr 1fr; gap: 12px 16px; } }
+.river-summary li { border: 1px solid var(--line); border-left: 6px solid var(--s-none-edge); padding: 10px 14px; background: var(--bg); }
+.river-summary li.st-normal { border-left-color: var(--s-normal-edge); }
+.river-summary li.st-amarillo { border-left-color: var(--s-amarillo); }
+.river-summary li.st-naranja { border-left-color: var(--s-naranja); }
+.river-summary li.st-rojo { border-left-color: var(--s-rojo); }
+.river-summary p { margin: 4px 0 0; }
+.river-summary .pill { margin-right: 4px; }
+.sum-name { font-weight: 700; font-size: 1.05rem; }
+.sum-ref { color: var(--muted); font-size: .9rem; }
+.river-sec { scroll-margin-top: 8px; }
+#g-afluentes { scroll-margin-top: 8px; }
 
 /* Barras: lluvia por estación y llenado de reservorios. */
 table.bars th { font-weight: 400; width: 44%; padding-right: 12px; }
@@ -435,6 +470,10 @@ table.bars .bar-cell { vertical-align: middle; padding-right: 12px; }
 table.bars td.r { width: 5.2rem; white-space: nowrap; vertical-align: middle; }
 .bar { display: block; height: 14px; background: var(--c3); min-width: 2px; }
 .bar.flag { background: var(--ink); }
+
+
+.plain-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.plain-list li { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--line); }
 
 /* ---------- Gráficos ---------- */
 .chart-sub { color: var(--muted); font-size: .92rem; margin-bottom: 10px; }
@@ -464,6 +503,12 @@ table.bars td.r { width: 5.2rem; white-space: nowrap; vertical-align: middle; }
 .end.c2 { fill: var(--c2); }
 .endlabel text { font-size: 12.5px; fill: var(--ink-2); }
 .endlabel text.v { font-weight: 700; fill: var(--ink); }
+.endlabel text.v.old { font-weight: 400; fill: var(--muted); }
+/* Sin dato reciente: línea cortada y punto hueco, para que el último valor no se lea como actual. */
+.series.old { stroke-dasharray: 5 4; }
+.end.old { fill: var(--bg); stroke: var(--muted); stroke-width: 2; }
+.sw.old { opacity: .5; }
+.big.old { color: var(--muted); }
 .swatch { fill: var(--c3); }
 .swatch.c1 { fill: var(--c1); }
 .swatch.c2 { fill: var(--c2); }

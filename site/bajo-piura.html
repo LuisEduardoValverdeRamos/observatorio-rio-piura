@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bajo Piura · Observatorio Río Piura</title>
-<meta name="description" content="Qué viene de aguas arriba hacia Catacaos, Cura Mori, El Tallán, La Arena, La Unión y Sechura, y cuándo llegaría a la ciudad de Piura.">
+<meta name="description" content="Mapa del río Piura de la ciudad al mar, por Catacaos, Cura Mori, El Tallán, La Arena, La Unión y Sechura: cómo está el río en la ciudad y qué viene de aguas arriba.">
 <meta name="theme-color" content="#0f2e44">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
@@ -20,12 +20,28 @@
       <p class="updated" id="updated">Cargando datos…</p>
       <div class="banner" id="stale" role="alert" hidden></div>
       <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
-      <p class="lead">Los distritos del río Piura después de la ciudad: Catacaos, Cura Mori, El Tallán, La Arena, La Unión y Sechura, entre otros. <a href="./#mapa">Ver en el mapa</a></p>
-      <div id="bajo" hidden>
-        <div class="cols">
-          <div id="bajo-body"></div>
-          <aside class="facts" id="bajo-facts" aria-label="Datos del Bajo Piura"></aside>
-        </div>
+      <div class="bajo-cols">
+        <section class="bajo-a" id="bajo" hidden>
+          <h2>El río en la ciudad</h2>
+          <div id="bajo-city"></div>
+        </section>
+        <figure class="map-fig bajo-fig">
+          <!--@include mapa-bajo.svg-->
+          <figcaption>
+            <span class="map-key"><span class="dot s-normal"></span>Normal</span>
+            <span class="map-key"><span class="dot s-amarillo"></span>Amarillo</span>
+            <span class="map-key"><span class="dot s-naranja"></span>Naranja</span>
+            <span class="map-key"><span class="dot s-rojo"></span>Rojo</span>
+            <span class="map-key"><span class="dot s-none"></span>Sin dato reciente</span>
+            <span class="map-credit">El punto es la estación Puente Eguiguren, con el color de su estado según los umbrales de SENAMHI. La laguna Ramón va con borde punteado: no siempre tiene agua. Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.</span>
+          </figcaption>
+        </figure>
+        <section class="bajo-b" id="bajo-more" hidden>
+          <h2>Lo que viene de aguas arriba</h2>
+          <div id="bajo-up"></div>
+          <p>No hay cifra de cuánto tarda el agua de la ciudad en llegar al Bajo Piura. En 2017, el río se desbordó hacia las 06:00 del 27 de marzo a la vez en la ciudad, en Catacaos y en Cucungará (Cura Mori), según <a href="https://portal.indeci.gob.pe/wp-content/uploads/2019/01/201708091706381.pdf" rel="noopener">INDECI</a>. Por eso, para el Bajo Piura cuenta lo que pasa aguas arriba.</p>
+          <p class="more"><a href="impactos.html#bajo-piura">Qué pasó en el Bajo Piura en crecidas anteriores</a><br><a href="que-hacer.html">Qué hacer y teléfonos</a></p>
+        </section>
       </div>
     </div>
   </section>

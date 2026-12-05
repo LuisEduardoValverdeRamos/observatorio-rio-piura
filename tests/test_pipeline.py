@@ -137,6 +137,7 @@ def test_site_build_expands_shared_parts(tmp_path):
         assert "<!--@include" not in page and "<footer>" in page and 'class="service-nav"' in page
     assert 'href="rios.html" aria-current="page"' in (out / "rios.html").read_text(encoding="utf-8")
     assert 'class="basin-map"' in (out / "index.html").read_text(encoding="utf-8")
+    assert 'class="basin-map bajo-map"' in (out / "bajo-piura.html").read_text(encoding="utf-8")
     assert not (out / "_inc").exists()
 
 
