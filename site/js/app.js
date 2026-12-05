@@ -1348,8 +1348,11 @@ async function load() {
       if ($("updated")) $("updated").textContent = $("snapshot")
         ? "No se pudieron cargar los datos. Abajo está el último boletín en texto. Consulte también el Observatorio SENAMHI (enlace al pie de la página)."
         : "No se pudieron cargar los datos. Revise su conexión y vuelva a intentar. Mientras tanto, consulte el Observatorio SENAMHI (enlace al pie de la página).";
-    } else if (state.fromCache) {
-      renderHeader(state.data, true);
+    } else {
+      // Sin conexión con la página abierta: se vuelve a mirar qué estaciones siguen al día, para que un
+      // estado no parezca actual indefinidamente, y la línea de «Actualizado hace…» sigue avanzando.
+      if (liveKey(state.data) !== state.liveKey) render(state.data, true);
+      else renderHeader(state.data, true);
     }
   } finally {
     clearTimeout(timer);
