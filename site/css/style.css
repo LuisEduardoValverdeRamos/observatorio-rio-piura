@@ -156,7 +156,8 @@ p { margin: 0 0 16px; }
 .card { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 
 /* Etiqueta de estado: fondo tenue, texto oscuro, ícono y nombre. */
-.chip { display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 0 8px; border-radius: 4px; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; vertical-align: middle; }
+/* La etiqueta se parte en dos líneas antes que salirse de su tarjeta. */
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; max-width: 100%; padding: 4px 8px; border-radius: 4px; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: normal; vertical-align: middle; }
 .chip .i { width: 16px; height: 16px; }
 .s-n { background: var(--n-bg); color: var(--n-ink); }
 .s-a { background: var(--a-bg); color: var(--a-ink); }
@@ -476,7 +477,7 @@ html:not(.js) .skeleton { display: none; }
 .st-ic.t-x { color: var(--s-none-edge); }
 .st-name { display: block; font-weight: 600; }
 .st-sub { display: block; font-size: 12px; line-height: 16px; color: var(--muted); }
-.st-chips { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.st-chips { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; max-width: 168px; }
 .st.gap { cursor: default; }
 .st.gap:hover .st-name { text-decoration: none; }
 .st.ref { cursor: default; opacity: .9; }
@@ -506,6 +507,7 @@ pre.bulletin { white-space: pre-wrap; word-break: break-word; background: var(--
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .tile { padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .tile .num { white-space: nowrap; }
+.tile .row { flex-wrap: wrap; min-width: 0; }
 .tile .chip { align-self: flex-start; }
 .tile.old .t36 { color: var(--muted); }
 .tiles.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
