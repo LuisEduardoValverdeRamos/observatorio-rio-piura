@@ -1346,7 +1346,9 @@ function failed() {
 // abrir la primera estación.
 function afterFirstDraw() {
   const go = () => {
-    if (detailOn() || interactiveChosen() || connectionAllows()) setTimeout(startInteractive, 400);
+    // Lo que el usuario activó antes no se baja solo si hoy pide ahorrar datos.
+    const saveData = !!(navigator.connection && navigator.connection.saveData);
+    if (connectionAllows() || ((detailOn() || interactiveChosen()) && !saveData)) setTimeout(startInteractive, 400);
     else $("ml-activate").hidden = false;
   };
   if (document.readyState === "complete") go();
