@@ -19,6 +19,8 @@ const ML_KEY = "observatorio-piura:mapa-interactivo";
 const LEGEND_KEY = "observatorio-piura:leyenda";
 // Alamor queda casi encima de La Ardilla (confluencia): se corre unos píxeles para poder tocarlo.
 const NUDGE = { "47E0D438": [-12, -9] };
+// Estaciones principales del río Piura (Ñácara, Tambogrande y Eguiguren): punto mayor en el mapa.
+const MAIN = new Set([...UPSTREAM, CITY]);
 const TONE = { normal: "n", amarillo: "a", naranja: "o", rojo: "r", none: "x" };
 const KIND = { record: "Máximo registrado", impact: "Qué pasó", nodamage: "Sin desborde", reference: "Referencia" };
 const CONF = { documented: "documentado", press: "versión de prensa", testimony: "testimonio o crónica", estimate: "estimación" };
@@ -292,7 +294,7 @@ function buildLabels() {
 function skeletonMarkers() {
   for (const [code, lat, lon] of map.info.stations) {
     const b = document.createElement("span");
-    b.className = "mk skel";
+    b.className = `mk skel${MAIN.has(code) ? " main" : ""}`;
     b.dataset.code = code;
     b.innerHTML = `<span class="d sk"></span>`;
     b.setAttribute("aria-hidden", "true");
@@ -334,8 +336,8 @@ function updateMarkers(data) {
   for (const [code, m] of map.markers) {
     if (m.skel || !onMap.some((s) => s.code === code)) { m.el.remove(); map.markers.delete(code); }
   }
-  // Los puntos en color van encima de los normales.
-  const rank = (s) => LEVEL_RANK[toneOf(s, data)] || 0;
+  // Los puntos en color van encima de los normales y, a igual color, los de las estaciones principales.
+  const rank = (s) => (LEVEL_RANK[toneOf(s, data)] || 0) * 2 + (MAIN.has(s.code) ? 1 : 0);
   for (const s of onMap.slice().sort((a, b) => rank(a) - rank(b))) {
     const tone = toneOf(s, data);
     const t = TONE[tone] || "x";
@@ -356,7 +358,7 @@ function updateMarkers(data) {
     }
     layer.appendChild(m.el);
     m.lat = s.lat; m.lon = s.lon;
-    m.el.className = `mk t-${t}${big ? " big" : ""}${old ? " old" : ""}${state.code === s.code ? " on" : ""}`;
+    m.el.className = `mk t-${t}${big ? " big" : ""}${MAIN.has(s.code) ? " main" : ""}${old ? " old" : ""}${state.code === s.code ? " on" : ""}`;
     const when = !s.time_local ? "sin dato en 72 horas" : isLive(s, data) ? `dato de las ${hour(s.time_local)}` : `último dato del ${dayHour(s.time_local)}`;
     m.el.setAttribute("aria-label", `${s.name}: ${val(s.value, s.unit)}, ${stateWords(s, data)}, ${when}`);
     m.el.innerHTML = `<span class="h"></span><span class="ring"></span><span class="d">${big ? icon(STATUS[tone].icon) : ""}</span>`;
@@ -384,6 +386,7 @@ function renderLegend(data, list = []) {
       const worst = old.reduce((a, b) => (LEVEL_RANK[b] > LEVEL_RANK[a] ? b : a));
       rows.push(`<div class="lg"><span class="d t-${TONE[worst]} old">${icon(STATUS[worst].icon)}</span>Borde punteado: color del último dato, sin dato reciente</div>`);
     }
+    if (list.some((s) => MAIN.has(s.code))) rows.push(`<div class="lg"><span class="d main"></span>Punto mayor: estación principal del río Piura</div>`);
   }
   const html = rows.join("");
   if (map.legendHtml === html) return;

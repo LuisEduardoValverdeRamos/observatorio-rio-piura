@@ -379,6 +379,20 @@ footer li a:hover { text-decoration: underline; }
   .mk .d .i { width: 14px; height: 14px; }
   .mk .h { width: 44px; height: 44px; }
 }
+/* Estaciones principales del río Piura (Ñácara, Tambogrande y Eguiguren): punto mayor, con el mismo
+   color, ícono y borde punteado que los demás; el botón mide 52 px. */
+.mk.main { width: 52px; height: 52px; margin: -26px 0 0 -26px; }
+.mk.main .d { width: 22px; height: 22px; border-width: 3px; }
+.mk.main.big .d { width: 36px; height: 36px; }
+.mk.main.big .d .i { width: 20px; height: 20px; }
+.mk.main .h { width: 60px; height: 60px; }
+.mk.main .ring { width: 52px; height: 52px; }
+@media (max-width: 899px) {
+  .mk.main .d { width: 20px; height: 20px; }
+  .mk.main.big .d { width: 34px; height: 34px; }
+  .mk.main.big .d .i { width: 18px; height: 18px; }
+  .mk.main .h { width: 56px; height: 56px; }
+}
 
 /* Recuadros sobre el mapa: leyenda, controles, ficha al pasar el puntero, atribución. */
 /* Leyenda plegable: un botón con aria-expanded; cerrada queda solo el botón, como una píldora. */
@@ -401,6 +415,7 @@ footer li a:hover { text-decoration: underline; }
 .lg .d.t-r { background: var(--s-rojo); }
 .lg .d.t-x { background: var(--surface); border: 2px dashed var(--s-none-edge); box-shadow: none; }
 .lg .d.old { border: 2px dashed var(--ink); box-shadow: none; }
+.lg .d.main { width: 20px; height: 20px; margin: 0 -2px; background: none; border: 3px solid var(--ink-2); box-shadow: none; }
 .hatch { width: 16px; height: 16px; border-radius: 4px; flex: none; border: 1px solid var(--chart); background: repeating-linear-gradient(45deg, var(--chart) 0 1px, transparent 1px 4px); opacity: .8; display: inline-block; }
 @media (max-width: 899px) {
   .legend-box { left: 16px; top: 16px; max-width: calc(100% - 96px); }
