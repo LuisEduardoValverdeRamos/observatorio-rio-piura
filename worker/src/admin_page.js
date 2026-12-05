@@ -24,7 +24,7 @@ export const ADMIN_HTML = `<!doctype html>
       <input id="token" type="password" autocomplete="current-password" required>
       <button type="submit" class="principal">Entrar</button>
       <p id="login-msg" class="msg err" role="alert"></p>
-      <p class="small">Es la clave que guardó como ADMIN_TOKEN. Se pide una vez por sesión: al cerrar el navegador hay que volver a escribirla.</p>
+      <p class="small">Es la clave que guardó como ADMIN_TOKEN. Se pide una vez por pestaña y queda guardada mientras la pestaña esté abierta. Al terminar, use «Salir»: en Android, cerrar el navegador no siempre cierra la pestaña.</p>
     </form>
   </section>
 
@@ -195,6 +195,7 @@ function adminApp(L) {
       $("#n-pendientes").textContent = data.por_revisar;
       if (!borrar) {
         const list = $("#lista");
+        releasePhotos();
         list.replaceChildren();
         if (!data.reportes.length) list.append(h("p", { class: "muted" }, view === "recibido" ? "No hay reportes por revisar." : "No hay reportes en esta lista."));
         for (const r of data.reportes) list.append(card(r));
@@ -241,16 +242,42 @@ function adminApp(L) {
 
   const button = (text, onclick, principal) => h("button", { type: "button", class: principal ? "principal" : null, onclick }, text);
 
+  // Las fotos se piden con la clave, así que se muestran como blob. Se piden solo cuando la tarjeta
+  // aparece en pantalla (no las 200 de una vez) y se liberan al volver a cargar la lista.
+  let blobUrls = [];
+  const observer = "IntersectionObserver" in window
+    ? new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        entry.target.loadPhoto();
+      }
+    }, { rootMargin: "300px" })
+    : null;
+
+  function releasePhotos() {
+    if (observer) observer.disconnect();
+    for (const url of blobUrls) URL.revokeObjectURL(url);
+    blobUrls = [];
+  }
+
   function photoBlock(r) {
     const labels = { pendiente: "Foto por revisar", aprobada: "Foto aprobada: se publica con el reporte", rechazada: "Foto rechazada y borrada" };
     const box = h("div", { class: "foto" }, h("p", { class: "strong" }, labels[r.foto_estado]));
     if (r.foto_estado === "pendiente" || r.foto_estado === "aprobada") {
       const img = h("img", { alt: `Foto enviada con el reporte ${r.codigo}` });
       box.append(img);
-      api(`/reportes/${encodeURIComponent(r.codigo)}/foto`)
+      img.loadPhoto = () => api(`/reportes/${encodeURIComponent(r.codigo)}/foto`)
         .then((res) => (res.ok ? res.blob() : null))
-        .then((blob) => { if (blob) img.src = URL.createObjectURL(blob); })
+        .then((blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          blobUrls.push(url);
+          img.src = url;
+        })
         .catch(() => { img.alt = "No se pudo cargar la foto."; });
+      if (observer) observer.observe(img);
+      else img.loadPhoto();
       box.append(h("p", { class: "small" }, "Rechácela si se ve una cara, un niño, una placa o algo que identifique una casa. Al rechazarla se borra."));
       if (r.foto_estado === "pendiente") box.append(button("Aprobar foto", () => photo(r, "aprobar"), true));
       box.append(button("Rechazar foto", () => {

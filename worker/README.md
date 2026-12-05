@@ -5,7 +5,7 @@ Recibe el formulario de `site/reportar.html`, guarda los reportes para que usted
 Qué hace, en corto:
 
 - `POST /reportes`: recibe un reporte. Revisa cada campo contra las listas cerradas, vuelve a redondear la ubicación a 0,005°, quita los metadatos de la foto, cuenta los envíos por hora con una huella de la conexión (no guarda la IP) y responde con un código como `R-7K2Q4M`.
-- `/admin`: la página donde usted revisa, publica o descarta, aprueba o rechaza cada foto y borra reportes. Pide su clave una vez por sesión.
+- `/admin`: la página donde usted revisa, publica o descarta, aprueba o rechaza cada foto y borra reportes. Pide su clave una vez por pestaña.
 - `/admin/api/publicados`: lo publicado, sin datos personales, para el pipeline del laptop.
 - Cada hora borra las huellas de conexión de más de 24 horas. Desde `FECHA_BORRADO`, deja de recibir reportes y borra todos los datos crudos.
 
@@ -119,7 +119,7 @@ Dos rondas al día, desde el celular o la computadora, en `…workers.dev/admin`
 5. **Publicados.** Si una autoridad confirma lo reportado (INDECI, la municipalidad, el COER, SENAMHI), use «Marcar confirmado por una autoridad» y pegue el enlace a la fuente. «Retirar del sitio» lo quita del sitio y del archivo abierto.
 6. **Pedidos de borrado.** Pestaña «Borrar»: escriba el código que le dé la persona. Si estaba publicado, sale del sitio y del archivo en la siguiente corrida.
 
-La clave se pide una vez por sesión del navegador. Si cree que alguien la vio, cámbiela: genere otra (paso 10) y vuelva a correr `npx wrangler secret put ADMIN_TOKEN`.
+La clave se pide una vez por pestaña y queda guardada mientras la pestaña esté abierta. Al terminar, toque «Salir»: en Android, cerrar el navegador no siempre cierra la pestaña. Si cree que alguien la vio, cámbiela: genere otra (paso 10) y vuelva a correr `npx wrangler secret put ADMIN_TOKEN`.
 
 Si algo falla, `npx wrangler tail` muestra en vivo los errores del Worker. Los mensajes no incluyen datos de las personas.
 
