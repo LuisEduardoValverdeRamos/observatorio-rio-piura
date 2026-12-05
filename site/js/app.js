@@ -600,7 +600,7 @@ function renderTiles(data) {
   const out = (data.pechp?.rows || []).find((r) => /descarga total/i.test(r.label));
   const bits = [];
   if (poechos) bits.push(`Poechos lleno al ${num(poechos.pct, 0)}${NBSP}%`);
-  if (out && out.at_07h !== null) bits.push(`descargó ${val(out.at_07h, out.unit)} al Chira (07:00 del ${dateLabel(data.pechp.date)})`);
+  if (out && out.at_07h !== null) bits.push(`descargaba ${val(out.at_07h, out.unit)} al Chira (07:00 del ${dateLabel(data.pechp.date)})`);
   if (bits.length) set("t-poechos", bits.join("; ") + ".");
 }
 
@@ -1128,21 +1128,13 @@ function renderRain(data) {
 }
 
 function renderReservoirs(data) {
-  const items = data.reservoirs.map((r) => ({ name: r.name, note: `Cuenca del ${r.basin} · ${dateLabel(r.date)}`, value: r.pct, max: 100, text: `${num(r.pct, 1)}${NBSP}%` }));
+  const items = data.reservoirs.map((r) => ({ name: r.name, note: `Cuenca del ${r.basin} · ${dateLabel(r.date).replace(" ", NBSP)}`, value: r.pct, max: 100, text: `${num(r.pct, 1)}${NBSP}%` }));
   const r = data.pechp && data.pechp.rows.length ? data.pechp : null;
-  const cell = (v, unit) => (v === null ? "—" : num(v, unit === "m3/s" ? 0 : 2));
-  const label = (text) => text.replace("Poechos: cota", "Poechos: altura del agua (cota)");
-  const table = (rows) => `<div class="table-wrap"><table><thead><tr><th scope="col">Punto</th><th scope="col" class="r">07:00</th><th scope="col" class="r">Máx. 24 h</th></tr></thead><tbody>${
-    rows.map((row) => `<tr><th scope="row">${esc(label(row.label))}<span class="cell-note">${unitLabel(row.unit)}</span></th><td class="r num">${cell(row.at_07h, row.unit)}</td><td class="r num">${cell(row.max_24h, row.unit)}</td></tr>`).join("")
-  }</tbody></table></div>`;
-  const isChira = (row) => /Poechos|Chira|Ardilla|Sullana/i.test(row.label);
-  const chira = r ? r.rows.filter(isChira) : [];
-  const piura = r ? r.rows.filter((row) => !isChira(row)) : [];
-  // Si el último informe publicado es de días anteriores, se dice antes de las tablas: sus caudales
+  // Si el último informe publicado es de días anteriores, se dice antes de los datos: los caudales
   // pueden ser mucho más altos o más bajos que los de SENAMHI de hoy.
   const days = r ? Math.round((Date.parse(data.generated_at_local.slice(0, 10)) - Date.parse(r.date)) / 86400000) : 0;
   const age = days >= 1
-    ? `<p class="small"><strong>El informe es de hace ${days === 1 ? "1 día" : days + " días"}.</strong> Los caudales de SENAMHI en <a href="rios.html">Ríos y estaciones</a> son más recientes.</p>`
+    ? `<p class="small"><strong>El informe es de hace ${days === 1 ? "1 día" : days + " días"}.</strong> Los caudales de SENAMHI en <a href="rios.html#g-chira">Ríos y estaciones</a> son más recientes.</p>`
     : "";
 
   $("res-body").innerHTML = items.length
@@ -1150,13 +1142,21 @@ function renderReservoirs(data) {
       <p class="small muted">Fuente: SENAMHI. Los dos reservorios están en la cuenca del Chira.</p>`
     : `<p class="muted">Sin datos de reservorios.</p>`;
 
-  $("pechp").innerHTML = r
-    ? `<h2 class="spaced">Informe diario del PECHP, ${dateLabel(r.date)}</h2>${age}
-      <div class="cols">
-        ${chira.length ? `<div><h3>Poechos y el río Chira</h3>${table(chira)}</div>` : ""}
-        ${piura.length ? `<div><h3>Río Piura</h3>${table(piura)}</div>` : ""}
-      </div>
-      <p class="small muted">Proyecto Especial Chira-Piura (PECHP), del Gobierno Regional Piura. Puente Sánchez Cerro y Puente Eguiguren son estaciones distintas de la ciudad. <a href="${safeUrl(r.url)}" rel="noopener">Fuente</a></p>`
+  // Del informe del PECHP, solo lo que no da SENAMHI: lo que suelta Poechos, lo que guarda y el Chira
+  // en la presa Sullana. Los caudales del río Piura están en Ríos y estaciones.
+  const row = (re) => (r ? r.rows.find((x) => re.test(x.label) && x.at_07h !== null) : null);
+  const out = row(/descarga total/i), stored = row(/volumen almacenado/i), sullana = row(/presa Sullana/i);
+  const max = (x) => (x.max_24h !== null ? x.max_24h : null);
+  const facts = [
+    out && `<strong>Poechos descargaba ${val(out.at_07h, out.unit)} al río Chira.</strong>${max(out) !== null ? ` En las 24 horas del informe, la descarga más alta fue de ${val(max(out), out.unit)}.` : ""}`,
+    stored && `Poechos guardaba ${num(stored.at_07h, 1)} millones de m³ de agua.`,
+    sullana && `El Chira pasaba por la presa Sullana con ${val(sullana.at_07h, sullana.unit)}${max(sullana) !== null ? ` (máximo de las 24 horas: ${val(max(sullana), sullana.unit)})` : ""}.`,
+  ].filter(Boolean);
+  $("pechp").innerHTML = r && facts.length
+    ? `<h2 class="spaced">Poechos y el río Chira, según el PECHP</h2>
+      <p>Informe diario del ${dateLabel(r.date)}, con la lectura de las 07:00:</p>${age}
+      <ul class="fact-list">${facts.map((f) => `<li>${f}</li>`).join("")}</ul>
+      <p class="small muted">Proyecto Especial Chira-Piura (PECHP), del Gobierno Regional Piura. <a href="${safeUrl(r.url)}" rel="noopener">Ver el informe del PECHP</a>.</p>`
     : "";
 }
 
