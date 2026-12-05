@@ -176,7 +176,7 @@ def render_bulletin(latest: Latest) -> str:
         block = _river_block("Río Chira en Amotape", chira, now)
         outflow = _pechp_row(latest, "Poechos: descarga total al Chira")
         if outflow and outflow.at_07h is not None:
-            block.append(f"• Poechos descargó {fmt.value(outflow.at_07h, outflow.unit)} al Chira a las 07:00 del {fmt.short_date(latest.pechp.date)} (PECHP)")
+            block.append(f"• Poechos descargaba {fmt.value(outflow.at_07h, outflow.unit)} al Chira a las 07:00 del {fmt.short_date(latest.pechp.date)} (PECHP)")
         blocks.append(block)
 
     warnings = []

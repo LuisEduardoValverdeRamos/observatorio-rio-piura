@@ -137,7 +137,7 @@ def render_png(latest: Latest, path: Path) -> None:
     text = "El Chira pasa por Sullana y Amotape, no por el Bajo Piura."
     outflow = next((r for r in (latest.pechp.rows if latest.pechp else []) if r.label == "Poechos: descarga total al Chira"), None)
     if outflow and outflow.at_07h is not None:
-        text += f" Poechos descargó {fmt.value(outflow.at_07h, outflow.unit)} al Chira (07:00 del {fmt.short_date(latest.pechp.date)}, PECHP)."
+        text += f" Poechos descargaba {fmt.value(outflow.at_07h, outflow.unit)} al Chira (07:00 del {fmt.short_date(latest.pechp.date)}, PECHP)."
     y = _wrapped(draw, y - 8, text, 26) + 24
 
     phones = [c for c in latest.contacts if c.number in ("115", "116", "105", "106")]
