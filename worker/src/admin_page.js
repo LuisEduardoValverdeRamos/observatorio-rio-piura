@@ -252,7 +252,7 @@ function adminApp(L) {
         observer.unobserve(entry.target);
         entry.target.loadPhoto();
       }
-    }, { rootMargin: "300px" })
+    }, { rootMargin: "600px" }) // una pantalla antes de llegar, para que en 3G ya esté cargando
     : null;
 
   function releasePhotos() {
