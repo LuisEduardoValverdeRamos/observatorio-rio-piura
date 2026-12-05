@@ -282,11 +282,11 @@ def _png_bomb() -> bytes:
 
 
 def test_clean_photo_drops_comment_and_every_metadata_block():
-    data, width, height = reportes.clean_photo(PHONE)
-    assert (width, height) == (640, 480)
+    data = reportes.clean_photo(PHONE)
     for gone in (b"\xff\xfe", b"COMENTARIO", b"Exif", b"SAMSUNG", b"XMP_CIUDAD", b"ICC_PROFILE", b"IPTC", b"SEGUNDA"):
         assert gone not in data, gone
     with Image.open(io.BytesIO(data)) as img:
+        assert img.size == (640, 480)
         assert not img.info.get("comment") and not img.getexif()
 
 

@@ -202,7 +202,7 @@ def fetch_published(base: str, token: str, since: datetime, getter: Getter) -> t
     return published, gone
 
 
-def clean_photo(data: bytes) -> tuple[bytes, int, int]:
+def clean_photo(data: bytes) -> bytes:
     """Vuelve a guardar la foto como JPEG, sin EXIF, comentarios ni otros metadatos, con el lado mayor
     ≤ 1280 px. Antes de decodificarla mira su tamaño en la cabecera: una foto «bomba» (pocos KB que
     dicen medir 60 000 px) se rechaza sin ocupar memoria. Lanza ValueError u OSError si no sirve."""
@@ -218,7 +218,7 @@ def clean_photo(data: bytes) -> tuple[bytes, int, int]:
     rgb.info.clear()  # sin esto, Pillow vuelve a escribir el comentario y otros datos de la original
     out = io.BytesIO()
     rgb.save(out, "JPEG", quality=80, optimize=True)
-    return out.getvalue(), rgb.width, rgb.height
+    return out.getvalue()
 
 
 # ---------- Archivo de la temporada ----------
@@ -397,7 +397,7 @@ def sync_photos(published: list[Published], base: str, token: str, getter: Gette
                 status, body = getter(f"{base}/admin/api/publicados/{item.id}/foto", token)
                 if status != 200:
                     raise ReportsUnavailable(f"HTTP {status}")
-                data = clean_photo(body)[0]
+                data = clean_photo(body)
             except Exception as exc:  # una foto mala no debe frenar las demás fotos ni el archivo (D50)
                 log.warning("Foto del reporte %s: %s: %s; no se muestra", item.id, type(exc).__name__, exc)
                 continue
