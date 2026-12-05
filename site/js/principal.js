@@ -743,7 +743,7 @@ function ladderHtml(s, data, area) {
       <p class="t12 muted">${text}</p>` });
   }
   rungs.sort((a, b) => b.v - a.v || (a.now ? 1 : 0) - (b.now ? 1 : 0));
-  return `<div class="ladder">${rungs.map((r) => `<div class="rung${r.now ? " now" : ""}">
+  return `<p class="ladder-unit t12 muted">${unitLabel(s.unit)}</p><div class="ladder">${rungs.map((r) => `<div class="rung${r.now ? " now" : ""}">
       <span class="v num">${r.approx ? "~" : ""}${num(r.v, decimals(s.unit))}</span><span class="rail"><span class="node ${r.node}"></span></span>
       <div class="txt">${r.html}</div></div>`).join("")}</div>`;
 }

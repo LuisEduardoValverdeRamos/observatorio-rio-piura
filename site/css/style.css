@@ -548,6 +548,7 @@ pre.bulletin { white-space: pre-wrap; word-break: break-word; background: var(--
 .hydro .sk { height: 200px; }
 .tbl th { font-weight: 400; color: var(--muted); }
 .tbl td { text-align: right; padding-right: 0; }
+.ladder-unit { width: 72px; text-align: right; margin: 0 0 -8px; }
 .ladder { display: flex; flex-direction: column; }
 .rung { display: grid; grid-template-columns: 72px 24px minmax(0, 1fr); gap: 8px; align-items: start; }
 .rung .v { text-align: right; font-weight: 600; padding-top: 8px; }
