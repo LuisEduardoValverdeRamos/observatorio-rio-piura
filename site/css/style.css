@@ -247,7 +247,7 @@ html:not(.js) .guide-btn { display: none; }
 /* Menú «Más»: un <details> que se abre bajo el botón. */
 .menu { position: relative; }
 .menu > summary { list-style: none; padding: 0 16px; color: var(--ink); }
-.menu > summary > span, .legend-box > summary > span { text-decoration: none; }
+.menu > summary > span { text-decoration: none; }
 .menu > summary::-webkit-details-marker { display: none; }
 .menu[open] > summary { border-color: var(--muted); }
 .service-nav { position: absolute; right: 0; top: calc(100% + 8px); width: 288px; max-height: calc(100vh - 88px); overflow-y: auto; padding: 8px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow); }
@@ -386,6 +386,10 @@ footer li a:hover { text-decoration: underline; }
 .map.ml-on .ml-box { opacity: 1; }
 .map.ml-on .basemap { opacity: 0; pointer-events: none; }
 .ml-box .maplibregl-ctrl-attrib, .ml-box .maplibregl-ctrl-logo { display: none; }
+/* Aviso de MapLibre «Use dos dedos para mover el mapa»: sobre los puntos, bajo los botones, y en el celular
+   solo en la franja de mapa que deja la hoja. */
+.map .maplibregl-cooperative-gesture-screen { z-index: 6; padding: 16px; background: rgba(13, 30, 45, .6); font: 600 15px/24px var(--font); text-align: center; }
+@media (max-width: 899px) { .map .maplibregl-cooperative-gesture-screen { bottom: var(--sheet-h); } }
 
 /* Capa de puntos y rótulos, en HTML encima del dibujo, con la misma proyección. */
 .overlay { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
@@ -396,10 +400,12 @@ footer li a:hover { text-decoration: underline; }
 .lb-sub { color: var(--map-label); }
 .lb-sea { font-style: italic; color: var(--map-water); text-shadow: 0 0 2px var(--map-sea), 0 0 3px var(--map-sea); }
 .lb-river { font-style: italic; font-weight: 600; color: var(--map-river-label); }
+/* Nombre de la estación, desde el zoom 9 (NAME_ZOOM en principal.js), bajo los puntos. */
+.lb-st { font-weight: 600; color: var(--ink); }
 @media (max-width: 899px) { .lb-sea { display: none; } }
 
 /* Marcadores: un botón por estación, con color, ícono según el estado y halo para amarillo, naranja y rojo. */
-.mk { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; pointer-events: auto; }
+.mk { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; pointer-events: auto; z-index: 1; }
 .mk > span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; }
 .mk .d { width: 16px; height: 16px; background: var(--s-normal-edge); border: 2px solid #ffffff; box-shadow: 0 0 0 1px rgba(13, 30, 45, .35); display: grid; place-items: center; }
 .mk .d .i { width: 16px; height: 16px; stroke: #ffffff; }
@@ -430,11 +436,31 @@ footer li a:hover { text-decoration: underline; }
   .mk .d .i { width: 14px; height: 14px; }
   .mk .h { width: 44px; height: 44px; }
 }
+/* Estaciones principales del río Piura (Ñácara, Tambogrande y Eguiguren): punto mayor, con el mismo
+   color, ícono y borde punteado que los demás; el botón mide 52 px. */
+.mk.main { width: 52px; height: 52px; margin: -26px 0 0 -26px; }
+.mk.main .d { width: 22px; height: 22px; border-width: 3px; }
+.mk.main.big .d { width: 36px; height: 36px; }
+.mk.main.big .d .i { width: 20px; height: 20px; }
+.mk.main .h { width: 60px; height: 60px; }
+.mk.main .ring { width: 52px; height: 52px; }
+@media (max-width: 899px) {
+  .mk.main .d { width: 20px; height: 20px; }
+  .mk.main.big .d { width: 34px; height: 34px; }
+  .mk.main.big .d .i { width: 18px; height: 18px; }
+  .mk.main .h { width: 56px; height: 56px; }
+}
 
 /* Recuadros sobre el mapa: leyenda, controles, ficha al pasar el puntero, atribución. */
-.legend-box { position: absolute; left: 24px; top: 24px; z-index: 8; max-width: 264px; }
-.legend-box > summary { display: none; }
+/* Leyenda plegable: un botón con aria-expanded; cerrada queda solo el botón, como una píldora. */
+.legend-box { position: absolute; left: 24px; top: 24px; z-index: 8; max-width: 288px; }
+.legend-box[data-open="0"] { border-radius: 999px; border-color: var(--line-2); }
+.legend-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 16px; border: 0; border-radius: inherit; background: none; color: var(--ink); font: inherit; font-size: 12px; line-height: 16px; font-weight: 600; cursor: pointer; }
+.legend-btn[aria-expanded="true"] { border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; }
+.legend-chev { margin-left: auto; }
+.legend-btn[aria-expanded="true"] .legend-chev { transform: rotate(180deg); }
 .legend-body { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.legend-rows { display: contents; }
 .lg { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
 .lg .d { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 0 0 1px rgba(13, 30, 45, .35); flex: none; display: grid; place-items: center; }
 .lg .d .i { width: 10px; height: 10px; stroke: #ffffff; stroke-width: 3; }
@@ -445,16 +471,13 @@ footer li a:hover { text-decoration: underline; }
 .lg .d.t-o .i { stroke: #3a1a00; }
 .lg .d.t-r { background: var(--s-rojo); }
 .lg .d.t-x { background: var(--surface); border: 2px dashed var(--s-none-edge); box-shadow: none; }
-.lg .d.t-old { background: var(--s-rojo); border: 2px dashed var(--ink); box-shadow: none; }
+.lg .d.old { border: 2px dashed var(--ink); box-shadow: none; }
+.lg .d.main { width: 20px; height: 20px; margin: 0 -2px; background: none; border: 3px solid var(--ink-2); box-shadow: none; }
 .hatch { width: 16px; height: 16px; border-radius: 4px; flex: none; border: 1px solid var(--chart); background: repeating-linear-gradient(45deg, var(--chart) 0 1px, transparent 1px 4px); opacity: .8; display: inline-block; }
 @media (max-width: 899px) {
   .legend-box { left: 16px; top: 16px; max-width: calc(100% - 96px); }
-  .legend-box > summary { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 600; list-style: none; }
-  .legend-box > summary::-webkit-details-marker { display: none; }
-  .legend-box:not([open]) { background: none; border: 0; }
-  .legend-box[open] > summary { border: 0; border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; width: 100%; }
 }
-.ctl { position: absolute; right: 24px; top: 24px; z-index: 8; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.ctl { position: absolute; right: 24px; top: 24px; z-index: 9; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .zoom { display: flex; flex-direction: column; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; background: var(--surface); }
 .zoom button { width: 40px; height: 40px; border: 0; background: none; color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0; }
 .zoom button + button { border-top: 1px solid var(--line); }
@@ -463,6 +486,8 @@ footer li a:hover { text-decoration: underline; }
 .layers input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--brand); flex: none; }
 .layers p { margin: 0; color: var(--muted); }
 .ml-activate { position: absolute; left: 24px; bottom: 40px; z-index: 8; font-size: 12px; }
+/* Menos de 600 px: el mapa liviano queda quieto hasta que se toca (mapStill en principal.js). */
+.map.still { cursor: pointer; }
 @media (max-width: 899px) {
   .ctl { right: 16px; top: 16px; }
   .ml-activate { left: 16px; bottom: calc(var(--sheet-h) + 40px); }

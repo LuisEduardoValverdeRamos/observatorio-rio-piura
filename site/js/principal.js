@@ -7,6 +7,9 @@
 
 const DESK = matchMedia("(min-width: 900px)");
 const HOVER = matchMedia("(hover: hover)");
+const COARSE = matchMedia("(pointer: coarse)");
+// Menos de 600 px: el mapa interactivo no se carga solo por la conexión; se carga al tocar el mapa.
+const NARROW = matchMedia("(max-width: 599px)");
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const UPLOT_JS = "vendor/uplot-1.6.31/uPlot.iife.min.js";
 const UPLOT_CSS = "vendor/uplot-1.6.31/uPlot.min.css";
@@ -16,8 +19,13 @@ const ML_JS = "js/mapa-interactivo.js";
 const IMPACTS_URL = "data/impactos.json";
 const DETAIL_KEY = "observatorio-piura:mapa-detallado";
 const ML_KEY = "observatorio-piura:mapa-interactivo";
+const LEGEND_KEY = "observatorio-piura:leyenda";
 // Alamor queda casi encima de La Ardilla (confluencia): se corre unos píxeles para poder tocarlo.
 const NUDGE = { "47E0D438": [-12, -9] };
+// Estaciones principales del río Piura (Ñácara, Tambogrande y Eguiguren): punto mayor en el mapa.
+const MAIN = new Set([...UPSTREAM, CITY]);
+// Nombres de las estaciones en el mapa: desde este zoom (el de MapLibre; el mapa liviano usa su equivalente).
+const NAME_ZOOM = 9;
 const TONE = { normal: "n", amarillo: "a", naranja: "o", rojo: "r", none: "x" };
 const KIND = { record: "Máximo registrado", impact: "Qué pasó", nodamage: "Sin desborde", reference: "Referencia" };
 const CONF = { documented: "documentado", press: "versión de prensa", testimony: "testimonio o crónica", estimate: "estimación" };
@@ -132,6 +140,11 @@ const map = {
   touched: false,
   ml: null,
   mlLoading: false,
+  mlFailed: false,  // no hay WebGL o MapLibre no cargó: queda el mapa liviano
+  started: false,   // afterFirstDraw ya corrió
+  auto: false,      // MapLibre se carga solo (conexión 4G o elección guardada)
+  offered: false,   // ya se decidió si se carga solo o se ofrece
+  free: false,      // en pantallas angostas, el usuario tocó el mapa y no hay MapLibre: el liviano se mueve
 };
 
 // Posición en pantalla (píxeles dentro de #map) de un punto en longitud y latitud: la da el motor activo.
@@ -202,8 +215,9 @@ const svgEngine = {
     this.cy = fy - (py - r.height / 2) / this.s;
     this.apply();
   },
-  zoomIn() { this.zoomAt(1.5); },
-  zoomOut() { this.zoomAt(1 / 1.5); },
+  // Los botones acercan y alejan alrededor del centro de lo visible (en el celular, sobre la hoja).
+  zoomIn(box) { this.zoomAt(1.5, box.w / 2, box.vh / 2); },
+  zoomOut(box) { this.zoomAt(1 / 1.5, box.w / 2, box.vh / 2); },
   // Lleva el punto al centro de lo visible (en el celular, la franja de mapa sobre la hoja).
   centerOn(lon, lat) {
     const box = visibleBox();
@@ -212,20 +226,29 @@ const svgEngine = {
     this.cy = y + (box.h / 2 - box.vh / 2) / this.s;
     this.apply();
   },
-  // Centro y zoom equivalentes en MapLibre, para que el cambio de mapa no mueva nada: a zoom z, el mundo
-  // mide 512·2^z píxeles de ancho (360 grados de longitud).
+  // Zoom equivalente en MapLibre: a zoom z, el mundo mide 512·2^z píxeles de ancho (360 grados de longitud).
+  zoom() { return Math.log2((this.s * map.frame.kx * 360) / 512); },
+  // Centro y zoom equivalentes en MapLibre, para que el cambio de mapa no mueva nada.
   view() {
-    return { center: toGeo(this.cx, this.cy), zoom: Math.log2((this.s * map.frame.kx * 360) / 512) };
+    return { center: toGeo(this.cx, this.cy), zoom: this.zoom() };
   },
   resize() { if (map.touched) this.apply(); else this.fit(); },
 };
+
+// Lo que está sobre el mapa y no es el mapa: puntos, botones, leyenda, atribución y ficha.
+const onControl = (t) => t.closest(".mk, .ctl, .legend-box, .attr, .ml-activate, .tip-card");
+
+// En pantallas de menos de 600 px el mapa liviano queda quieto, con sus puntos, hasta que el usuario lo toca.
+function mapStill() {
+  return NARROW.matches && !map.ml && !map.free;
+}
 
 // Arrastre, rueda y pellizco sobre el mapa liviano. Los botones de las estaciones no arrastran.
 function setupSvgGestures() {
   const el = $("map");
   const pts = new Map();
   let last = null;
-  const skip = (t) => t.closest(".mk, .ctl, .legend-box, .attr, .ml-activate, .tip-card");
+  const skip = (t) => mapStill() || onControl(t);
   el.addEventListener("pointerdown", (ev) => {
     if (map.engine !== svgEngine || skip(ev.target)) return;
     el.setPointerCapture(ev.pointerId);
@@ -283,42 +306,101 @@ function buildLabels() {
       dot.setAttribute("aria-hidden", "true");
       layer.appendChild(dot);
     }
-    return { lat, lon, el, dot, dx, dy, ax: anchor === "middle" ? "-50%" : anchor === "end" ? "-100%" : "0" };
+    const k = anchor === "middle" ? 0.5 : anchor === "end" ? 1 : 0;
+    return { lat, lon, el, dot, dx, dy, k, ax: `${-k * 100}%`, text: plain(text) };
   });
 }
+
+// Ancho de un rótulo en pantalla, medido una vez (y otra vez cuando llega la letra Inter).
+const labelWidths = new Map();
+function labelWidth(el) {
+  if (!labelWidths.has(el)) labelWidths.set(el, el.offsetWidth);
+  return labelWidths.get(el);
+}
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => { labelWidths.clear(); layoutOverlay(); });
 
 // Puntos grises mientras llegan los datos, en el lugar de cada estación (stations.yml).
 function skeletonMarkers() {
   for (const [code, lat, lon] of map.info.stations) {
     const b = document.createElement("span");
-    b.className = "mk skel";
+    b.className = `mk skel${MAIN.has(code) ? " main" : ""}`;
     b.dataset.code = code;
     b.innerHTML = `<span class="d sk"></span>`;
     b.setAttribute("aria-hidden", "true");
     $("overlay").appendChild(b);
-    map.markers.set(code, { el: b, lat, lon, skel: true });
+    map.markers.set(code, { el: b, lat, lon, skel: true, r: MAIN.has(code) ? 11 : 8 });
   }
 }
 
 function layoutOverlay() {
   if (!map.engine) return;
   const r = $("map").getBoundingClientRect();
+  // Lo que tapa el mapa (leyenda, botones, atribución y, en el celular, la hoja), leído antes de mover nada.
+  const view = visibleBox();
+  map.coverEls = map.coverEls || [...$("map").querySelectorAll("#legend, #map-ctl, #ml-activate, #ml-hint, .attr")];
+  const covers = map.coverEls.map((el) => el.getBoundingClientRect()).filter((c) => c.width)
+    .map((c) => [c.left - r.left, c.top - r.top, c.right - r.left, c.bottom - r.top]);
   const place = (el, x, y, extra = "") => {
     const out = x < -60 || y < -40 || x > r.width + 60 || y > r.height + 40;
     el.style.visibility = out ? "hidden" : "";
     if (!out) el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${extra}`;
+    return !out;
   };
+  // Cada rótulo guarda su caja en pantalla (izquierda, arriba, derecha, abajo) para ubicar los nombres.
   for (const l of map.labels || []) {
     const [x, y] = map.engine.project(l.lon, l.lat);
-    place(l.el, x + l.dx, y + l.dy, ` translate(${l.ax}, -12px)`);
+    const lx = x + l.dx, ly = y + l.dy;
+    const w = place(l.el, lx, ly, ` translate(${l.ax}, -12px)`) ? labelWidth(l.el) : 0;
+    l.box = w ? [lx - l.k * w, ly - 12, lx + (1 - l.k) * w, ly + 4] : null;
     if (l.dot) place(l.dot, x, y);
   }
   for (const [code, m] of map.markers) {
     const [x, y] = map.engine.project(m.lon, m.lat);
     const [nx, ny] = NUDGE[code] || [0, 0];
-    place(m.el, x + nx, y + ny);
+    m.x = x + nx;
+    m.y = y + ny;
+    m.shown = place(m.el, m.x, m.y);
   }
+  placeNames(view, covers);
   placeTip();
+}
+
+// Nombres de las estaciones: solo desde el zoom 9 (en MapLibre, y la escala equivalente en el mapa liviano),
+// para que el mapa entero no se llene de nombres. Cada nombre va a la derecha, a la izquierda, abajo o arriba
+// de su punto, donde no tape otro punto, otro nombre, la leyenda ni los botones; primero las estaciones
+// principales y las que están en color. Se prefiere un lugar dentro de lo visible y libre; si solo cabe sobre
+// el rótulo de un pueblo, ese rótulo se esconde mientras tanto, y el del pueblo que se llama como la estación
+// (Tambogrande) también.
+function placeNames(view, covers) {
+  const on = map.engine.zoom() >= NAME_ZOOM;
+  const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const all = [...map.markers.values()];
+  const dots = all.filter((m) => m.shown).map((m) => [m, [m.x - m.r, m.y - m.r, m.x + m.r, m.y + m.r]]);
+  const labels = (map.labels || []).filter((l) => l.box);
+  const taken = covers.slice();
+  const hide = new Set();
+  for (const m of all.filter((m) => m.name).sort((a, b) => b.rank - a.rank)) {
+    let best = null;
+    if (on && m.shown) {
+      const w = labelWidth(m.name), h = 16, g = m.r + 4;
+      for (const [x, y] of [[m.x + g, m.y - h / 2], [m.x - g - w, m.y - h / 2], [m.x - w / 2, m.y + g], [m.x - w / 2, m.y - g - h]]) {
+        const b = [x, y, x + w, y + h];
+        if (dots.some(([o, d]) => o !== m && hit(b, d)) || taken.some((t) => hit(b, t))) continue;
+        const under = labels.filter((l) => l.text !== m.text && hit(b, l.box));
+        const outside = x < 4 || y < 4 || x + w > view.w - 4 || y + h > view.vh - 4;
+        const cost = (outside ? 2 : 0) + (under.length ? 1 : 0);
+        if (!best || cost < best.cost) best = { b, under, cost };
+        if (!cost) break;
+      }
+    }
+    m.name.style.visibility = best ? "" : "hidden";
+    if (!best) continue;
+    taken.push(best.b);
+    m.name.style.transform = `translate(${best.b[0].toFixed(1)}px, ${best.b[1].toFixed(1)}px)`;
+    best.under.forEach((l) => hide.add(l));
+    labels.filter((l) => l.text === m.text).forEach((l) => hide.add(l));
+  }
+  for (const l of hide) l.el.style.visibility = "hidden";
 }
 
 // Un botón por estación: color e ícono según su estado, halo para amarillo, naranja y rojo (con pulso en
@@ -331,10 +413,10 @@ function updateMarkers(data) {
     return x >= bx && x <= bx + bw && y >= by && y <= by + bh;
   });
   for (const [code, m] of map.markers) {
-    if (m.skel || !onMap.some((s) => s.code === code)) { m.el.remove(); map.markers.delete(code); }
+    if (m.skel || !onMap.some((s) => s.code === code)) dropMarker(code);
   }
-  // Los puntos en color van encima de los normales.
-  const rank = (s) => LEVEL_RANK[toneOf(s, data)] || 0;
+  // Los puntos en color van encima de los normales y, a igual color, los de las estaciones principales.
+  const rank = (s) => (LEVEL_RANK[toneOf(s, data)] || 0) * 2 + (MAIN.has(s.code) ? 1 : 0);
   for (const s of onMap.slice().sort((a, b) => rank(a) - rank(b))) {
     const tone = toneOf(s, data);
     const t = TONE[tone] || "x";
@@ -350,17 +432,75 @@ function updateMarkers(data) {
       b.addEventListener("pointerleave", () => showTip(null));
       b.addEventListener("focus", () => showTip(s.code, true));
       b.addEventListener("blur", () => showTip(null));
-      m = { el: b, lat: s.lat, lon: s.lon };
+      // Nombre de la estación en el mapa (desde el zoom 9): el botón ya lo dice al lector de pantalla.
+      const n = document.createElement("span");
+      n.className = "lb lb-st";
+      n.setAttribute("aria-hidden", "true");
+      layer.appendChild(n);
+      m = { el: b, name: n, lat: s.lat, lon: s.lon };
       map.markers.set(s.code, m);
     }
     layer.appendChild(m.el);
     m.lat = s.lat; m.lon = s.lon;
-    m.el.className = `mk t-${t}${big ? " big" : ""}${old ? " old" : ""}${state.code === s.code ? " on" : ""}`;
+    if (m.name.textContent !== s.name) { m.name.textContent = s.name; labelWidths.delete(m.name); }
+    m.text = plain(s.name);
+    m.rank = rank(s);
+    // Radio del punto en pantalla (style.css), para poner el nombre al lado.
+    m.r = MAIN.has(s.code) ? (big ? 18 : 11) : big ? 14 : 8;
+    m.el.className = `mk t-${t}${big ? " big" : ""}${MAIN.has(s.code) ? " main" : ""}${old ? " old" : ""}${state.code === s.code ? " on" : ""}`;
     const when = !s.time_local ? "sin dato en 72 horas" : isLive(s, data) ? `dato de las ${hour(s.time_local)}` : `último dato del ${dayHour(s.time_local)}`;
     m.el.setAttribute("aria-label", `${s.name}: ${val(s.value, s.unit)}, ${stateWords(s, data)}, ${when}`);
     m.el.innerHTML = `<span class="h"></span><span class="ring"></span><span class="d">${big ? icon(STATUS[tone].icon) : ""}</span>`;
   }
+  renderLegend(data, onMap);
   layoutOverlay();
+}
+
+function dropMarker(code) {
+  const m = map.markers.get(code);
+  m.el.remove();
+  if (m.name) m.name.remove();
+  map.markers.delete(code);
+}
+
+// Leyenda: solo los estados que hay ahora en el mapa, con las mismas reglas que los puntos (toneOf,
+// stateOf, isOldAlert), y la franja del Bajo Piura, que siempre está. Sin datos, solo la franja.
+function renderLegend(data, list = []) {
+  const rows = [];
+  if (data) {
+    const tones = new Set(list.map((s) => toneOf(s, data)));
+    for (const tone of ["normal", "amarillo", "naranja", "rojo"]) {
+      if (tones.has(tone)) rows.push(`<div class="lg"><span class="d t-${TONE[tone]}">${tone === "normal" ? "" : icon(STATUS[tone].icon)}</span>${capitalize(tone)}</div>`);
+    }
+    const grey = list.filter((s) => toneOf(s, data) === "none");
+    const noTh = grey.some((s) => stateOf(s, data) === NO_STATUS);
+    const noData = grey.some((s) => stateOf(s, data) !== NO_STATUS);
+    if (grey.length) rows.push(`<div class="lg"><span class="d t-x"></span>${noTh && noData ? "Sin umbral o sin dato reciente" : noTh ? "Sin umbral" : "Sin dato reciente"}</div>`);
+    // Dato viejo en color (D49): la muestra lleva el color del peor de esos últimos datos.
+    const old = list.filter((s) => isOldAlert(s, data)).map((s) => s.status);
+    if (old.length) {
+      const worst = old.reduce((a, b) => (LEVEL_RANK[b] > LEVEL_RANK[a] ? b : a));
+      rows.push(`<div class="lg"><span class="d t-${TONE[worst]} old">${icon(STATUS[worst].icon)}</span>Borde punteado: color del último dato, sin dato reciente</div>`);
+    }
+    if (list.some((s) => MAIN.has(s.code))) rows.push(`<div class="lg"><span class="d main"></span>Punto mayor: estación principal del río Piura</div>`);
+  }
+  const html = rows.join("");
+  if (map.legendHtml === html) return;
+  map.legendHtml = html;
+  $("legend-rows").innerHTML = html;
+  $("legend-h").hidden = !rows.length;
+}
+
+// Abierta o cerrada: lo que eligió el usuario («1» o «0»), o null si no eligió.
+function legendChoice() {
+  try { const v = localStorage.getItem(LEGEND_KEY); return v === "1" || v === "0" ? v === "1" : null; } catch (_) { return null; }
+}
+
+function setLegend(open, save) {
+  $("legend").dataset.open = open ? "1" : "0";
+  $("legend-btn").setAttribute("aria-expanded", String(open));
+  $("legend-body").hidden = !open;
+  if (save) try { localStorage.setItem(LEGEND_KEY, open ? "1" : "0"); } catch (_) { /* vale para esta visita */ }
 }
 
 // Ficha junto al punto: al pasar el puntero o al enfocar (escritorio); con una estación abierta, una
@@ -425,12 +565,14 @@ function mapColors() {
 }
 
 function setupMapControls() {
-  $("zoom-in").addEventListener("click", () => { map.touched = true; map.engine && map.engine.zoomIn(); });
-  $("zoom-out").addEventListener("click", () => { map.touched = true; map.engine && map.engine.zoomOut(); });
+  $("zoom-in").addEventListener("click", () => { map.touched = true; map.engine && map.engine.zoomIn(visibleBox()); });
+  $("zoom-out").addEventListener("click", () => { map.touched = true; map.engine && map.engine.zoomOut(visibleBox()); });
   const btn = $("layers-btn"), box = $("layers");
   btn.addEventListener("click", () => {
     box.hidden = !box.hidden;
     btn.setAttribute("aria-expanded", String(!box.hidden));
+    // En el celular la leyenda y las capas ocupan el mismo lugar: se abre una a la vez.
+    if (!box.hidden && !DESK.matches) setLegend(false, false);
   });
   document.addEventListener("click", (ev) => {
     if (!box.hidden && !ev.target.closest("#map-ctl")) { box.hidden = true; btn.setAttribute("aria-expanded", "false"); }
@@ -447,8 +589,18 @@ function setupMapControls() {
     try { localStorage.setItem(ML_KEY, "1"); } catch (_) { /* vale para esta visita */ }
     startInteractive();
   });
-  // En el celular, la leyenda empieza cerrada.
-  if (!DESK.matches) $("legend").open = false;
+  // Pantallas angostas: un toque en el fondo del mapa o en el aviso carga el mapa interactivo (no se guarda
+  // como elección). Un toque en un punto abre la estación y no carga nada.
+  $("ml-hint").addEventListener("click", wakeMap);
+  $("map").addEventListener("click", (ev) => { if (mapStill() && !onControl(ev.target)) wakeMap(); });
+  NARROW.addEventListener && NARROW.addEventListener("change", offerMap);
+  // Leyenda: abierta en la computadora y cerrada en el celular (lo pone un script en index.html antes de
+  // pintar), salvo que el usuario la haya abierto o cerrado; esa elección se recuerda en el teléfono.
+  $("legend-btn").addEventListener("click", () => {
+    setLegend($("legend-body").hidden, true);
+    if (!$("legend-body").hidden && !DESK.matches) { box.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+  });
+  DESK.addEventListener && DESK.addEventListener("change", () => { if (legendChoice() === null) setLegend(DESK.matches, false); });
 }
 
 function detailOn() {
@@ -458,6 +610,9 @@ function detailOn() {
 function interactiveChosen() {
   try { return localStorage.getItem(ML_KEY) === "1"; } catch (_) { return false; }
 }
+
+// MapLibre pide dos dedos para mover el mapa en el celular: pantalla angosta (con hoja inferior) y táctil.
+const cooperative = () => !DESK.matches && COARSE.matches;
 
 function canUseWebGL() {
   try {
@@ -475,20 +630,40 @@ function connectionAllows() {
   return !!c && !c.saveData && c.effectiveType === "4g";
 }
 
+// Botones para pasar al mapa interactivo, después del primer dibujo: «Activar mapa interactivo» desde 600 px
+// y, en pantallas más angostas, el aviso «Toque el mapa para moverlo y acercarlo» mientras el mapa está quieto.
+function offerMap() {
+  const still = mapStill();
+  $("map").classList.toggle("still", still);
+  $("ml-activate").hidden = !map.offered || map.auto || !!map.ml || map.mlLoading || map.mlFailed || NARROW.matches;
+  const hint = $("ml-hint");
+  hint.hidden = !map.offered || map.auto || !still;
+  hint.lastChild.textContent = map.mlLoading ? "Cargando el mapa interactivo…" : "Toque el mapa para moverlo y acercarlo";
+}
+
+// Toque en el mapa quieto: MapLibre si hay WebGL; si no, startInteractive deja mover el mapa liviano.
+function wakeMap() {
+  if (!map.mlLoading && !map.auto) startInteractive();
+}
+
 async function startInteractive() {
   if (map.ml || map.mlLoading) return;
   const note = $("ml-state");
   if (!canUseWebGL()) {
     note.textContent = "Este navegador no puede mostrar el mapa interactivo. Se usa el mapa liviano.";
-    $("ml-activate").hidden = true;
+    map.mlFailed = true;
+    map.free = true;
+    offerMap();
     return;
   }
   map.mlLoading = true;
-  $("ml-activate").hidden = true;
+  offerMap();
   note.textContent = "Cargando el mapa interactivo…";
   try {
     if (!window.ObsMapa) await loadScript(ML_JS);
-    const engine = await window.ObsMapa.create($("ml-box"), { ...svgEngine.view(), detail: detailOn(), colors: mapColors() });
+    const engine = await window.ObsMapa.create($("ml-box"), { ...svgEngine.view(), detail: detailOn(), colors: mapColors(), cooperative: cooperative() });
+    // Si el mapa liviano se movió mientras cargaba, el interactivo aparece donde quedó.
+    engine.jumpTo(svgEngine.view());
     map.ml = engine;
     map.engine = engine;
     engine.onMove(layoutOverlay);
@@ -499,8 +674,11 @@ async function startInteractive() {
     console.error(err);
     note.textContent = "No se pudo cargar el mapa interactivo. Se usa el mapa liviano.";
     $("map").classList.remove("ml-on");
+    map.mlFailed = true;
+    map.free = true;
   } finally {
     map.mlLoading = false;
+    offerMap();
   }
 }
 
@@ -527,6 +705,7 @@ function initMap() {
     }).observe($("map"));
   }
   document.addEventListener("obs:tema", () => { if (map.ml) map.ml.setColors(mapColors()); });
+  for (const q of [DESK, COARSE]) q.addEventListener && q.addEventListener("change", () => { if (map.ml) map.ml.setCooperative(cooperative()); });
 }
 
 // ---------- Resumen ----------
@@ -1418,19 +1597,25 @@ function failed() {
   if (tag) tag.hidden = true;
   $("summary").innerHTML = `<div class="banner">${icon("circle-alert")}<span>No se pudieron cargar los datos. Abajo está el último boletín en texto. Consulte también el <a href="${SENAMHI_URL}" rel="noopener">Observatorio SENAMHI</a>.</span></div>`;
   $("snapshot").open = true;
-  for (const [, m] of map.markers) m.el.remove();
-  map.markers.clear();
+  for (const code of [...map.markers.keys()]) dropMarker(code);
+  renderLegend(null);
+  afterFirstDraw();
 }
 
 // Después del primer dibujo, el mapa interactivo: solo si el navegador informa una conexión 4G sin ahorro de
-// datos, o si el usuario ya lo activó antes. Si no, el botón «Activar mapa interactivo». uPlot se pide al
-// abrir la primera estación.
+// datos (desde 600 px de ancho), o si el usuario ya lo activó antes. Si no, el botón «Activar mapa
+// interactivo» o, en pantallas más angostas, el mapa quieto con «Toque el mapa…». uPlot se pide al abrir la
+// primera estación. También corre si no llegaron los datos, para que el mapa no quede quieto.
 function afterFirstDraw() {
+  if (map.started) return;
+  map.started = true;
   const go = () => {
     // Lo que el usuario activó antes no se baja solo si hoy pide ahorrar datos.
     const saveData = !!(navigator.connection && navigator.connection.saveData);
-    if (connectionAllows() || ((detailOn() || interactiveChosen()) && !saveData)) setTimeout(startInteractive, 400);
-    else $("ml-activate").hidden = false;
+    map.auto = (!NARROW.matches && connectionAllows()) || ((detailOn() || interactiveChosen()) && !saveData);
+    map.offered = true;
+    if (map.auto) setTimeout(() => { map.auto = false; startInteractive(); }, 400);
+    offerMap();
   };
   if (document.readyState === "complete") go();
   else window.addEventListener("load", go, { once: true });

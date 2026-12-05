@@ -80,6 +80,14 @@
       pitchWithRotate: false,
       touchPitch: false,
       fadeDuration: 0,
+      // En el celular el mapa se mueve con dos dedos: un dedo solo no lo arrastra sin querer. Los avisos de
+      // MapLibre, en español.
+      cooperativeGestures: !!opts.cooperative,
+      locale: {
+        "CooperativeGesturesHandler.WindowsHelpText": "Use Ctrl + rueda del ratón para acercar el mapa",
+        "CooperativeGesturesHandler.MacHelpText": "Use ⌘ + rueda del ratón para acercar el mapa",
+        "CooperativeGesturesHandler.MobileHelpText": "Use dos dedos para mover el mapa",
+      },
     });
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
@@ -97,8 +105,10 @@
         const p = map.project([lon, lat]);
         return [p.x, p.y];
       },
-      zoomIn() { map.zoomIn({ duration: reduced ? 0 : 250 }); },
-      zoomOut() { map.zoomOut({ duration: reduced ? 0 : 250 }); },
+      zoom() { return map.getZoom(); },
+      // Alrededor del centro de lo visible: en el celular, la franja de mapa sobre la hoja inferior.
+      zoomIn(box) { map.zoomIn({ duration: reduced ? 0 : 250, offset: [0, -(box.h - box.vh) / 2] }); },
+      zoomOut(box) { map.zoomOut({ duration: reduced ? 0 : 250, offset: [0, -(box.h - box.vh) / 2] }); },
       // Lleva el punto al centro de lo visible; en el celular, la franja de mapa sobre la hoja inferior.
       centerOn(lon, lat, box) {
         const offset = box ? [0, -(box.h - box.vh) / 2] : [0, 0];
@@ -108,8 +118,10 @@
         const b = map.getBounds();
         return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
       },
+      jumpTo(view) { map.jumpTo(view); },
       onMove(fn) { map.on("move", fn); },
       resize() { map.resize(); },
+      setCooperative(on) { if (on) map.cooperativeGestures.enable(); else map.cooperativeGestures.disable(); },
       setDetail(on) { map.setLayoutProperty("osm", "visibility", on ? "visible" : "none"); },
       setColors(c) {
         map.setPaintProperty("sea", "background-color", c.sea);

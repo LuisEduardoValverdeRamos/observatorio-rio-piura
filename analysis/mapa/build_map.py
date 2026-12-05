@@ -81,15 +81,16 @@ BAJO_WATER = ["Laguna La Niña", "Laguna Ramón", "Laguna Ñapique", "Laguna Ña
 
 # Pueblos rotulados en el mapa de la portada: (nombre en OSM, texto, dx, dy, ancla), con el
 # desplazamiento del rótulo en píxeles de pantalla. Amotape no va: ahí está el punto de Puente Simón
-# Rodríguez. Chulucanas, Tambogrande y Piura se corren para no tapar el punto de su estación.
+# Rodríguez. Chulucanas, Tambogrande y Piura se corren para no quedar bajo el punto mayor de su estación
+# (36 px de diámetro en amarillo, naranja o rojo), a cualquier zoom.
 TOWNS = [
-    ("Piura", "Piura", 14, 4, "start"),
+    ("Piura", "Piura", 22, 4, "start"),
     ("Catacaos", "Catacaos", 8, 5, "start"),
     ("Sechura", "Sechura", -8, 4, "end"),
     ("Sullana", "Sullana", 2, 16, "middle"),
     ("Paita", "Paita", 0, 16, "middle"),
-    ("Chulucanas", "Chulucanas", -14, 4, "end"),
-    ("Tambogrande", "Tambogrande", 14, -8, "start"),
+    ("Chulucanas", "Chulucanas", -28, 4, "end"),
+    ("Tambogrande", "Tambogrande", 22, -10, "start"),
     ("Morropón", "Morropón", 8, 10, "start"),
     ("Canchaque", "Canchaque", -2, 16, "middle"),
     ("Huarmaca", "Huarmaca", -8, 4, "end"),
