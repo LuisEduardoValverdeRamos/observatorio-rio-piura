@@ -715,9 +715,11 @@ function ladderHtml(s, data, area) {
   if (s.value !== null && s.time_local) {
     const live = isLive(s, data);
     const ref = live && hasThresholds(s) ? thresholdText(s) : "";
-    const words = capitalize(stateWords(s, data));
+    const st = stateOf(s, data);
+    const text = live ? `${capitalize(stateWords(s, data))}${ref ? `, ${ref.startsWith("sobre") ? "" : "al "}${ref}` : ""}.`
+      : st.old ? `${capitalize(STATUS[s.status].label.toLowerCase())} en el último dato; sin dato desde entonces.` : "Sin dato reciente.";
     rungs.push({ v: s.value, now: true, node: "n-now", html: `<p class="b">${live ? `Ahora, a las ${hour(s.time_local)}` : `Último dato, ${atTime(s.time_local)}`}</p>
-      <p class="t12 muted">${live ? `${words}${ref ? `, ${ref.startsWith("sobre") ? "" : "al "}${ref}` : ""}.` : `Sin dato reciente. ${words}.`}</p>` });
+      <p class="t12 muted">${text}</p>` });
   }
   rungs.sort((a, b) => b.v - a.v || (a.now ? 1 : 0) - (b.now ? 1 : 0));
   return `<div class="ladder">${rungs.map((r) => `<div class="rung${r.now ? " now" : ""}">
