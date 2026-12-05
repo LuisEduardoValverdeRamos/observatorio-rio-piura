@@ -303,7 +303,8 @@ p { margin: 0 0 12px; max-width: 44em; }
   .bajo-map .m-gap-label { font-size: 13.5px; }
 }
 .m-lake-bajo { fill: var(--c3); fill-opacity: .22; stroke: var(--c3); stroke-opacity: .55; stroke-width: .7; }
-.m-lake-temp { fill: var(--c3); fill-opacity: .07; stroke: var(--c3); stroke-opacity: .7; stroke-width: .9; stroke-dasharray: 3 2; }
+/* Laguna intermitente: más clara y con contorno fino continuo. El punteado queda solo para el dato viejo. */
+.m-lake-temp { fill: var(--c3); fill-opacity: .08; stroke: var(--c3); stroke-opacity: .45; stroke-width: .6; }
 .m-place { font-size: 10px; fill: var(--ink-2); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
 .m-city-name { font-weight: 700; }
 .m-gap-label { font-size: 12px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
