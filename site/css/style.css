@@ -654,6 +654,9 @@ main.wrap > section.report-box { background: var(--notice-bg); border: 0; border
 .report-box .report-actions { margin-bottom: 12px; }
 .code { font-family: var(--mono); font-size: 1.35rem; letter-spacing: .06em; white-space: nowrap; }
 main.wrap > #revisados, main.wrap > #datos { margin-top: 44px; padding-top: 26px; border-top: 1px solid var(--line); }
+#datos > summary { color: var(--ink); padding: 4px 0; }
+#datos > summary h2 { display: inline; margin: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
+#datos > summary:hover h2 { text-decoration-thickness: 3px; }
 #datos h3 { margin-top: 22px; }
 .reports { list-style: none; margin: 0; padding: 0; }
 .report { border: 1px solid var(--line); border-left: 6px solid var(--s-none-edge); padding: 14px 16px 4px; margin: 0 0 14px; }

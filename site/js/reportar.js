@@ -650,6 +650,9 @@
     clearPhoto();
     $("foto").focus();
   });
+  // «Cómo usamos sus datos» va plegado: el enlace de la casilla lo abre.
+  $("ver-datos").addEventListener("click", () => { $("datos").open = true; });
+  if (location.hash === "#datos") $("datos").open = true;
   $("reintentar").addEventListener("click", retryDrafts);
   $("borrar-borradores").addEventListener("click", () => {
     if (window.confirm("¿Borrar los reportes guardados sin enviar?")) {
