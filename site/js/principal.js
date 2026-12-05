@@ -1272,15 +1272,32 @@ document.addEventListener("keydown", (ev) => {
 
 // ---------- Datos ----------
 
+// Vuelve a dibujar un bloque con datos nuevos sin perder el foco ni los desplegables que el usuario abrió.
+// El elemento con foco se reconoce por su etiqueta y sus atributos (y, si se puede, por su texto).
+function redraw(container, fn) {
+  const focusables = () => [...container.querySelectorAll("a, button, summary, [tabindex]")];
+  const attrs = (el) => [el.tagName, el.id, ...["data-code", "data-share", "data-mode", "data-area", "data-close", "href"].map((a) => el.getAttribute(a))].join("|");
+  const opened = [...container.querySelectorAll("details")].map((d) => d.open);
+  const active = document.activeElement;
+  const key = active && active !== container && container.contains(active) ? { attrs: attrs(active), text: active.textContent.trim() } : null;
+  fn();
+  container.querySelectorAll("details").forEach((d, i) => { if (opened[i]) d.open = true; });
+  if (!key) return;
+  const same = focusables().filter((el) => attrs(el) === key.attrs);
+  const el = same.find((e) => e.textContent.trim() === key.text) || same[0];
+  if (el) el.focus({ preventScroll: true });
+}
+
 function render(data, fromCache) {
   renderHeader(data, fromCache);
   $("skeleton").hidden = true;
   $("panel").removeAttribute("aria-busy");
-  $("snapshot").open = false;
-  renderSummary(data);
+  redraw($("summary"), () => renderSummary(data));
   updateMarkers(data);
   if (state.first) {
     state.first = false;
+    // El boletín en texto queda plegado cuando hay datos; después, como lo deje el usuario.
+    $("snapshot").open = false;
     // Enlaces viejos: rios.html#e-CODE llega aquí como #e-CODE; se cambia a #estacion=CODE.
     const code = codeFromHash();
     if (code && stationByCode(code)) {
@@ -1290,7 +1307,7 @@ function render(data, fromCache) {
     afterFirstDraw();
   } else if (state.view === "station") {
     const top = $("panel-scroll").scrollTop;
-    renderStation(false);
+    redraw($("view-station"), () => renderStation(false));
     $("panel-scroll").scrollTop = top;
   }
   if (state.view === "station") selectMarker(state.code);
