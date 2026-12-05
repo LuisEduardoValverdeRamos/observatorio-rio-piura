@@ -191,3 +191,13 @@ Visto de paso: la consulta de lluvia diaria de SENAMHI respondió HTTP 404 en la
 
 Misma mañana. A las 07:20 la corrida horaria se cayó: el cambio de texto del 119 en `contacts.yml` dejó dos puntos sin comillas. Se corrigió a las 07:24 (317f249); el agente de backend lo detectó y agregó un test que lee todos los YAML. Se fusionó la rama `pulido-backend` (D48) y se aplicaron los hallazgos altos y medios de la revisión técnica del sitio. Verificado: 53 tests, publicación con las acciones nuevas y capturas a 1280 y 390 px.
 
+## 2026-12-05 (sábado) — páginas más claras
+
+Luis leyó Ríos, Bajo Piura, Lluvia y Poechos y pidió ordenarlas y simplificarlas (D49). Se trabajó en la rama `paginas-claras`, en una copia aparte del repositorio; `main` no se tocó.
+
+Hecho: resumen de los ríos al inicio de Ríos y un gráfico por río; «Sin dato reciente» y «Sin umbral» con la misma regla en todo el sitio; mapa propio del Bajo Piura; lluvia por zona, con lo que implica; Poechos sin la tabla del PECHP. Una sola consulta a Overpass: overpass-api.de respondió 502 y se usó el servidor alterno.
+
+Verificado: 54 tests; capturas a 1280 y 360 px de las cuatro páginas y la portada, en modo claro y oscuro; sin errores en la consola; prueba con los datos corridos 5 horas hacia atrás (todas las estaciones pasan a «Sin dato reciente» y no muestran estado).
+
+Queda: las decisiones pendientes de D49 y probar el mapa del Bajo Piura en un teléfono real.
+
