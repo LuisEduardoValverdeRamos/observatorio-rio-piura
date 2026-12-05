@@ -435,6 +435,8 @@ footer li a:hover { text-decoration: underline; }
 .layers input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--brand); flex: none; }
 .layers p { margin: 0; color: var(--muted); }
 .ml-activate { position: absolute; left: 24px; bottom: 40px; z-index: 8; font-size: 12px; }
+/* Menos de 600 px: el mapa liviano queda quieto hasta que se toca (mapStill en principal.js). */
+.map.still { cursor: pointer; }
 @media (max-width: 899px) {
   .ctl { right: 16px; top: 16px; }
   .ml-activate { left: 16px; bottom: calc(var(--sheet-h) + 40px); }

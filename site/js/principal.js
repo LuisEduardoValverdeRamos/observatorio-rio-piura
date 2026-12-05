@@ -8,6 +8,8 @@
 const DESK = matchMedia("(min-width: 900px)");
 const HOVER = matchMedia("(hover: hover)");
 const COARSE = matchMedia("(pointer: coarse)");
+// Menos de 600 px: el mapa interactivo no se carga solo por la conexión; se carga al tocar el mapa.
+const NARROW = matchMedia("(max-width: 599px)");
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const UPLOT_JS = "vendor/uplot-1.6.31/uPlot.iife.min.js";
 const UPLOT_CSS = "vendor/uplot-1.6.31/uPlot.min.css";
@@ -138,6 +140,10 @@ const map = {
   touched: false,
   ml: null,
   mlLoading: false,
+  mlFailed: false,  // no hay WebGL o MapLibre no cargó: queda el mapa liviano
+  auto: false,      // MapLibre se carga solo (conexión 4G o elección guardada)
+  offered: false,   // ya se decidió si se carga solo o se ofrece
+  free: false,      // en pantallas angostas, el usuario tocó el mapa y no hay MapLibre: el liviano se mueve
 };
 
 // Posición en pantalla (píxeles dentro de #map) de un punto en longitud y latitud: la da el motor activo.
@@ -228,12 +234,20 @@ const svgEngine = {
   resize() { if (map.touched) this.apply(); else this.fit(); },
 };
 
+// Lo que está sobre el mapa y no es el mapa: puntos, botones, leyenda, atribución y ficha.
+const onControl = (t) => t.closest(".mk, .ctl, .legend-box, .attr, .ml-activate, .tip-card");
+
+// En pantallas de menos de 600 px el mapa liviano queda quieto, con sus puntos, hasta que el usuario lo toca.
+function mapStill() {
+  return NARROW.matches && !map.ml && !map.free;
+}
+
 // Arrastre, rueda y pellizco sobre el mapa liviano. Los botones de las estaciones no arrastran.
 function setupSvgGestures() {
   const el = $("map");
   const pts = new Map();
   let last = null;
-  const skip = (t) => t.closest(".mk, .ctl, .legend-box, .attr, .ml-activate, .tip-card");
+  const skip = (t) => mapStill() || onControl(t);
   el.addEventListener("pointerdown", (ev) => {
     if (map.engine !== svgEngine || skip(ev.target)) return;
     el.setPointerCapture(ev.pointerId);
@@ -571,6 +585,11 @@ function setupMapControls() {
     try { localStorage.setItem(ML_KEY, "1"); } catch (_) { /* vale para esta visita */ }
     startInteractive();
   });
+  // Pantallas angostas: un toque en el fondo del mapa o en el aviso carga el mapa interactivo (no se guarda
+  // como elección). Un toque en un punto abre la estación y no carga nada.
+  $("ml-hint").addEventListener("click", wakeMap);
+  $("map").addEventListener("click", (ev) => { if (mapStill() && !onControl(ev.target)) wakeMap(); });
+  NARROW.addEventListener && NARROW.addEventListener("change", offerMap);
   // Leyenda: abierta en la computadora y cerrada en el celular (lo pone un script en index.html antes de
   // pintar), salvo que el usuario la haya abierto o cerrado; esa elección se recuerda en el teléfono.
   $("legend-btn").addEventListener("click", () => setLegend($("legend-body").hidden, true));
@@ -604,16 +623,36 @@ function connectionAllows() {
   return !!c && !c.saveData && c.effectiveType === "4g";
 }
 
+// Botones para pasar al mapa interactivo, después del primer dibujo: «Activar mapa interactivo» desde 600 px
+// y, en pantallas más angostas, el aviso «Toque el mapa para moverlo y acercarlo» mientras el mapa está quieto.
+function offerMap() {
+  const still = mapStill();
+  $("map").classList.toggle("still", still);
+  $("ml-activate").hidden = !map.offered || map.auto || !!map.ml || map.mlLoading || map.mlFailed || NARROW.matches;
+  const hint = $("ml-hint");
+  hint.hidden = !map.offered || map.auto || !still;
+  hint.lastChild.textContent = map.mlLoading ? "Cargando el mapa interactivo…" : "Toque el mapa para moverlo y acercarlo";
+}
+
+// Toque en el mapa quieto: MapLibre si hay WebGL; si no, el arrastre y el zoom del mapa liviano.
+function wakeMap() {
+  if (map.mlLoading || map.auto) return;
+  if (!map.mlFailed) startInteractive();
+  else { map.free = true; offerMap(); }
+}
+
 async function startInteractive() {
   if (map.ml || map.mlLoading) return;
   const note = $("ml-state");
   if (!canUseWebGL()) {
     note.textContent = "Este navegador no puede mostrar el mapa interactivo. Se usa el mapa liviano.";
-    $("ml-activate").hidden = true;
+    map.mlFailed = true;
+    map.free = true;
+    offerMap();
     return;
   }
   map.mlLoading = true;
-  $("ml-activate").hidden = true;
+  offerMap();
   note.textContent = "Cargando el mapa interactivo…";
   try {
     if (!window.ObsMapa) await loadScript(ML_JS);
@@ -628,8 +667,11 @@ async function startInteractive() {
     console.error(err);
     note.textContent = "No se pudo cargar el mapa interactivo. Se usa el mapa liviano.";
     $("map").classList.remove("ml-on");
+    map.mlFailed = true;
+    map.free = true;
   } finally {
     map.mlLoading = false;
+    offerMap();
   }
 }
 
@@ -1550,17 +1592,23 @@ function failed() {
   $("snapshot").open = true;
   for (const code of [...map.markers.keys()]) dropMarker(code);
   renderLegend(null);
+  afterFirstDraw();
 }
 
 // Después del primer dibujo, el mapa interactivo: solo si el navegador informa una conexión 4G sin ahorro de
-// datos, o si el usuario ya lo activó antes. Si no, el botón «Activar mapa interactivo». uPlot se pide al
-// abrir la primera estación.
+// datos (desde 600 px de ancho), o si el usuario ya lo activó antes. Si no, el botón «Activar mapa
+// interactivo» o, en pantallas más angostas, el mapa quieto con «Toque el mapa…». uPlot se pide al abrir la
+// primera estación. También corre si no llegaron los datos, para que el mapa no quede quieto.
 function afterFirstDraw() {
+  if (map.started) return;
+  map.started = true;
   const go = () => {
     // Lo que el usuario activó antes no se baja solo si hoy pide ahorrar datos.
     const saveData = !!(navigator.connection && navigator.connection.saveData);
-    if (connectionAllows() || ((detailOn() || interactiveChosen()) && !saveData)) setTimeout(startInteractive, 400);
-    else $("ml-activate").hidden = false;
+    map.auto = (!NARROW.matches && connectionAllows()) || ((detailOn() || interactiveChosen()) && !saveData);
+    map.offered = true;
+    if (map.auto) setTimeout(() => { map.auto = false; startInteractive(); }, 400);
+    offerMap();
   };
   if (document.readyState === "complete") go();
   else window.addEventListener("load", go, { once: true });
