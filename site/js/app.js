@@ -1154,10 +1154,16 @@ function renderRainNow(data) {
 function rainZones() {
   try {
     const cfg = JSON.parse($("rain-zones").textContent);
-    return { zones: cfg.zones || [], other: cfg.other || {} };
+    return { zones: cfg.zones || [], other: cfg.other || {}, names: cfg.names || {} };
   } catch (_) {
-    return { zones: [], other: {} };
+    return { zones: [], other: {}, names: {} };
   }
+}
+
+// «MALACASI» → «Malacasí», con el mapa de nombres de rain_zones.yml; si no está, en tipo título.
+function nameFixer(names) {
+  const fixed = new Map(Object.entries(names).map(([k, v]) => [plain(k), v]));
+  return (text) => fixed.get(plain(text)) || titleCase(text);
 }
 
 const plain = (text) => String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().trim();
@@ -1193,12 +1199,13 @@ function renderRain(data) {
   const other = { id: "otras", title: cfg.other.title || "Otras estaciones", meaning: cfg.other.meaning || "" };
   const groups = [...cfg.zones, other].map((z) => ({ z, items: [] }));
   for (const s of unique) groups.find((g) => g.z === (zoneOf(s, cfg) || other)).items.push(s);
+  const nice = nameFixer(cfg.names);
   // Dos estaciones distintas con el mismo nombre se distinguen por su código.
-  const repeated = new Set(unique.map((s) => titleCase(s.name)).filter((n, i, all) => all.indexOf(n) !== i));
+  const repeated = new Set(unique.map((s) => nice(s.name)).filter((n, i, all) => all.indexOf(n) !== i));
   const max = Math.max(...unique.map((s) => s.value_mm), 1e-9);
   const item = (s) => ({
-    name: titleCase(s.name),
-    note: [plain(s.district) !== plain(s.name) ? titleCase(s.district) : "", repeated.has(titleCase(s.name)) ? `estación ${s.code}` : "", s.extreme ? s.extreme.toLowerCase() : ""].filter(Boolean).join(" · "),
+    name: nice(s.name),
+    note: [plain(s.district) !== plain(s.name) ? nice(s.district) : "", repeated.has(nice(s.name)) ? `estación ${s.code}` : "", s.extreme ? s.extreme.toLowerCase() : ""].filter(Boolean).join(" · "),
     value: s.value_mm, max, text: `${num(s.value_mm, 1)}${NBSP}mm`, flag: (s.extreme_level || 0) >= 3,
   });
   const SHOWN = 5;
@@ -1216,12 +1223,12 @@ function renderRain(data) {
   const top = unique[0];
   const extreme = unique.some((s) => (s.extreme_level || 0) >= 3);
   $("rain-body").innerHTML = `<h2 class="spaced">Dónde llovió el ${dateLabel(day.date)}</h2>
-    <p>Lluvia de todo el día en ${unique.length} estaciones de SENAMHI en Piura, agrupadas según a dónde va el agua. 1${NBSP}mm de lluvia es 1 litro de agua en cada metro cuadrado: en ${esc(titleCase(top.name))} cayeron ${num(top.value_mm, 1)} litros por metro cuadrado.</p>
+    <p>Lluvia de todo el día en ${unique.length} estaciones de SENAMHI en Piura, agrupadas según a dónde va el agua. 1${NBSP}mm de lluvia es 1 litro de agua en cada metro cuadrado: en ${esc(nice(top.name))} cayeron ${num(top.value_mm, 1)} litros por metro cuadrado.</p>
     <div class="rain-zones">${groups.filter((g) => g.items.length).map(zone).join("")}</div>
     ${extreme ? `<p class="small muted"><span class="bar flag key-bar" aria-hidden="true"></span>«Día extremadamente lluvioso» es la calificación de SENAMHI para un día con tanta lluvia como pocas veces se registra en esa estación (por encima de su percentil 99). Esas barras van en otro color.</p>` : ""}
     <details class="table"><summary><span>Ver las ${unique.length} estaciones</span></summary>
       <div class="table-scroll"><table><thead><tr><th scope="col">Estación</th><th scope="col">Zona</th><th scope="col" class="r">Lluvia</th></tr></thead><tbody>${
-        unique.map((s) => `<tr><th scope="row">${esc(titleCase(s.name))}<span class="cell-note">${esc(titleCase(s.district))}${s.extreme ? ` · ${esc(s.extreme.toLowerCase())}` : ""}</span></th><td>${esc((zoneOf(s, cfg) || other).title)}</td><td class="r num">${num(s.value_mm, 1)}${NBSP}mm</td></tr>`).join("")
+        unique.map((s) => `<tr><th scope="row">${esc(nice(s.name))}<span class="cell-note">${esc(nice(s.district))}${s.extreme ? ` · ${esc(s.extreme.toLowerCase())}` : ""}</span></th><td>${esc((zoneOf(s, cfg) || other).title)}</td><td class="r num">${num(s.value_mm, 1)}${NBSP}mm</td></tr>`).join("")
       }</tbody></table></div>
     </details>`;
 }

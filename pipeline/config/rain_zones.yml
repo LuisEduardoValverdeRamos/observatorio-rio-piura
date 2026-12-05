@@ -43,6 +43,22 @@ zones:
     meaning: Cae directo en calles y chacras del valle del Chira, después de Poechos.
     districts: [Sullana, Marcavelica, Querecotillo, Ignacio Escudero, La Huaca, Amotape, Tamarindo, Vichayal, Colán]
 
+# Nombres de estaciones y distritos como se escriben en el resto del sitio. SENAMHI los publica en
+# mayúsculas y a veces sin tildes; aquí solo se agregan tildes o la forma que ya usa el sitio
+# (Tambogrande en una palabra, como la estación hidrológica). La clave se compara sin tildes.
+names:
+  MALACASI: Malacasí
+  MORROPON: Morropón
+  PUENTE MACARA: Puente Macará
+  PUENTE ÑACARA: Puente Ñácara
+  PUENTE SIMON RODRIGUEZ: Puente Simón Rodríguez
+  TAMBO GRANDE: Tambogrande
+  COLAN: Colán
+  LA UNION: La Unión
+  EL TALLAN: El Tallán
+  BELLAVISTA DE LA UNION: Bellavista de la Unión
+  VEINTISEIS DE OCTUBRE: Veintiséis de Octubre
+
 other:
   title: Otras estaciones
   meaning: Estaciones cuya lluvia no se asignó a una zona; puede ir a otros ríos.
