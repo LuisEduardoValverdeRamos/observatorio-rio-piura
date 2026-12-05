@@ -19,7 +19,7 @@ function rowHtml(r) {
     return `<tr class="th-row"><td class="r num"><strong>${num(r.flow)}</strong></td><td><span class="pill ${r.cls}">${r.label}</span> <span class="small muted">SENAMHI</span></td></tr>`;
   }
   if (r.type === "now") {
-    return `<tr class="now-row"><td class="r num"><strong>${num(r.flow)}</strong></td><td><strong>HOY</strong>: ${esc(r.text)}</td></tr>`;
+    return `<tr class="now-row"><td class="r num"><strong>${num(r.flow)}</strong></td><td><strong>${esc(r.label)}</strong>${esc(r.text)}</td></tr>`;
   }
   const link = (u) => (/^https:/i.test(String(u || "")) ? esc(u) : "#");
   const sources = (r.sources || []).map((s) => (s.url ? `<a href="${link(s.url)}" rel="noopener">${esc(s.label)}</a>` : esc(s.label))).join("; ");
@@ -40,7 +40,13 @@ function render(impacts, latest) {
     const rows = area.rows.map((r) => ({ ...r, type: "impact" }));
     if (st) {
       for (const [k, label, cls] of TH) if (st.thresholds[k]) rows.push({ type: "threshold", flow: st.thresholds[k], label, cls });
-      if (st.value !== null) rows.push({ type: "now", flow: st.value, text: `${st.name}, dato de las ${when(st.time_local).split(" ").pop()}` });
+      // Un dato de más de 3 horas no se rotula «hoy»: se dice que es el último, con su fecha.
+      const old = st.quality !== "ok" || Date.now() - new Date(st.time_local).getTime() > (latest.stale_after_minutes || 180) * 60000;
+      if (st.value !== null) {
+        rows.push(old
+          ? { type: "now", flow: st.value, label: `ÚLTIMO DATO (${when(st.time_local)})`, text: `, sin dato reciente: ${st.name}` }
+          : { type: "now", flow: st.value, label: "HOY", text: `: ${st.name}, dato del ${when(st.time_local)}` });
+      }
     }
     rows.sort((a, b) => b.flow - a.flow);
     return `<section class="zone" id="${esc(area.id)}">
