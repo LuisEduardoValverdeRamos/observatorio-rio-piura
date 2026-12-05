@@ -599,8 +599,9 @@ function stationRow(s, data, extra = "") {
   const live = isLive(s, data);
   const tone = toneOf(s, data);
   const st = stateOf(s, data);
+  // Sin dato al día, el último valor con su fecha y hora (D49): «último dato 4 dic, 17:00: 900 m³/s».
   const sub = s.value === null || !s.time_local ? "sin dato en 72 horas"
-    : live ? `${val(s.value, s.unit)}${s.trend.label ? ` · ${s.trend.label}` : ""}` : `último dato ${dayHour(s.time_local)}`;
+    : live ? `${val(s.value, s.unit)}${s.trend.label ? ` · ${s.trend.label}` : ""}` : `último dato ${dayHour(s.time_local)}: ${val(s.value, s.unit)}`;
   return `<button class="st${extra}" type="button" data-code="${esc(s.code)}">
     <span class="st-ic t-${TONE[tone] || "x"}">${icon(st.icon)}</span>
     <span><span class="st-name">${esc(s.name)}</span><span class="st-sub num">${esc(s.place)} · ${sub}</span></span>
