@@ -152,6 +152,12 @@ def test_site_build_expands_shared_parts(tmp_path):
     info = json.loads(re.search(r'<script type="application/json" id="mapa-datos">(.*?)</script>', index).group(1))
     assert len(info["view"]) == 4 and info["labels"] and len(info["stations"]) >= 10
     assert (out / "geo" / "cuencas.json").exists()
+    # Los botones de WhatsApp de la portada (bajo el titular y al final) llevan el boletín aun sin JavaScript,
+    # y no hay identificadores repetidos.
+    assert index.count('data-share="wa" href="https://wa.me/?text=') == 2
+    assert 'data-share="wa" href="data/boletin.txt"' not in index
+    ids = re.findall(r'\sid="([^"]+)"', index)
+    assert len(ids) == len(set(ids)), sorted({i for i in ids if ids.count(i) > 1})
     assert 'class="basin-map bajo-map"' in (out / "bajo-piura.html").read_text(encoding="utf-8")
     assert not (out / "_inc").exists()
 

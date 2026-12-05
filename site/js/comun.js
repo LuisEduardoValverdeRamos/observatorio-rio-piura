@@ -254,6 +254,39 @@ function warningFor(s, data) {
     .sort((a, b) => LEVEL_RANK[b.level] - LEVEL_RANK[a.level] || String(b.issued_utc || "").localeCompare(String(a.issued_utc || "")))[0] || null;
 }
 
+const SENAMHI_HYDRO_URL = "https://www.senamhi.gob.pe/?p=avisos-hidrologicos";
+
+// Aviso hidrológico vigente para la estación: el de warningFor sin contar un aviso «Próximo». Los avisos de
+// ríos de PHISIS no traen ese estado (el pipeline guarda los publicados); los de lluvia, sí.
+function warningInForce(s, data) {
+  return warningFor(s, { hydro_warnings: (data.hydro_warnings || []).filter((w) => w.status !== "Próximo") });
+}
+
+// Estación con dato al día sobre un umbral de SENAMHI y sin aviso hidrológico vigente de SENAMHI para ella.
+function overWithoutWarning(s, data) {
+  return isLive(s, data) && hasThresholds(s) && LEVEL_RANK[s.status] > 0 && !warningInForce(s, data);
+}
+
+// Hora de la última consulta del observatorio a los avisos hidrológicos de SENAMHI que respondió.
+function warningsCheckedAt(data) {
+  const src = (data.sources || []).find((x) => x.source === "senamhi_wfs_avisos");
+  return (src && src.last_success_utc) || data.generated_at_utc;
+}
+
+// « Sí tenía uno para La Ardilla (naranja), en el mismo río.» si hay avisos vigentes para otras estaciones
+// del río de la estación; si no, "". HTML.
+function sameRiverWarnings(s, data) {
+  const same = (data.hydro_warnings || []).filter((w) => w.level && w.status !== "Próximo" && riverOf(w) && plain(riverOf(w)) === plain(s.river));
+  if (!same.length) return "";
+  return ` Sí tenía ${same.length === 1 ? "uno" : "avisos"} para ${listJoin(same.map((w) => `${esc(stationLabel(w.station))} (${esc(w.level)})`))}, en el mismo río.`;
+}
+
+// «Pasó el umbral rojo de SENAMHI. En la última consulta del observatorio (5 dic, 16:20), SENAMHI no tenía un
+// aviso hidrológico vigente para esta estación. Ver avisos en senamhi.gob.pe». HTML.
+function noWarningHtml(s, data) {
+  return `Pasó el umbral ${esc(s.status)} de SENAMHI. En la última consulta del observatorio (${dayHour(warningsCheckedAt(data))}), SENAMHI no tenía un aviso hidrológico vigente para esta estación.${sameRiverWarnings(s, data)} <a href="${SENAMHI_HYDRO_URL}" rel="noopener">Ver avisos en senamhi.gob.pe</a>`;
+}
+
 function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
@@ -421,17 +454,23 @@ function riverGroups(data) {
   return groups.filter((g) => g.list.length);
 }
 
-// Las 72 horas en la misma escala de tiempo para todas: una estación sin dato reciente termina antes.
+// Las 72 horas en la misma escala de tiempo para todas: una estación sin dato reciente termina antes. Con
+// umbral amarillo, la escala parte de 0 y llega al mayor entre la serie y ese umbral, que va en línea
+// punteada: así se ve la distancia real al umbral. Sin umbral amarillo, va del mínimo al máximo de la serie.
 function sparkline(station, cls = "spark") {
   const { tMin, tMax } = window72();
   const pts = seriesOf(station).filter(([t, v]) => v !== null && t >= tMin);
   if (pts.length < 2) return "";
   const vs = pts.map(([, v]) => v);
-  let lo = Math.min(...vs), hi = Math.max(...vs);
+  const yellow = (station.thresholds || {}).yellow;
+  const withTh = yellow !== null && yellow !== undefined;
+  let lo = withTh ? Math.min(0, ...vs) : Math.min(...vs), hi = withTh ? Math.max(yellow, ...vs) : Math.max(...vs);
   if (hi === lo) { hi += 1; lo -= 1; }
   const W = 120, H = 28;
-  const d = pts.map(([t, v], i) => `${i ? "L" : "M"}${((t - tMin) / (tMax - tMin) * W).toFixed(1)},${(H - 3 - (v - lo) / (hi - lo) * (H - 6)).toFixed(1)}`).join("");
-  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="series c3" d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
+  const y = (v) => (H - 3 - (v - lo) / (hi - lo) * (H - 6)).toFixed(1);
+  const d = pts.map(([t, v], i) => `${i ? "L" : "M"}${((t - tMin) / (tMax - tMin) * W).toFixed(1)},${y(v)}`).join("");
+  const th = withTh ? `<path class="th-line" d="M0,${y(yellow)}H${W}" vector-effect="non-scaling-stroke"/>` : "";
+  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${th}<path class="series c3" d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 // ---------- Línea de actualización, «EN VIVO» y aviso de lluvias ----------

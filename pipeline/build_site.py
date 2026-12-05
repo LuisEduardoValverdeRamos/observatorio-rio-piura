@@ -285,7 +285,8 @@ def build(out: Path) -> Path:
         end = page.index("</pre>", start)
         page = page[:start] + html.escape(bulletin) + page[end:]
         wa = html.escape("https://wa.me/?text=" + urllib.parse.quote(bulletin + "\n"), quote=True)
-        page = page.replace('id="wa" href="data/boletin.txt"', f'id="wa" href="{wa}"', 1)
+        # Los dos botones de WhatsApp de la portada (bajo el titular y al final) llevan el boletín sin JavaScript.
+        page = page.replace('data-share="wa" href="data/boletin.txt"', f'data-share="wa" href="{wa}"')
         if PUBLIC_URL:
             version = LATEST_PATH.stat().st_mtime_ns if LATEST_PATH.exists() else 0
             page = page.replace(OG_MARKER, open_graph(bulletin, str(version)))
