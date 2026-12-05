@@ -1,22 +1,24 @@
 *🌊 OBSERVATORIO RÍO PIURA*
-4 dic, 08:20 (hora de Perú)
+5 dic, 08:48 (hora de Perú)
 
 🟢 *Río Piura en la ciudad: NORMAL*
-• 301 m³/s, subiendo (dato de las 08:00)
+• 537 m³/s, estable (dato de las 08:00)
 • Pasa a amarillo desde 900 m³/s
-• Aguas arriba, Puente Ñácara: 393 m³/s, NORMAL, subiendo. De ahí a la ciudad tarda entre 10 y 36 h (estimación del observatorio)
+• Aguas arriba, Puente Ñácara: 531 m³/s, NORMAL, subiendo. De ahí a la ciudad tarda entre 10 y 36 h (estimación del observatorio)
 • Bajo Piura: no tiene estación. El último punto medido es la ciudad (Puente Eguiguren)
 
-🟡 *Río Chira en Amotape: AMARILLO*
-• 675 m³/s, bajando (dato de las 08:00)
-• Pasa a naranja desde 1 000 m³/s
-• Poechos descargó 845 m³/s al Chira a las 07:00 del 3 dic (PECHP)
+🔴 *Río Chira en Amotape: ROJO*
+• 1 741 m³/s, subiendo (dato de las 08:00)
+• Sobre el umbral rojo (1 300 m³/s)
+• Poechos descargó 395 m³/s al Chira a las 07:00 del 4 dic (PECHP)
 
 *Avisos de SENAMHI*
 • Lluvia: aviso N.° 496, nivel extremo, vigente hasta el 5 dic
-• Mayor lluvia del 3 dic: 80,3 mm en Hacienda Bigote (San Juan De Bigote)
-• Ríos: aviso N.° 1795 (rojo), río Tumbes, estación El Tigre: se espera desborde del río
-• Ríos: aviso N.° 1797 (amarillo), río Alamor, estación Alamor: probables condiciones que podrían afectar las actividades en el río y zonas aledañas
+• Lluvia: aviso N.° 501, nivel extremo, del 6 dic al 8 dic
+• Mayor lluvia del 4 dic: 84,7 mm en Bernal
+• Ríos: aviso N.° 1823 (naranja), río Chira, estación La Ardilla: probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río
+• Ríos: aviso N.° 1830 (rojo), río Tumbes, estación Cabo Inga: probable desborde del río
+• Ríos: aviso N.° 1826 (rojo), río Tumbes, estación El Tigre: se espera desborde del río
 
 La alerta y la orden de evacuar las dan su municipalidad o el COER Piura.
 Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 SAMU (urgencias médicas)
