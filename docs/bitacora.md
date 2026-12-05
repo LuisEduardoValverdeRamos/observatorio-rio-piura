@@ -197,7 +197,11 @@ Luis leyó Ríos, Bajo Piura, Lluvia y Poechos y pidió ordenarlas y simplificar
 
 Hecho: resumen de los ríos al inicio de Ríos y un gráfico por río; «Sin dato reciente» y «Sin umbral» con la misma regla en todo el sitio; mapa propio del Bajo Piura; lluvia por zona, con lo que implica; Poechos sin la tabla del PECHP. Una sola consulta a Overpass: overpass-api.de respondió 502 y se usó el servidor alterno.
 
-Verificado: 54 tests; capturas a 1280 y 360 px de las cuatro páginas y la portada, en modo claro y oscuro; sin errores en la consola; prueba con los datos corridos 5 horas hacia atrás (todas las estaciones pasan a «Sin dato reciente» y no muestran estado).
+Verificado en la primera versión: 54 tests; capturas a 1280 y 360 px de las cuatro páginas y la portada, en modo claro y oscuro; sin errores en la consola. La prueba con los datos corridos 5 horas hacia atrás se hizo antes del código final y ya no vale (ver abajo).
+
+Misma tarde. Una revisión independiente encontró un error crítico: con la primera versión, una estación que se cortaba en amarillo, naranja o rojo pasaba a gris, y el río podía salir «NORMAL» con Eguiguren cortado en rojo. Se corrigió con la regla asimétrica de D49 y se aplicaron los demás hallazgos (acceso a Ríos con todo viejo, «HOY» con datos de 24 h en «Qué pasó en cada zona», avisos de SENAMHI en Ríos, reintento sin conexión, boletín e imagen, Porculla, textos, mapa del Bajo Piura a 360 px). Quedan sin hacer B12, S3 y S4 de la revisión.
+
+Verificado con el código final: 59 tests; casos en Node con un DOM mínimo (Eguiguren cortado en rojo a las 05:00, Ñácara cortada en naranja, todo 5 horas viejo, todo normal con estaciones viejas, lluvia en cero, sin conexión con la página abierta); capturas de esos escenarios a 1280 y 360 px sobre una copia armada del sitio, con los datos alterados solo en esa copia; sin errores en la consola en seis páginas. El mapa de la portada sigue idéntico.
 
 Queda: las decisiones pendientes de D49 y probar el mapa del Bajo Piura en un teléfono real.
 
