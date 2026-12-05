@@ -709,7 +709,8 @@ function riverCard(s, river, where, data, lines, notes = []) {
       <span class="t12 muted river-where">${where} · ${esc(s.name)}</span><span class="t12 river-where">${when}</span></div>${sparkline(s)}</div>
     <div class="river-trend t12"><span>${trend}${info("tendencia")}</span>${th ? `<span class="muted river-th">${capitalize(th)}</span>` : ""}</div>
     <div class="t12 muted river-line">${thresholdsLine(s)}${hasThresholds(s) ? info("umbral") : ""}</div>
-    ${warn && warn.danger ? `<p class="t12 river-line river-warn">${icon("triangle-alert", "s")} Aviso de SENAMHI N.° ${esc(warn.number)} (${esc(warn.level)}): ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}.</p>` : ""}
+    ${warn && warn.danger ? `<p class="t12 river-line river-warn">${icon("triangle-alert", "s")} Aviso de SENAMHI N.° ${esc(warn.number)} (${esc(warn.level)}${warn.status === "Próximo" ? ", próximo" : ""}): ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}.</p>` : ""}
+    ${overWithoutWarning(s, data) ? `<p class="t12 river-line river-nowarn">${icon("circle-alert", "s")} ${noWarningHtml(s, data)}</p>` : ""}
     ${lines.filter(Boolean).map((t) => `<p class="t12 muted river-line">${t}</p>`).join("")}
     ${notes.map((t) => `<p class="t12 muted">${t}</p>`).join("")}
   </article>`;
@@ -996,7 +997,8 @@ function stationHtml(s, data) {
           <span class="t12 muted">${stNote}</span>
         </div>
       </div>
-      ${warn ? `<div class="warn l-${esc(warn.level)}">${icon("triangle-alert")}<div><p class="b">Aviso de SENAMHI N.° ${esc(warn.number)} · ${esc(warn.level)}</p><p>«${esc(warn.danger)}» <a href="avisos.html">Ver el aviso</a></p></div></div>` : ""}
+      ${warn ? `<div class="warn l-${esc(warn.level)}">${icon("triangle-alert")}<div><p class="b">Aviso de SENAMHI N.° ${esc(warn.number)} · ${esc(warn.level)}${warn.status === "Próximo" ? " · próximo" : ""}</p><p>«${esc(warn.danger)}» <a href="avisos.html">Ver el aviso</a></p></div></div>` : ""}
+      ${overWithoutWarning(s, data) ? `<div class="note nowarn">${icon("circle-alert", "s")}<p>${noWarningHtml(s, data)}</p></div>` : ""}
       ${official}
       ${arrivalNote(s, data)}
       <div class="note">${icon("info", "s")}<p>${sp ? `Máximo de esta temporada: ${val(sp.value, s.unit)} (${dayHour(sp.time_local)}). ` : ""}El observatorio todavía no tiene años suficientes de datos para calcular el rango normal de ${month}.</p></div>

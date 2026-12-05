@@ -241,16 +241,30 @@ function weatherCard(w) {
     </div>`;
 }
 
+// Estaciones con dato al día sobre un umbral de SENAMHI y sin aviso hidrológico vigente de SENAMHI para ellas
+// (overWithoutWarning). Devuelve HTML o "".
+function unwarnedBlock(data) {
+  const list = data.stations.filter((s) => overWithoutWarning(s, data));
+  if (!list.length) return "";
+  const key = (s) => TH_KEYS.find((k) => TH_NAME[k] === s.status);
+  const item = (s) => `<li>${stationPill(s, data)} <strong>${esc(where(s))}</strong>, río ${esc(s.river)}: ${val(s.value, s.unit)} a las ${hour(s.time_local)}. Pasó el umbral ${esc(s.status)} de SENAMHI, ${val(s.thresholds[key(s)], s.unit)}.${sameRiverWarnings(s, data)}</li>`;
+  return `<section class="unwarned" aria-labelledby="unwarned-h">
+      <h3 id="unwarned-h">Estaciones sobre un umbral sin aviso de SENAMHI</h3>
+      <p class="small">En la última consulta del observatorio (${dayHour(warningsCheckedAt(data))}), SENAMHI no tenía un aviso hidrológico vigente para ${list.length === 1 ? "esta estación" : "estas estaciones"}. El estado sale de comparar su último dato, de las últimas 3 horas, con los umbrales de SENAMHI. <a href="${SENAMHI_HYDRO_URL}" rel="noopener">Ver avisos en senamhi.gob.pe</a></p>
+      <ul>${list.map(item).join("")}</ul>
+    </section>`;
+}
+
 function renderWarnings(data) {
   const hydro = data.hydro_warnings;
   $("hydro-warnings").innerHTML = `<h2>Ríos</h2>` + (hydro.length
     ? hydro.map((w) => `<div class="warning l-${esc(w.level || "")}">
-        <p class="warning-meta">${levelPill(w.level)} N.° ${esc(w.number)} · emitido el ${dayHour(w.issued_utc)}</p>
+        <p class="warning-meta">${levelPill(w.level)} N.° ${esc(w.number)} · emitido el ${dayHour(w.issued_utc)}${w.status === "Próximo" ? " · <strong>Próximo</strong>" : ""}</p>
         <h3>${riverOf(w) ? `Río ${esc(riverOf(w))} · ` : ""}estación ${esc(stationLabel(w.station))}</h3>
         <p>${esc(w.danger)}</p>
         <p class="small muted">${esc(w.recommendation)}</p>
       </div>`).join("")
-    : `<p class="muted">Sin avisos de ríos para Piura y Tumbes en la última consulta.</p>`);
+    : `<p class="muted">Sin avisos de ríos para Piura y Tumbes en la última consulta.</p>`) + unwarnedBlock(data);
 
   const rain = data.weather_warnings.filter((w) => isRain(w.title));
   const other = data.weather_warnings.filter((w) => !isRain(w.title));
