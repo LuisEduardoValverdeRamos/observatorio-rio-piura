@@ -421,17 +421,23 @@ function riverGroups(data) {
   return groups.filter((g) => g.list.length);
 }
 
-// Las 72 horas en la misma escala de tiempo para todas: una estación sin dato reciente termina antes.
+// Las 72 horas en la misma escala de tiempo para todas: una estación sin dato reciente termina antes. Con
+// umbral amarillo, la escala parte de 0 y llega al mayor entre la serie y ese umbral, que va en línea
+// punteada: así se ve la distancia real al umbral. Sin umbral amarillo, va del mínimo al máximo de la serie.
 function sparkline(station, cls = "spark") {
   const { tMin, tMax } = window72();
   const pts = seriesOf(station).filter(([t, v]) => v !== null && t >= tMin);
   if (pts.length < 2) return "";
   const vs = pts.map(([, v]) => v);
-  let lo = Math.min(...vs), hi = Math.max(...vs);
+  const yellow = (station.thresholds || {}).yellow;
+  const withTh = yellow !== null && yellow !== undefined;
+  let lo = withTh ? Math.min(0, ...vs) : Math.min(...vs), hi = withTh ? Math.max(yellow, ...vs) : Math.max(...vs);
   if (hi === lo) { hi += 1; lo -= 1; }
   const W = 120, H = 28;
-  const d = pts.map(([t, v], i) => `${i ? "L" : "M"}${((t - tMin) / (tMax - tMin) * W).toFixed(1)},${(H - 3 - (v - lo) / (hi - lo) * (H - 6)).toFixed(1)}`).join("");
-  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="series c3" d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
+  const y = (v) => (H - 3 - (v - lo) / (hi - lo) * (H - 6)).toFixed(1);
+  const d = pts.map(([t, v], i) => `${i ? "L" : "M"}${((t - tMin) / (tMax - tMin) * W).toFixed(1)},${y(v)}`).join("");
+  const th = withTh ? `<path class="th-line" d="M0,${y(yellow)}H${W}" vector-effect="non-scaling-stroke"/>` : "";
+  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${th}<path class="series c3" d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 // ---------- Línea de actualización, «EN VIVO» y aviso de lluvias ----------

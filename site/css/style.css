@@ -450,6 +450,8 @@ html:not(.js) .skeleton { display: none; }
 .river-val { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; min-width: 0; }
 .spark { width: 120px; height: 32px; display: block; flex: none; }
 .spark .series { fill: none; stroke: var(--chart); stroke-width: 2; stroke-linejoin: round; }
+/* Umbral amarillo en la miniatura (la escala parte de 0): línea punteada con el color de rótulo del umbral. */
+.spark .th-line { fill: none; stroke: var(--th-yellow); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .river.old .spark .series { stroke: var(--muted); stroke-dasharray: 3 2; }
 .river-trend { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .river-where, .river-line { display: block; }
