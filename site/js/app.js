@@ -657,7 +657,9 @@ function renderTiles(data) {
   set("t-rios", rios);
 
   const top = data.rain_day && data.rain_day.stations[0];
-  if (top) set("t-lluvia", `Mayor lluvia del ${dateLabel(data.rain_day.date)}: ${num(top.value_mm, 1)}${NBSP}mm en ${titleCase(top.name)}.`);
+  if (top) set("t-lluvia", top.value_mm > 0
+    ? `Mayor lluvia del ${dateLabel(data.rain_day.date)}: ${num(top.value_mm, 1)}${NBSP}mm en ${titleCase(top.name)}.`
+    : `El ${dateLabel(data.rain_day.date)} no llovió en las estaciones de SENAMHI en Piura.`);
 
   const poechos = data.reservoirs.find((r) => /Poechos/i.test(r.name));
   const out = (data.pechp?.rows || []).find((r) => /descarga total/i.test(r.label));
@@ -1195,6 +1197,11 @@ function renderRain(data) {
     seen.add(key);
     return true;
   });
+  if (!(unique[0].value_mm > 0)) {
+    $("rain-body").innerHTML = `<h2 class="spaced">Lluvia del ${dateLabel(day.date)}</h2>
+      <p>No llovió en ninguna de las ${unique.length} estaciones de SENAMHI en Piura.</p>`;
+    return;
+  }
   const cfg = rainZones();
   const other = { id: "otras", title: cfg.other.title || "Otras estaciones", meaning: cfg.other.meaning || "" };
   const groups = [...cfg.zones, other].map((z) => ({ z, items: [] }));
