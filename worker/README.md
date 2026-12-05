@@ -110,6 +110,8 @@ Todo se hace en PowerShell, en este equipo. Node.js ya está instalado (versión
 
 16. **Abra la pestaña al público** cuando esté la lista de `docs/reporte-ciudadano.md` §8: complete `contacto_borrado`, `fecha_borrado` y `anpd` en `reportes.yml` y cambie `abierto` a `true`. El armado agrega «Reportar» al menú y al pie. Si falta algo, el armado la deja cerrada y lo dice.
 
+**Cambios en `reportes.yml` y `wrangler.toml`: súbalos usted.** La tarea horaria del laptop solo sube `data/`. Después de editar cualquiera de los dos, haga commit y `git push` a mano; recién entonces el sitio se vuelve a armar con ellos. `wrangler.toml` además necesita `npx wrangler deploy`.
+
 ## Cómo moderar
 
 Dos rondas al día, desde el celular o la computadora, en `…workers.dev/admin`.
@@ -124,6 +126,8 @@ Dos rondas al día, desde el celular o la computadora, en `…workers.dev/admin`
 La clave se pide una vez por pestaña y queda guardada mientras la pestaña esté abierta. Al terminar, toque «Salir»: en Android, cerrar el navegador no siempre cierra la pestaña. Si cree que alguien la vio, cámbiela: genere otra (paso 10) y vuelva a correr `npx wrangler secret put ADMIN_TOKEN`.
 
 Si algo falla, `npx wrangler tail` muestra en vivo lo que pasa en el Worker. No guarda nada, pero lo que muestra puede incluir la IP de quien envía y, en un mensaje de error, parte de un reporte: no lo copie fuera de su equipo. Los registros que Cloudflare guarda (Workers Logs) quedan apagados en `wrangler.toml` (`[observability] enabled = false`), porque los Workers nuevos los traen encendidos (https://developers.cloudflare.com/workers/observability/logs/workers-logs/). No los encienda ni active Logpush: guardarían cada solicitud, con su IP.
+
+**Una cerradura más para `/admin` (opcional).** Hoy `/admin` está protegido por la clave larga. Si quiere una segunda barrera, Cloudflare Access (Zero Trust) puede pedir además un código enviado a su correo antes de abrir `/admin`. Aplíquelo solo a la ruta `/admin`, nunca a todo el Worker: el formulario (`/reportes`) y las fotos (`/fotos/`) tienen que seguir abiertos al público. Los pasos exactos en el panel no se verificaron para este proyecto (sin dato verificado).
 
 ## Cierre de la temporada: borrar todo
 
