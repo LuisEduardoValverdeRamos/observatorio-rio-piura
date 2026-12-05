@@ -140,6 +140,25 @@ def test_site_build_expands_shared_parts(tmp_path):
     assert not (out / "_inc").exists()
 
 
+def test_rain_zones_go_inside_the_rain_page(tmp_path):
+    import json
+    import re
+
+    from pipeline.build_site import build
+
+    out = build(tmp_path / "sitio")
+    page = (out / "lluvia.html").read_text(encoding="utf-8")
+    assert "<!--RAIN_ZONES-->" not in page
+    zones = json.loads(re.search(r'<script type="application/json" id="rain-zones">(.*?)</script>', page).group(1))
+    assert zones["other"]["title"]
+    seen = {}
+    for z in zones["zones"]:
+        assert z["id"] and z["title"] and z["meaning"]
+        for d in z.get("districts", []):
+            assert d not in seen, f"{d} está en {seen[d]} y en {z['id']}"
+            seen[d] = z["id"]
+
+
 def test_downstream_eta_uses_data_time():
     links = [
         {"from_code": "47E0415A", "to_code": "210503", "to_name": "Ciudad", "hours_min": 8, "hours_max": 12,
