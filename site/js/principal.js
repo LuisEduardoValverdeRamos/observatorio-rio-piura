@@ -670,7 +670,7 @@ function longDate(iso) {
 function levelText(level, s, data) {
   const squash = (t) => plain(stationLabel(t)).replace(/[^A-Z0-9]/g, "");
   const rivers = [s.river, s.basin].map(plain);
-  const own = (w) => squash(w.station) === squash(s.name);
+  const own = (w) => squash(w.station) === squash(s.name) && (!riverOf(w) || rivers.includes(plain(riverOf(w))));
   const list = (data.hydro_warnings || []).filter((w) => w.level === level && w.danger && (own(w) || (riverOf(w) && rivers.includes(plain(riverOf(w))))));
   if (!list.length) return `No hay un aviso ${level} vigente de SENAMHI para este río.`;
   const w = list.slice().sort((a, b) => (own(b) ? 1 : 0) - (own(a) ? 1 : 0) || String(b.issued_utc || "").localeCompare(String(a.issued_utc || "")))[0];
