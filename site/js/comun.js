@@ -589,7 +589,8 @@ function readCache() {
 }
 
 // Un solo latest.json por carga. Si hay copia guardada en el teléfono, se muestra primero; si la descarga
-// falla, se queda la copia, con su hora. hooks: render(data, fromCache), failed() si no hay nada que mostrar.
+// falla, se queda la copia, con su hora. hooks: render(data, fromCache), failed() si no hay nada que mostrar y,
+// opcional, tick(data) cuando solo avanza el reloj (los mismos datos), para lo que depende de la hora.
 function startData(hooks) {
   const draw = (data, fromCache) => {
     state.data = data;
@@ -620,6 +621,7 @@ function startData(hooks) {
       const same = state.data && !state.fromCache && data.generated_at_utc === state.data.generated_at_utc && liveKey(data) === state.liveKey;
       if (same) {
         renderHeader(data, false);
+        if (hooks.tick) hooks.tick(data);
       } else {
         draw(data, false);
         setupShare();
@@ -636,7 +638,10 @@ function startData(hooks) {
         // Sin conexión con la página abierta: se vuelve a mirar qué estaciones siguen al día, para que un
         // estado no parezca actual indefinidamente, y la línea de «Actualizado hace…» sigue avanzando.
         if (liveKey(state.data) !== state.liveKey) draw(state.data, true);
-        else renderHeader(state.data, true);
+        else {
+          renderHeader(state.data, true);
+          if (hooks.tick) hooks.tick(state.data);
+        }
       }
     } finally {
       clearTimeout(timer);

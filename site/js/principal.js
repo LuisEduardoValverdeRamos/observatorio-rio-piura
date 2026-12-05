@@ -1756,4 +1756,4 @@ if (!readCache()) {
   tag.classList.add("sk");
   tag.setAttribute("aria-hidden", "true");
 }
-startData({ render, failed });
+startData({ render, failed, tick: renderHeadline });
