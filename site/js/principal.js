@@ -531,47 +531,67 @@ function initMap() {
 
 // ---------- Resumen ----------
 
-// Accesos cortos: lo último de Avisos, Lluvia y Poechos en una línea. Antes eran los recuadros de «Ver más».
-function quickTexts(data) {
+// Lluvia de la última hora en la parte alta de los ríos (rain_now, las estaciones automáticas de la sierra),
+// con la misma regla de lluvia.html: solo cuentan los datos de las últimas 3 horas. Dice a qué hora y dónde;
+// sin dato reciente, lo dice en vez de dar un número viejo.
+function rainText(data) {
+  const rows = data.rain_now || [];
+  const mm = (v) => `${num(v, 1)}${NBSP}mm`;
+  const fresh = rows.filter((r) => r.last_hour_mm !== null && r.time_local && !isStale(r.time_local, data));
+  if (!fresh.length) {
+    const last = rows.filter((r) => r.last_hour_mm !== null && r.time_local).map((r) => r.time_local).sort().pop();
+    return `Sin dato reciente de lluvia en las estaciones de la sierra${last ? `: el último es del ${dayHour(last)}` : ""}.`;
+  }
+  const top = fresh.reduce((a, r) => (r.last_hour_mm > a.last_hour_mm ? r : a));
+  const wet = fresh.filter((r) => r.last_hour_mm > 0);
+  if (top.last_hour_mm === 0) {
+    const of = fresh.length === rows.length ? `las ${COUNT_WORD[rows.length] || rows.length} estaciones` : `${fresh.length} de las ${rows.length} estaciones`;
+    const hours = listJoin([...new Set(fresh.map((r) => hour(r.time_local)))].sort().map((h) => `las ${h}`));
+    return `En la última hora no llovió en ${of} de la parte alta de los ríos Piura y Chira (datos de ${hours}).`;
+  }
+  const where = `${esc(top.name)} (cuenca del ${esc(top.basin)}), a las ${hour(top.time_local)}`;
+  if (top.last_hour_mm < 1) return `En la última hora casi no llovió en la parte alta de los ríos: el máximo fue ${mm(top.last_hour_mm)} en ${where}.`;
+  return `En la última hora llovió en ${wet.length === 1 ? "1 estación" : `${wet.length} estaciones`} de la parte alta de los ríos. La mayor lluvia fue de ${mm(top.last_hour_mm)} en ${where}.`;
+}
+
+// Avisos de SENAMHI en dos líneas: ríos y lluvia (vigentes y próximos). HTML; el nivel 3 o más va en negrita,
+// como el aviso de lluvias que antes iba aparte en el panel.
+function avisosLines(data) {
   const hydro = data.hydro_warnings.filter((w) => w.level);
-  const rain = data.weather_warnings.filter((w) => isRain(w.title) && w.status !== "Próximo");
-  const soon = data.weather_warnings.filter((w) => isRain(w.title) && w.status === "Próximo");
-  const parts = [];
-  if (hydro.length) parts.push(`${hydro.length === 1 ? "1 aviso de ríos" : `${hydro.length} avisos de ríos`} (${hydro.map((w) => `${riverOf(w) || stationLabel(w.station)}, ${w.level}`).join("; ")})`);
-  if (rain.length) parts.push(`${rain.length} de lluvia`);
-  const later = soon.length ? ` ${soon.length === 1 ? "1 aviso de lluvia próximo" : `${soon.length} avisos de lluvia próximos`}.` : "";
-  const avisos = parts.length ? `Vigentes: ${parts.join(" y ")}.${later}` : later.trim() || "Sin avisos de ríos ni de lluvia en la última consulta.";
+  const rivers = hydro.length
+    ? `Ríos: ${hydro.length === 1 ? "1 aviso vigente" : `${hydro.length} avisos vigentes`} (${esc(hydro.map((w) => `${riverOf(w) || stationLabel(w.station)}, ${w.level}`).join("; "))}).`
+    : "Ríos: sin avisos vigentes en la última consulta.";
+  const rain = data.weather_warnings.filter((w) => isRain(w.title)).sort((a, b) => (b.level_code || 0) - (a.level_code || 0));
+  const span = (w) => (w.status === "Próximo" ? `del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}` : `vigente hasta el ${senamhiDate(w.end)}`);
+  const level = (w) => `nivel ${warningLevel(w.level)}`;
+  let lluvia = "Lluvia: sin avisos en la última consulta.";
+  if (rain.length === 1) lluvia = `Lluvia: aviso de ${level(rain[0])}, ${span(rain[0])}.`;
+  else if (rain.length) {
+    const same = rain.every((w) => level(w) === level(rain[0]));
+    const parts = rain.map((w, i) => `${i ? "otro" : "uno"}${same ? "" : ` de ${level(w)}`} ${span(w)}`);
+    lluvia = `Lluvia: ${COUNT_WORD[rain.length] || rain.length} avisos${same ? ` de ${level(rain[0])}` : ""}, ${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}.`;
+  }
+  const strong = rain.some((w) => (w.level_code || 0) >= 3);
+  return [rivers, strong ? `<strong>${lluvia}</strong>` : lluvia];
+}
 
-  let lluvia = "Dónde llovió más y cuánto llueve ahora en la sierra.";
-  const top = data.rain_day && data.rain_day.stations[0];
-  if (top) lluvia = top.value_mm > 0
-    ? `Mayor lluvia del ${dateLabel(data.rain_day.date)}: ${num(top.value_mm, 1)}${NBSP}mm en ${titleCase(top.name)}.`
-    : `El ${dateLabel(data.rain_day.date)} no llovió en las estaciones de SENAMHI en Piura.`;
-
-  const poechos = data.reservoirs.find((r) => /Poechos/i.test(r.name));
-  const out = (data.pechp?.rows || []).find((r) => /descarga total/i.test(r.label));
-  const bits = [];
-  if (poechos) bits.push(`Poechos lleno al ${num(poechos.pct, 0)}${NBSP}%`);
-  if (out && out.at_07h !== null) bits.push(`descargaba ${val(out.at_07h, out.unit)} al Chira (07:00 del ${dateLabel(data.pechp.date)})`);
-  const poechosText = bits.length ? bits.join("; ") + "." : "Cuánto se ha llenado Poechos y cuánta agua descarga al Chira.";
-
-  // Cuentan las estaciones al día y las que se cortaron en color (D49); las que no tienen dato
-  // reciente se dicen aparte, y «ninguna sobre un umbral» solo vale si todas las que tienen umbral están al día.
+// Resumen de las estaciones en una línea. Cuentan las estaciones al día y las que se cortaron en color (D49);
+// las que no tienen dato reciente se dicen aparte, y «ninguna sobre un umbral» solo vale si todas las que
+// tienen umbral están al día.
+function stationsText(data) {
   const n = data.stations.length;
   const colored = data.stations.filter((s) => toneOf(s, data) !== "none");
   const counts = listJoin(["rojo", "naranja", "amarillo"].map((l) => [l, colored.filter((s) => s.status === l).length]).filter(([, k]) => k).map(([l, k]) => `${k} en ${l}`));
   const old = data.stations.filter((s) => !isLive(s, data)).length;
   const allRatedLive = data.stations.filter(hasThresholds).every((s) => isLive(s, data));
-  let rios;
-  if (old === n) rios = `Sin dato reciente de las ${n} estaciones.${counts ? ` En su último dato: ${counts}.` : ""}`;
-  else if (counts) rios = `${n} estaciones; ${counts}${old ? `; ${old} sin dato reciente` : ""}.`;
-  else if (allRatedLive) rios = `${n} estaciones, ninguna sobre un umbral${old ? `; ${old} sin dato reciente` : ""}.`;
-  else rios = `${n} estaciones; ${old} sin dato reciente y ninguna de las demás sobre un umbral.`;
-  return { avisos, lluvia, poechos: poechosText, rios };
+  if (old === n) return `Sin dato reciente de las ${n} estaciones.${counts ? ` En su último dato: ${counts}.` : ""}`;
+  if (counts) return `${n} estaciones; ${counts}${old ? `; ${old} sin dato reciente` : ""}.`;
+  if (allRatedLive) return `${n} estaciones, ninguna sobre un umbral${old ? `; ${old} sin dato reciente` : ""}.`;
+  return `${n} estaciones; ${old} sin dato reciente y ninguna de las demás sobre un umbral.`;
 }
 
-// Nota del río Piura en la portada (la misma de antes del rediseño).
-const RED_NOTE = `Si el río pasa el umbral rojo, SENAMHI advierte «probable desborde del río». <a href="rio.html#capacidad">¿Cuánto aguanta el río?</a>`;
+// Nota del río Piura en la portada (la misma de antes del rediseño). La tabla de capacidad está en Impactos.
+const RED_NOTE = `Si el río pasa el umbral rojo, SENAMHI advierte «probable desborde del río». <a href="impactos.html#capacidad">¿Cuánto aguanta el río?</a>`;
 
 // Umbrales de SENAMHI en una línea: «Amarillo desde 900 · naranja desde 1 290 · rojo desde 1 900 m³/s».
 function thresholdsLine(s) {
@@ -620,31 +640,28 @@ function stationRow(s, data, extra = "") {
   </button>`;
 }
 
+// Orden del panel: titular (en index.html), río Piura, Bajo Piura, lluvia en la sierra, avisos, río Chira y
+// las estaciones; el boletín para compartir va al final (en index.html).
 function renderSummary(data) {
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
   const city = by[CITY], amotape = by[AMOTAPE];
-  const facts = quickTexts(data);
-  let html = `<div class="rivers">`;
-  if (city) html += riverCard(city, "Río Piura", "En la ciudad", data, [`<span class="hatch" style="vertical-align: -3px; margin-right: 8px"></span>Bajo Piura: sin estación. La referencia es la ciudad.`], [RED_NOTE]);
-  if (amotape) html += riverCard(amotape, "Río Chira", "En Amotape", data, ["El Chira no pasa por el Bajo Piura."]);
-  html += `</div>`;
+  let html = "";
+  if (city) html += riverCard(city, "Río Piura", "En la ciudad", data, [], [RED_NOTE]);
   html += `<div class="bajo-row"><span class="hatch" aria-hidden="true"></span><div>
       <p class="b t15">Bajo Piura · sin estación de medición</p>
       <p>124 km de río de la ciudad al mar sin medir. ${esc(capitalize(bajoSummary(by, data)))} <a href="bajo-piura.html">Ver Bajo Piura</a></p>
     </div></div>`;
-  html += rainNoticeHtml(data);
-  html += `<div class="m-actions only-m"><a class="btn" href="#estaciones">${icon("list", "s")}Las ${data.stations.length} estaciones</a><a class="btn primary" href="que-hacer.html">${icon("phone", "s")}Qué hacer</a></div>`;
-  html += `<nav class="quick" aria-label="Más datos">
-      <a class="card" href="avisos.html">${icon("triangle-alert")}<span><span class="quick-title">Avisos de SENAMHI</span><span class="quick-text">${esc(facts.avisos)}</span></span>${icon("chevron-right", "s")}</a>
-      <a class="card" href="lluvia.html">${icon("cloud-rain")}<span><span class="quick-title">Lluvia</span><span class="quick-text">${esc(facts.lluvia)}</span></span>${icon("chevron-right", "s")}</a>
-      <a class="card" href="poechos.html">${icon("droplets")}<span><span class="quick-title">Poechos y reservorios</span><span class="quick-text">${esc(facts.poechos)}</span></span>${icon("chevron-right", "s")}</a>
+  html += `<nav class="quick" aria-label="Lluvia y avisos">
+      <a class="card" href="lluvia.html">${icon("cloud-rain")}<span><span class="quick-title">Lluvia en la sierra</span><span class="quick-text">${rainText(data)}</span></span>${icon("chevron-right", "s")}</a>
+      <a class="card" href="avisos.html">${icon("triangle-alert")}<span><span class="quick-title">Avisos de SENAMHI</span>${avisosLines(data).map((t) => `<span class="quick-text">${t}</span>`).join("")}</span>${icon("chevron-right", "s")}</a>
     </nav>`;
+  if (amotape) html += riverCard(amotape, "Río Chira", "En Amotape", data, ["El Chira no pasa por el Bajo Piura."]);
 
   const groups = riverGroups(data);
   const gap = `<div class="st gap"><span class="st-ic"><span class="hatch"></span></span><span><span class="st-name">Bajo Piura</span><span class="st-sub">124 km de río hasta el mar, sin estación de medición</span></span><span></span></div>`;
   html += `<section id="estaciones" aria-labelledby="est-h" tabindex="-1">
     <h2 class="label" id="est-h">Estaciones, de la sierra al mar</h2>
-    <p class="t12 muted" style="margin: 8px 0 0">${esc(facts.rios)} <a href="rios.html">Ver la lista con gráficos</a></p>
+    <p class="t12 muted" style="margin: 8px 0 0">${esc(stationsText(data))} <a href="rios.html">Ver la lista con gráficos</a></p>
     ${groups.map((g) => `<div class="group">${esc(g.title)}${g.context ? ` <span class="muted">· solo de referencia, fuera del mapa</span>` : ""}</div>
       ${g.list.map((s) => stationRow(s, data, g.context ? " ref" : "")).join("")}${g.id === "piura" ? gap : ""}`).join("")}
   </section>`;

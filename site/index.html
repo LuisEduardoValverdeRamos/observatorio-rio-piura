@@ -6,7 +6,7 @@
 <meta name="description" content="Cuánta agua traen ahora los ríos Piura y Chira, comparada con los umbrales oficiales de SENAMHI. Datos de cada hora, para Piura y el Bajo Piura.">
 <!--@include head.html-->
 <script>window.obsLatest = fetch("data/latest.json", { cache: "no-cache" }).catch(function () { return null; });</script>
-<noscript><style>#map-ctl, #legend, .upd-panel, #copy { display: none; }</style></noscript>
+<noscript><style>#map-ctl, #legend, #copy { display: none; }</style></noscript>
 <!--OPENGRAPH-->
 </head>
 <body class="app-page">
@@ -19,7 +19,6 @@
     </div>
     <div class="panel-scroll" id="panel-scroll">
       <div class="view" id="view-summary">
-        <p class="t12 muted upd-panel" data-updated></p>
         <div class="banner" id="stale" role="alert" hidden></div>
         <div class="view-head">
           <h1 id="contenido" tabindex="-1">Ríos Piura y Chira ahora</h1>
