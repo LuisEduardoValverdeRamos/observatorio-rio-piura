@@ -754,7 +754,8 @@ function headline(data) {
   const lastIso = all.filter((s) => s.value !== null && s.time_local).map((s) => s.time_local)
     .sort((a, b) => new Date(a) - new Date(b)).pop();
   let time;
-  if (isStale(gen, data)) time = `Datos desactualizados: la última actualización fue ${atTime(gen)}, hora de Perú.`;
+  // Con la actualización vieja, el recuadro de arriba ya dice «Datos desactualizados»: aquí, solo la hora.
+  if (isStale(gen, data)) time = `Última actualización ${atTime(gen)}, hora de Perú.`;
   else if (all.some((s) => isLive(s, data))) time = `Actualizado ${atTime(gen)}, hora de Perú.`;
   else if (lastIso) time = `Actualizado ${atTime(gen)}, hora de Perú, pero el último dato de SENAMHI es ${atTime(lastIso).replace(/^a las/, "de las").replace(/^el /, "del ")}.`;
   else time = `Actualizado ${atTime(gen)}, hora de Perú, pero SENAMHI no tiene datos de estos ríos en las últimas 72 horas.`;
