@@ -64,7 +64,10 @@ Promise.all([
 ]).then(([impacts, latest]) => {
   render(impacts, latest);
   // Las zonas se dibujan después de cargar: el enlace a una zona (impactos.html#bajo-piura) baja hasta ella ahora.
-  const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  // Un ancla mal escrita no debe borrar la página: si no se puede leer, se ignora.
+  let id = "";
+  try { id = decodeURIComponent(location.hash.slice(1)); } catch (_) { id = ""; }
+  const target = id && document.getElementById(id);
   if (target) target.scrollIntoView();
 })
   .catch(() => { $("intro").textContent = "No se pudieron cargar los registros históricos. Revise su conexión y vuelva a intentar."; });
