@@ -2,21 +2,18 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Estado del sistema · Observatorio Río Piura</title>
 <meta name="description" content="Resultado de la última consulta a cada fuente y antigüedad del dato por estación.">
-<meta name="theme-color" content="#0f2e44">
-<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css">
+<!--@include head.html-->
 </head>
-<body class="inner">
+<body class="page inner">
 <!--@include header.html-->
 <div class="wrap">
   <nav class="breadcrumb" aria-label="Ruta"><a href="./">Inicio</a> <span aria-hidden="true">›</span> Estado del sistema</nav>
   <h1 id="contenido">Estado del sistema</h1>
 </div>
 <div class="wrap">
-  <p class="updated" id="updated">Cargando datos…</p>
+  <p class="updated" id="updated" data-updated>Cargando datos…</p>
 </div>
 <main class="wrap">
   <section>
@@ -63,5 +60,6 @@ fetch("data/latest.json", { cache: "no-cache" })
   })
   .catch(() => { document.getElementById("updated").textContent = "No se pudieron cargar los datos. Revise su conexión y vuelva a intentar."; });
 </script>
+<script src="js/ui.js" defer></script>
 </body>
 </html>

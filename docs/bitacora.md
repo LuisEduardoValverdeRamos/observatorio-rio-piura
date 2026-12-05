@@ -229,3 +229,35 @@ Verificado después de las correcciones:
 
 Nota: la herramienta de escritura del agente convertía los escapes `​…` de los fuentes en caracteres invisibles reales; se reescribieron por su código y un test lo vigila.
 
+## 2026-12-05 (sábado) — rediseño de la presentación, rama `rediseno`
+
+Luis pidió rediseñar `site/` sin tocar datos, umbrales, horas, boletín ni avisos legales, y aprobó la maqueta («me gusta, hazlo»). Se trabajó en un worktree aparte (`C:\60_wt\rediseno`), sin tocar la copia principal, donde la tarea horaria hace commit y push. Detalle en D51.
+
+Hecho:
+- Dependencias autoalojadas en `site/vendor/`, con versión y licencia: Inter 5.1.0 (fontsource, latino), uPlot 1.6.31, MapLibre GL JS 4.7.1 y la licencia de Lucide 0.460.0. Se revisó cada archivo (tamaño y encabezado de licencia); no se ejecutó nada bajado.
+- `analysis/mapa/build_map.py` arma el mapa liviano de la portada (`site/_inc/mapa-base.html`) y su GeoJSON para MapLibre (`site/geo/cuencas.json`). Sale el mapa viejo de la portada (`mapa.svg`).
+- Reglas y formato compartidos movidos de `app.js` a `comun.js`, sin cambiar su lógica.
+- Sistema de diseño en todas las páginas: barra superior compartida con «EN VIVO», «Qué hacer y teléfonos», modo oscuro y menú «Más»; tipografía, colores, etiquetas de estado con ícono; `head.html` e `icons.svg` como piezas compartidas.
+- Portada nueva (`index.html`, `principal.js`, `mapa-interactivo.js`): mapa a pantalla completa, panel o hoja inferior, resumen, panel de estación con uPlot, «Cómo afecta este nivel a la zona», qué hacer, compartir y aviso legal.
+
+Verificado:
+- Tests: Python, 98; Worker, 53.
+- Sitio armado en una carpeta temporal y servido en local. Capturas con Chrome sin ventana (por el protocolo de depuración, para emular 390 y 360 px y el modo oscuro): portada y estación (Eguiguren y Simón Rodríguez) a 1440×900 y 390×844, en claro y oscuro; 360 px sin desborde horizontal con los datos del día (con datos viejos sí había desborde: ver abajo); skeleton con conexión lenta; datos viejos con una copia alterada de `latest.json` solo en la carpeta de salida; Lista de estaciones, Bajo Piura, Qué pasó en cada zona y Qué hacer.
+- MapLibre cargó con SwiftShader (WebGL por software) y dibujó la geometría propia; con WebGL apagado queda el mapa SVG y todo funciona. Dos errores encontrados y corregidos en el camino: el CSS de MapLibre dejaba su contenedor con alto 0, y el límite del mapa forzaba el zoom en pantallas altas de celular.
+- Flujo: abrir una estación desde la lista pone `#estacion=…` y lleva el foco al título; Escape vuelve al resumen y el foco a la fila; Atrás cierra la estación; `#e-…` se convierte en `#estacion=…`; la hoja va de media a completa y a asomada con el teclado; el modo oscuro se guarda.
+- Carga inicial de la portada: 154 KB comprimidos (límite: 200 KB); después de la revisión, 134 KB.
+
+Queda: probar MapLibre con WebGL real, la capa de teselas de OpenStreetMap y un teléfono con 3G; revisar con lector de pantalla; las decisiones de D51 para Luis. No se hizo push ni merge.
+
+Misma tarde. Una revisión independiente de la rama `rediseno` no encontró críticos y marcó 4 altos, 4 medios y 11 bajos (detalle en D51). Se corrigió todo, un commit por idea:
+- Altos: las etiquetas de estado se salían de su tarjeta con datos viejos (el panel medía 451 px a 360); «EN VIVO» seguía con pulso aunque ninguna estación tuviera dato reciente o se mostrara la copia guardada (ahora «SIN DATO RECIENTE» o «DATO GUARDADO»); la escala citaba avisos de otro río como texto de SENAMHI para los umbrales de Eguiguren (el naranja era de Cabo Inga, en el Tumbes); en el celular, las tarjetas de río no decían la hora del dato ni el aviso.
+- Medios: vuelven a la portada los umbrales de cada río y la nota del rojo, que habían salido sin registrarlo; «No oficial» bajo la marca en el celular; el lienzo de MapLibre ya no toma el foco; las tarjetas de río sin `aria-label`.
+- Bajos y sugerencias aceptadas: los detalles de la escala, la fila y las 24 horas; «Ir al contenido»; foco y desplegables al llegar un dato nuevo; «Copiar texto» sin JavaScript; código muerto en `lineChart`; el recuadro de alerta; el contraste del amarillo; la unión de frases del Bajo Piura; MapLibre solo con 4G informada o a pedido; uPlot al abrir la primera estación; `latest.json` pedido desde el `<head>`; la nota de rango normal; la unidad de la escala; la ciudad primero en Eguiguren.
+
+Verificado después de las correcciones:
+- Tests: Python, 98; Worker, 53.
+- Con las herramientas y las variantes de datos del revisor (con la hora corrida a la de la prueba): sin desborde horizontal del documento ni del panel en seis variantes, a 360, 390, 1024 y 1440 px, en el resumen y en siete estaciones; textos de la escala, de las 24 horas y de la fila revisados uno por uno; dato nuevo con la estación abierta (el foco sigue en «Copiar texto» y los desplegables quedan abiertos); «Ir al contenido»; copia guardada sin conexión («DATO GUARDADO»); lienzo de MapLibre con `tabindex="-1"`. Capturas a 390 y 1440 px, en claro y oscuro, con datos normales y viejos. Consola sin errores.
+- Carga inicial: 134 KB comprimidos.
+
+Nota: para separar en commits de una idea los arreglos que compartían archivo, los bloques del diff se pasaron al índice uno por uno con un script del scratchpad. Un primer intento con `git apply --unidiff-zero` de varios bloques a la vez corrió algunos de lugar; esos commits locales se rehicieron antes de seguir.
+

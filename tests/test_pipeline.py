@@ -135,8 +135,18 @@ def test_site_build_expands_shared_parts(tmp_path):
     for name in pages:
         page = (out / name).read_text(encoding="utf-8")
         assert "<!--@include" not in page and "<footer>" in page and 'class="service-nav"' in page
+        # Barra superior compartida con su sprite de íconos (D51).
+        assert 'class="topbar"' in page and '<symbol id="i-phone"' in page and 'href="css/style.css"' in page
     assert 'href="rios.html" aria-current="page"' in (out / "rios.html").read_text(encoding="utf-8")
-    assert 'class="basin-map"' in (out / "index.html").read_text(encoding="utf-8")
+    # Portada (D51): mapa base liviano con el encuadre, los rótulos y las estaciones del armado.
+    index = (out / "index.html").read_text(encoding="utf-8")
+    assert 'class="basin-map basemap" id="basemap"' in index
+    import json
+    import re
+
+    info = json.loads(re.search(r'<script type="application/json" id="mapa-datos">(.*?)</script>', index).group(1))
+    assert len(info["view"]) == 4 and info["labels"] and len(info["stations"]) >= 10
+    assert (out / "geo" / "cuencas.json").exists()
     assert 'class="basin-map bajo-map"' in (out / "bajo-piura.html").read_text(encoding="utf-8")
     assert not (out / "_inc").exists()
 

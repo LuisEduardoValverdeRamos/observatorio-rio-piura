@@ -1,0 +1,601 @@
+"use strict";
+
+// Reglas y formato que comparten la portada (principal.js) y las demás páginas con datos (app.js).
+// Todo lo que muestra el sitio viene de data/latest.json; aquí no hay valores ni umbrales fijos.
+// Estas funciones estaban en app.js y se movieron sin cambiar su lógica (D51).
+const DATA_URL = "data/latest.json";
+const BULLETIN_URL = "data/boletin.txt";
+const SEASON_URL = "data/season.json";
+const CACHE_KEY = "observatorio-piura:latest";
+const REFRESH_MS = 10 * 60 * 1000;
+const HOUR_MS = 3600e3;
+const DAY_MS = 24 * HOUR_MS;
+const NBSP = " ";
+
+// Estados de SENAMHI: nombre escrito, clase de color y un ícono distinto para cada uno (D51: nunca
+// solo el color).
+const STATUS = {
+  normal: { label: "NORMAL", cls: "s-n", icon: "circle-check" },
+  amarillo: { label: "AMARILLO", cls: "s-a", icon: "circle-alert" },
+  naranja: { label: "NARANJA", cls: "s-o", icon: "triangle-alert" },
+  rojo: { label: "ROJO", cls: "s-r", icon: "octagon-alert" },
+};
+const NO_STATUS = { label: "SIN UMBRAL", cls: "s-x", icon: "circle-dashed" };
+const NO_DATA = { label: "SIN DATO", cls: "s-x", icon: "circle-dashed" };
+const OLD_DATA = { label: "SIN DATO RECIENTE", cls: "s-x", icon: "circle-dashed" };
+const LEVEL_RANK = { normal: 0, amarillo: 1, naranja: 2, rojo: 3 };
+const COUNT_WORD = { 2: "dos", 3: "tres", 4: "cuatro", 5: "cinco", 6: "seis", 7: "siete", 8: "ocho", 9: "nueve", 10: "diez" };
+const TH_KEYS = ["yellow", "orange", "red"];
+const TH_NAME = { yellow: "amarillo", orange: "naranja", red: "rojo" };
+const UNIT = { "m3/s": "m³/s", m: "m", mm: "mm", MMC: "millones de m³", mmc: "millones de m³", msnm: "m s. n. m." };
+const TREND_WORD = { subiendo: "Subiendo", estable: "Estable", bajando: "Bajando" };
+const TREND_ICON = { subiendo: "trending-up", estable: "arrow-right", bajando: "trending-down" };
+const RIVER_NAME = { piura: "Río Piura", chira: "Río Chira", tumbes: "Río Tumbes" };
+// Ñácara y Tambogrande: lo que viene hacia la ciudad y el Bajo Piura.
+const UPSTREAM = ["47E0415A", "47E0522C"];
+const CITY = "210503";
+const AMOTAPE = "47E0B1DE";
+const TZ = "America/Lima";
+const SENAMHI_URL = "https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico";
+const hourFmt = new Intl.DateTimeFormat("es-PE", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const dayFmt = new Intl.DateTimeFormat("es-PE", { timeZone: TZ, day: "numeric", month: "short" });
+const weekdayFmt = new Intl.DateTimeFormat("es-PE", { timeZone: TZ, weekday: "short", day: "numeric" });
+const monthFmt = new Intl.DateTimeFormat("es-PE", { timeZone: TZ, month: "short" });
+const monthLongFmt = new Intl.DateTimeFormat("es-PE", { timeZone: TZ, month: "long" });
+
+const $ = (id) => document.getElementById(id);
+// Estado de la página. Cada página le agrega lo suyo (app.js, principal.js).
+const state = { data: null, fromCache: false, liveKey: "", bulletin: "" };
+
+// ---------- Formato ----------
+
+function esc(text) {
+  return String(text ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+function num(v, dec = 0) {
+  if (v === null || v === undefined || Number.isNaN(v)) return "—";
+  const [int, frac] = Math.abs(v).toFixed(dec).split(".");
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+  return (v < 0 ? "−" : "") + grouped + (frac ? "," + frac : "");
+}
+
+function decimals(unit) {
+  return unit === "m" ? 2 : 0;
+}
+
+function unitLabel(unit) {
+  return UNIT[unit] || esc(unit);
+}
+
+function val(v, unit) {
+  if (v === null || v === undefined) return "sin dato";
+  return `${num(v, decimals(unit))}${NBSP}${unitLabel(unit)}`;
+}
+
+function signed(v, unit) {
+  if (v === null || v === undefined) return "—";
+  const shown = Number(Math.abs(v).toFixed(decimals(unit)));
+  const sign = shown === 0 ? "±" : v > 0 ? "+" : "−";
+  return sign + val(shown, unit);
+}
+
+function hour(iso) {
+  return iso ? hourFmt.format(new Date(iso)) : "—";
+}
+
+function day(iso) {
+  return dayFmt.format(new Date(iso)).replace(".", "");
+}
+
+function dayHour(iso) {
+  return iso ? `${day(iso)}, ${hour(iso)}` : "—";
+}
+
+function dateLabel(isoDay) {
+  const [, mo, d] = isoDay.split("-").map(Number);
+  return `${d} ${["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"][mo - 1]}`;
+}
+
+function ago(iso) {
+  if (!iso) return "";
+  const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 48) return `hace ${h} h${min % 60 ? " " + (min % 60) + " min" : ""}`;
+  return `hace ${Math.floor(h / 24)} días`;
+}
+
+// Ícono del sprite de Lucide (site/_inc/icons.svg).
+function icon(name, cls = "") {
+  return `<svg class="i${cls ? " " + cls : ""}" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
+}
+
+// Etiqueta de estado: ícono y nombre escrito.
+function chip(st, extra = "") {
+  return `<span class="chip ${st.cls}${extra}">${icon(st.icon)}${st.label}</span>`;
+}
+
+// ---------- Reglas del dato ----------
+
+function isStale(iso, data) {
+  if (!iso) return true;
+  return Date.now() - new Date(iso).getTime() > data.stale_after_minutes * 60000;
+}
+
+function hasThresholds(s) {
+  const th = s.thresholds || {};
+  return TH_KEYS.some((k) => th[k] !== null && th[k] !== undefined);
+}
+
+// Dato al día: existe, el pipeline lo marcó al día y desde su hora no pasaron más de 3 horas.
+function isLive(s, data) {
+  return s.value !== null && s.quality === "ok" && !isStale(s.time_local, data);
+}
+
+// Plazo del dato viejo (D49, confirmado por Luis el 5-dic-2026): el color o la hora
+// de llegada de una estación cortada se dan, como máximo, hasta 24 horas después de su último dato.
+// pipeline/bulletin/text.py usa el mismo plazo para el boletín.
+const OLD_DATA_HOURS = 24;
+
+// Ventana de llegada a la ciudad calculada desde la hora del último dato, con los tiempos de tránsito
+// que trae latest.json (transit.yml). null si la estación no tiene tramo hacia la ciudad.
+function travelWindow(s) {
+  const links = (s.downstream || []).filter((l) => isCity(l) && typeof l.hours_min === "number" && typeof l.hours_max === "number");
+  if (!links.length || !s.time_local) return null;
+  const t0 = new Date(s.time_local).getTime();
+  return { from: t0 + Math.min(...links.map((l) => l.hours_min)) * HOUR_MS, to: t0 + Math.max(...links.map((l) => l.hours_max)) * HOUR_MS };
+}
+
+// Un último dato deja de usarse para color u hora de llegada si tiene 24 horas o más, o si ya terminó
+// la ventana estimada de llegada a la ciudad.
+function oldExpired(s) {
+  if (!s.time_local) return true;
+  const win = travelWindow(s);
+  return Date.now() - new Date(s.time_local).getTime() >= OLD_DATA_HOURS * HOUR_MS || (win !== null && win.to < Date.now());
+}
+
+// Regla asimétrica para el dato viejo (D49): si el último dato estaba en amarillo, naranja o rojo, ese
+// color se mantiene, con su hora y una marca de dato viejo, para que no se lea como normal, mientras no
+// venza el plazo de oldExpired. Si era normal o sin umbral, la estación queda en gris, «Sin dato reciente».
+function isOldAlert(s, data) {
+  return s.value !== null && !isLive(s, data) && hasThresholds(s) && LEVEL_RANK[s.status] > 0 && !oldExpired(s);
+}
+
+// Último dato en color cuyo plazo ya venció: va en gris y solo se cuenta en texto, con su fecha.
+function isExpiredAlert(s, data) {
+  return s.value !== null && !isLive(s, data) && hasThresholds(s) && LEVEL_RANK[s.status] > 0 && oldExpired(s);
+}
+
+// Estado que se muestra: el de los umbrales de SENAMHI con dato al día; sin dato al día, solo el color
+// de un último dato sobre un umbral (marcado como viejo).
+function stateOf(s, data) {
+  if (s.value === null) return NO_DATA;
+  if (isOldAlert(s, data)) return { ...STATUS[s.status], old: true };
+  if (!isLive(s, data)) return OLD_DATA;
+  if (!hasThresholds(s)) return NO_STATUS;
+  return STATUS[s.status] || NO_STATUS;
+}
+
+// Color de la estación en mapas y recuadros: "none" si no hay estado actual ni un último dato en color.
+function toneOf(s, data) {
+  if (isOldAlert(s, data)) return s.status;
+  return isLive(s, data) && hasThresholds(s) && STATUS[s.status] ? s.status : "none";
+}
+
+// Un último dato en color va con su etiqueta de borde punteado y, al lado, «Sin dato reciente».
+function stationPill(s, data) {
+  const st = stateOf(s, data);
+  if (st.old) return `${chip(st, " chip-old")} ${chip(OLD_DATA)}`;
+  return chip(st);
+}
+
+// Estado en palabras, para lectores de pantalla: «rojo, sin dato reciente».
+function stateWords(s, data) {
+  const st = stateOf(s, data);
+  return st.label.toLowerCase() + (st.old ? ", sin dato reciente" : "");
+}
+
+function levelPill(level) {
+  return chip(STATUS[level] || NO_STATUS);
+}
+
+// «a las 05:00» si es de hoy; «el 4 dic a las 10:00» si no.
+function atTime(iso) {
+  return day(iso) === day(Date.now()) ? `a las ${hour(iso)}` : `el ${day(iso)} a las ${hour(iso)}`;
+}
+
+// «Último dato: 253 m³/s, 4 dic, 10:00»; si estaba sobre un umbral, «Último dato, 05:00: 1 950 m³/s, ROJO»;
+// y si ese color ya venció, «El último dato (3 dic, 07:00) estaba en naranja; la hora estimada de llegada
+// a la ciudad ya pasó». Sin punto final.
+function lastData(s, data) {
+  if (!s.time_local || s.value === null) return "Sin dato en 72 horas";
+  if (data && isOldAlert(s, data)) {
+    const when = day(s.time_local) === day(Date.now()) ? hour(s.time_local) : `${day(s.time_local)} a las ${hour(s.time_local)}`;
+    return `Último dato, ${when}: ${val(s.value, s.unit)}, ${STATUS[s.status].label}`;
+  }
+  if (data && isExpiredAlert(s, data)) {
+    const win = travelWindow(s);
+    const passed = win && win.to < Date.now() ? "; la hora estimada de llegada a la ciudad ya pasó" : "";
+    return `El último dato (${dayHour(s.time_local)}) estaba en ${s.status}${passed}`;
+  }
+  return `Último dato: ${val(s.value, s.unit)}, ${dayHour(s.time_local)}`;
+}
+
+// Tendencia con el último dato de una estación cortada, con la regla del pipeline (D09): cambio en 6 h
+// (o en 3 h) de al menos el 5 % del valor o 5 m³/s (0,05 m en nivel). Estimación del observatorio.
+function lastTrend(s) {
+  const pts = seriesOf(s).filter(([, v]) => v !== null);
+  if (!pts.length) return null;
+  const [t0, v0] = pts[pts.length - 1];
+  const at = new Map(pts);
+  const ref = at.has(t0 - 6 * HOUR_MS) ? at.get(t0 - 6 * HOUR_MS) : at.get(t0 - 3 * HOUR_MS);
+  if (ref === undefined) return null;
+  const floor = Math.max(0.05 * Math.abs(v0), s.unit === "m" ? 0.05 : 5);
+  const d = v0 - ref;
+  return d >= floor ? "subiendo" : d <= -floor ? "bajando" : "estable";
+}
+
+// Estado de SENAMHI en su mapa, si no coincide con el de sus umbrales para la misma hora (D08, D49).
+function officialDiffers(s, data) {
+  return isLive(s, data) && hasThresholds(s) && STATUS[s.status_official] && s.status_official !== s.status;
+}
+
+// Aviso hidrológico de SENAMHI vigente para la estación. El nombre se compara sin tildes ni espacios
+// («PTE. SIMÓN RODRÍGUEZ», «TAMBO GRANDE»); si el título del aviso nombra un río, tiene que ser el de la
+// estación o el de su cuenca (un «SAN PEDRO» del Tumbes no es San Pedro del Charanal). Entre varios,
+// el de mayor nivel y, a igual nivel, el más reciente.
+function warningFor(s, data) {
+  const squash = (text) => plain(stationLabel(text)).replace(/[^A-Z0-9]/g, "");
+  const key = squash(s.name);
+  const rivers = [s.river, s.basin].map(plain);
+  const fits = (w) => w.level && STATUS[w.level] && squash(w.station) === key && (!riverOf(w) || rivers.includes(plain(riverOf(w))));
+  return (data.hydro_warnings || []).filter(fits)
+    .sort((a, b) => LEVEL_RANK[b.level] - LEVEL_RANK[a.level] || String(b.issued_utc || "").localeCompare(String(a.issued_utc || "")))[0] || null;
+}
+
+function capitalize(text) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+// «A», «A y B», «A, B y C».
+function listJoin(items) {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
+}
+
+// «Puente Ñácara (Chulucanas)», «Hacienda Barrios (río Bigote, Morropón)», «Tambogrande».
+function where(s) {
+  const place = String(s.place || "").replace(/^(Ciudad|Río|Frontera)\b/, (w) => w.toLowerCase());
+  if (!place || place === s.name) return s.name;
+  if (place.startsWith(s.name)) return place;
+  return `${s.name} (${place.replace(/\s*\((.*)\)$/, ", $1")})`;
+}
+
+// Solo enlaces web seguros o teléfonos: los href vienen de archivos de configuración.
+function safeUrl(url) {
+  return /^(https:|tel:)/i.test(String(url || "")) ? esc(url) : "#";
+}
+
+// Fechas en texto de SENAMHI ("lunes, 30 de noviembre de 2026 a las 00:00 horas") → "30 nov".
+function senamhiDate(text) {
+  const m = String(text || "").toLowerCase().match(/(\d{1,2}) de ([a-záéíóú]+)/);
+  return m ? `${Number(m[1])} ${m[2].slice(0, 3).replace("sep", "set")}` : esc(text);
+}
+
+function warningLevel(name) {
+  return { extrema: "extremo", fuerte: "fuerte", moderada: "moderado" }[String(name).toLowerCase()] || esc(String(name).toLowerCase());
+}
+
+function isRain(title) {
+  return /PRECIPITACI|LLUVIA|TORMENTA|CHUBASCO/i.test(title);
+}
+
+function sentenceCase(text) {
+  const t = String(text || "");
+  return t.charAt(0) + t.slice(1).toLowerCase();
+}
+
+// «ALTO DE POCLUS» → «Alto de Poclus». «de», «del» y «y» van en minúscula salvo al comienzo.
+function titleCase(text) {
+  return String(text || "").toLowerCase()
+    .replace(/(^|[\s.])([a-záéíóúñ])/g, (m, pre, ch) => pre + ch.toUpperCase())
+    .replace(/ (De|Del|Y)(?= )/g, (m, w) => " " + w.toLowerCase());
+}
+
+// Río de un aviso hidrológico, desde su título: «… DEL RÍO CHIRA - ESTACIÓN …» → «Chira».
+function riverOf(w) {
+  const m = String(w.title || "").match(/R[IÍ]O\s+([A-ZÁÉÍÓÚÑ]+)/i);
+  return m ? titleCase(m[1]) : "";
+}
+
+function stationLabel(name) {
+  return titleCase(name).replace(/^Pte\.? /, "Puente ");
+}
+
+const plain = (text) => String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().trim();
+
+function seriesOf(station) {
+  // Las horas de la serie vienen en hora de Lima sin zona: se agrega el desfase fijo de Lima (−05:00).
+  return station.series_72h.map(([t, v]) => [new Date(t + ":00-05:00").getTime(), v]);
+}
+
+// Eguiguren (SENAMHI) y Sánchez Cerro (PECHP) están en el mismo tramo urbano del río.
+const isCity = (l) => l.to_code === CITY || /Sánchez Cerro|ciudad de Piura/i.test(l.to_name);
+
+function window72() {
+  const tMax = Date.now();
+  return { tMin: tMax - 72 * HOUR_MS, tMax };
+}
+
+// ---------- Bajo Piura y llegada a la ciudad ----------
+
+// Si en las últimas 36 h pasó una crecida por la estación (pico de 300 m³/s o más, un 20 % sobre el
+// caudal de ahora), esa agua todavía puede estar en camino a la ciudad. Devuelve las horas desde el pico.
+function passedPeak(s) {
+  if (!s.peak_72h || s.peak_72h.value < 300 || s.peak_72h.value < 1.2 * (s.value || 0)) return null;
+  const hours = s.downstream.filter(isCity).map((l) => l.hours_max || 0);
+  const since = (Date.now() - new Date(s.peak_72h.time_local).getTime()) / HOUR_MS;
+  return since <= Math.min(36, hours.length ? Math.max(...hours) : 36) ? Math.round(since) : null;
+}
+
+// Lo que le importa al Bajo Piura, en una línea: qué viene de aguas arriba y, si el caudal sube, cuándo
+// llegaría a la ciudad. Además de la tendencia, se mira si en las últimas 36 h pasó una crecida por
+// Ñácara o Tambogrande que todavía puede estar en camino. Devuelve texto plano.
+function bajoSummary(by, data) {
+  const up = UPSTREAM.map((c) => by[c]).filter(Boolean);
+  const ok = up.filter((s) => isLive(s, data));
+  const names = (list) => list.map((s) => s.name).join(" y ");
+  // Un último dato en color cuenta como si la estación siguiera sobre el umbral, con su hora.
+  const high = up.filter((s) => toneOf(s, data) !== "none" && s.status !== "normal");
+  const rising = ok.filter((s) => s.trend.label === "subiendo");
+  // Una estación cortada mientras subía también cuenta, con su último dato.
+  const risingOld = up.filter((s) => !isLive(s, data) && !high.includes(s) && s.value !== null && !oldExpired(s) && lastTrend(s) === "subiendo");
+  const noData = up.filter((s) => !isLive(s, data) && !high.includes(s) && !risingOld.includes(s));
+  const since = (s) => ` (último dato ${atTime(s.time_local)}; sin dato desde entonces)`;
+  const level = (s) => `${s.name} en ${STATUS[s.status].label.toLowerCase()}${isLive(s, data) ? "" : since(s)}`;
+  const what = high.length ? listJoin(high.map(level))
+    : [rising.length ? `el caudal sube en ${names(rising)}` : "", ...risingOld.map((s) => `el caudal subía en ${s.name}${since(s)}`)].filter(Boolean).join("; ");
+  const moving = up.map((s) => arrival(s, data)).filter((a) => a.moving);
+  if (moving.length) {
+    const first = Math.min(...moving.map((a) => a.from));
+    const last = Math.max(...moving.map((a) => a.to));
+    return `${what}. Esa agua llegaría a la ciudad ${windowText(first, last)} (estimación${moving.some((a) => a.old) ? " con el último dato" : ""}).`;
+  }
+  if (high.length || rising.length || risingOld.length) return `${what}.`;
+  const onTheWay = ok.filter((s) => passedPeak(s) !== null);
+  // Con dos estaciones son dos oraciones: la segunda empieza con mayúscula.
+  if (onTheWay.length) return onTheWay.map((s, i) => `${i ? "Por" : "por"} ${s.name} pasó una crecida hace ${passedPeak(s)} h (máximo de ${val(s.peak_72h.value, s.unit)}). Esa agua puede estar en camino a la ciudad (estimación del observatorio).`).join(" ");
+  if (noData.length) return `sin dato reciente de ${names(noData)}.`;
+  return `aguas arriba (${names(up).replace(/Puente /g, "")}), caudal normal y sin subir.`;
+}
+
+function windowText(fromIso, toIso) {
+  if (day(fromIso) === day(toIso)) return `el ${day(fromIso)}, entre las ${hour(fromIso)} y las ${hour(toIso)}`;
+  return `entre el ${day(fromIso)} a las ${hour(fromIso)} y el ${day(toIso)} a las ${hour(toIso)}`;
+}
+
+// Llegada estimada a la ciudad: solo si la estación está sobre un umbral o subiendo. Con dato al día,
+// es la hora que calcula el pipeline. Si la estación se cortó, se calcula aquí desde la hora de su último
+// dato con los mismos tiempos de tránsito (transit.yml, que llegan en latest.json): «estimación con el
+// último dato». Devuelve la ventana en milisegundos (from, to).
+function arrival(s, data) {
+  const live = isLive(s, data);
+  if (s.value === null || !s.time_local) return { text: "Sin dato", moving: false };
+  const links = s.downstream.filter((l) => isCity(l) && typeof l.hours_min === "number" && typeof l.hours_max === "number");
+  const trend = live ? s.trend.label : lastTrend(s);
+  const moving = (hasThresholds(s) && LEVEL_RANK[s.status] > 0) || trend === "subiendo";
+  if (!moving || !links.length) return { text: live ? "Sin subida ahora" : "Sin dato reciente", moving: false };
+  // Una estación cortada hace 24 horas o más, o cuya ventana ya terminó, no da hora de llegada (D49).
+  if (!live && oldExpired(s)) return { text: "Sin dato reciente", moving: false, passed: travelWindow(s).to < Date.now(), old: true };
+  const t0 = new Date(s.time_local).getTime();
+  const from = Math.min(...links.map((l) => (live && l.eta_from_local ? new Date(l.eta_from_local).getTime() : t0 + l.hours_min * HOUR_MS)));
+  const to = Math.max(...links.map((l) => (live && l.eta_to_local ? new Date(l.eta_to_local).getTime() : t0 + l.hours_max * HOUR_MS)));
+  if (to < Date.now()) return { text: "La hora estimada ya pasó", moving: false, passed: true, old: !live };
+  return { text: windowText(from, to), moving: true, from, to, old: !live };
+}
+
+// «Está al 60 % del umbral amarillo, 900 m³/s.» o «Está sobre el umbral rojo, 1 900 m³/s.»
+function thresholdText(s) {
+  if (s.status === "rojo" && s.thresholds.red !== null) return `sobre el umbral rojo, ${val(s.thresholds.red, s.unit)}`;
+  if (s.next_threshold && s.pct_next !== null) return `${num(s.pct_next)}${NBSP}% del umbral ${TH_NAME[s.next_threshold]}, ${val(s.thresholds[s.next_threshold], s.unit)}`;
+  return "";
+}
+
+// ---------- Grupos de estaciones ----------
+
+// El cauce de cada río y, aparte, los afluentes del Piura en la sierra.
+function riverGroups(data) {
+  const byRiver = {};
+  for (const s of data.stations) (byRiver[s.river_id] ||= []).push(s);
+  const groups = [];
+  for (const [rid, list] of Object.entries(byRiver)) {
+    list.sort((a, b) => a.order - b.order);
+    const context = !!data.summary.find((r) => r.river_id === rid)?.context_only;
+    if (rid === "piura") {
+      groups.push({ id: "piura", rid, title: "Río Piura", list: list.filter((s) => s.key) });
+      groups.push({ id: "afluentes", rid, title: "Afluentes del Piura en la sierra", list: list.filter((s) => !s.key) });
+    } else {
+      groups.push({ id: rid, rid, title: RIVER_NAME[rid] || list[0].river, list, context });
+    }
+  }
+  return groups.filter((g) => g.list.length);
+}
+
+// Las 72 horas en la misma escala de tiempo para todas: una estación sin dato reciente termina antes.
+function sparkline(station, cls = "spark") {
+  const { tMin, tMax } = window72();
+  const pts = seriesOf(station).filter(([t, v]) => v !== null && t >= tMin);
+  if (pts.length < 2) return "";
+  const vs = pts.map(([, v]) => v);
+  let lo = Math.min(...vs), hi = Math.max(...vs);
+  if (hi === lo) { hi += 1; lo -= 1; }
+  const W = 120, H = 28;
+  const d = pts.map(([t, v], i) => `${i ? "L" : "M"}${((t - tMin) / (tMax - tMin) * W).toFixed(1)},${(H - 3 - (v - lo) / (hi - lo) * (H - 6)).toFixed(1)}`).join("");
+  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="series c3" d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+// ---------- Línea de actualización, «EN VIVO» y aviso de lluvias ----------
+
+// «Actualizado hace 20 min · 5 dic, 12:20, hora de Perú · datos provisionales de SENAMHI». Va en la
+// barra superior (escritorio) y en el panel (celular): en cada elemento con data-updated.
+function renderHeader(data, fromCache) {
+  const gen = data.generated_at_utc;
+  let html = `Actualizado ${ago(gen)} · ${dayHour(gen)}, hora de Perú · datos provisionales de SENAMHI`;
+  if (fromCache) html += " · no se pudo actualizar: se muestran los últimos datos guardados en este teléfono";
+  // Una fuente caída no merece un recuadro: si eso deja un dato atrasado, lo avisa el recuadro de abajo.
+  const failed = data.sources.filter((s) => !s.ok).length;
+  if (failed) html += ` · ${failed === 1 ? "1 fuente no respondió" : `${failed} fuentes no respondieron`} (<a href="estado.html">ver</a>)`;
+  document.querySelectorAll("[data-updated]").forEach((el) => { el.innerHTML = html; });
+  renderLive(data, fromCache);
+
+  if (!$("stale")) return;
+  const stale = data.stations.filter((s) => s.key && isStale(s.time_local, data));
+  const senamhi = `<a href="${safeUrl(data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>`;
+  let msg = "";
+  if (isStale(gen, data)) {
+    msg = `Datos desactualizados: la última actualización fue ${ago(gen)}. Consulte el ${senamhi}.`;
+  } else if (stale.length) {
+    msg = `Sin dato reciente de ${listJoin(stale.map((s) => `${esc(s.name)} (${s.time_local ? `último dato ${ago(s.time_local)}` : "sin dato en 72 horas"})`))}.`;
+  }
+  $("stale").hidden = !msg;
+  // role="alert": solo se reescribe si el texto cambió, para que no se anuncie en cada refresco.
+  if (state.staleMsg !== msg) {
+    state.staleMsg = msg;
+    $("stale").innerHTML = msg ? `${icon("circle-alert")}<span>${msg}</span>` : "";
+  }
+}
+
+// «EN VIVO» con pulso solo si la última actualización tiene menos de 3 horas (principio 1), viene de la
+// red y alguna estación principal tiene dato al día. Si no, en gris: «DATO GUARDADO» si es la copia del
+// teléfono; «SIN DATO RECIENTE» en los demás casos.
+function renderLive(data, fromCache) {
+  const tag = $("live-tag");
+  if (!tag) return;
+  const old = isStale(data.generated_at_utc, data) || !!fromCache || !data.stations.some((s) => s.key && isLive(s, data));
+  tag.hidden = false;
+  tag.removeAttribute("aria-hidden");
+  tag.classList.toggle("is-old", old);
+  tag.classList.remove("sk");
+  tag.innerHTML = `<span class="pulse" aria-hidden="true"></span>${!old ? "EN VIVO" : fromCache ? "DATO GUARDADO" : "SIN DATO RECIENTE"}`;
+  tag.title = `Última actualización: ${dayHour(data.generated_at_utc)}, hora de Perú`;
+}
+
+// Aviso de lluvias de SENAMHI de nivel 3 o más, en una línea. Devuelve HTML o "".
+function rainNoticeHtml(data) {
+  const rain = data.weather_warnings.filter((w) => isRain(w.title) && (w.level_code || 0) >= 3)
+    .sort((a, b) => (b.level_code || 0) - (a.level_code || 0));
+  if (!rain.length) return "";
+  const span = (w) => (w.status === "Próximo" ? `del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}` : `vigente hasta el ${senamhiDate(w.end)}`);
+  // «Vigente hasta el 5 dic.» / «Dos avisos: uno vigente hasta el 5 dic y otro del 6 al 8 dic.»
+  const count = { 2: "Dos", 3: "Tres", 4: "Cuatro" }[rain.length] || rain.length;
+  const parts = rain.map((w, i) => `${i ? "otro" : "uno"} ${span(w)}`);
+  const text = rain.length === 1
+    ? `${span(rain[0]).charAt(0).toUpperCase()}${span(rain[0]).slice(1)}.`
+    : `${count} avisos: ${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}.`;
+  return `<div class="notice">${icon("cloud-rain")}<p><strong>Aviso de lluvias de SENAMHI, nivel ${warningLevel(rain[0].level)}.</strong> ${text} <a href="avisos.html">Ver avisos</a></p></div>`;
+}
+
+// ---------- Compartir el boletín ----------
+
+// Botones de compartir de la página: [data-share="wa"], [data-share="copy"] y su mensaje [data-share="msg"].
+// Sin conexión quedan apuntando al archivo de texto.
+async function setupShare() {
+  if (!document.querySelector('[data-share="copy"]')) return;
+  let text = "";
+  try {
+    const res = await fetch(BULLETIN_URL, { cache: "no-cache" });
+    if (res.ok) text = await res.text();
+  } catch (_) { /* sin conexión: los botones quedan apuntando al archivo */ }
+  if (!text) return;
+  state.bulletin = text;
+  const pre = document.querySelector("pre.bulletin");
+  if (pre) pre.textContent = text.trim();
+  bindShare(document);
+}
+
+function bindShare(root) {
+  const text = state.bulletin;
+  if (!text) return;
+  root.querySelectorAll('[data-share="wa"]').forEach((a) => { a.href = "https://wa.me/?text=" + encodeURIComponent(text); });
+  root.querySelectorAll('[data-share="copy"]').forEach((btn) => {
+    const msg = btn.parentElement.parentElement.querySelector('[data-share="msg"]');
+    btn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        if (msg) msg.textContent = "Boletín copiado. Péguelo en WhatsApp.";
+      } catch (_) {
+        if (msg) msg.textContent = "No se pudo copiar. Use «Enviar por WhatsApp».";
+      }
+    };
+  });
+}
+
+// ---------- Carga de los datos ----------
+
+// Qué estaciones tienen dato al día. Cambia con el reloj aunque el JSON sea el mismo.
+function liveKey(data) {
+  return data.stations.map((s) => (isLive(s, data) ? 1 : 0)).join("");
+}
+
+function readCache() {
+  try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (_) { return null; }
+}
+
+// Un solo latest.json por carga. Si hay copia guardada en el teléfono, se muestra primero; si la descarga
+// falla, se queda la copia, con su hora. hooks: render(data, fromCache), failed() si no hay nada que mostrar.
+function startData(hooks) {
+  const draw = (data, fromCache) => {
+    state.data = data;
+    state.fromCache = fromCache;
+    state.liveKey = liveKey(data);
+    hooks.render(data, fromCache);
+  };
+  async function load() {
+    if (!state.data) {
+      const cached = readCache();
+      if (cached) draw(cached, true);
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    // La portada pide latest.json desde <head>, antes de que lleguen los scripts (window.obsLatest): la
+    // primera carga usa esa misma respuesta, sin pedirla dos veces.
+    const primed = window.obsLatest;
+    window.obsLatest = null;
+    try {
+      const res = primed
+        ? await Promise.race([primed, new Promise((resolve) => { ctrl.signal.addEventListener("abort", () => resolve(null)); })])
+        : await fetch(DATA_URL, { cache: "no-cache", signal: ctrl.signal });
+      if (!res) throw new Error("Sin respuesta de " + DATA_URL);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      // Con los mismos datos solo cambia la línea de actualización, salvo que una estación haya dejado
+      // de tener dato al día: entonces se vuelve a dibujar todo sin su estado.
+      const same = state.data && !state.fromCache && data.generated_at_utc === state.data.generated_at_utc && liveKey(data) === state.liveKey;
+      if (same) {
+        renderHeader(data, false);
+      } else {
+        draw(data, false);
+        setupShare();
+      }
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) { /* almacenamiento no disponible */ }
+    } catch (err) {
+      console.error(err);
+      const cached = state.data ? null : readCache();
+      if (cached) {
+        draw(cached, true);
+      } else if (!state.data) {
+        hooks.failed();
+      } else {
+        // Sin conexión con la página abierta: se vuelve a mirar qué estaciones siguen al día, para que un
+        // estado no parezca actual indefinidamente, y la línea de «Actualizado hace…» sigue avanzando.
+        if (liveKey(state.data) !== state.liveKey) draw(state.data, true);
+        else renderHeader(state.data, true);
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+  setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
+  load();
+}

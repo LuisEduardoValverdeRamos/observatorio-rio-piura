@@ -1,6 +1,11 @@
 """Arma los mapas base del sitio con geometría de OpenStreetMap.
 
-- site/_inc/mapa.svg: cuencas de los ríos Piura y Chira (portada).
+- site/_inc/mapa-base.html: mapa liviano de la portada (D51). Un SVG con la geometría (mar, tierra,
+  lagunas, frontera, afluentes, ríos Piura y Chira, el Bajo Piura rayado) y un JSON con los rótulos,
+  el encuadre inicial y la posición de las estaciones de stations.yml. Los colores van por clases y
+  variables de CSS (modo oscuro sin otro archivo); los trazos no cambian de grosor con el zoom.
+- site/geo/cuencas.json: la misma geometría en GeoJSON, para el mapa interactivo (MapLibre). Se pide
+  solo junto con MapLibre, no en la carga inicial.
 - site/_inc/mapa-bajo.svg: el río Piura de la ciudad al mar (página Bajo Piura).
 
 Uso, desde la raíz del proyecto:
@@ -10,9 +15,9 @@ Uso, desde la raíz del proyecto:
 osm.json, osm2.json y osm3.json son las respuestas de Overpass a las consultas q.txt, q2.txt y q3.txt
 (no se versionan: pesan 4 MB). geometria.json es su versión simplificada y sí se versiona.
 
-Los mapas son dibujos estáticos: ríos, costa, lagunas, reservorios y ciudades. Las estaciones las pone
-el navegador con los datos de la hora (site/js/app.js), con la misma proyección: los atributos
-data-lon0, data-lat0, data-kx y data-ky del <svg> la describen.
+Los mapas son dibujos estáticos. Las estaciones y los rótulos los pone el navegador en HTML
+(site/js/principal.js y site/js/app.js), con la misma proyección: los atributos data-lon0, data-lat0,
+data-kx y data-ky del <svg> la describen.
 
 Datos de los mapas: © colaboradores de OpenStreetMap (ODbL).
 """
@@ -25,11 +30,15 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import yaml
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-OUT = ROOT / "site" / "_inc" / "mapa.svg"
+OUT_BASE = ROOT / "site" / "_inc" / "mapa-base.html"
+OUT_GEO = ROOT / "site" / "geo" / "cuencas.json"
 OUT_BAJO = ROOT / "site" / "_inc" / "mapa-bajo.svg"
 GEOM = HERE / "geometria.json"
+STATIONS = ROOT / "pipeline" / "config" / "stations.yml"
 
 
 @dataclass(frozen=True)
@@ -70,22 +79,40 @@ LAKES = ["Laguna La Niña", "Laguna Ramón", "Laguna Ñapique"]
 RESERVOIRS = ["Reservorio de Poechos", "Reservorio San Lorenzo"]
 BAJO_WATER = ["Laguna La Niña", "Laguna Ramón", "Laguna Ñapique", "Laguna Ñapique Chico", "Estuario de Virrilá"]
 
-# Rótulos: (nombre en OSM, texto, dx, dy, ancla). Los del Bajo Piura y la sierra van como zonas.
+# Pueblos rotulados en el mapa de la portada: (nombre en OSM, texto, dx, dy, ancla), con el
+# desplazamiento del rótulo en píxeles de pantalla. Amotape no va: ahí está el punto de Puente Simón
+# Rodríguez. Chulucanas, Tambogrande y Piura se corren para no tapar el punto de su estación.
 TOWNS = [
-    ("Piura", "Piura", 13, 4, "start"),
-    ("Catacaos", "Catacaos", 7, 5, "start"),
-    ("Sechura", "Sechura", -7, 4, "end"),
-    ("Sullana", "Sullana", 2, 15, "middle"),
-    ("Paita", "Paita", 0, 15, "middle"),
-    ("Chulucanas", "Chulucanas", -3, 17, "end"),
-    ("Tambogrande", "Tambogrande", 6, -8, "start"),
-    ("Morropón", "Morropón", 7, 10, "start"),
-    ("Canchaque", "Canchaque", -2, 15, "middle"),
-    ("Huarmaca", "Huarmaca", -6, 4, "end"),
-    ("Chalaco", "Chalaco", 7, 2, "start"),
+    ("Piura", "Piura", 14, 4, "start"),
+    ("Catacaos", "Catacaos", 8, 5, "start"),
+    ("Sechura", "Sechura", -8, 4, "end"),
+    ("Sullana", "Sullana", 2, 16, "middle"),
+    ("Paita", "Paita", 0, 16, "middle"),
+    ("Chulucanas", "Chulucanas", -14, 4, "end"),
+    ("Tambogrande", "Tambogrande", 14, -8, "start"),
+    ("Morropón", "Morropón", 8, 10, "start"),
+    ("Canchaque", "Canchaque", -2, 16, "middle"),
+    ("Huarmaca", "Huarmaca", -8, 4, "end"),
+    ("Chalaco", "Chalaco", 8, 4, "start"),
     ("Ayabaca", "Ayabaca", 0, -8, "middle"),
-    ("Amotape", "Amotape", 2, -9, "middle"),
 ]
+# Zonas, mar y ríos: (lat, lon, texto, clase, dx, dy, ancla).
+AREAS = [
+    (-5.47, -80.56, "BAJO PIURA", "lb-area", 0, 0, "start"),
+    (-5.47, -80.56, "sin estación de medición", "lb-sub", 0, 16, "start"),
+    (-4.98, -79.75, "SIERRA", "lb-area", 0, 0, "middle"),
+    (-4.33, -79.80, "ECUADOR", "lb-area", 0, 0, "middle"),
+    (-5.20, -81.12, "Océano Pacífico", "lb-sea", 0, 0, "middle"),
+    (-4.99, -80.86, "Río Chira", "lb-river", 0, 0, "middle"),
+    (-5.04, -80.43, "Río Piura", "lb-river", 0, 0, "middle"),
+    (-4.66, -80.60, "Poechos", "lb-place", 0, 0, "end"),
+]
+# Encuadre inicial de la portada: de la frontera con Ecuador al Bajo Piura. Se puede mover hasta el marco BASIN.
+VIEW_NW = (-4.24, -81.27)
+VIEW_SE = (-5.74, -79.60)
+# Escala de la portada en escritorio (píxeles por unidad del dibujo): con ella se fija el grosor inicial de
+# la franja rayada del Bajo Piura, que el navegador recalcula al acercar o alejar.
+DESK_SCALE = 2.44
 TOWN_BOX = {"Chalaco": (-5.2, -4.9), "Salitral": (-5.4, -5.3)}  # hay dos pueblos con ese nombre: se toma el de la sierra
 
 # Mapa del Bajo Piura: cada distrito se rotula en su capital (Cucungará es la capital de Cura Mori;
@@ -315,63 +342,109 @@ def label(x, y, text, cls, anchor="start"):
     return f'<text class="{cls}" x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}">{text}</text>'
 
 
-def build(g: dict) -> str:
+def land_far(coast, frame: Frame = BASIN) -> list[tuple[float, float]]:
+    """Tierra de la portada: la costa de norte a sur, cerrada muy lejos al este, para que el dibujo
+    cubra cualquier encuadre de la pantalla y cualquier desplazamiento dentro del marco."""
+    lines = sorted((l for l in coast if l[0] != l[-1]), key=lambda l: -l[0][0])
+    main = []
+    for l in lines:
+        main += l
+    pts = simplify([frame.project(*p) for p in main], 0.12)
+    (x0, y0), (x1, y1) = pts[0], pts[-1]
+    return [(x0 - 40, -700), *pts, (x1 - 60, frame.height + 700), (frame.width + 900, frame.height + 700), (frame.width + 900, -700)]
+
+
+def base_layers(g: dict) -> dict[str, list[list[tuple[float, float]]]]:
+    """Capas del mapa de la portada, en coordenadas del marco BASIN, ya simplificadas (unos 60 m)."""
     piura = max(g["rivers"]["piura"], key=len)
     upper, lower = split_at_city(piura)
-    chira = [seg for line in g["rivers"]["chira"] for seg in clip(line)]
-    tribs = [seg for line in g["tributaries"] for seg in clip(line)]
-    border = [seg for line in g["border"] for seg in clip(line)]
-    t = g["towns"]
+    clipped = lambda key: [seg for line in g[key] for seg in clip(line)]
+    tol = 0.12
+    proj = lambda lines, t=tol: [simplify([BASIN.project(*p) for p in l], t) for l in lines]
+    return {
+        "land": [land_far(g["coast"])],
+        "lake": proj(g["lakes"] + g["reservoirs"], 0.25),
+        "border": proj(clipped("border"), 0.3),
+        "trib": proj(clipped("tributaries")),
+        "canal": proj(g["canal"]),
+        "river": proj([seg for line in g["rivers"]["chira"] for seg in clip(line)] + [upper]),
+        # El río Piura de la ciudad al mar: sin estación de medición.
+        "gap": proj([lower]),
+    }
 
-    towns = []
-    for name, text, dx, dy, anchor in TOWNS:
-        if name not in t:
-            continue
-        x, y = project(*t[name])
-        towns.append(f'<circle class="m-town" cx="{x:.1f}" cy="{y:.1f}" r="1.8"/>' + label(x + dx, y + dy, text, "m-name", anchor))
 
-    px, py = project(-5.42, -80.62)
-    sx, sy = project(-4.84, -79.62)
-    ox, oy = project(-5.33, -81.19)
-    ex, ey = project(-4.31, -79.62)
-    nx, ny = project(-5.83, -80.42)
-    qx, qy = project(-4.66, -80.60)
-    bx, by = project(-5.33, -80.68)
+def d_attr(line, close=False) -> str:
+    return "M" + " ".join(f"{x:.1f} {y:.1f}" for x, y in line) + ("Z" if close else "")
 
-    parts = [
-        f'<svg class="basin-map" viewBox="0 0 {BASIN.width:.0f} {BASIN.height:.0f}" role="group" aria-labelledby="map-title" '
-        f'data-lon0="{BASIN.west}" data-lat0="{BASIN.north}" data-kx="{BASIN.kx:.4f}" data-ky="{BASIN.ky:.4f}">',
-        '<title id="map-title">Mapa de las cuencas de los ríos Piura y Chira, con las estaciones de medición. '
-        "El río Piura baja de la sierra, pasa por Chulucanas, Tambogrande y la ciudad de Piura, y sigue por el Bajo Piura "
-        "hasta la laguna La Niña. El río Chira pasa por el reservorio Poechos y Sullana y llega al mar cerca de Amotape.</title>",
-        # El dibujo base es decorativo para el lector de pantalla: lo que se lee son las estaciones.
-        '<g aria-hidden="true">',
-        f'<rect class="m-sea" x="0" y="0" width="{BASIN.width:.0f}" height="{BASIN.height:.0f}"/>',
-        f'<path class="m-land" d="{land(g["coast"])}"/>',
-        '<g class="m-lake">' + "".join(f'<path d="{path(l, 0.5, True)}"/>' for l in g["lakes"]) + "</g>",
-        '<g class="m-border">' + "".join(f'<path d="{path(l, 0.8)}"/>' for l in border) + "</g>",
-        '<g class="m-trib">' + "".join(f'<path d="{path(l, 0.5)}"/>' for l in tribs) + "</g>",
-        '<g class="m-canal">' + "".join(f'<path d="{path(l, 0.5)}"/>' for l in g["canal"]) + "</g>",
-        '<g class="m-reservoir">' + "".join(f'<path d="{path(l, 0.35, True)}"/>' for l in g["reservoirs"]) + "</g>",
-        '<g class="m-river">' + "".join(f'<path d="{path(l)}"/>' for l in chira) + f'<path d="{path(upper)}"/></g>',
-        f'<path class="m-gap" d="{path(lower)}"/>',
-        f'<ellipse class="m-zone" cx="{bx:.1f}" cy="{by + 14:.1f}" rx="33" ry="45" transform="rotate(24 {bx:.1f} {by + 14:.1f})"/>',
-        "<g>" + "".join(towns) + "</g>",
-        label(px + 30, py + 2, "BAJO PIURA", "m-area"),
-        label(px + 30, py + 14, "sin estaciones", "m-note"),
-        label(sx, sy, "SIERRA", "m-area", "middle"),
-        label(ox, oy, "Océano", "m-water"),
-        label(ox, oy + 12, "Pacífico", "m-water"),
-        label(ex, ey, "ECUADOR", "m-country", "middle"),
-        label(nx, ny, "Laguna La Niña", "m-water", "middle"),
-        label(qx, qy, "Poechos", "m-name", "end"),
-        label(*project(-4.98, -80.95), "Río Chira", "m-rivername", "middle"),
-        label(*project(-5.08, -80.40), "Río Piura", "m-rivername", "middle"),
-        "</g>",
-        '<g id="map-stations"></g>',
+
+def stations_on_map() -> list[list]:
+    """Código y coordenadas de las estaciones dentro del marco, para los puntos de la pantalla de carga."""
+    cfg = yaml.safe_load(STATIONS.read_text(encoding="utf-8"))
+    return [[s["code"], s["lat"], s["lon"]] for s in cfg["stations"] if inside([(s["lat"], s["lon"])], BASIN, 0)]
+
+
+def build_base(g: dict) -> str:
+    """Mapa liviano de la portada (D51): SVG con clases de CSS y un JSON con rótulos y encuadre."""
+    layers = base_layers(g)
+    nw, se = BASIN.project(*VIEW_NW), BASIN.project(*VIEW_SE)
+    view = [round(nw[0], 1), round(nw[1], 1), round(se[0] - nw[0], 1), round(se[1] - nw[1], 1)]
+    u = 1 / DESK_SCALE  # unidades del dibujo por píxel de pantalla, en el encuadre de escritorio
+    group = lambda cls, key, close=False: f'<g class="{cls}">' + "".join(f'<path d="{d_attr(l, close)}"/>' for l in layers[key]) + "</g>"
+    gap = d_attr(layers["gap"][0])
+    svg = [
+        f'<svg class="basin-map basemap" id="basemap" viewBox="{" ".join(map(str, view))}" preserveAspectRatio="xMidYMid meet" '
+        f'aria-hidden="true" focusable="false" data-lon0="{BASIN.west}" data-lat0="{BASIN.north}" data-kx="{BASIN.kx:.4f}" data-ky="{BASIN.ky:.4f}">',
+        f'<defs><pattern id="mb-hatch" width="{7 * u:.2f}" height="{7 * u:.2f}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+        f'<line x1="0" y1="0" x2="0" y2="{7 * u:.2f}" stroke-width="{1.6 * u:.2f}"/></pattern></defs>',
+        '<rect class="mb-sea" x="-900" y="-900" width="2400" height="2400"/>',
+        f'<path class="mb-land" d="{d_attr(layers["land"][0], True)}"/>',
+        group("mb-lake", "lake", True),
+        group("mb-border", "border"),
+        group("mb-trib", "trib"),
+        group("mb-canal", "canal"),
+        f'<path class="mb-band" d="{gap}" stroke-width="{26 * u:.1f}"/>',
+        group("mb-river", "river"),
+        f'<path class="mb-gap" d="{gap}"/>',
         "</svg>",
     ]
-    return "\n".join(parts) + "\n"
+    towns = [
+        [*g["towns"][name], text, "lb-town", dx, dy, anchor]
+        for name, text, dx, dy, anchor in TOWNS
+        if name in g["towns"]
+    ]
+    data = {
+        "view": view,
+        "bounds": [0, 0, BASIN.width, BASIN.height],
+        "labels": towns + [list(a) for a in AREAS],
+        "stations": stations_on_map(),
+    }
+    script = f'<script type="application/json" id="mapa-datos">{json.dumps(data, ensure_ascii=False, separators=(",", ":"))}</script>'
+    return "\n".join(svg) + "\n" + script + "\n"
+
+
+def build_geojson(g: dict) -> str:
+    """La geometría de la portada en GeoJSON (longitud, latitud), para MapLibre. Cada objeto lleva su capa en «k»."""
+    layers = base_layers(g)
+    to_ll = lambda line: [[round(BASIN.west + x / BASIN.kx, 4), round(BASIN.north - y / BASIN.ky, 4)] for x, y in line]
+    features = []
+    for key, lines in layers.items():
+        for line in lines:
+            coords = to_ll(line)
+            if key in ("land", "lake"):
+                if coords[0] != coords[-1]:
+                    coords.append(coords[0])
+                geom = {"type": "Polygon", "coordinates": [coords]}
+            else:
+                geom = {"type": "LineString", "coordinates": coords}
+            features.append({"type": "Feature", "properties": {"k": key}, "geometry": geom})
+    collection = {
+        "type": "FeatureCollection",
+        "attribution": "© colaboradores de OpenStreetMap (ODbL)",
+        "bounds": [BASIN.west, BASIN.south, BASIN.east, BASIN.north],
+        "view": [VIEW_NW[1], VIEW_SE[0], VIEW_SE[1], VIEW_NW[0]],
+        "features": features,
+    }
+    return json.dumps(collection, ensure_ascii=False, separators=(",", ":"))
 
 
 def build_bajo(g: dict) -> str:
@@ -448,10 +521,12 @@ def main() -> int:
     if "--osm" in sys.argv:
         GEOM.write_text(json.dumps(from_osm(), ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
     g = json.loads(GEOM.read_text(encoding="utf-8"))
-    OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(build(g), encoding="utf-8", newline="\n")
+    OUT_BASE.parent.mkdir(exist_ok=True)
+    OUT_GEO.parent.mkdir(exist_ok=True)
+    OUT_BASE.write_text(build_base(g), encoding="utf-8", newline="\n")
+    OUT_GEO.write_text(build_geojson(g), encoding="utf-8", newline="\n")
     OUT_BAJO.write_text(build_bajo(g), encoding="utf-8", newline="\n")
-    for out in (OUT, OUT_BAJO):
+    for out in (OUT_BASE, OUT_GEO, OUT_BAJO):
         print(out, f"{out.stat().st_size / 1024:.1f} KB")
     print(f"geometria.json {GEOM.stat().st_size / 1024:.0f} KB")
     return 0

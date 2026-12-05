@@ -2,22 +2,19 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bajo Piura · Observatorio Río Piura</title>
 <meta name="description" content="Mapa del río Piura de la ciudad al mar, por Catacaos, Cura Mori, El Tallán, La Arena, La Unión y Sechura: cómo está el río en la ciudad y qué viene de aguas arriba.">
-<meta name="theme-color" content="#0f2e44">
-<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css">
+<!--@include head.html-->
 <noscript><style>#updated { display: none; }</style></noscript>
 </head>
-<body>
+<body class="page">
 <!--@include header.html-->
 
 <main id="contenido">
   <section class="band band-top">
     <div class="wrap">
       <h1>Bajo Piura</h1>
-      <p class="updated" id="updated">Cargando datos…</p>
+      <p class="updated" id="updated" data-updated>Cargando datos…</p>
       <div class="banner" id="stale" role="alert" hidden></div>
       <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
       <div class="bajo-cols">
@@ -52,6 +49,8 @@
 </main>
 
 <!--@include footer.html-->
+<script src="js/comun.js" defer></script>
+<script src="js/ui.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>

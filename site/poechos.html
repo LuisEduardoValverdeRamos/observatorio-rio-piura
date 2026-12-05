@@ -2,22 +2,19 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Poechos y reservorios · Observatorio Río Piura</title>
 <meta name="description" content="Llenado de los reservorios Poechos y San Lorenzo, y cuánta agua descarga Poechos al río Chira según el informe diario del Proyecto Especial Chira-Piura (PECHP).">
-<meta name="theme-color" content="#0f2e44">
-<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css">
+<!--@include head.html-->
 <noscript><style>#updated { display: none; }</style></noscript>
 </head>
-<body>
+<body class="page">
 <!--@include header.html-->
 
 <main id="contenido">
   <section class="band band-top">
     <div class="wrap">
       <h1>Poechos y reservorios</h1>
-      <p class="updated" id="updated">Cargando datos…</p>
+      <p class="updated" id="updated" data-updated>Cargando datos…</p>
       <div class="banner" id="stale" role="alert" hidden></div>
       <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
       <p class="lead">Poechos está en el río Chira. Sus descargas van hacia Sullana y Amotape, no al Bajo Piura. <a href="rio.html#poechos">Ver&nbsp;por&nbsp;qué</a></p>
@@ -30,6 +27,8 @@
 </main>
 
 <!--@include footer.html-->
+<script src="js/comun.js" defer></script>
+<script src="js/ui.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>
