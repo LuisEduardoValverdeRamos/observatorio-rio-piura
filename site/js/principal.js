@@ -785,7 +785,11 @@ async function loadImpacts() {
   if (state.view === "station") renderLadder();
 }
 
-// Últimas 24 horas antes del último dato: último, media, máximo y mínimo, con su hora.
+// Con menos datos que estos en 24 horas no se calcula la media.
+const MIN_24H = 12;
+
+// Últimas 24 horas antes del último dato: último, media, máximo y mínimo, con su hora. Con menos de
+// MIN_24H datos no hay media (mean null).
 function last24(s) {
   const pts = seriesOf(s).filter(([, v]) => v !== null);
   if (!pts.length) return null;
@@ -793,7 +797,8 @@ function last24(s) {
   const win = pts.filter(([t]) => t > tEnd - DAY_MS);
   const max = win.reduce((a, p) => (p[1] > a[1] ? p : a));
   const min = win.reduce((a, p) => (p[1] < a[1] ? p : a));
-  return { last: pts[pts.length - 1], mean: win.reduce((a, p) => a + p[1], 0) / win.length, max, min, n: win.length };
+  const mean = win.length >= MIN_24H ? win.reduce((a, p) => a + p[1], 0) / win.length : null;
+  return { last: pts[pts.length - 1], mean, max, min, n: win.length };
 }
 
 // Llegada a la ciudad desde una estación de aguas arriba (Ñácara, Tambogrande). Estimación del observatorio.
@@ -885,11 +890,11 @@ function stationHtml(s, data) {
       <h3 id="h-24">${live ? "Últimas 24 horas" : "Las 24 horas antes del último dato"}</h3>
       <table class="tbl"><tbody>
         <tr><th scope="row">Último dato (${live ? hour(h24.last[0]) : dayHour(h24.last[0])})</th><td class="num b">${val(h24.last[1], s.unit)}</td></tr>
-        <tr><th scope="row">Media</th><td class="num">${val(h24.mean, s.unit)}</td></tr>
+        ${h24.mean !== null ? `<tr><th scope="row">Media</th><td class="num">${val(h24.mean, s.unit)}</td></tr>` : ""}
         <tr><th scope="row">Máximo (${dayHour(h24.max[0])})</th><td class="num">${val(h24.max[1], s.unit)}</td></tr>
         <tr><th scope="row">Mínimo (${dayHour(h24.min[0])})</th><td class="num">${val(h24.min[1], s.unit)}</td></tr>
       </tbody></table>
-      <p class="t12 muted">Calculado por el observatorio con ${h24.n} datos horarios de SENAMHI.</p>
+      <p class="t12 muted">${h24.mean !== null ? `Calculado por el observatorio con ${h24.n} datos horarios de SENAMHI.` : `Solo ${h24.n === 1 ? "1 dato" : `${h24.n} datos`} en las últimas 24 horas: no se calcula la media.`}</p>
     </section>` : ""}
 
     <section class="sec" aria-labelledby="h-ladder">
