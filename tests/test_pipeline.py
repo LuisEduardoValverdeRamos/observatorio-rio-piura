@@ -172,6 +172,20 @@ def test_menu_has_two_groups_and_the_footer_keeps_the_rest(tmp_path):
     assert 'href="glosario.html"' in foot and 'href="estado.html"' in foot and 'href="que-hacer.html"' in foot
 
 
+def test_capacity_table_lives_in_impactos(tmp_path):
+    from pipeline.build_site import build
+
+    out = build(tmp_path / "sitio")
+    impacts = (out / "impactos.html").read_text(encoding="utf-8")
+    # «¿Cuánto aguanta el río?» con su tabla y sus fuentes está solo en Qué pasó en cada zona.
+    assert '<section class="prose" id="capacidad">' in impacts and "udep.edu.pe/hoy" in impacts and "Documento 972 del SIGRID" in impacts
+    river = (out / "rio.html").read_text(encoding="utf-8")
+    assert 'href="impactos.html#capacidad"' in river and 'id="capacidad"' in river
+    assert '<th scope="col" class="r">Amarillo</th>' not in river and "udep.edu.pe/hoy" not in river
+    for page in out.glob("*.html"):
+        assert 'href="rio.html#capacidad"' not in page.read_text(encoding="utf-8"), page.name
+
+
 def test_poechos_page_sends_to_the_card_in_rios(tmp_path):
     from pipeline.build_site import build
 
