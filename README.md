@@ -6,8 +6,8 @@ Caudal de los ríos Piura y Chira en tiempo casi real, con los umbrales oficiale
 
 ## Cómo está organizado el sitio
 
-- **Inicio** (`index.html`): el estado de los ríos Piura y Chira, cada uno con su caudal, su tendencia y una barra con los umbrales de SENAMHI; un mapa con las estaciones, coloreadas según su nivel; el boletín para WhatsApp; y accesos a las demás páginas, cada uno con lo último de su tema en una línea.
-- **Ríos y estaciones** (`rios.html`): gráfico de las tres estaciones del río Piura, tabla de todas las estaciones y detalle de cada una (72 horas o temporada), con sus umbrales y la descarga en CSV. `rios.html#e-210503` abre una estación.
+- **Inicio** (`index.html`): una sola pantalla con el mapa de las estaciones, cada una con el color, el ícono y el nombre de su estado según los umbrales de SENAMHI. En la computadora, el panel va a la izquierda; en el celular, en una hoja que se sube desde abajo. El panel muestra el resumen (los ríos Piura y Chira, el Bajo Piura sin estación, los avisos, la lluvia, Poechos, todas las estaciones y el boletín para WhatsApp) o, al tocar una estación, su detalle: caudal, tendencia y estado, gráfico de 72 horas o de la temporada, las últimas 24 horas, «Cómo afecta este nivel a la zona» con los umbrales y lo que pasó en crecidas anteriores, qué hacer y los teléfonos. `index.html#estacion=210503` abre una estación. El mapa empieza como un dibujo liviano y, con buena conexión, pasa a ser un mapa interactivo (MapLibre); el «Mapa detallado» de OpenStreetMap se enciende desde el botón de capas.
+- **Lista de estaciones** (`rios.html`): la misma información en tablas: gráfico de cada río, tabla de todas las estaciones y detalle de cada una (72 horas o temporada), con sus umbrales y la descarga en CSV. `rios.html#e-210503` abre una estación.
 - **Bajo Piura** (`bajo-piura.html`): aguas abajo de la ciudad no hay ninguna estación. Muestra lo que viene de aguas arriba y, si el caudal sube, cuándo llegaría a la ciudad.
 - **Avisos** (`avisos.html`), **Lluvia** (`lluvia.html`), **Poechos y reservorios** (`poechos.html`) y **Qué hacer** (`que-hacer.html`, con los teléfonos de emergencia).
 - **Cómo funciona el río** (`rio.html`): de la lluvia en la sierra al Bajo Piura, cuánto tarda el agua en llegar a la ciudad, por qué Poechos está en el Chira y cuánto aguanta el cauce. Con fuentes de la ANA, el PECHP, INDECI, INGEMMET, la CAF y la UDEP.
@@ -16,7 +16,7 @@ Caudal de los ríos Piura y Chira en tiempo casi real, con los umbrales oficiale
 - **Pie de cada página**: la advertencia de que no es fuente de alerta oficial, el 115, cómo reportar un error y los enlaces a todas las páginas y a las fuentes oficiales.
 - **Boletín** (`data/boletin.txt`): texto con viñetas, listo para pegar en WhatsApp; se genera en cada actualización. **Imagen del boletín** (`data/boletin.png`): al pegar el enlace del sitio en WhatsApp, la vista previa muestra esta imagen.
 
-La cabecera, el pie y el mapa base están en `site/_inc/` y `pipeline/build_site.py` los inserta en cada página. El mapa base se arma con `analysis/mapa/build_map.py` a partir de datos de OpenStreetMap (© sus colaboradores, ODbL).
+Las piezas compartidas están en `site/_inc/` (cabecera de `<head>`, barra superior con el menú «Más», íconos, pie y mapas) y `pipeline/build_site.py` las inserta en cada página. Los mapas base se arman con `analysis/mapa/build_map.py` a partir de datos de OpenStreetMap (© sus colaboradores, ODbL): `site/_inc/mapa-base.html` (portada), `site/geo/cuencas.json` (mapa interactivo) y `site/_inc/mapa-bajo.svg` (Bajo Piura). El sitio tiene modo claro y oscuro.
 
 ## Fuentes
 
@@ -35,7 +35,7 @@ El detalle y las limitaciones están en [`docs/fuentes-datos-rio-piura.md`](docs
 ```
 
 - `pipeline/`: consulta las fuentes una vez por hora y por estación, normaliza, valida, calcula estado y tendencia, y escribe `data/`.
-- `site/`: HTML, CSS y JavaScript sin dependencias externas. Lee solo `data/latest.json`.
+- `site/`: HTML, CSS y JavaScript sin paso de compilación ni pedidos a otros servidores. Lee un solo `data/latest.json` por carga. Las tres dependencias (la tipografía Inter, uPlot para el gráfico y MapLibre para el mapa interactivo) y los íconos de Lucide se sirven desde `site/vendor/`, con su versión y su licencia (`site/vendor/README.md`). La carga inicial de la portada pesa unos 154 KB comprimidos; MapLibre se pide después y solo con buena conexión.
 - `.github/workflows/fetch.yml`: arma y publica el sitio en GitHub Pages con cada commit a `main`. Los datos se consultan desde un equipo en el Perú con `pipeline/actualizar_local.ps1`, porque SENAMHI no responde desde los servidores de GitHub.
 
 ### Correrlo en su computadora

@@ -229,3 +229,23 @@ Verificado después de las correcciones:
 
 Nota: la herramienta de escritura del agente convertía los escapes `​…` de los fuentes en caracteres invisibles reales; se reescribieron por su código y un test lo vigila.
 
+## 2026-12-05 (sábado) — rediseño de la presentación, rama `rediseno`
+
+Luis pidió rediseñar `site/` sin tocar datos, umbrales, horas, boletín ni avisos legales, y aprobó la maqueta («me gusta, hazlo»). Se trabajó en un worktree aparte (`C:\60_wt\rediseno`), sin tocar la copia principal, donde la tarea horaria hace commit y push. Detalle en D51.
+
+Hecho:
+- Dependencias autoalojadas en `site/vendor/`, con versión y licencia: Inter 5.1.0 (fontsource, latino), uPlot 1.6.31, MapLibre GL JS 4.7.1 y la licencia de Lucide 0.460.0. Se revisó cada archivo (tamaño y encabezado de licencia); no se ejecutó nada bajado.
+- `analysis/mapa/build_map.py` arma el mapa liviano de la portada (`site/_inc/mapa-base.html`) y su GeoJSON para MapLibre (`site/geo/cuencas.json`). Sale el mapa viejo de la portada (`mapa.svg`).
+- Reglas y formato compartidos movidos de `app.js` a `comun.js`, sin cambiar su lógica.
+- Sistema de diseño en todas las páginas: barra superior compartida con «EN VIVO», «Qué hacer y teléfonos», modo oscuro y menú «Más»; tipografía, colores, etiquetas de estado con ícono; `head.html` e `icons.svg` como piezas compartidas.
+- Portada nueva (`index.html`, `principal.js`, `mapa-interactivo.js`): mapa a pantalla completa, panel o hoja inferior, resumen, panel de estación con uPlot, «Cómo afecta este nivel a la zona», qué hacer, compartir y aviso legal.
+
+Verificado:
+- Tests: Python, 98; Worker, 53.
+- Sitio armado en una carpeta temporal y servido en local. Capturas con Chrome sin ventana (por el protocolo de depuración, para emular 390 y 360 px y el modo oscuro): portada y estación (Eguiguren y Simón Rodríguez) a 1440×900 y 390×844, en claro y oscuro; 360 px sin desborde horizontal; skeleton con conexión lenta; datos viejos con una copia alterada de `latest.json` solo en la carpeta de salida; Lista de estaciones, Bajo Piura, Qué pasó en cada zona y Qué hacer.
+- MapLibre cargó con SwiftShader (WebGL por software) y dibujó la geometría propia; con WebGL apagado queda el mapa SVG y todo funciona. Dos errores encontrados y corregidos en el camino: el CSS de MapLibre dejaba su contenedor con alto 0, y el límite del mapa forzaba el zoom en pantallas altas de celular.
+- Flujo: abrir una estación desde la lista pone `#estacion=…` y lleva el foco al título; Escape vuelve al resumen y el foco a la fila; Atrás cierra la estación; `#e-…` se convierte en `#estacion=…`; la hoja va de media a completa y a asomada con el teclado; el modo oscuro se guarda.
+- Carga inicial de la portada: 154 KB comprimidos (límite: 200 KB).
+
+Queda: probar MapLibre con WebGL real, la capa de teselas de OpenStreetMap y un teléfono con 3G; revisar con lector de pantalla; las decisiones de D51 para Luis. No se hizo push ni merge.
+
