@@ -559,21 +559,40 @@ function quickTexts(data) {
   return { avisos, lluvia, poechos: poechosText, rios };
 }
 
-// Tarjeta de un río: su estación de referencia, el estado, el valor con su hora, 72 horas y la tendencia.
-function riverCard(s, river, where, data, lines) {
+// Nota del río Piura en la portada (la misma de antes del rediseño).
+const RED_NOTE = `Si el río pasa el umbral rojo, SENAMHI advierte «probable desborde del río». <a href="rio.html#capacidad">¿Cuánto aguanta el río?</a>`;
+
+// Umbrales de SENAMHI en una línea: «Amarillo desde 900 · naranja desde 1 290 · rojo desde 1 900 m³/s».
+function thresholdsLine(s) {
+  const th = s.thresholds || {};
+  const parts = TH_KEYS.filter((k) => th[k] !== null && th[k] !== undefined).map((k) => `${TH_NAME[k]} desde ${num(th[k], decimals(s.unit))}`);
+  if (!parts.length) return "SENAMHI no publica umbrales para esta estación.";
+  return `Umbrales de SENAMHI: ${parts.join(" · ")} ${unitLabel(s.unit)}.`;
+}
+
+// Tarjeta de un río: su estación de referencia, el estado, el valor con la hora del dato, 72 horas, la
+// tendencia, los umbrales y el aviso de SENAMHI. Todo eso es un botón que abre la estación; las notas con
+// enlace (notes) van debajo, fuera del botón. En el celular la tarjeta va completa.
+function riverCard(s, river, where, data, lines, notes = []) {
   const live = isLive(s, data);
-  const when = !s.time_local ? "sin dato en 72 horas" : live ? hour(s.time_local) : `último dato: ${dayHour(s.time_local)}, ${ago(s.time_local)}`;
+  const when = !s.time_local ? "Sin dato en 72 horas" : live ? `Dato de las ${hour(s.time_local)}` : `Último dato: ${dayHour(s.time_local)} (${ago(s.time_local)})`;
   const trend = live && s.trend.label
-    ? `<span class="trend">${icon(TREND_ICON[s.trend.label], "s")}${TREND_WORD[s.trend.label]}${s.trend.delta_6h !== null ? `<span class="river-delta"> · ${signed(s.trend.delta_6h, s.unit)} en 6 h</span>` : ""}</span>`
+    ? `<span class="trend">${icon(TREND_ICON[s.trend.label], "s")}${TREND_WORD[s.trend.label]}${s.trend.delta_6h !== null ? ` · ${signed(s.trend.delta_6h, s.unit)} en 6 h` : ""}</span>`
     : `<span class="muted">${live ? "Sin dato de tendencia" : "Sin dato reciente"}</span>`;
   const th = live && hasThresholds(s) ? thresholdText(s) : isOldAlert(s, data) ? `${STATUS[s.status].label.toLowerCase()} en el último dato` : "";
-  return `<button class="card river${live ? "" : " old"}" type="button" data-code="${esc(s.code)}" aria-label="${esc(river)}, ${esc(where.toLowerCase())}: ${esc(val(s.value, s.unit))}, ${esc(stateWords(s, data))}. Ver la estación ${esc(s.name)}">
-    <span class="river-head"><span class="b">${river}</span><span class="row">${stationPill(s, data)}</span></span>
-    <span class="river-val"><span><span class="num"><span class="t20${live ? "" : " big-old"}">${num(s.value, decimals(s.unit))}</span> <span class="t12 muted">${unitLabel(s.unit)}</span></span>
-      <span class="t12 muted river-where">${where} · ${esc(s.name)} · ${when}</span></span>${sparkline(s)}</span>
-    <span class="river-trend t12">${trend}${th ? `<span class="muted river-th">${capitalize(th)}</span>` : ""}</span>
-    ${lines.filter(Boolean).map((t) => `<span class="t12 muted river-line">${t}</span>`).join("")}
-  </button>`;
+  const warn = warningFor(s, data);
+  return `<article class="card river${live ? "" : " old"}">
+    <button class="river-main" type="button" data-code="${esc(s.code)}">
+      <span class="river-head"><span class="b">${river}</span><span class="river-chips">${stationPill(s, data)}</span></span>
+      <span class="river-val"><span><span class="num"><span class="t20${live ? "" : " big-old"}">${num(s.value, decimals(s.unit))}</span> <span class="t12 muted">${unitLabel(s.unit)}</span></span>
+        <span class="t12 muted river-where">${where} · ${esc(s.name)}</span><span class="t12 river-where">${when}</span></span>${sparkline(s)}</span>
+      <span class="river-trend t12">${trend}${th ? `<span class="muted river-th">${capitalize(th)}</span>` : ""}</span>
+      <span class="t12 muted river-line">${thresholdsLine(s)}</span>
+      ${warn && warn.danger ? `<span class="t12 river-line river-warn">${icon("triangle-alert", "s")} Aviso de SENAMHI N.° ${esc(warn.number)} (${esc(warn.level)}): ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}.</span>` : ""}
+      ${lines.filter(Boolean).map((t) => `<span class="t12 muted river-line">${t}</span>`).join("")}
+    </button>
+    ${notes.map((t) => `<p class="t12 muted">${t}</p>`).join("")}
+  </article>`;
 }
 
 function stationRow(s, data, extra = "") {
@@ -594,14 +613,8 @@ function renderSummary(data) {
   const city = by[CITY], amotape = by[AMOTAPE];
   const facts = quickTexts(data);
   let html = `<div class="rivers">`;
-  if (city) html += riverCard(city, "Río Piura", "En la ciudad", data, [`${`<span class="hatch" style="vertical-align: -3px; margin-right: 8px"></span>`}Bajo Piura: sin estación. La referencia es la ciudad.`]);
-  if (amotape) {
-    const warn = warningFor(amotape, data);
-    html += riverCard(amotape, "Río Chira", "En Amotape", data, [
-      warn && warn.danger ? `Aviso de SENAMHI N.° ${esc(warn.number)}: ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}.` : "",
-      "El Chira no pasa por el Bajo Piura.",
-    ]);
-  }
+  if (city) html += riverCard(city, "Río Piura", "En la ciudad", data, [`<span class="hatch" style="vertical-align: -3px; margin-right: 8px"></span>Bajo Piura: sin estación. La referencia es la ciudad.`], [RED_NOTE]);
+  if (amotape) html += riverCard(amotape, "Río Chira", "En Amotape", data, ["El Chira no pasa por el Bajo Piura."]);
   html += `</div>`;
   html += `<div class="bajo-row"><span class="hatch" aria-hidden="true"></span><div>
       <p class="b t15">Bajo Piura · sin estación de medición</p>

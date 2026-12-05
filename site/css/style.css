@@ -435,25 +435,26 @@ html:not(.js) .skeleton { display: none; }
 .view-head h1 { margin: 0; }
 .view-head h1:focus { outline: none; }
 .view-head p { margin: 8px 0 0; }
+/* Tarjeta de río: un botón con el estado, el valor, la hora, la tendencia, los umbrales y el aviso; debajo,
+   fuera del botón, las notas con enlace. En el celular va completa: la hora y el aviso no se pliegan. */
 .rivers { display: grid; gap: 24px; }
-.river { display: flex; flex-direction: column; gap: 8px; padding: 16px; color: var(--ink); text-decoration: none; text-align: left; font: inherit; width: 100%; cursor: pointer; transition: border-color .2s; }
-.river:hover { border-color: var(--line-2); color: var(--ink); }
+.river { display: flex; flex-direction: column; gap: 8px; padding: 16px; min-width: 0; transition: border-color .2s; }
+.river:hover { border-color: var(--line-2); }
 .river p { margin: 0; }
-.river-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.river-val { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.river-main { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.river-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.river-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; max-width: 100%; }
+.river-val { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; min-width: 0; }
 .spark { width: 120px; height: 32px; display: block; flex: none; }
 .spark .series { fill: none; stroke: var(--chart); stroke-width: 2; stroke-linejoin: round; }
 .river.old .spark .series { stroke: var(--muted); stroke-dasharray: 3 2; }
 .river-trend { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .river-where, .river-line { display: block; }
+.river-warn { color: var(--ink); }
 .river .big-old { color: var(--muted); }
-@media (max-width: 899px) {
-  .rivers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .river { padding: 16px; }
-  .river-head { flex-direction: column; align-items: flex-start; }
-  .river .spark, .river .river-where, .river .river-line, .river .river-th, .river .river-delta { display: none; }
-}
-@media (max-width: 359px) { .rivers { grid-template-columns: 1fr; } }
+@media (max-width: 899px) { .rivers { gap: 8px; } }
+@media (min-width: 600px) and (max-width: 899px) { .rivers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 359px) { .river .spark { width: 88px; } }
 .bajo-row { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 16px; padding: 16px; border-radius: 8px; border: 1px dashed var(--line-2); font-size: 12px; line-height: 16px; }
 .bajo-row p { margin: 0; }
 .bajo-row .hatch { margin-top: 4px; }
