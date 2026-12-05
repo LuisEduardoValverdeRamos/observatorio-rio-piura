@@ -198,7 +198,7 @@ test("borrar por código: el reporte y su foto; si estaba publicado queda anotad
   assert.equal(env.FOTOS.objects.size, 0);
   assert.equal(env.DB.rows("SELECT * FROM retirados").length, 1);
   const { data } = await call(env, "/admin/api/publicados", { token: PIPELINE });
-  assert.deepEqual(data.retirados, [1]);
+  assert.deepEqual(data.retirados, [{ id: 1, visto_en: "2026-12-05T18:30:00Z" }], "con la hora vista, para saber su temporada");
   assert.equal((await call(env, `/admin/api/reportes/${code}`, { method: "DELETE" })).res.status, 404);
   assert.equal((await call(env, "/admin/api/reportes/R-%3Cscript%3E", { method: "DELETE" })).res.status, 400);
 });

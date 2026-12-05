@@ -88,6 +88,18 @@ class Published(BaseModel):
     foto: bool = False
 
 
+class Retired(BaseModel):
+    """Un reporte que estuvo publicado y se retiró o se borró. La hora vista dice su temporada."""
+
+    id: int
+    visto_en: datetime
+
+
+# Llave de cada reporte en el archivo: (temporada, número). Si un día se recreara la base D1, los
+# números volverían a empezar, y sin la temporada un reporte nuevo pisaría a uno viejo.
+Key = tuple[str, int]
+
+
 # ---------- Configuración ----------
 
 def load_config(path: Path | None = None) -> dict:
@@ -160,23 +172,34 @@ def http_get(url: str, token: str) -> tuple[int, bytes]:
     return resp.status_code, resp.content
 
 
-def fetch_published(base: str, token: str, since: datetime, getter: Getter) -> tuple[list[Published], list[int]]:
+def fetch_published(base: str, token: str, since: datetime, getter: Getter) -> tuple[list[Published], list[Key]]:
+    """Lo publicado y las llaves (temporada, número) de lo retirado. Un elemento raro se omite; una
+    respuesta sin las dos listas se trata como Worker caído."""
     query = since.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     status, body = getter(f"{base}/admin/api/publicados?desde={query}", token)
     if status != 200:
         raise ReportsUnavailable(f"el Worker respondió HTTP {status}")
     try:
         data = json.loads(body)
-        items, gone = data["publicados"], data["retirados"]
-    except (ValueError, KeyError, TypeError) as exc:
+    except ValueError as exc:
         raise ReportsUnavailable(f"respuesta ilegible: {exc}") from None
-    published = []
-    for item in items:
+    if not isinstance(data, dict) or not isinstance(data.get("publicados"), list) or not isinstance(data.get("retirados"), list):
+        raise ReportsUnavailable("respuesta ilegible: faltan las listas «publicados» y «retirados»")
+    published: list[Published] = []
+    for item in data["publicados"]:
         try:
             published.append(Published.model_validate(item))
         except ValidationError as exc:
             log.warning("Reporte publicado con datos raros; se omite: %s", exc.errors()[:1])
-    return published, [int(i) for i in gone if str(i).isdigit()]
+    gone: list[Key] = []
+    for item in data["retirados"]:
+        try:
+            retired = Retired.model_validate(item)
+        except ValidationError as exc:
+            log.warning("Reporte retirado con datos raros; se omite: %s", exc.errors()[:1])
+            continue
+        gone.append((season_of(retired.visto_en), retired.id))
+    return published, gone
 
 
 def clean_photo(data: bytes) -> tuple[bytes, int, int]:
@@ -205,21 +228,27 @@ def season_of(t: datetime) -> str:
     return f"{start.year}-{start.year + 1}"
 
 
-def read_archive(root: Path) -> dict[int, dict[str, str]]:
-    rows: dict[int, dict[str, str]] = {}
+def read_archive(root: Path) -> dict[Key, dict[str, str]]:
+    rows: dict[Key, dict[str, str]] = {}
     for path in sorted(root.glob("temporada-*.csv")):
+        season = path.stem.removeprefix("temporada-")
         with path.open(encoding="utf-8", newline="") as fh:
             for row in csv.DictReader(fh):
                 if str(row.get("id", "")).isdigit():
-                    rows[int(row["id"])] = {k: row.get(k) or "" for k in CSV_FIELDS}
+                    rows[(season, int(row["id"]))] = {k: row.get(k) or "" for k in CSV_FIELDS}
     return rows
 
 
-def write_archive(root: Path, rows: dict[int, dict[str, str]]) -> None:
+def photo_name(key: Key) -> str:
+    """Copia local de la foto: «2026-2027-12.jpg» (temporada y número)."""
+    return f"{key[0]}-{key[1]}.jpg"
+
+
+def write_archive(root: Path, rows: dict[Key, dict[str, str]]) -> None:
     """Un CSV por temporada; solo se reescribe el que cambió."""
     by_season: dict[str, list[dict[str, str]]] = {}
-    for row in rows.values():
-        by_season.setdefault(season_of(datetime.fromisoformat(row["hora_observada"])), []).append(row)
+    for (season, _), row in rows.items():
+        by_season.setdefault(season, []).append(row)
     for path in root.glob("temporada-*.csv"):
         by_season.setdefault(path.stem.removeprefix("temporada-"), [])
     for season, items in by_season.items():
@@ -317,11 +346,12 @@ def update(
             note = f"el Worker no respondió ({exc}); se usa lo guardado"
             log.warning("Reportes ciudadanos: %s", note)
         else:
-            for report_id in gone:
-                rows.pop(report_id, None)
-                (photos / f"{report_id}.jpg").unlink(missing_ok=True)
+            for key in gone:
+                rows.pop(key, None)
+                (photos / photo_name(key)).unlink(missing_ok=True)
             for item in published:
-                rows[item.id] = archive_row(item, cfg, stations, rows.get(item.id))
+                key = (season_of(item.visto_en), item.id)
+                rows[key] = archive_row(item, cfg, stations, rows.get(key))
             note = f"{len(published)} publicados, {len(gone)} retirados"
 
     if published is not None:
@@ -343,7 +373,7 @@ def sync_photos(published: list[Published], base: str, token: str, getter: Gette
     desde el Worker (GET /fotos/N.jpg). Se borra la copia de la foto que dejó de estar aprobada.
     """
     for item in published:
-        path = photos / f"{item.id}.jpg"
+        path = photos / photo_name((season_of(item.visto_en), item.id))
         if not item.foto:
             path.unlink(missing_ok=True)
             continue
@@ -359,11 +389,11 @@ def sync_photos(published: list[Published], base: str, token: str, getter: Gette
             files.write_bytes(path, data)
 
 
-def write_recent(root: Path, rows: dict[int, dict[str, str]], cfg: Mapping, stations: Mapping, now: datetime, base: str) -> None:
+def write_recent(root: Path, rows: dict[Key, dict[str, str]], cfg: Mapping, stations: Mapping, now: datetime, base: str) -> None:
     hours = int(cfg.get("ventana_horas") or 48)
     codes = {name: code for code, (name, _) in district_stations(cfg).items()}
     recent = []
-    for row in sorted(rows.values(), key=lambda r: r["hora_observada"], reverse=True):
+    for key, row in sorted(rows.items(), key=lambda kv: kv[1]["hora_observada"], reverse=True):
         seen = datetime.fromisoformat(row["hora_observada"])
         if not -timedelta(minutes=15) <= now - seen <= timedelta(hours=hours):
             continue
@@ -389,7 +419,7 @@ def write_recent(root: Path, rows: dict[int, dict[str, str]], cfg: Mapping, stat
             "foto": None,
         }
         # La foto se ve desde el Worker; la copia local solo da el tamaño y confirma que es una imagen sana.
-        photo = root / "fotos" / f"{row['id']}.jpg"
+        photo = root / "fotos" / photo_name(key)
         if row["foto"] and base and photo.exists():
             try:
                 with Image.open(photo) as img:

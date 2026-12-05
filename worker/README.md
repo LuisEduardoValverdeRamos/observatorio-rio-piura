@@ -127,14 +127,14 @@ Si algo falla, `npx wrangler tail` muestra en vivo los errores del Worker. Los m
 
 - El día de `FECHA_BORRADO`, la tarea programada borra los reportes, las fotos y las huellas de conexión, y el formulario empieza a responder que la recepción terminó. También puede hacerlo antes, a mano, en la pestaña «Borrar» → «Borrar todo».
 - Lo publicado no se borra: está en `data/reportes/` del repositorio, sin datos personales.
-- Para borrar también los recursos de Cloudflare:
+- **Para otra temporada, no borre la base.** «Borrar todo» vacía los reportes pero conserva el contador de números, así que la temporada siguiente no repite números. Cambie `FECHA_BORRADO` en `wrangler.toml` y `fecha_borrado` en `reportes.yml`, despliegue (paso 9) y vuelva `abierto` a `true` cuando corresponda. Si la base se borra y se crea de nuevo, los números vuelven a empezar en 1: el pipeline separa el archivo por temporada y no se pisa, pero es mejor evitarlo.
+- Solo si el proyecto termina, borre también los recursos de Cloudflare:
   ```
   npx wrangler delete
   npx wrangler r2 bucket delete observatorio-reportes-fotos
   npx wrangler d1 delete observatorio-reportes
   ```
   y quite el widget de Turnstile en el panel. En `reportes.yml`, vuelva `abierto` a `false`.
-- Para otra temporada: cree todo de nuevo con los pasos 5 a 12 y cambie `FECHA_BORRADO`.
 
 ## Para desarrollar
 

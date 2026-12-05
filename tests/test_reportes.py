@@ -190,7 +190,7 @@ def test_published_reports_become_archive_recent_list_and_clean_photos(tmp_path)
     text = (root / "temporada-2026-2027.csv").read_text(encoding="utf-8")
     assert "codigo" not in text and "R-" not in text
 
-    photo = root / "fotos" / "12.jpg"
+    photo = root / "fotos" / "2026-2027-12.jpg"
     with Image.open(photo) as img:
         assert max(img.size) == 1280 and not img.getexif()
     assert b"Juan" not in photo.read_bytes() and b"Samsung" not in photo.read_bytes()
@@ -207,17 +207,17 @@ def test_published_reports_become_archive_recent_list_and_clean_photos(tmp_path)
 def test_retired_reports_leave_the_archive_and_their_photo(tmp_path):
     root = tmp_path / "reportes"
     reportes.update(NOW, getter=FakeWorker([_published(), _published(id=13, foto=False)], photo=_photo_with_exif()), env=ENV, root=root, history_root=tmp_path)
-    assert (root / "fotos" / "12.jpg").exists()
-    reportes.update(NOW, getter=FakeWorker([_published(id=13, foto=False)], retired=[12]), env=ENV, root=root, history_root=tmp_path)
+    assert (root / "fotos" / "2026-2027-12.jpg").exists()
+    reportes.update(NOW, getter=FakeWorker([_published(id=13, foto=False)], retired=[{"id": 12, "visto_en": "2026-12-05T17:20:00Z"}]), env=ENV, root=root, history_root=tmp_path)
     assert [r["id"] for r in _archive(root)] == ["13"]
-    assert not (root / "fotos" / "12.jpg").exists()
+    assert not (root / "fotos" / "2026-2027-12.jpg").exists()
 
 
 def test_rejected_photo_after_publication_is_deleted(tmp_path):
     root = tmp_path / "reportes"
     reportes.update(NOW, getter=FakeWorker([_published()], photo=_photo_with_exif()), env=ENV, root=root, history_root=tmp_path)
     reportes.update(NOW, getter=FakeWorker([_published(foto=False)]), env=ENV, root=root, history_root=tmp_path)
-    assert not (root / "fotos" / "12.jpg").exists()
+    assert not (root / "fotos" / "2026-2027-12.jpg").exists()
     assert _archive(root)[0]["foto"] == ""
 
 
@@ -292,7 +292,7 @@ def test_a_bomb_photo_does_not_stop_the_run(tmp_path):
     root = tmp_path / "reportes"
     worker = FakeWorker([_published(), _published(id=13)], photo={12: _with_size(PHONE, 60000, 60000), 13: PHONE})
     assert reportes.update(NOW, getter=worker, env=ENV, root=root, history_root=tmp_path) == "2 publicados, 0 retirados"
-    assert not (root / "fotos" / "12.jpg").exists() and (root / "fotos" / "13.jpg").exists()
+    assert not (root / "fotos" / "2026-2027-12.jpg").exists() and (root / "fotos" / "2026-2027-13.jpg").exists()
     assert [r["id"] for r in _archive(root)] == ["12", "13"]
     recent = {r["id"]: r for r in json.loads((root / "recientes.json").read_text(encoding="utf-8"))["reportes"]}
     assert recent[12]["foto"] is None and recent[13]["foto"].endswith("/fotos/13.jpg")
@@ -300,5 +300,42 @@ def test_a_bomb_photo_does_not_stop_the_run(tmp_path):
 
 def test_invalid_items_are_skipped(tmp_path):
     root = tmp_path / "reportes"
-    worker = FakeWorker([_published(foto=False), {"id": "x", "estado": "recibido"}, _published(id=15, estado="descartado", foto=False)])
-    assert reportes.update(NOW, getter=worker, env=ENV, root=root, history_root=tmp_path) == "1 publicados, 0 retirados"
+    worker = FakeWorker(
+        [_published(foto=False), {"id": "x", "estado": "recibido"}, _published(id=15, estado="descartado", foto=False)],
+        retired=[{"id": 99, "visto_en": "2026-12-01T10:00:00Z"}, 12, "1; DROP", {"id": 7}],
+    )
+    assert reportes.update(NOW, getter=worker, env=ENV, root=root, history_root=tmp_path) == "1 publicados, 1 retirados"
+    assert [r["id"] for r in _archive(root)] == ["12"], "un retirado sin temporada no borra nada"
+
+
+@pytest.mark.parametrize("body", [
+    b"<html>error</html>", b"null", b"[]", b'{"publicados": {"a": 1}, "retirados": []}',
+    b'{"publicados": [], "retirados": 5}', b'{"publicados": [], "retirados": null}', b'{"publicados": []}',
+])
+def test_a_garbled_answer_is_treated_as_worker_down(tmp_path, body):
+    root = tmp_path / "reportes"
+    reportes.update(NOW, getter=FakeWorker([_published(foto=False)]), env=ENV, root=root, history_root=tmp_path)
+    note = reportes.update(NOW, getter=lambda url, token: (200, body), env=ENV, root=root, history_root=tmp_path)
+    assert "no respondió" in note
+    assert [r["id"] for r in _archive(root)] == ["12"]
+
+
+def test_a_new_season_does_not_overwrite_the_previous_one(tmp_path):
+    """Revisión de seguridad: si la base D1 se recreara, los números volverían a 1. La llave es
+    (temporada, número), y lo retirado se saca solo de su temporada."""
+    root = tmp_path / "reportes"
+
+    def item(report_id, seen):
+        return _published(id=report_id, visto_en=seen, publicado_en=seen, lugar_publico=f"lugar {seen}", foto=False)
+
+    old = FakeWorker([item(1, "2026-12-05T18:00:00Z"), item(2, "2026-12-06T18:00:00Z")])
+    reportes.update(datetime(2026, 12, 7, tzinfo=UTC), getter=old, env=ENV, root=root, history_root=tmp_path)
+    new = FakeWorker([item(1, "2027-12-05T18:00:00Z")], retired=[{"id": 2, "visto_en": "2027-12-06T18:00:00Z"}])
+    reportes.update(datetime(2027, 12, 7, tzinfo=UTC), getter=new, env=ENV, root=root, history_root=tmp_path)
+
+    def season(name):
+        with (root / f"temporada-{name}.csv").open(encoding="utf-8", newline="") as fh:
+            return [(r["id"], r["lugar_referencia"]) for r in csv.DictReader(fh)]
+
+    assert season("2026-2027") == [("1", "lugar 2026-12-05T18:00:00Z"), ("2", "lugar 2026-12-06T18:00:00Z")]
+    assert season("2027-2028") == [("1", "lugar 2027-12-05T18:00:00Z")]

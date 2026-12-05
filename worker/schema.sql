@@ -38,9 +38,11 @@ CREATE INDEX IF NOT EXISTS reportes_estado ON reportes (estado, recibido_en);
 CREATE INDEX IF NOT EXISTS reportes_actualizado ON reportes (actualizado_en);
 
 -- Números públicos de reportes que estuvieron publicados y luego se retiraron o se borraron.
--- El pipeline los quita del archivo abierto. No tienen ningún dato de la persona.
+-- El pipeline los quita del archivo de su temporada (por eso la hora vista). No tienen ningún dato
+-- de la persona.
 CREATE TABLE IF NOT EXISTS retirados (
   id INTEGER PRIMARY KEY,
+  visto_en TEXT NOT NULL,
   retirado_en TEXT NOT NULL
 );
 

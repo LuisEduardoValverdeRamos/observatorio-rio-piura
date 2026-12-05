@@ -172,7 +172,7 @@ async function reportAction(env, code, data, now) {
   if (PUBLICOS.includes(estado)) {
     statements.push(env.DB.prepare("DELETE FROM retirados WHERE id = ?").bind(row.id));
   } else if (row.publicado_en && PUBLICOS.includes(row.estado)) {
-    statements.push(env.DB.prepare("INSERT OR REPLACE INTO retirados (id, retirado_en) VALUES (?, ?)").bind(row.id, stamp));
+    statements.push(retire(env, row, stamp));
   }
   await env.DB.batch(statements);
   return json({ ok: true, reporte: adminView(await getByCode(env, code)) });
@@ -230,11 +230,15 @@ async function deleteReport(env, code, now) {
   if (!row) return fail(404, "No hay ningún reporte con ese código.");
   if (row.foto_clave) await env.FOTOS.delete(row.foto_clave);
   const statements = [env.DB.prepare("DELETE FROM reportes WHERE id = ?").bind(row.id)];
-  if (row.publicado_en) {
-    statements.push(env.DB.prepare("INSERT OR REPLACE INTO retirados (id, retirado_en) VALUES (?, ?)").bind(row.id, isoUtc(now)));
-  }
+  if (row.publicado_en) statements.push(retire(env, row, isoUtc(now)));
   await env.DB.batch(statements);
   return json({ ok: true, id: row.id, estaba_publicado: Boolean(row.publicado_en) });
+}
+
+// Anota un reporte que estuvo publicado y ya no lo está. Con la hora vista, el pipeline sabe de qué
+// temporada sacarlo aunque el número se repita en otra.
+function retire(env, row, stamp) {
+  return env.DB.prepare("INSERT OR REPLACE INTO retirados (id, visto_en, retirado_en) VALUES (?, ?, ?)").bind(row.id, row.visto_en, stamp);
 }
 
 // Lo publicado, solo con los campos publicables: ni el código, ni lo escrito tal cual, ni la ubicación
@@ -251,12 +255,12 @@ async function listPublished(env, url) {
             visto_en, publicado_en, fuente_oficial_url, foto_estado, actualizado_en
        FROM reportes WHERE estado IN ('publicado', 'confirmado') AND actualizado_en >= ? ORDER BY id`,
   ).bind(desde).all();
-  const gone = await env.DB.prepare("SELECT id FROM retirados WHERE retirado_en >= ? ORDER BY id").bind(desde).all();
+  const gone = await env.DB.prepare("SELECT id, visto_en FROM retirados WHERE retirado_en >= ? ORDER BY id").bind(desde).all();
   return json({
     ok: true,
     desde,
     publicados: results.map(({ foto_estado, ...r }) => ({ ...r, foto: foto_estado === "aprobada" })),
-    retirados: gone.results.map((r) => r.id),
+    retirados: gone.results,
   });
 }
 
