@@ -514,7 +514,7 @@ pre.bulletin { white-space: pre-wrap; word-break: break-word; background: var(--
 @media (max-width: 899px) {
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tile.flow { grid-column: 1 / -1; }
-  .tiles .tile-src { display: inline; }
+  .tiles:not(.wide) .tile-src { display: inline; }
 }
 .note { display: flex; gap: 8px; color: var(--muted); font-size: 12px; line-height: 16px; }
 .note p { margin: 0; }
