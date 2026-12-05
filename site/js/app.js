@@ -1,6 +1,6 @@
 "use strict";
 
-// Páginas con datos: Lista de estaciones (rios.html), Bajo Piura, Avisos, Lluvia y Poechos. La portada usa principal.js.
+// Páginas con datos: Gráficos por río (rios.html), Bajo Piura, Avisos, Lluvia y Poechos. La portada usa principal.js.
 // Las reglas del dato (al día, viejo, plazo de 24 h, avisos, llegada a la ciudad) y el formato están en
 // comun.js, que se carga antes. Todo viene de data/latest.json; aquí no hay valores ni umbrales fijos.
 
@@ -259,7 +259,7 @@ function renderWarnings(data) {
     + (other.length ? `<details class="fold"><summary><span>Otros avisos del tiempo (${other.length})</span></summary>${other.map(weatherCard).join("")}</details>` : "");
 }
 
-// ---------- Lista de estaciones ----------
+// ---------- Gráficos por río ----------
 
 // Una línea por grupo: el peor estado, dónde y si sube; después, lo que sube, lo que el mapa de
 // SENAMHI muestra distinto y lo que no tiene dato reciente. Devuelve la etiqueta y el texto.
@@ -699,7 +699,7 @@ function renderReservoirs(data) {
   // pueden ser mucho más altos o más bajos que los de SENAMHI de hoy.
   const days = r ? Math.round((Date.parse(data.generated_at_local.slice(0, 10)) - Date.parse(r.date)) / 86400000) : 0;
   const age = days >= 1
-    ? `<p class="small"><strong>El informe es de hace ${days === 1 ? "1 día" : days + " días"}.</strong> Los caudales de SENAMHI en la <a href="rios.html#g-chira">Lista de estaciones</a> son más recientes.</p>`
+    ? `<p class="small"><strong>El informe es de hace ${days === 1 ? "1 día" : days + " días"}.</strong> Los caudales de SENAMHI en <a href="rios.html#g-chira">Gráficos por río</a> son más recientes.</p>`
     : "";
 
   $("res-body").innerHTML = items.length
@@ -708,7 +708,7 @@ function renderReservoirs(data) {
     : `<p class="muted">Sin datos de reservorios.</p>`;
 
   // Del informe del PECHP, solo lo que no da SENAMHI: lo que suelta Poechos, lo que guarda y el Chira
-  // en la presa Sullana. Los caudales del río Piura están en la Lista de estaciones.
+  // en la presa Sullana. Los caudales del río Piura están en Gráficos por río.
   const row = (re) => (r ? r.rows.find((x) => re.test(x.label) && x.at_07h !== null) : null);
   const out = row(/descarga total/i), stored = row(/volumen almacenado/i), sullana = row(/presa Sullana/i);
   const facts = [
