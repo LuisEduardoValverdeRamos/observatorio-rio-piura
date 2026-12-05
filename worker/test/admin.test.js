@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { handleAdmin } from "../src/admin.js";
-import { handleReport } from "../src/index.js";
+import worker, { handleReport } from "../src/index.js";
 import { safeEqual } from "../src/util.js";
 import { ADMIN, NOW, PIPELINE, adminRequest, makeEnv, reportForm, reportRequest, sampleJpeg } from "./dobles.js";
 
@@ -150,6 +150,26 @@ test("/publicados entrega solo campos publicables", async () => {
   assert.equal((await call(env, "/admin/api/publicados?desde=mañana", { token: PIPELINE })).res.status, 400);
   const none = await call(env, "/admin/api/publicados?desde=2027-01-01T00:00:00Z", { token: PIPELINE });
   assert.equal(none.data.publicados.length, 0);
+});
+
+test("/fotos/N.jpg sirve solo la foto aprobada de un reporte publicado, como imagen y sin ejecutar nada", async () => {
+  const env = makeEnv();
+  const code = await newReport(env, {}, sampleJpeg());
+  const get = (id) => worker.fetch(new Request(`https://reportes.example.workers.dev/fotos/${id}.jpg`), env);
+  assert.equal((await get(1)).status, 404, "recibido, sin revisar");
+  await call(env, `/admin/api/reportes/${code}`, { method: "POST", body: { accion: "publicar", lugar_publico: "Catacaos" } });
+  assert.equal((await get(1)).status, 404, "publicado, pero la foto sigue pendiente");
+  await call(env, `/admin/api/reportes/${code}/foto`, { method: "POST", body: { accion: "aprobar" } });
+  const ok = await get(1);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get("content-type"), "image/jpeg");
+  assert.equal(ok.headers.get("cache-control"), "public, max-age=3600");
+  assert.equal(ok.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(ok.headers.get("content-security-policy"), "default-src 'none'; sandbox");
+  assert.deepEqual([...new Uint8Array(await ok.arrayBuffer())].slice(0, 2), [0xff, 0xd8]);
+  await call(env, `/admin/api/reportes/${code}`, { method: "POST", body: { accion: "descartar" } });
+  assert.equal((await get(1)).status, 404, "retirado del sitio");
+  assert.equal((await worker.fetch(new Request("https://reportes.example.workers.dev/fotos/1.png"), env)).status, 404);
 });
 
 test("borrar por código: el reporte y su foto; si estaba publicado queda anotado", async () => {

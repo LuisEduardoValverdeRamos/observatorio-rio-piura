@@ -153,7 +153,7 @@ def test_published_reports_become_archive_recent_list_and_clean_photos(tmp_path)
     # 12:20 → hora entera más cercana: 12:00 (420 m³/s). Máximo de las 48 h previas: 900 m³/s.
     assert (first["caudal_hora_m3s"], first["caudal_hora_dato"]) == ("420.0", "2026-12-05T12:00:00-05:00")
     assert first["caudal_max_48h_m3s"] == "900.0"
-    assert first["foto"] == "fotos/12.jpg"
+    assert first["foto"] == "sí", "el archivo dice si hubo foto; la foto no va al repositorio"
     assert rows["13"]["distrito"] == "Otro distrito" and rows["13"]["estacion_ref"] == ""
     assert rows["13"]["fuente_oficial_url"] == "https://portal.indeci.gob.pe/r.pdf"
     assert rows["14"]["fuente_oficial_url"] == "" and rows["14"]["lat_celda"] == "-5.270", "se vuelve a redondear"
@@ -168,7 +168,8 @@ def test_published_reports_become_archive_recent_list_and_clean_photos(tmp_path)
     recent = json.loads((root / "recientes.json").read_text(encoding="utf-8"))
     assert [r["id"] for r in recent["reportes"]] == [12, 14], "el del 2 de diciembre ya salió de las 48 h"
     item = recent["reportes"][0]
-    assert item["foto"] == "data/reportes/fotos/12.jpg" and (item["foto_ancho"], item["foto_alto"]) == (1280, 853)
+    assert item["foto"] == "https://reportes.example.workers.dev/fotos/12.jpg", "la foto se ve desde el Worker"
+    assert (item["foto_ancho"], item["foto_alto"]) == (1280, 853)
     assert item["estacion_nombre"] == "Puente Eguiguren" and item["rio"] == "Piura" and item["caudal_hora"] == 420.0
     assert item["visto_utc"] == "2026-12-05T17:20:00Z" and item["distrito"] == "catacaos"
 

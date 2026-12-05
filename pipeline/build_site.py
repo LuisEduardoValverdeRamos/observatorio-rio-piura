@@ -251,7 +251,8 @@ def build(out: Path) -> Path:
     for name in PUBLIC_DATA:
         src = DATA_DIR / name
         if src.is_dir():
-            shutil.copytree(src, out / "data" / name)
+            # data/reportes/fotos/ es la copia local del pipeline: las fotos se publican desde el Worker (D50).
+            shutil.copytree(src, out / "data" / name, ignore=shutil.ignore_patterns("fotos"))
         elif src.exists():
             shutil.copy2(src, out / "data" / name)
 

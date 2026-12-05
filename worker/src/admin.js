@@ -196,16 +196,28 @@ async function reportPhoto(env, code) {
   return photoResponse(env, row.foto_clave);
 }
 
-async function photoResponse(env, key) {
+// La foto se entrega siempre como imagen: sin adivinar el tipo y sin poder ejecutar nada si se abre sola.
+async function photoResponse(env, key, cache = "no-store") {
   const object = await env.FOTOS.get(key);
   if (!object) return fail(404, "Sin foto.");
   return new Response(object.body, {
     headers: {
-      "content-type": object.httpMetadata?.contentType || "image/jpeg",
-      "cache-control": "no-store",
+      "content-type": "image/jpeg",
+      "cache-control": cache,
       "x-content-type-options": "nosniff",
+      "content-security-policy": "default-src 'none'; sandbox",
     },
   });
+}
+
+// GET /fotos/{id}.jpg, público: la foto aprobada de un reporte publicado. Las fotos no se guardan en
+// el repositorio (D50): si el reporte se retira o se borra, la foto deja de servirse aquí.
+export async function publicPhoto(env, id) {
+  const row = await env.DB.prepare(
+    "SELECT foto_clave FROM reportes WHERE id = ? AND estado IN ('publicado', 'confirmado') AND foto_estado = 'aprobada'",
+  ).bind(id).first();
+  if (!row || !row.foto_clave) return json({ ok: false, mensaje: "Foto no disponible." }, 404);
+  return photoResponse(env, row.foto_clave, "public, max-age=3600");
 }
 
 async function deleteReport(env, code, now) {

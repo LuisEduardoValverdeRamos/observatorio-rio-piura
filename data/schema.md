@@ -95,8 +95,8 @@ Lo escribe `pipeline/sources/reportes.py` con lo que Luis publica en el Worker (
 | `estacion_ref`, `estacion_nombre` | Estación de caudal de referencia de la zona (Puente Eguiguren o Puente Simón Rodríguez) |
 | `caudal_hora_m3s`, `caudal_hora_dato` | Caudal en la hora entera más cercana a la hora vista, y esa hora. Contexto: no indica que el río causara lo reportado |
 | `caudal_max_48h_m3s` | Caudal máximo archivado en las 48 horas previas a la hora vista |
-| `foto` | `fotos/{id}.jpg` si se aprobó una foto |
+| `foto` | `sí` si se publicó una foto con el reporte. La foto no forma parte del archivo |
 | `fuente_oficial_url` | Enlace a la fuente oficial, si el estado es `confirmado` |
 
-- `recientes.json`: los reportes vistos en las últimas 48 horas, con los mismos datos, para `reportar.html`.
-- `fotos/{id}.jpg`: fotos aprobadas, sin metadatos (EXIF ni ubicación), con el lado mayor de 1 280 px como máximo.
+- `recientes.json`: los reportes vistos en las últimas 48 horas, con los mismos datos, para `reportar.html`. Si hay foto, `foto` es su dirección en el Worker (`…/fotos/{id}.jpg`), con `foto_ancho` y `foto_alto`.
+- Las fotos no se versionan. El Worker sirve la foto aprobada de un reporte publicado mientras siga publicado, hasta la fecha de borrado. El pipeline guarda una copia local en `fotos/`, fuera de git (`.gitignore`), para comprobar que es una imagen sana y medirla.

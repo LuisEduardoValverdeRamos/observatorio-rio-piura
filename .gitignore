@@ -9,6 +9,9 @@ data/boletin.png
 data/boletin.tmp.png
 data/cache/*.log
 data/cache/*.lock
+# Fotos de reportes ciudadanos: copia local del pipeline. El público las ve desde el Worker y no deben
+# quedar en el historial público de git (D50).
+data/reportes/fotos/
 
 # Worker de reportes: estado local de wrangler y dependencias, si alguien las instala.
 worker/.wrangler/

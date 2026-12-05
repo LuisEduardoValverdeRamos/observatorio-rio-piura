@@ -662,4 +662,5 @@ main.wrap > #revisados, main.wrap > #datos { margin-top: 44px; padding-top: 26px
 .report-when, .report-flow { font-size: .92rem; color: var(--ink-2); }
 .report-photo { margin: 4px 0 10px; }
 .report-photo img { display: block; width: 100%; max-width: 480px; height: auto; background: var(--band); }
+.report .report-photo-missing { font-size: .92rem; color: var(--muted); background: var(--band); padding: 8px 12px; }
 .report-label { font-size: .85rem; color: var(--muted); border-top: 1px solid var(--line-soft); padding-top: 8px; }

@@ -1,6 +1,7 @@
 // Worker de reportes ciudadanos del Observatorio Río Piura (D50, docs/reporte-ciudadano.md).
 //
 // POST /reportes   recibe el formulario de site/reportar.html (multipart) y responde con el código.
+// GET /fotos/N.jpg foto aprobada de un reporte publicado (las fotos no van al repositorio).
 // /admin           página de moderación para Luis y su API (admin.js).
 // Tarea programada borra cada hora los hashes de IP de más de 24 h y, desde FECHA_BORRADO,
 //                  todos los datos crudos.
@@ -8,7 +9,7 @@
 // Enlaces (wrangler.toml): DB (D1) y FOTOS (R2). Variables: ALLOWED_ORIGINS, LIMITE_POR_HORA,
 // FECHA_BORRADO. Secretos (wrangler secret put): ADMIN_TOKEN, PIPELINE_TOKEN, TURNSTILE_SECRET.
 
-import { handleAdmin, purgeAll } from "./admin.js";
+import { handleAdmin, publicPhoto, purgeAll } from "./admin.js";
 import { ImageError, stripMetadata } from "./imagen.js";
 import { validate } from "./validar.js";
 import { corsHeaders, isoUtc, json, limaDate, newCode, randomHex, sha256Hex } from "./util.js";
@@ -22,6 +23,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/reportes") return handleReport(request, env);
+    const photo = /^\/fotos\/(\d{1,9})\.jpg$/.exec(url.pathname);
+    if (photo && request.method === "GET") {
+      return publicPhoto(env, Number(photo[1])).catch(() => json({ ok: false, mensaje: "Foto no disponible." }, 500));
+    }
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) {
       try {
         return await handleAdmin(request, env, url);

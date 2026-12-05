@@ -6,8 +6,10 @@ publicó y sus fotos aprobadas. Con eso y lo ya guardado escribe, en data/report
 
 - temporada-AAAA-AAAA.csv: archivo abierto de cada temporada (CC BY 4.0), solo con campos
   publicables: ni lo escrito tal cual, ni el código privado del reporte, ni coordenadas originales;
-- recientes.json: los reportes vistos en las últimas 48 horas, para site/reportar.html;
-- fotos/{id}.jpg: las fotos aprobadas, vueltas a guardar sin metadatos.
+- recientes.json: los reportes vistos en las últimas 48 horas, para site/reportar.html, con la
+  dirección de su foto en el Worker;
+- fotos/: copia local de las fotos aprobadas, vueltas a guardar sin metadatos. No se versiona
+  (.gitignore): las fotos no van al repositorio público y el público las ve desde el Worker.
 
 A cada reporte se le agrega el caudal de su estación de referencia (pipeline/config/reportes.yml)
 en la hora entera más cercana a la hora vista y el máximo de las 48 horas previas, del archivo
@@ -246,7 +248,7 @@ def archive_row(item: Published, cfg: Mapping, stations: Mapping, previous: dict
         "caudal_hora_m3s": "",
         "caudal_hora_dato": "",
         "caudal_max_48h_m3s": "",
-        "foto": "",
+        "foto": "sí" if item.foto else "",
         "fuente_oficial_url": link if item.estado == "confirmado" and re.match(r"^https://\S+$", link) else "",
     }
     if previous and previous["hora_observada"] == row["hora_observada"] and previous["estacion_ref"] == row["estacion_ref"]:
@@ -297,19 +299,23 @@ def update(
             note = f"{len(published)} publicados, {len(gone)} retirados"
 
     if published is not None:
-        sync_photos(published, rows, base, token, getter, photos)
+        sync_photos(published, base, token, getter, photos)
     for row in rows.values():
         seen = datetime.fromisoformat(row["hora_observada"])
         if row["estacion_ref"] and not row["caudal_hora_m3s"] and now - seen < timedelta(days=7):
             row.update(flow_context(row["estacion_ref"], seen, history_root))
 
     write_archive(root, rows)
-    write_recent(root, rows, cfg, stations, now)
+    write_recent(root, rows, cfg, stations, now, base)
     return note
 
 
-def sync_photos(published: list[Published], rows: dict[int, dict[str, str]], base: str, token: str, getter: Getter, photos: Path) -> None:
-    """Baja las fotos aprobadas que faltan y borra las que dejaron de estar aprobadas."""
+def sync_photos(published: list[Published], base: str, token: str, getter: Getter, photos: Path) -> None:
+    """Copia local de las fotos aprobadas (no se versiona: data/reportes/fotos/ está en .gitignore).
+
+    Sirve para comprobar que la foto es una imagen sana y para saber su tamaño. El público la ve
+    desde el Worker (GET /fotos/N.jpg). Se borra la copia de la foto que dejó de estar aprobada.
+    """
     for item in published:
         path = photos / f"{item.id}.jpg"
         if not item.foto:
@@ -325,10 +331,9 @@ def sync_photos(published: list[Published], rows: dict[int, dict[str, str]], bas
                 log.warning("Foto del reporte %s: %s; se reintenta en la próxima corrida", item.id, exc)
                 continue
             files.write_bytes(path, data)
-        rows[item.id]["foto"] = f"fotos/{item.id}.jpg"
 
 
-def write_recent(root: Path, rows: dict[int, dict[str, str]], cfg: Mapping, stations: Mapping, now: datetime) -> None:
+def write_recent(root: Path, rows: dict[int, dict[str, str]], cfg: Mapping, stations: Mapping, now: datetime, base: str) -> None:
     hours = int(cfg.get("ventana_horas") or 48)
     codes = {name: code for code, (name, _) in district_stations(cfg).items()}
     recent = []
@@ -357,9 +362,10 @@ def write_recent(root: Path, rows: dict[int, dict[str, str]], cfg: Mapping, stat
             "fuente_oficial_url": row["fuente_oficial_url"] or None,
             "foto": None,
         }
-        photo = root / row["foto"] if row["foto"] else None
-        if photo and photo.exists():
-            item["foto"] = f"data/reportes/{row['foto']}"
+        # La foto se ve desde el Worker; la copia local solo da el tamaño y confirma que es una imagen sana.
+        photo = root / "fotos" / f"{row['id']}.jpg"
+        if row["foto"] and base and photo.exists():
+            item["foto"] = f"{base}/fotos/{row['id']}.jpg"
             with Image.open(photo) as img:
                 item["foto_ancho"], item["foto_alto"] = img.size
         recent.append(item)

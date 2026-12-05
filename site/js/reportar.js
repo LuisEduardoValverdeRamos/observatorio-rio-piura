@@ -22,6 +22,8 @@
   const MAX_LUGAR = 120;
   const MAX_DETALLE = 280;
   const NBSP = String.fromCharCode(160); // espacio que no se corta entre el número y la unidad
+  // Fotos publicadas: las sirve el Worker en /fotos/N.jpg (127.0.0.1 solo para probar en el equipo).
+  const PHOTO_URL = /^(https:\/\/[a-z0-9.-]+|http:\/\/127\.0\.0\.1(:\d+)?)\/fotos\/\d+\.jpg$/i;
   const label = (list, id) => ((cfg[list] || []).find((x) => x.id === id) || {}).texto || "";
 
   const limaParts = (date) => {
@@ -567,11 +569,12 @@
       if (has(r.caudal_hora) || has(r.caudal_max_48h)) parts.push("Fuente: SENAMHI.");
       li.append(line("report-flow", parts.join(" ")));
     }
-    if (r.foto && /^data\/reportes\/fotos\/\d+\.jpg$/.test(r.foto)) {
+    // La foto se pide al Worker (no está en el repositorio). Si ya no está o no carga, se dice.
+    if (r.foto && PHOTO_URL.test(r.foto)) {
       const img = document.createElement("img");
       img.loading = "lazy";
       img.decoding = "async";
-      img.src = r.foto;
+      img.referrerPolicy = "no-referrer";
       if (r.foto_ancho && r.foto_alto) {
         img.width = r.foto_ancho;
         img.height = r.foto_alto;
@@ -579,6 +582,8 @@
       img.alt = `Foto enviada con el reporte: ${kind.textContent.toLowerCase()}, en ${[r.lugar, r.distrito_nombre].filter(Boolean).join(", ")}.`;
       const fig = document.createElement("figure");
       fig.className = "report-photo";
+      img.addEventListener("error", () => fig.replaceWith(line("report-photo-missing", "Foto no disponible.")), { once: true });
+      img.src = r.foto;
       fig.append(img);
       li.append(fig);
     }
