@@ -1,35 +1,79 @@
 <!--@include icons.svg-->
 <a class="skip" href="#contenido">Ir al contenido</a>
 <header class="topbar">
-  <a class="brand" href="./">
-    <span class="mark"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-waves"/></svg></span>
-    <span class="brand-text"><span class="brand-name">Observatorio Río Piura</span><span class="brand-sub"><span class="sub-long">Piloto ciudadano · no oficial</span><span class="sub-short">No oficial</span></span></span>
-  </a>
-  <div class="live">
-    <span class="live-tag" id="live-tag" hidden></span>
-    <span class="live-text" data-updated></span>
+  <div class="topbar-row">
+    <a class="brand" href="./">
+      <span class="mark"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-waves"/></svg></span>
+      <span class="brand-text"><span class="brand-name">Observatorio Río Piura</span><span class="brand-sub"><span class="sub-long">Piloto ciudadano · no oficial</span><span class="sub-short">No oficial</span></span></span>
+    </a>
+    <div class="live">
+      <span class="live-tag" id="live-tag" hidden></span>
+    </div>
+    <div class="grow"></div>
+    <a class="btn primary call" href="que-hacer.html"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg><span class="call-text">Qué hacer y teléfonos</span></a>
+    <button class="icon-btn guide-btn" type="button" data-guide-open aria-label="Guía de uso" aria-haspopup="dialog" aria-controls="guide"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-circle-help"/></svg></button>
+    <button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label="Usar modo oscuro"><svg class="i i-moon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></button>
+    <details class="menu" id="menu">
+      <summary class="btn menu-btn"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg><span class="menu-label">Más<span class="sr-only"> secciones</span></span></summary>
+      <nav class="service-nav" aria-label="Secciones">
+        <p class="nav-h" id="menu-ahora">Ahora</p>
+        <ul aria-labelledby="menu-ahora">
+          <li><a href="./">Mapa</a></li>
+          <li><a href="bajo-piura.html">Bajo Piura</a></li>
+          <li><a href="lluvia.html">Lluvia</a></li>
+          <li><a href="avisos.html">Avisos</a></li>
+          <li><a href="rios.html">Gráficos por río</a></li>
+        </ul>
+        <p class="nav-h" id="menu-entender">Para entender</p>
+        <ul aria-labelledby="menu-entender">
+          <li><a href="rio.html">Cómo funciona el río</a></li>
+          <li><a href="impactos.html">Qué pasó en cada zona</a></li>
+          <li><a href="acerca.html">Acerca</a></li>
+        </ul>
+        <button class="btn theme-in-menu" type="button" data-theme-toggle aria-label="Usar modo oscuro"><svg class="i s i-moon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg><svg class="i s i-sun" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg><span data-theme-text>Usar modo oscuro</span></button>
+      </nav>
+    </details>
   </div>
-  <div class="grow"></div>
-  <a class="btn primary call" href="que-hacer.html"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg><span class="call-text">Qué hacer y teléfonos</span></a>
-  <button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label="Usar modo oscuro"><svg class="i i-moon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></button>
-  <details class="menu" id="menu">
-    <summary class="btn menu-btn"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg><span class="menu-label">Más<span class="sr-only"> secciones</span></span></summary>
-    <nav class="service-nav" aria-label="Secciones">
-      <ul>
-        <li><a href="./">Mapa y resumen</a></li>
-        <li><a href="rios.html">Lista de estaciones</a></li>
-        <li><a href="bajo-piura.html">Bajo Piura</a></li>
-        <li><a href="avisos.html">Avisos de SENAMHI</a></li>
-        <li><a href="lluvia.html">Lluvia</a></li>
-        <li><a href="poechos.html">Poechos y reservorios</a></li>
-        <li><a href="que-hacer.html">Qué hacer</a></li>
-        <li><a href="rio.html">Cómo funciona el río</a></li>
-        <li><a href="impactos.html">Qué pasó en cada zona</a></li>
-        <li><a href="glosario.html">Glosario</a></li>
-        <li><a href="estado.html">Estado del sistema</a></li>
-        <li><a href="acerca.html">Acerca del observatorio</a></li>
-      </ul>
-      <button class="btn theme-in-menu" type="button" data-theme-toggle aria-label="Usar modo oscuro"><svg class="i s i-moon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg><svg class="i s i-sun" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg><span data-theme-text>Usar modo oscuro</span></button>
-    </nav>
-  </details>
+  <p class="updbar" data-updated></p>
 </header>
+<!-- Guía de uso: tres pantallas. Se abre sola en la primera visita a la portada y con el botón «?» (ui.js). -->
+<dialog class="guide" id="guide" aria-label="Guía de uso">
+  <div class="guide-box">
+    <div class="guide-head">
+      <p class="guide-count"><span id="guide-count">1 de 3</span><span class="guide-dots" aria-hidden="true"><span></span><span></span><span></span></span></p>
+      <button class="guide-skip" type="button" data-guide-close>Saltar</button>
+    </div>
+    <section class="guide-page" aria-labelledby="guide-h1">
+      <h2 id="guide-h1" tabindex="-1">Qué muestra el mapa</h2>
+      <p>Cada punto es una estación de SENAMHI que mide el caudal del río: cuánta agua pasa por ahí.</p>
+      <p>Su color es el estado según los umbrales de SENAMHI:</p>
+      <p class="guide-chips"><span class="chip s-n"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-circle-check"/></svg>Normal</span> <span class="chip s-a"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-circle-alert"/></svg>Amarillo</span> <span class="chip s-o"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-triangle-alert"/></svg>Naranja</span> <span class="chip s-r"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-octagon-alert"/></svg>Rojo</span></p>
+      <p>En gris: sin dato reciente o sin umbral. El Bajo Piura no tiene estación: en el mapa va rayado.</p>
+      <p class="inset"><strong>Este sitio no es una alerta oficial.</strong></p>
+    </section>
+    <section class="guide-page" aria-labelledby="guide-h2" hidden>
+      <h2 id="guide-h2" tabindex="-1">Cómo leer una estación</h2>
+      <p>Toque un punto del mapa para ver:</p>
+      <ul>
+        <li>el caudal, en metros cúbicos por segundo (m³/s);</li>
+        <li>la tendencia: cuánto subió o bajó en las últimas 6 horas;</li>
+        <li>qué porcentaje del umbral amarillo lleva (o del siguiente, si ya lo pasó);</li>
+        <li>el gráfico de las últimas 72 horas.</li>
+      </ul>
+      <p>Los datos llegan cada hora y son provisionales: SENAMHI los publica sujetos a revisión. Las horas son de Perú.</p>
+      <p>La hora a la que una crecida llegaría a la ciudad es una estimación del observatorio, no un pronóstico oficial.</p>
+    </section>
+    <section class="guide-page" aria-labelledby="guide-h3" hidden>
+      <h2 id="guide-h3" tabindex="-1">Qué hacer</h2>
+      <p class="inset">La alerta y la orden de evacuar las dan su municipalidad, el COER Piura o INDECI, no este observatorio.</p>
+      <p>Arriba está siempre el botón <a href="que-hacer.html">Qué hacer y teléfonos</a> (en el celular, el teléfono): las recomendaciones de INDECI y los teléfonos de emergencia.</p>
+      <p>Para avisar a otros, en la portada está <strong>Enviar por WhatsApp</strong>: manda el boletín en texto, con los datos de la última actualización.</p>
+      <p>Más sobre el sitio y sus fuentes: <a href="acerca.html">Acerca del observatorio</a>.</p>
+    </section>
+    <div class="guide-nav">
+      <button class="btn" type="button" data-guide-back>Atrás</button>
+      <button class="btn primary" type="button" data-guide-next>Siguiente</button>
+      <button class="btn primary" type="button" data-guide-close data-guide-done>Listo</button>
+    </div>
+  </div>
+</dialog>

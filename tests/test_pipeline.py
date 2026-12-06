@@ -134,7 +134,12 @@ def test_site_build_expands_shared_parts(tmp_path):
     assert {"index.html", "rios.html", "bajo-piura.html", "avisos.html", "lluvia.html", "poechos.html", "que-hacer.html"} <= set(pages)
     for name in pages:
         page = (out / name).read_text(encoding="utf-8")
-        assert "<!--@include" not in page and "<footer>" in page and 'class="service-nav"' in page
+        assert "<!--@include" not in page
+        if name == "poechos.html":
+            continue
+        assert "<footer>" in page and 'class="service-nav"' in page
+        # Poechos es una tarjeta de Gráficos por río: ninguna página enlaza a la página vieja.
+        assert 'href="poechos.html"' not in page, name
         # Barra superior compartida con su sprite de íconos (D51).
         assert 'class="topbar"' in page and '<symbol id="i-phone"' in page and 'href="css/style.css"' in page
     assert 'href="rios.html" aria-current="page"' in (out / "rios.html").read_text(encoding="utf-8")
@@ -147,8 +152,70 @@ def test_site_build_expands_shared_parts(tmp_path):
     info = json.loads(re.search(r'<script type="application/json" id="mapa-datos">(.*?)</script>', index).group(1))
     assert len(info["view"]) == 4 and info["labels"] and len(info["stations"]) >= 10
     assert (out / "geo" / "cuencas.json").exists()
+    # Los botones de WhatsApp de la portada (bajo el titular y al final) llevan el boletín aun sin JavaScript,
+    # y no hay identificadores repetidos.
+    assert index.count('data-share="wa" href="https://wa.me/?text=') == 2
+    assert 'data-share="wa" href="data/boletin.txt"' not in index
+    ids = re.findall(r'\sid="([^"]+)"', index)
+    assert len(ids) == len(set(ids)), sorted({i for i in ids if ids.count(i) > 1})
     assert 'class="basin-map bajo-map"' in (out / "bajo-piura.html").read_text(encoding="utf-8")
     assert not (out / "_inc").exists()
+
+
+def test_menu_has_two_groups_and_the_footer_keeps_the_rest(tmp_path):
+    import re
+
+    from pipeline.build_site import build
+
+    out = build(tmp_path / "sitio")
+    page = (out / "glosario.html").read_text(encoding="utf-8")
+    menu = re.search(r'<nav class="service-nav".*?</nav>', page, re.S).group(0)
+    # «Ahora» y «Para entender»; «Qué hacer» es el botón de la barra; Glosario y Estado van en el pie.
+    hrefs = re.findall(r'<a href="([^"]+)"', menu)
+    assert hrefs == ["./", "bajo-piura.html", "lluvia.html", "avisos.html", "rios.html", "rio.html", "impactos.html", "acerca.html"]
+    assert 'aria-labelledby="menu-ahora"' in menu and 'aria-labelledby="menu-entender"' in menu and "data-theme-toggle" in menu
+    foot = re.search(r"<footer>.*?</footer>", page, re.S).group(0)
+    assert 'href="glosario.html"' in foot and 'href="estado.html"' in foot and 'href="que-hacer.html"' in foot
+
+
+def test_every_page_has_the_guide_and_its_button(tmp_path):
+    from pipeline.build_site import build
+
+    out = build(tmp_path / "sitio")
+    for page in out.glob("*.html"):
+        if page.name == "poechos.html":
+            continue
+        text = page.read_text(encoding="utf-8")
+        # Guía de uso (tres pantallas) y su botón «?» en la barra de todas las páginas.
+        assert '<dialog class="guide" id="guide" aria-label="Guía de uso">' in text, page.name
+        assert 'data-guide-open aria-label="Guía de uso"' in text and text.count('class="guide-page"') == 3, page.name
+        assert '<symbol id="i-circle-help"' in text, page.name
+
+
+def test_capacity_table_lives_in_impactos(tmp_path):
+    from pipeline.build_site import build
+
+    out = build(tmp_path / "sitio")
+    impacts = (out / "impactos.html").read_text(encoding="utf-8")
+    # «¿Cuánto aguanta el río?» con su tabla y sus fuentes está solo en Qué pasó en cada zona.
+    assert '<section class="prose" id="capacidad">' in impacts and "udep.edu.pe/hoy" in impacts and "Documento 972 del SIGRID" in impacts
+    river = (out / "rio.html").read_text(encoding="utf-8")
+    assert 'href="impactos.html#capacidad"' in river and 'id="capacidad"' in river
+    assert '<th scope="col" class="r">Amarillo</th>' not in river and "udep.edu.pe/hoy" not in river
+    for page in out.glob("*.html"):
+        assert 'href="rio.html#capacidad"' not in page.read_text(encoding="utf-8"), page.name
+
+
+def test_poechos_page_sends_to_the_card_in_rios(tmp_path):
+    from pipeline.build_site import build
+
+    out = build(tmp_path / "sitio")
+    page = (out / "poechos.html").read_text(encoding="utf-8")
+    # Enlaces viejos: lleva a la tarjeta de Poechos con y sin JavaScript, y no se indexa.
+    assert '<meta http-equiv="refresh" content="0; url=rios.html#poechos">' in page
+    assert 'location.replace("rios.html#poechos")' in page
+    assert '<a href="rios.html#poechos">' in page
+    assert '<link rel="canonical" href="rios.html">' in page and '<meta name="robots" content="noindex">' in page
 
 
 def test_rain_zones_go_inside_the_rain_page(tmp_path):

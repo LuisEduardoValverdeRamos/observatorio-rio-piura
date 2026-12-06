@@ -254,6 +254,46 @@ function warningFor(s, data) {
     .sort((a, b) => LEVEL_RANK[b.level] - LEVEL_RANK[a.level] || String(b.issued_utc || "").localeCompare(String(a.issued_utc || "")))[0] || null;
 }
 
+const SENAMHI_HYDRO_URL = "https://www.senamhi.gob.pe/?p=avisos-hidrologicos";
+
+// Aviso hidrológico vigente para la estación: el de warningFor sin contar un aviso «Próximo». Los avisos de
+// ríos de PHISIS no traen ese estado (el pipeline guarda los publicados); los de lluvia, sí.
+function warningInForce(s, data) {
+  return warningFor(s, { hydro_warnings: (data.hydro_warnings || []).filter((w) => w.status !== "Próximo") });
+}
+
+// Estación con dato al día sobre un umbral de SENAMHI y sin aviso hidrológico vigente de SENAMHI para ella.
+function overWithoutWarning(s, data) {
+  return isLive(s, data) && hasThresholds(s) && LEVEL_RANK[s.status] > 0 && !warningInForce(s, data);
+}
+
+// Hora de la última consulta del observatorio a los avisos hidrológicos de SENAMHI que respondió.
+function warningsCheckedAt(data) {
+  const src = (data.sources || []).find((x) => x.source === "senamhi_wfs_avisos");
+  return (src && src.last_success_utc) || data.generated_at_utc;
+}
+
+// « Sí tenía uno para La Ardilla (naranja), en el mismo río.» si hay avisos vigentes para otras estaciones
+// del río de la estación; si no, "". HTML.
+function sameRiverWarnings(s, data) {
+  // Una estación con varios avisos (por ejemplo, naranja y amarillo) se nombra una vez, con el nivel mayor.
+  const top = new Map();
+  for (const w of data.hydro_warnings || []) {
+    if (!w.level || w.status === "Próximo" || !riverOf(w) || plain(riverOf(w)) !== plain(s.river)) continue;
+    const key = plain(stationLabel(w.station)), prev = top.get(key);
+    if (!prev || (LEVEL_RANK[w.level] || 0) > (LEVEL_RANK[prev.level] || 0)) top.set(key, w);
+  }
+  const same = [...top.values()];
+  if (!same.length) return "";
+  return ` Sí tenía ${same.length === 1 ? "uno" : "avisos"} para ${listJoin(same.map((w) => `${esc(stationLabel(w.station))} (${esc(w.level)})`))}, en el mismo río.`;
+}
+
+// «Pasó el umbral rojo de SENAMHI. En la última consulta del observatorio (5 dic, 16:20), SENAMHI no tenía un
+// aviso hidrológico vigente para esta estación. Ver avisos en senamhi.gob.pe». HTML.
+function noWarningHtml(s, data) {
+  return `Pasó el umbral ${esc(s.status)} de SENAMHI. En la última consulta del observatorio (${dayHour(warningsCheckedAt(data))}), SENAMHI no tenía un aviso hidrológico vigente para esta estación.${sameRiverWarnings(s, data)} <a href="${SENAMHI_HYDRO_URL}" rel="noopener">Ver avisos en senamhi.gob.pe</a>`;
+}
+
 function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
@@ -359,7 +399,7 @@ function bajoSummary(by, data) {
   if (moving.length) {
     const first = Math.min(...moving.map((a) => a.from));
     const last = Math.max(...moving.map((a) => a.to));
-    return `${what}. Esa agua llegaría a la ciudad ${windowText(first, last)} (estimación${moving.some((a) => a.old) ? " con el último dato" : ""}).`;
+    return `${what}. Esa agua llegaría a la ciudad ${windowText(first, last)} (estimación del observatorio${moving.some((a) => a.old) ? " con el último dato" : ""}).`;
   }
   if (high.length || rising.length || risingOld.length) return `${what}.`;
   const onTheWay = ok.filter((s) => passedPeak(s) !== null);
@@ -421,30 +461,44 @@ function riverGroups(data) {
   return groups.filter((g) => g.list.length);
 }
 
-// Las 72 horas en la misma escala de tiempo para todas: una estación sin dato reciente termina antes.
+// Las 72 horas en la misma escala de tiempo para todas: una estación sin dato reciente termina antes. Con
+// umbral amarillo, la escala parte de 0 y llega al mayor entre la serie y ese umbral, que va en línea
+// punteada: así se ve la distancia real al umbral. Sin umbral amarillo, va del mínimo al máximo de la serie.
 function sparkline(station, cls = "spark") {
   const { tMin, tMax } = window72();
   const pts = seriesOf(station).filter(([t, v]) => v !== null && t >= tMin);
   if (pts.length < 2) return "";
   const vs = pts.map(([, v]) => v);
-  let lo = Math.min(...vs), hi = Math.max(...vs);
+  const yellow = (station.thresholds || {}).yellow;
+  const withTh = yellow !== null && yellow !== undefined;
+  let lo = withTh ? Math.min(0, ...vs) : Math.min(...vs), hi = withTh ? Math.max(yellow, ...vs) : Math.max(...vs);
   if (hi === lo) { hi += 1; lo -= 1; }
   const W = 120, H = 28;
-  const d = pts.map(([t, v], i) => `${i ? "L" : "M"}${((t - tMin) / (tMax - tMin) * W).toFixed(1)},${(H - 3 - (v - lo) / (hi - lo) * (H - 6)).toFixed(1)}`).join("");
-  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="series c3" d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
+  const y = (v) => (H - 3 - (v - lo) / (hi - lo) * (H - 6)).toFixed(1);
+  const d = pts.map(([t, v], i) => `${i ? "L" : "M"}${((t - tMin) / (tMax - tMin) * W).toFixed(1)},${y(v)}`).join("");
+  const th = withTh ? `<path class="th-line" d="M0,${y(yellow)}H${W}" vector-effect="non-scaling-stroke"/>` : "";
+  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${th}<path class="series c3" d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 // ---------- Línea de actualización, «EN VIVO» y aviso de lluvias ----------
 
-// «Actualizado hace 20 min · 5 dic, 12:20, hora de Perú · datos provisionales de SENAMHI». Va en la
-// barra superior (escritorio) y en el panel (celular): en cada elemento con data-updated.
+// «Actualizado hace 20 min · 5 dic, 12:20, hora de Perú · datos provisionales de SENAMHI». Es la única
+// explicación de la hora en cada página: va en la línea bajo la barra superior, en todos los anchos (cada
+// elemento con data-updated). Cada parte va en un bloque (.nw) y el separador queda pegado a la parte
+// anterior, para que en el celular la línea se parta entre partes y no a mitad de una.
 function renderHeader(data, fromCache) {
   const gen = data.generated_at_utc;
-  let html = `Actualizado ${ago(gen)} · ${dayHour(gen)}, hora de Perú · datos provisionales de SENAMHI`;
-  if (fromCache) html += " · no se pudo actualizar: se muestran los últimos datos guardados en este teléfono";
+  // En el celular va la versión corta, en un renglón: «16:20, hora de Perú · actualizado hace 40 min».
+  const today = day(gen) === day(new Date().toISOString());
+  let html = `<span class="nw upd-long">Actualizado ${ago(gen)} · ${dayHour(gen)}, hora de Perú</span>`
+    + `<span class="nw upd-short">${today ? hour(gen) : dayHour(gen)}, hora de Perú · actualizado ${ago(gen)}</span>`;
+  // Cada parte lleva su separador adentro, para poder ocultarla sin dejar un «·» suelto.
+  const more = (text, cls = "") => { html += `<span class="${cls}">${NBSP}· <span class="nw">${text}</span></span>`; };
+  more("datos provisionales de SENAMHI", "upd-prov");
+  if (fromCache) more("no se pudo actualizar: se muestran los últimos datos guardados en este teléfono");
   // Una fuente caída no merece un recuadro: si eso deja un dato atrasado, lo avisa el recuadro de abajo.
   const failed = data.sources.filter((s) => !s.ok).length;
-  if (failed) html += ` · ${failed === 1 ? "1 fuente no respondió" : `${failed} fuentes no respondieron`} (<a href="estado.html">ver</a>)`;
+  if (failed) more(`${failed === 1 ? "1 fuente no respondió" : `${failed} fuentes no respondieron`} (<a href="estado.html">ver</a>)`);
   document.querySelectorAll("[data-updated]").forEach((el) => { el.innerHTML = html; });
   renderLive(data, fromCache);
 
@@ -542,7 +596,8 @@ function readCache() {
 }
 
 // Un solo latest.json por carga. Si hay copia guardada en el teléfono, se muestra primero; si la descarga
-// falla, se queda la copia, con su hora. hooks: render(data, fromCache), failed() si no hay nada que mostrar.
+// falla, se queda la copia, con su hora. hooks: render(data, fromCache), failed() si no hay nada que mostrar y,
+// opcional, tick(data) cuando solo avanza el reloj (los mismos datos), para lo que depende de la hora.
 function startData(hooks) {
   const draw = (data, fromCache) => {
     state.data = data;
@@ -573,6 +628,7 @@ function startData(hooks) {
       const same = state.data && !state.fromCache && data.generated_at_utc === state.data.generated_at_utc && liveKey(data) === state.liveKey;
       if (same) {
         renderHeader(data, false);
+        if (hooks.tick) hooks.tick(data);
       } else {
         draw(data, false);
         setupShare();
@@ -589,7 +645,10 @@ function startData(hooks) {
         // Sin conexión con la página abierta: se vuelve a mirar qué estaciones siguen al día, para que un
         // estado no parezca actual indefinidamente, y la línea de «Actualizado hace…» sigue avanzando.
         if (liveKey(state.data) !== state.liveKey) draw(state.data, true);
-        else renderHeader(state.data, true);
+        else {
+          renderHeader(state.data, true);
+          if (hooks.tick) hooks.tick(state.data);
+        }
       }
     } finally {
       clearTimeout(timer);

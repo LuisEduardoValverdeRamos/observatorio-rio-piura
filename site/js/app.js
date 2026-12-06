@@ -1,6 +1,6 @@
 "use strict";
 
-// Páginas con datos: Lista de estaciones (rios.html), Bajo Piura, Avisos, Lluvia y Poechos. La portada usa principal.js.
+// Páginas con datos: Gráficos por río (rios.html), Bajo Piura, Avisos, Lluvia y Poechos. La portada usa principal.js.
 // Las reglas del dato (al día, viejo, plazo de 24 h, avisos, llegada a la ciudad) y el formato están en
 // comun.js, que se carga antes. Todo viene de data/latest.json; aquí no hay valores ni umbrales fijos.
 
@@ -241,16 +241,30 @@ function weatherCard(w) {
     </div>`;
 }
 
+// Estaciones con dato al día sobre un umbral de SENAMHI y sin aviso hidrológico vigente de SENAMHI para ellas
+// (overWithoutWarning). Devuelve HTML o "".
+function unwarnedBlock(data) {
+  const list = data.stations.filter((s) => overWithoutWarning(s, data));
+  if (!list.length) return "";
+  const key = (s) => TH_KEYS.find((k) => TH_NAME[k] === s.status);
+  const item = (s) => `<li>${stationPill(s, data)} <strong>${esc(where(s))}</strong>, río ${esc(s.river)}: ${val(s.value, s.unit)} a las ${hour(s.time_local)}. Pasó el umbral ${esc(s.status)} de SENAMHI, ${val(s.thresholds[key(s)], s.unit)}.${sameRiverWarnings(s, data)}</li>`;
+  return `<section class="unwarned" aria-labelledby="unwarned-h">
+      <h3 id="unwarned-h">Estaciones sobre un umbral sin aviso de SENAMHI</h3>
+      <p class="small">En la última consulta del observatorio (${dayHour(warningsCheckedAt(data))}), SENAMHI no tenía un aviso hidrológico vigente para ${list.length === 1 ? "esta estación" : "estas estaciones"}. El estado sale de comparar su último dato, de las últimas 3 horas, con los umbrales de SENAMHI. <a href="${SENAMHI_HYDRO_URL}" rel="noopener">Ver avisos en senamhi.gob.pe</a></p>
+      <ul>${list.map(item).join("")}</ul>
+    </section>`;
+}
+
 function renderWarnings(data) {
   const hydro = data.hydro_warnings;
   $("hydro-warnings").innerHTML = `<h2>Ríos</h2>` + (hydro.length
     ? hydro.map((w) => `<div class="warning l-${esc(w.level || "")}">
-        <p class="warning-meta">${levelPill(w.level)} N.° ${esc(w.number)} · emitido el ${dayHour(w.issued_utc)}</p>
+        <p class="warning-meta">${levelPill(w.level)} N.° ${esc(w.number)} · emitido el ${dayHour(w.issued_utc)}${w.status === "Próximo" ? " · <strong>Próximo</strong>" : ""}</p>
         <h3>${riverOf(w) ? `Río ${esc(riverOf(w))} · ` : ""}estación ${esc(stationLabel(w.station))}</h3>
         <p>${esc(w.danger)}</p>
         <p class="small muted">${esc(w.recommendation)}</p>
       </div>`).join("")
-    : `<p class="muted">Sin avisos de ríos para Piura y Tumbes en la última consulta.</p>`);
+    : `<p class="muted">Sin avisos de ríos para Piura y Tumbes en la última consulta.</p>`) + unwarnedBlock(data);
 
   const rain = data.weather_warnings.filter((w) => isRain(w.title));
   const other = data.weather_warnings.filter((w) => !isRain(w.title));
@@ -259,7 +273,7 @@ function renderWarnings(data) {
     + (other.length ? `<details class="fold"><summary><span>Otros avisos del tiempo (${other.length})</span></summary>${other.map(weatherCard).join("")}</details>` : "");
 }
 
-// ---------- Lista de estaciones ----------
+// ---------- Gráficos por río ----------
 
 // Una línea por grupo: el peor estado, dónde y si sube; después, lo que sube, lo que el mapa de
 // SENAMHI muestra distinto y lo que no tiene dato reciente. Devuelve la etiqueta y el texto.
@@ -402,6 +416,14 @@ function renderStations(data) {
     const open = g.list.some((s) => toneOf(s, data) !== "none" && s.status !== "normal") || location.hash === `#g-${g.id}`;
     return `<details class="fold" id="g-${g.id}"${open ? " open" : ""}><summary><span>${esc(g.title)} (${g.list.length})</span></summary>${stationTable(g.list, data)}${diffNote(g.list, data)}</details>`;
   };
+  // Poechos va en la sección del Chira, después de sus estaciones (antes era la página poechos.html).
+  // renderReservoirs llena la tarjeta.
+  const reservoirs = `<section class="card res-card" id="poechos" aria-labelledby="h-poechos">
+      <h3 id="h-poechos">Poechos y reservorios</h3>
+      <p>Poechos está en el río Chira. Sus descargas van hacia Sullana y Amotape, no al Bajo Piura. <a href="rio.html#poechos">Ver&nbsp;por&nbsp;qué</a></p>
+      <div id="res-body"></div>
+      <div id="pechp"></div>
+    </section>`;
   let html = "";
   for (const g of groups) {
     if (g.id === "afluentes") continue;
@@ -417,6 +439,7 @@ function renderStations(data) {
         <h3 class="group-title">Estaciones, de la sierra al mar</h3>` : ""}
       ${stationTable(g.list, data, g.id === "piura" ? gap : "")}${diffNote(g.list, data)}
       ${tributaries ? fold(tributaries) : ""}
+      ${g.id === "chira" ? reservoirs : ""}
     </section>`;
   }
   $("cards").innerHTML = html;
@@ -567,6 +590,20 @@ function hashStation() {
   try { return decodeURIComponent(m[1]); } catch (_) { return null; }
 }
 
+// Un enlace a una parte que se arma con los datos (rios.html#poechos, rios.html#g-chira) no encuentra su
+// destino al abrir la página: se baja hasta él con el primer dibujo, y solo entonces. Un ancla mal escrita
+// se ignora.
+function jumpToHash() {
+  if (state.jumped) return;
+  state.jumped = true;
+  if (location.hash.length < 2) return;
+  let target = null;
+  try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (_) { target = null; }
+  if (!target) return;
+  if (target.tagName === "DETAILS") target.open = true;
+  target.scrollIntoView({ block: "start" });
+}
+
 // ---------- Lluvia, reservorios y PECHP ----------
 
 function barRows(items) {
@@ -699,16 +736,16 @@ function renderReservoirs(data) {
   // pueden ser mucho más altos o más bajos que los de SENAMHI de hoy.
   const days = r ? Math.round((Date.parse(data.generated_at_local.slice(0, 10)) - Date.parse(r.date)) / 86400000) : 0;
   const age = days >= 1
-    ? `<p class="small"><strong>El informe es de hace ${days === 1 ? "1 día" : days + " días"}.</strong> Los caudales de SENAMHI en la <a href="rios.html#g-chira">Lista de estaciones</a> son más recientes.</p>`
+    ? `<p class="small"><strong>El informe es de hace ${days === 1 ? "1 día" : days + " días"}.</strong> Los caudales de SENAMHI de la tabla de arriba son más recientes.</p>`
     : "";
 
   $("res-body").innerHTML = items.length
-    ? `<h2>Llenado de los reservorios</h2><table class="bars fill"><tbody>${barRows(items)}</tbody></table>
+    ? `<h4>Llenado de los reservorios</h4><table class="bars fill"><tbody>${barRows(items)}</tbody></table>
       <p class="small muted">Fuente: SENAMHI. Los dos reservorios están en la cuenca del Chira.</p>`
     : `<p class="muted">Sin datos de reservorios.</p>`;
 
   // Del informe del PECHP, solo lo que no da SENAMHI: lo que suelta Poechos, lo que guarda y el Chira
-  // en la presa Sullana. Los caudales del río Piura están en la Lista de estaciones.
+  // en la presa Sullana. Los caudales del Chira según SENAMHI están en la tabla de arriba.
   const row = (re) => (r ? r.rows.find((x) => re.test(x.label) && x.at_07h !== null) : null);
   const out = row(/descarga total/i), stored = row(/volumen almacenado/i), sullana = row(/presa Sullana/i);
   const facts = [
@@ -717,7 +754,7 @@ function renderReservoirs(data) {
     sullana && `El Chira pasaba por la presa Sullana con ${val(sullana.at_07h, sullana.unit)}${sullana.max_24h !== null ? ` (máximo de las 24 horas: ${val(sullana.max_24h, sullana.unit)})` : ""}.`,
   ].filter(Boolean);
   $("pechp").innerHTML = r && facts.length
-    ? `<h2 class="spaced">Poechos y el río Chira, según el PECHP</h2>
+    ? `<h4>Poechos y el río Chira, según el PECHP</h4>
       <p>Informe diario del ${dateLabel(r.date)}, con la lectura de las 07:00:</p>${age}
       <ul class="fact-list">${facts.map((f) => `<li>${f}</li>`).join("")}</ul>
       <p class="small muted">Proyecto Especial Chira-Piura (PECHP), del Gobierno Regional Piura. <a href="${safeUrl(r.url)}" rel="noopener">Ver el informe del PECHP</a>.</p>`
@@ -734,7 +771,7 @@ function drawCharts() {
 
 function render(data, fromCache) {
   // Las secciones se muestran antes de dibujar los gráficos, que necesitan su ancho real.
-  for (const id of ["bajo", "bajo-more", "warnings", "rivers", "reservoirs"]) if ($(id)) $(id).hidden = false;
+  for (const id of ["bajo", "bajo-more", "warnings", "rivers"]) if ($(id)) $(id).hidden = false;
   renderHeader(data, fromCache);
   if ($("rain-notice")) $("rain-notice").innerHTML = rainNoticeHtml(data);
   if ($("bajo-city")) renderBajo(data);
@@ -742,10 +779,15 @@ function render(data, fromCache) {
   if ($("cards")) { renderStations(data); renderFlow(data); setupDetail(data); }
   if ($("rain-body")) renderRain(data);
   if ($("res-body")) renderReservoirs(data);
+  jumpToHash();
 }
 
+// Sin datos ni copia guardada: la línea de la hora queda vacía y el recuadro de arriba lo dice.
 function failed() {
-  if ($("updated")) $("updated").textContent = "No se pudieron cargar los datos. Revise su conexión y vuelva a intentar. Mientras tanto, consulte el Observatorio SENAMHI (enlace al pie de la página).";
+  document.querySelectorAll("[data-updated]").forEach((el) => { el.textContent = ""; });
+  if (!$("stale")) return;
+  $("stale").hidden = false;
+  $("stale").innerHTML = `${icon("circle-alert")}<span>No se pudieron cargar los datos. Revise su conexión y vuelva a intentar. Mientras tanto, consulte el <a href="${SENAMHI_URL}" rel="noopener">Observatorio SENAMHI</a>.</span>`;
 }
 
 let resizeTimer;
@@ -762,4 +804,6 @@ window.addEventListener("hashchange", () => {
     $("hydro").scrollIntoView({ block: "start" });
   }
 });
+// Mientras llega el primer dato, la línea de la hora de la barra superior lo dice.
+document.querySelectorAll("[data-updated]").forEach((el) => { el.textContent = "Cargando datos…"; });
 startData({ render, failed });

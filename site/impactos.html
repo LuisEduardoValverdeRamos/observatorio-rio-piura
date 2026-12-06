@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Qué pasó en cada zona · Observatorio Río Piura</title>
-<meta name="description" content="Qué pasó en el Bajo Piura, la ciudad de Piura, Tambogrande y el Bajo Chira en crecidas anteriores, con el caudal y la fuente de cada dato.">
+<meta name="description" content="Qué pasó en el Bajo Piura, la ciudad de Piura, Tambogrande y el Bajo Chira en crecidas anteriores, con el caudal y la fuente de cada dato, y cuánta agua aguanta el cauce.">
 <!--@include head.html-->
 </head>
 <body class="page inner">
@@ -19,8 +19,37 @@
   <p class="small muted" id="intro">Cargando datos…</p>
   <div id="areas"></div>
   <p class="small muted">Los umbrales son los oficiales de SENAMHI. Lo que pasó cada año viene de informes de INDECI, PECHP, CAF, ANA, UDEP y de la prensa, como indica cada fila. Nada de esta página es pronóstico. <a href="https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura/blob/main/docs/impactos-historicos.md">Detalle y vacíos de información</a>.</p>
+
+  <section class="prose" id="capacidad">
+    <h2>¿Cuánto aguanta el río?</h2>
+    <p>No hay una cifra oficial vigente de la capacidad del cauce. Lo que SENAMHI publica para cada estación son tres umbrales: amarillo, naranja y rojo. En sus avisos describe el rojo como «probable desborde del río».</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Dónde</th><th scope="col" class="r">Amarillo</th><th scope="col" class="r">Naranja</th><th scope="col" class="r">Rojo</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Río Piura en la ciudad<span class="cell-note">Puente Eguiguren</span></th><td class="r num">900</td><td class="r num">1 290</td><td class="r num">1 900</td></tr>
+        <tr><th scope="row">Río Chira en Amotape<span class="cell-note">Puente Simón Rodríguez</span></th><td class="r num">600</td><td class="r num">1 000</td><td class="r num">1 300</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small muted">Caudal en m³/s. Umbrales de SENAMHI al 1 de diciembre de 2026. Los vigentes y los de las demás estaciones están en <a href="rios.html">Gráficos por río</a>.</p>
+    <p>Para comparar, en la ciudad de Piura:</p>
+    <ul>
+      <li><strong>4 424 m³/s</strong> el 12 de marzo de 1998, caudal estimado (CAF). El río no se desbordó en la ciudad; sí aguas abajo, en el Bajo Piura.</li>
+      <li><strong>3 468 m³/s</strong> el 27 de marzo de 2017, medido en la presa Los Ejidos (PECHP). El río se desbordó en la ciudad y en el Bajo Piura.</li>
+      <li><strong>Unos 2 000 m³/s</strong>: capacidad aproximada del cauce urbano que estimó el Instituto de Hidráulica de la UDEP en marzo de 2023. Es una estimación técnica, no una cifra oficial.</li>
+    </ul>
+    <p>El mismo caudal no produce el mismo efecto todos los años. El encauzamiento de la ciudad se diseñó para 4 000 m³/s después de 1983 (ANA), y en 2023 la UDEP estimó que le cabía la mitad.</p>
+    <p>Para el Chira en Amotape no se encontró una cifra publicada de capacidad del cauce. <a href="#bajo-chira">Qué pasó en el Bajo Chira</a></p>
+    <h3>Fuentes</h3>
+    <ul class="small">
+      <li>CAF (2000). <a href="https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf" rel="noopener"><cite>Las lecciones de El Niño 1997-1998, vol. V: Perú</cite></a>. Caudal de 1998 y desbordes aguas abajo de la ciudad.</li>
+      <li>Reyes Salazar y Terrones Carrillo, UDEP (2020). <a href="https://laccei.org/LACCEI2020-VirtualEdition/full_papers/FP275.pdf" rel="noopener"><cite>Determinación de los caudales máximos ocurridos en el río Piura durante El Niño 2017</cite></a>. Caudal medido en Los Ejidos.</li>
+      <li>UDEP Hoy (16 de marzo de 2023). <a href="https://www.udep.edu.pe/hoy/2023/03/jorge-reyes-la-capacidad-aproximada-actual-del-rio-piura-es-de-2000-m3-s/" rel="noopener">La capacidad aproximada actual del río Piura es de 2 000 m³/s</a>.</li>
+      <li>ANA-DEPHM. <a href="https://sigrid.cenepred.gob.pe/sigridv3/documento/972/descargar" rel="noopener">Documento 972 del SIGRID</a>. Diseño del encauzamiento urbano.</li>
+    </ul>
+  </section>
 </main>
 <!--@include footer.html-->
+<script src="js/comun.js" defer></script>
 <script src="js/ui.js" defer></script>
 <script src="js/impactos.js" defer></script>
 </body>

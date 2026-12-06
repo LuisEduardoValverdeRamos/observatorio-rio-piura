@@ -7,15 +7,25 @@
 
 const DESK = matchMedia("(min-width: 900px)");
 const HOVER = matchMedia("(hover: hover)");
+const COARSE = matchMedia("(pointer: coarse)");
+// Menos de 600 px: el mapa interactivo no se carga solo por la conexión; se carga al tocar el mapa.
+const NARROW = matchMedia("(max-width: 599px)");
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const UPLOT_JS = "vendor/uplot-1.6.31/uPlot.iife.min.js";
 const UPLOT_CSS = "vendor/uplot-1.6.31/uPlot.min.css";
+// uPlot multiplica por la densidad de la pantalla el tamaño de letra de los ejes: va en px CSS, sin escalar.
+const AXIS_FONT = `12px Inter, "Segoe UI", system-ui, sans-serif`;
 const ML_JS = "js/mapa-interactivo.js";
 const IMPACTS_URL = "data/impactos.json";
 const DETAIL_KEY = "observatorio-piura:mapa-detallado";
 const ML_KEY = "observatorio-piura:mapa-interactivo";
+const LEGEND_KEY = "observatorio-piura:leyenda";
 // Alamor queda casi encima de La Ardilla (confluencia): se corre unos píxeles para poder tocarlo.
 const NUDGE = { "47E0D438": [-12, -9] };
+// Estaciones principales del río Piura (Ñácara, Tambogrande y Eguiguren): punto mayor en el mapa.
+const MAIN = new Set([...UPSTREAM, CITY]);
+// Nombres de las estaciones en el mapa: desde este zoom (el de MapLibre; el mapa liviano usa su equivalente).
+const NAME_ZOOM = 9;
 const TONE = { normal: "n", amarillo: "a", naranja: "o", rojo: "r", none: "x" };
 const KIND = { record: "Máximo registrado", impact: "Qué pasó", nodamage: "Sin desborde", reference: "Referencia" };
 const CONF = { documented: "documentado", press: "versión de prensa", testimony: "testimonio o crónica", estimate: "estimación" };
@@ -23,7 +33,7 @@ const CONF = { documented: "documentado", press: "versión de prensa", testimony
 Object.assign(state, {
   view: "summary", code: null, pushed: false, origin: null, first: true,
   mode: "72", crests: false, area: null, season: null, seasonFailed: false,
-  impacts: null, impactsFailed: false, plot: null,
+  impacts: null, impactsFailed: false, plot: null, plotWatch: null,
 });
 
 function loadScript(src) {
@@ -130,6 +140,11 @@ const map = {
   touched: false,
   ml: null,
   mlLoading: false,
+  mlFailed: false,  // no hay WebGL o MapLibre no cargó: queda el mapa liviano
+  started: false,   // afterFirstDraw ya corrió
+  auto: false,      // MapLibre se carga solo (conexión 4G o elección guardada)
+  offered: false,   // ya se decidió si se carga solo o se ofrece
+  free: false,      // en pantallas angostas, el usuario tocó el mapa y no hay MapLibre: el liviano se mueve
 };
 
 // Posición en pantalla (píxeles dentro de #map) de un punto en longitud y latitud: la da el motor activo.
@@ -200,8 +215,9 @@ const svgEngine = {
     this.cy = fy - (py - r.height / 2) / this.s;
     this.apply();
   },
-  zoomIn() { this.zoomAt(1.5); },
-  zoomOut() { this.zoomAt(1 / 1.5); },
+  // Los botones acercan y alejan alrededor del centro de lo visible (en el celular, sobre la hoja).
+  zoomIn(box) { this.zoomAt(1.5, box.w / 2, box.vh / 2); },
+  zoomOut(box) { this.zoomAt(1 / 1.5, box.w / 2, box.vh / 2); },
   // Lleva el punto al centro de lo visible (en el celular, la franja de mapa sobre la hoja).
   centerOn(lon, lat) {
     const box = visibleBox();
@@ -210,20 +226,29 @@ const svgEngine = {
     this.cy = y + (box.h / 2 - box.vh / 2) / this.s;
     this.apply();
   },
-  // Centro y zoom equivalentes en MapLibre, para que el cambio de mapa no mueva nada: a zoom z, el mundo
-  // mide 512·2^z píxeles de ancho (360 grados de longitud).
+  // Zoom equivalente en MapLibre: a zoom z, el mundo mide 512·2^z píxeles de ancho (360 grados de longitud).
+  zoom() { return Math.log2((this.s * map.frame.kx * 360) / 512); },
+  // Centro y zoom equivalentes en MapLibre, para que el cambio de mapa no mueva nada.
   view() {
-    return { center: toGeo(this.cx, this.cy), zoom: Math.log2((this.s * map.frame.kx * 360) / 512) };
+    return { center: toGeo(this.cx, this.cy), zoom: this.zoom() };
   },
   resize() { if (map.touched) this.apply(); else this.fit(); },
 };
+
+// Lo que está sobre el mapa y no es el mapa: puntos, botones, leyenda, atribución y ficha.
+const onControl = (t) => t.closest(".mk, .ctl, .legend-box, .attr, .ml-activate, .tip-card");
+
+// En pantallas de menos de 600 px el mapa liviano queda quieto, con sus puntos, hasta que el usuario lo toca.
+function mapStill() {
+  return NARROW.matches && !map.ml && !map.free;
+}
 
 // Arrastre, rueda y pellizco sobre el mapa liviano. Los botones de las estaciones no arrastran.
 function setupSvgGestures() {
   const el = $("map");
   const pts = new Map();
   let last = null;
-  const skip = (t) => t.closest(".mk, .ctl, .legend-box, .attr, .ml-activate, .tip-card");
+  const skip = (t) => mapStill() || onControl(t);
   el.addEventListener("pointerdown", (ev) => {
     if (map.engine !== svgEngine || skip(ev.target)) return;
     el.setPointerCapture(ev.pointerId);
@@ -281,42 +306,101 @@ function buildLabels() {
       dot.setAttribute("aria-hidden", "true");
       layer.appendChild(dot);
     }
-    return { lat, lon, el, dot, dx, dy, ax: anchor === "middle" ? "-50%" : anchor === "end" ? "-100%" : "0" };
+    const k = anchor === "middle" ? 0.5 : anchor === "end" ? 1 : 0;
+    return { lat, lon, el, dot, dx, dy, k, ax: `${-k * 100}%`, text: plain(text) };
   });
 }
+
+// Ancho de un rótulo en pantalla, medido una vez (y otra vez cuando llega la letra Inter).
+const labelWidths = new Map();
+function labelWidth(el) {
+  if (!labelWidths.has(el)) labelWidths.set(el, el.offsetWidth);
+  return labelWidths.get(el);
+}
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => { labelWidths.clear(); layoutOverlay(); });
 
 // Puntos grises mientras llegan los datos, en el lugar de cada estación (stations.yml).
 function skeletonMarkers() {
   for (const [code, lat, lon] of map.info.stations) {
     const b = document.createElement("span");
-    b.className = "mk skel";
+    b.className = `mk skel${MAIN.has(code) ? " main" : ""}`;
     b.dataset.code = code;
     b.innerHTML = `<span class="d sk"></span>`;
     b.setAttribute("aria-hidden", "true");
     $("overlay").appendChild(b);
-    map.markers.set(code, { el: b, lat, lon, skel: true });
+    map.markers.set(code, { el: b, lat, lon, skel: true, r: MAIN.has(code) ? 11 : 8 });
   }
 }
 
 function layoutOverlay() {
   if (!map.engine) return;
   const r = $("map").getBoundingClientRect();
+  // Lo que tapa el mapa (leyenda, botones, atribución y, en el celular, la hoja), leído antes de mover nada.
+  const view = visibleBox();
+  map.coverEls = map.coverEls || [...$("map").querySelectorAll("#legend, #map-ctl, #ml-activate, #ml-hint, .attr")];
+  const covers = map.coverEls.map((el) => el.getBoundingClientRect()).filter((c) => c.width)
+    .map((c) => [c.left - r.left, c.top - r.top, c.right - r.left, c.bottom - r.top]);
   const place = (el, x, y, extra = "") => {
     const out = x < -60 || y < -40 || x > r.width + 60 || y > r.height + 40;
     el.style.visibility = out ? "hidden" : "";
     if (!out) el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${extra}`;
+    return !out;
   };
+  // Cada rótulo guarda su caja en pantalla (izquierda, arriba, derecha, abajo) para ubicar los nombres.
   for (const l of map.labels || []) {
     const [x, y] = map.engine.project(l.lon, l.lat);
-    place(l.el, x + l.dx, y + l.dy, ` translate(${l.ax}, -12px)`);
+    const lx = x + l.dx, ly = y + l.dy;
+    const w = place(l.el, lx, ly, ` translate(${l.ax}, -12px)`) ? labelWidth(l.el) : 0;
+    l.box = w ? [lx - l.k * w, ly - 12, lx + (1 - l.k) * w, ly + 4] : null;
     if (l.dot) place(l.dot, x, y);
   }
   for (const [code, m] of map.markers) {
     const [x, y] = map.engine.project(m.lon, m.lat);
     const [nx, ny] = NUDGE[code] || [0, 0];
-    place(m.el, x + nx, y + ny);
+    m.x = x + nx;
+    m.y = y + ny;
+    m.shown = place(m.el, m.x, m.y);
   }
+  placeNames(view, covers);
   placeTip();
+}
+
+// Nombres de las estaciones: solo desde el zoom 9 (en MapLibre, y la escala equivalente en el mapa liviano),
+// para que el mapa entero no se llene de nombres. Cada nombre va a la derecha, a la izquierda, abajo o arriba
+// de su punto, donde no tape otro punto, otro nombre, la leyenda ni los botones; primero las estaciones
+// principales y las que están en color. Se prefiere un lugar dentro de lo visible y libre; si solo cabe sobre
+// el rótulo de un pueblo, ese rótulo se esconde mientras tanto, y el del pueblo que se llama como la estación
+// (Tambogrande) también.
+function placeNames(view, covers) {
+  const on = map.engine.zoom() >= NAME_ZOOM;
+  const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const all = [...map.markers.values()];
+  const dots = all.filter((m) => m.shown).map((m) => [m, [m.x - m.r, m.y - m.r, m.x + m.r, m.y + m.r]]);
+  const labels = (map.labels || []).filter((l) => l.box);
+  const taken = covers.slice();
+  const hide = new Set();
+  for (const m of all.filter((m) => m.name).sort((a, b) => b.rank - a.rank)) {
+    let best = null;
+    if (on && m.shown) {
+      const w = labelWidth(m.name), h = 16, g = m.r + 4;
+      for (const [x, y] of [[m.x + g, m.y - h / 2], [m.x - g - w, m.y - h / 2], [m.x - w / 2, m.y + g], [m.x - w / 2, m.y - g - h]]) {
+        const b = [x, y, x + w, y + h];
+        if (dots.some(([o, d]) => o !== m && hit(b, d)) || taken.some((t) => hit(b, t))) continue;
+        const under = labels.filter((l) => l.text !== m.text && hit(b, l.box));
+        const outside = x < 4 || y < 4 || x + w > view.w - 4 || y + h > view.vh - 4;
+        const cost = (outside ? 2 : 0) + (under.length ? 1 : 0);
+        if (!best || cost < best.cost) best = { b, under, cost };
+        if (!cost) break;
+      }
+    }
+    m.name.style.visibility = best ? "" : "hidden";
+    if (!best) continue;
+    taken.push(best.b);
+    m.name.style.transform = `translate(${best.b[0].toFixed(1)}px, ${best.b[1].toFixed(1)}px)`;
+    best.under.forEach((l) => hide.add(l));
+    labels.filter((l) => l.text === m.text).forEach((l) => hide.add(l));
+  }
+  for (const l of hide) l.el.style.visibility = "hidden";
 }
 
 // Un botón por estación: color e ícono según su estado, halo para amarillo, naranja y rojo (con pulso en
@@ -329,10 +413,10 @@ function updateMarkers(data) {
     return x >= bx && x <= bx + bw && y >= by && y <= by + bh;
   });
   for (const [code, m] of map.markers) {
-    if (m.skel || !onMap.some((s) => s.code === code)) { m.el.remove(); map.markers.delete(code); }
+    if (m.skel || !onMap.some((s) => s.code === code)) dropMarker(code);
   }
-  // Los puntos en color van encima de los normales.
-  const rank = (s) => LEVEL_RANK[toneOf(s, data)] || 0;
+  // Los puntos en color van encima de los normales y, a igual color, los de las estaciones principales.
+  const rank = (s) => (LEVEL_RANK[toneOf(s, data)] || 0) * 2 + (MAIN.has(s.code) ? 1 : 0);
   for (const s of onMap.slice().sort((a, b) => rank(a) - rank(b))) {
     const tone = toneOf(s, data);
     const t = TONE[tone] || "x";
@@ -348,17 +432,76 @@ function updateMarkers(data) {
       b.addEventListener("pointerleave", () => showTip(null));
       b.addEventListener("focus", () => showTip(s.code, true));
       b.addEventListener("blur", () => showTip(null));
-      m = { el: b, lat: s.lat, lon: s.lon };
+      // Nombre de la estación en el mapa (desde el zoom 9): el botón ya lo dice al lector de pantalla.
+      const n = document.createElement("span");
+      n.className = "lb lb-st";
+      n.setAttribute("aria-hidden", "true");
+      layer.appendChild(n);
+      m = { el: b, name: n, lat: s.lat, lon: s.lon };
       map.markers.set(s.code, m);
     }
     layer.appendChild(m.el);
     m.lat = s.lat; m.lon = s.lon;
-    m.el.className = `mk t-${t}${big ? " big" : ""}${old ? " old" : ""}${state.code === s.code ? " on" : ""}`;
+    if (m.name.textContent !== s.name) { m.name.textContent = s.name; labelWidths.delete(m.name); }
+    m.text = plain(s.name);
+    m.rank = rank(s);
+    // Radio del punto en pantalla (style.css), para poner el nombre al lado.
+    m.r = MAIN.has(s.code) ? (big ? 18 : 11) : big ? 14 : 8;
+    m.el.className = `mk t-${t}${big ? " big" : ""}${MAIN.has(s.code) ? " main" : ""}${old ? " old" : ""}${state.code === s.code ? " on" : ""}`;
     const when = !s.time_local ? "sin dato en 72 horas" : isLive(s, data) ? `dato de las ${hour(s.time_local)}` : `último dato del ${dayHour(s.time_local)}`;
     m.el.setAttribute("aria-label", `${s.name}: ${val(s.value, s.unit)}, ${stateWords(s, data)}, ${when}`);
     m.el.innerHTML = `<span class="h"></span><span class="ring"></span><span class="d">${big ? icon(STATUS[tone].icon) : ""}</span>`;
   }
+  renderLegend(data, onMap);
   layoutOverlay();
+}
+
+function dropMarker(code) {
+  const m = map.markers.get(code);
+  m.el.remove();
+  if (m.name) m.name.remove();
+  map.markers.delete(code);
+}
+
+// Leyenda: solo los estados que hay ahora en el mapa, con las mismas reglas que los puntos (toneOf,
+// stateOf, isOldAlert), y la franja del Bajo Piura, que siempre está. Sin datos, solo la franja.
+function renderLegend(data, list = []) {
+  const rows = [];
+  if (data) {
+    const tones = new Set(list.map((s) => toneOf(s, data)));
+    for (const tone of ["normal", "amarillo", "naranja", "rojo"]) {
+      if (tones.has(tone)) rows.push(`<div class="lg"><span class="d t-${TONE[tone]}">${tone === "normal" ? "" : icon(STATUS[tone].icon)}</span>${capitalize(tone)}</div>`);
+    }
+    const grey = list.filter((s) => toneOf(s, data) === "none");
+    const noTh = grey.some((s) => stateOf(s, data) === NO_STATUS);
+    const noData = grey.some((s) => stateOf(s, data) !== NO_STATUS);
+    if (grey.length) rows.push(`<div class="lg"><span class="d t-x"></span>${noTh && noData ? "Sin umbral o sin dato reciente" : noTh ? "Sin umbral" : "Sin dato reciente"}</div>`);
+    // Dato viejo en color (D49): la muestra lleva el color del peor de esos últimos datos.
+    const old = list.filter((s) => isOldAlert(s, data)).map((s) => s.status);
+    if (old.length) {
+      const worst = old.reduce((a, b) => (LEVEL_RANK[b] > LEVEL_RANK[a] ? b : a));
+      rows.push(`<div class="lg"><span class="d t-${TONE[worst]} old">${icon(STATUS[worst].icon)}</span>Borde punteado: color del último dato, sin dato reciente</div>`);
+    }
+    if (list.some((s) => MAIN.has(s.code))) rows.push(`<div class="lg"><span class="d main"></span>Punto mayor: estación principal del río Piura</div>`);
+  }
+  const html = rows.join("");
+  if (map.legendHtml === html) return;
+  map.legendHtml = html;
+  $("legend-rows").innerHTML = html;
+  $("legend-h").hidden = !rows.length;
+}
+
+// Abierta o cerrada: lo que eligió el usuario («1» o «0»), o null si no eligió.
+function legendChoice() {
+  try { const v = localStorage.getItem(LEGEND_KEY); return v === "1" || v === "0" ? v === "1" : null; } catch (_) { return null; }
+}
+
+function setLegend(open, save) {
+  $("legend").dataset.open = open ? "1" : "0";
+  $("legend-btn").setAttribute("aria-expanded", String(open));
+  $("legend-body").hidden = !open;
+  if (save) try { localStorage.setItem(LEGEND_KEY, open ? "1" : "0"); } catch (_) { /* vale para esta visita */ }
+  if (map.offered) offerMap();
 }
 
 // Ficha junto al punto: al pasar el puntero o al enfocar (escritorio); con una estación abierta, una
@@ -423,12 +566,14 @@ function mapColors() {
 }
 
 function setupMapControls() {
-  $("zoom-in").addEventListener("click", () => { map.touched = true; map.engine && map.engine.zoomIn(); });
-  $("zoom-out").addEventListener("click", () => { map.touched = true; map.engine && map.engine.zoomOut(); });
+  $("zoom-in").addEventListener("click", () => { map.touched = true; map.engine && map.engine.zoomIn(visibleBox()); });
+  $("zoom-out").addEventListener("click", () => { map.touched = true; map.engine && map.engine.zoomOut(visibleBox()); });
   const btn = $("layers-btn"), box = $("layers");
   btn.addEventListener("click", () => {
     box.hidden = !box.hidden;
     btn.setAttribute("aria-expanded", String(!box.hidden));
+    // En el celular la leyenda y las capas ocupan el mismo lugar: se abre una a la vez.
+    if (!box.hidden && !DESK.matches) setLegend(false, false);
   });
   document.addEventListener("click", (ev) => {
     if (!box.hidden && !ev.target.closest("#map-ctl")) { box.hidden = true; btn.setAttribute("aria-expanded", "false"); }
@@ -445,8 +590,18 @@ function setupMapControls() {
     try { localStorage.setItem(ML_KEY, "1"); } catch (_) { /* vale para esta visita */ }
     startInteractive();
   });
-  // En el celular, la leyenda empieza cerrada.
-  if (!DESK.matches) $("legend").open = false;
+  // Pantallas angostas: un toque en el fondo del mapa o en el aviso carga el mapa interactivo (no se guarda
+  // como elección). Un toque en un punto abre la estación y no carga nada.
+  $("ml-hint").addEventListener("click", wakeMap);
+  $("map").addEventListener("click", (ev) => { if (mapStill() && !onControl(ev.target)) wakeMap(); });
+  NARROW.addEventListener && NARROW.addEventListener("change", offerMap);
+  // Leyenda: abierta en la computadora y cerrada en el celular (lo pone un script en index.html antes de
+  // pintar), salvo que el usuario la haya abierto o cerrado; esa elección se recuerda en el teléfono.
+  $("legend-btn").addEventListener("click", () => {
+    setLegend($("legend-body").hidden, true);
+    if (!$("legend-body").hidden && !DESK.matches) { box.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+  });
+  DESK.addEventListener && DESK.addEventListener("change", () => { if (legendChoice() === null) setLegend(DESK.matches, false); });
 }
 
 function detailOn() {
@@ -456,6 +611,9 @@ function detailOn() {
 function interactiveChosen() {
   try { return localStorage.getItem(ML_KEY) === "1"; } catch (_) { return false; }
 }
+
+// MapLibre pide dos dedos para mover el mapa en el celular: pantalla angosta (con hoja inferior) y táctil.
+const cooperative = () => !DESK.matches && COARSE.matches;
 
 function canUseWebGL() {
   try {
@@ -473,20 +631,41 @@ function connectionAllows() {
   return !!c && !c.saveData && c.effectiveType === "4g";
 }
 
+// Botones para pasar al mapa interactivo, después del primer dibujo: «Activar mapa interactivo» desde 600 px
+// y, en pantallas más angostas, el aviso «Toque el mapa para moverlo y acercarlo» mientras el mapa está quieto.
+function offerMap() {
+  const still = mapStill();
+  $("map").classList.toggle("still", still);
+  $("ml-activate").hidden = !map.offered || map.auto || !!map.ml || map.mlLoading || map.mlFailed || NARROW.matches;
+  const hint = $("ml-hint");
+  // Con la leyenda abierta, el aviso se oculta: en pantallas angostas le taparía las últimas filas.
+  hint.hidden = !map.offered || map.auto || !still || $("legend").dataset.open === "1";
+  hint.lastChild.textContent = map.mlLoading ? "Cargando el mapa interactivo…" : "Toque el mapa para moverlo y acercarlo";
+}
+
+// Toque en el mapa quieto: MapLibre si hay WebGL; si no, startInteractive deja mover el mapa liviano.
+function wakeMap() {
+  if (!map.mlLoading && !map.auto) startInteractive();
+}
+
 async function startInteractive() {
   if (map.ml || map.mlLoading) return;
   const note = $("ml-state");
   if (!canUseWebGL()) {
     note.textContent = "Este navegador no puede mostrar el mapa interactivo. Se usa el mapa liviano.";
-    $("ml-activate").hidden = true;
+    map.mlFailed = true;
+    map.free = true;
+    offerMap();
     return;
   }
   map.mlLoading = true;
-  $("ml-activate").hidden = true;
+  offerMap();
   note.textContent = "Cargando el mapa interactivo…";
   try {
     if (!window.ObsMapa) await loadScript(ML_JS);
-    const engine = await window.ObsMapa.create($("ml-box"), { ...svgEngine.view(), detail: detailOn(), colors: mapColors() });
+    const engine = await window.ObsMapa.create($("ml-box"), { ...svgEngine.view(), detail: detailOn(), colors: mapColors(), cooperative: cooperative() });
+    // Si el mapa liviano se movió mientras cargaba, el interactivo aparece donde quedó.
+    engine.jumpTo(svgEngine.view());
     map.ml = engine;
     map.engine = engine;
     engine.onMove(layoutOverlay);
@@ -497,8 +676,11 @@ async function startInteractive() {
     console.error(err);
     note.textContent = "No se pudo cargar el mapa interactivo. Se usa el mapa liviano.";
     $("map").classList.remove("ml-on");
+    map.mlFailed = true;
+    map.free = true;
   } finally {
     map.mlLoading = false;
+    offerMap();
   }
 }
 
@@ -525,51 +707,135 @@ function initMap() {
     }).observe($("map"));
   }
   document.addEventListener("obs:tema", () => { if (map.ml) map.ml.setColors(mapColors()); });
+  for (const q of [DESK, COARSE]) q.addEventListener && q.addEventListener("change", () => { if (map.ml) map.ml.setCooperative(cooperative()); });
+}
+
+// ---------- Titular ----------
+
+// Peor estación de un río según toneOf (cuenta un último dato en color mientras no venza su plazo, D49). A
+// igual color, la que tiene dato al día y, entre ellas, la de más aguas abajo. null si ninguna pasa un umbral.
+function worstStation(list, data) {
+  const rank = (s) => LEVEL_RANK[toneOf(s, data)] || 0;
+  const live = (s) => (isLive(s, data) ? 1 : 0);
+  return list.filter((s) => rank(s) > 0).sort((a, b) => rank(b) - rank(a) || live(b) - live(a) || b.order - a.order)[0] || null;
+}
+
+// Titular del panel, armado solo con reglas que ya usa el sitio: una oración sobre lo que viene hacia el Bajo
+// Piura (bajoSummary, con sus tiempos rotulados como estimación del observatorio), el estado de los ríos
+// Piura y Chira en su cauce principal y la hora de la actualización. Un dato viejo se dice como viejo.
+// Devuelve texto plano: { bajo, river, time }.
+function headline(data) {
+  const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
+  const bajo = `Hacia el Bajo Piura: ${bajoSummary(by, data)}`;
+  const all = riverGroups(data).filter((g) => g.rid === "piura" || g.rid === "chira").flatMap((g) => g.list);
+  const main = all.filter((s) => s.key);
+  const rank = (s) => (s ? LEVEL_RANK[toneOf(s, data)] || 0 : 0);
+  const since = (s) => (isLive(s, data) ? "" : ` ${atTime(s.time_local)}; sin dato desde entonces`);
+  // Cauce principal. La ciudad va siempre que pase un umbral, aunque Ñácara o Tambogrande estén peor: esas
+  // dos ya van, con su color, en la oración del Bajo Piura. En el Chira, su estación con el peor color.
+  const clauses = [];
+  const city = by[CITY];
+  if (rank(city) > 0) clauses.push([rank(city), `Río Piura en la ciudad: ${city.status} en ${city.name}${since(city)}.`]);
+  const chira = worstStation(main.filter((s) => s.river_id === "chira"), data);
+  if (chira) clauses.push([rank(chira), `Río Chira: ${chira.status} en ${where(chira)}${since(chira)}.`]);
+  const upstream = UPSTREAM.some((c) => rank(by[c]) > 0);
+  // Un afluente en color se nombra aparte, y solo si el cauce principal no pasa ningún umbral.
+  const trib = worstStation(all.filter((s) => !s.key), data);
+  const tribText = trib ? ` Afluente del ${trib.river_id === "piura" ? "Piura" : "Chira"}: ${trib.status} en ${where(trib)}${since(trib)}.` : "";
+  let river;
+  if (clauses.length) river = clauses.sort((a, b) => b[0] - a[0]).map(([, t]) => t).join(" ");
+  else if (upstream) river = "";
+  else if (!all.some((s) => isLive(s, data))) river = "Ríos Piura y Chira: sin dato reciente de SENAMHI.";
+  else if (trib) river = `Ríos Piura y Chira: ninguna estación del cauce principal sobre un umbral de SENAMHI.${tribText}`;
+  else if (all.filter(hasThresholds).every((s) => isLive(s, data))) river = "Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI.";
+  else {
+    const n = all.filter((s) => hasThresholds(s) && !isLive(s, data)).length;
+    river = `Ríos Piura y Chira: ninguna estación con dato reciente sobre un umbral de SENAMHI; ${n} sin dato reciente.`;
+  }
+  const gen = data.generated_at_utc;
+  const lastIso = all.filter((s) => s.value !== null && s.time_local).map((s) => s.time_local)
+    .sort((a, b) => new Date(a) - new Date(b)).pop();
+  let time;
+  // Con la actualización vieja, el recuadro de arriba ya dice «Datos desactualizados»: aquí, solo la hora.
+  if (isStale(gen, data)) time = `Última actualización ${atTime(gen)}, hora de Perú.`;
+  else if (all.some((s) => isLive(s, data))) time = `Actualizado ${atTime(gen)}, hora de Perú.`;
+  else if (lastIso) time = `Actualizado ${atTime(gen)}, hora de Perú, pero el último dato de SENAMHI es ${atTime(lastIso).replace(/^a las/, "de las").replace(/^el /, "del ")}.`;
+  else time = `Actualizado ${atTime(gen)}, hora de Perú, pero SENAMHI no tiene datos de estos ríos en las últimas 72 horas.`;
+  return { bajo, river, time };
+}
+
+// Titular en el h1 del panel (id="contenido", destino de «Ir al contenido»). Solo se reescribe si cambió.
+function renderHeadline(data) {
+  const h = headline(data);
+  const html = `<span class="hl-main">${esc(h.bajo)}${h.river ? ` ${esc(h.river)}` : ""}</span> <span class="hl-time">${esc(h.time)}</span>`;
+  if (state.headline === html) return;
+  state.headline = html;
+  $("contenido").innerHTML = html;
 }
 
 // ---------- Resumen ----------
 
-// Accesos cortos: lo último de Avisos, Lluvia y Poechos en una línea. Antes eran los recuadros de «Ver más».
-function quickTexts(data) {
+// Lluvia de la última hora en la parte alta de los ríos (rain_now, las estaciones automáticas de la sierra),
+// con la misma regla de lluvia.html: solo cuentan los datos de las últimas 3 horas. Dice a qué hora y dónde;
+// sin dato reciente, lo dice en vez de dar un número viejo.
+function rainText(data) {
+  const rows = data.rain_now || [];
+  const mm = (v) => `${num(v, 1)}${NBSP}mm`;
+  const fresh = rows.filter((r) => r.last_hour_mm !== null && r.time_local && !isStale(r.time_local, data));
+  if (!fresh.length) {
+    const last = rows.filter((r) => r.last_hour_mm !== null && r.time_local).map((r) => r.time_local).sort().pop();
+    return `Sin dato reciente de lluvia en las estaciones de la sierra${last ? `: el último es del ${dayHour(last)}` : ""}.`;
+  }
+  const top = fresh.reduce((a, r) => (r.last_hour_mm > a.last_hour_mm ? r : a));
+  const wet = fresh.filter((r) => r.last_hour_mm > 0);
+  if (top.last_hour_mm === 0) {
+    const of = fresh.length === rows.length ? `las ${COUNT_WORD[rows.length] || rows.length} estaciones` : `${fresh.length} de las ${rows.length} estaciones`;
+    const hours = listJoin([...new Set(fresh.map((r) => hour(r.time_local)))].sort().map((h) => `las ${h}`));
+    return `En la última hora no llovió en ${of} de la parte alta de los ríos Piura y Chira (datos de ${hours}).`;
+  }
+  const where = `${esc(top.name)} (cuenca del ${esc(top.basin)}), a las ${hour(top.time_local)}`;
+  if (top.last_hour_mm < 1) return `En la última hora casi no llovió en la parte alta de los ríos: el máximo fue ${mm(top.last_hour_mm)} en ${where}.`;
+  return `En la última hora llovió en ${wet.length === 1 ? "1 estación" : `${wet.length} estaciones`} de la parte alta de los ríos. La mayor lluvia fue de ${mm(top.last_hour_mm)} en ${where}.`;
+}
+
+// Avisos de SENAMHI en dos líneas: ríos y lluvia (vigentes y próximos). HTML; el nivel 3 o más va en negrita,
+// como el aviso de lluvias que antes iba aparte en el panel.
+function avisosLines(data) {
   const hydro = data.hydro_warnings.filter((w) => w.level);
-  const rain = data.weather_warnings.filter((w) => isRain(w.title) && w.status !== "Próximo");
-  const soon = data.weather_warnings.filter((w) => isRain(w.title) && w.status === "Próximo");
-  const parts = [];
-  if (hydro.length) parts.push(`${hydro.length === 1 ? "1 aviso de ríos" : `${hydro.length} avisos de ríos`} (${hydro.map((w) => `${riverOf(w) || stationLabel(w.station)}, ${w.level}`).join("; ")})`);
-  if (rain.length) parts.push(`${rain.length} de lluvia`);
-  const later = soon.length ? ` ${soon.length === 1 ? "1 aviso de lluvia próximo" : `${soon.length} avisos de lluvia próximos`}.` : "";
-  const avisos = parts.length ? `Vigentes: ${parts.join(" y ")}.${later}` : later.trim() || "Sin avisos de ríos ni de lluvia en la última consulta.";
+  const rivers = hydro.length
+    ? `Ríos: ${hydro.length === 1 ? "1 aviso vigente" : `${hydro.length} avisos vigentes`} (${esc(hydro.map((w) => `${riverOf(w) || stationLabel(w.station)}, ${w.level}`).join("; "))}).`
+    : "Ríos: sin avisos vigentes en la última consulta.";
+  const rain = data.weather_warnings.filter((w) => isRain(w.title)).sort((a, b) => (b.level_code || 0) - (a.level_code || 0));
+  const span = (w) => (w.status === "Próximo" ? `del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}` : `vigente hasta el ${senamhiDate(w.end)}`);
+  const level = (w) => `nivel ${warningLevel(w.level)}`;
+  let lluvia = "Lluvia: sin avisos en la última consulta.";
+  if (rain.length === 1) lluvia = `Lluvia: aviso de ${level(rain[0])}, ${span(rain[0])}.`;
+  else if (rain.length) {
+    const same = rain.every((w) => level(w) === level(rain[0]));
+    const parts = rain.map((w, i) => `${i ? "otro" : "uno"}${same ? "" : ` de ${level(w)}`} ${span(w)}`);
+    lluvia = `Lluvia: ${COUNT_WORD[rain.length] || rain.length} avisos${same ? ` de ${level(rain[0])}` : ""}, ${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}.`;
+  }
+  const strong = rain.some((w) => (w.level_code || 0) >= 3);
+  return [rivers, strong ? `<strong>${lluvia}</strong>` : lluvia];
+}
 
-  let lluvia = "Dónde llovió más y cuánto llueve ahora en la sierra.";
-  const top = data.rain_day && data.rain_day.stations[0];
-  if (top) lluvia = top.value_mm > 0
-    ? `Mayor lluvia del ${dateLabel(data.rain_day.date)}: ${num(top.value_mm, 1)}${NBSP}mm en ${titleCase(top.name)}.`
-    : `El ${dateLabel(data.rain_day.date)} no llovió en las estaciones de SENAMHI en Piura.`;
-
-  const poechos = data.reservoirs.find((r) => /Poechos/i.test(r.name));
-  const out = (data.pechp?.rows || []).find((r) => /descarga total/i.test(r.label));
-  const bits = [];
-  if (poechos) bits.push(`Poechos lleno al ${num(poechos.pct, 0)}${NBSP}%`);
-  if (out && out.at_07h !== null) bits.push(`descargaba ${val(out.at_07h, out.unit)} al Chira (07:00 del ${dateLabel(data.pechp.date)})`);
-  const poechosText = bits.length ? bits.join("; ") + "." : "Cuánto se ha llenado Poechos y cuánta agua descarga al Chira.";
-
-  // Cuentan las estaciones al día y las que se cortaron en color (D49); las que no tienen dato
-  // reciente se dicen aparte, y «ninguna sobre un umbral» solo vale si todas las que tienen umbral están al día.
+// Resumen de las estaciones en una línea. Cuentan las estaciones al día y las que se cortaron en color (D49);
+// las que no tienen dato reciente se dicen aparte, y «ninguna sobre un umbral» solo vale si todas las que
+// tienen umbral están al día.
+function stationsText(data) {
   const n = data.stations.length;
   const colored = data.stations.filter((s) => toneOf(s, data) !== "none");
   const counts = listJoin(["rojo", "naranja", "amarillo"].map((l) => [l, colored.filter((s) => s.status === l).length]).filter(([, k]) => k).map(([l, k]) => `${k} en ${l}`));
   const old = data.stations.filter((s) => !isLive(s, data)).length;
   const allRatedLive = data.stations.filter(hasThresholds).every((s) => isLive(s, data));
-  let rios;
-  if (old === n) rios = `Sin dato reciente de las ${n} estaciones.${counts ? ` En su último dato: ${counts}.` : ""}`;
-  else if (counts) rios = `${n} estaciones; ${counts}${old ? `; ${old} sin dato reciente` : ""}.`;
-  else if (allRatedLive) rios = `${n} estaciones, ninguna sobre un umbral${old ? `; ${old} sin dato reciente` : ""}.`;
-  else rios = `${n} estaciones; ${old} sin dato reciente y ninguna de las demás sobre un umbral.`;
-  return { avisos, lluvia, poechos: poechosText, rios };
+  if (old === n) return `Sin dato reciente de las ${n} estaciones.${counts ? ` En su último dato: ${counts}.` : ""}`;
+  if (counts) return `${n} estaciones; ${counts}${old ? `; ${old} sin dato reciente` : ""}.`;
+  if (allRatedLive) return `${n} estaciones, ninguna sobre un umbral${old ? `; ${old} sin dato reciente` : ""}.`;
+  return `${n} estaciones; ${old} sin dato reciente y ninguna de las demás sobre un umbral.`;
 }
 
-// Nota del río Piura en la portada (la misma de antes del rediseño).
-const RED_NOTE = `Si el río pasa el umbral rojo, SENAMHI advierte «probable desborde del río». <a href="rio.html#capacidad">¿Cuánto aguanta el río?</a>`;
+// Nota del río Piura en la portada (la misma de antes del rediseño). La tabla de capacidad está en Impactos.
+const RED_NOTE = `Si el río pasa el umbral rojo, SENAMHI advierte «probable desborde del río». <a href="impactos.html#capacidad">¿Cuánto aguanta el río?</a>`;
 
 // Umbrales de SENAMHI en una línea: «Amarillo desde 900 · naranja desde 1 290 · rojo desde 1 900 m³/s».
 function thresholdsLine(s) {
@@ -579,9 +845,40 @@ function thresholdsLine(s) {
   return `Umbrales de SENAMHI: ${parts.join(" · ")} ${unitLabel(s.unit)}.`;
 }
 
+// Explicaciones cortas de los botones «i», tomadas del glosario (la tendencia en 6 horas es la de D33).
+const GLOSS = {
+  "m3/s": ["m³/s", `Metros cúbicos por segundo, la unidad del caudal: cuánta agua pasa por el río en un segundo. Un metro cúbico son ${num(1000)} litros. Con ${num(1000)}${NBSP}m³/s, el río llenaría una piscina olímpica cada dos segundos y medio.`],
+  m: ["el nivel en metros", "Altura del agua en la regla o el sensor de la estación, en metros. Cada estación tiene su propio cero: un nivel no se compara con el de otra estación."],
+  umbral: ["un umbral", "Valor de caudal o nivel que SENAMHI fija para cada estación. Al pasarlo, el río pasa de un estado a otro: normal, amarillo, naranja o rojo. Cada estación tiene los suyos; el observatorio no fija umbrales propios."],
+  tendencia: ["la tendencia", `Cómo cambió el caudal en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que aumentó al menos un 5${NBSP}%, o 5${NBSP}m³/s si el río trae poca agua; «bajando», lo mismo hacia abajo; si no, «estable». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
+  // Las estaciones que miden nivel usan 5 cm en vez de 5 m³/s (TREND_ABS en pipeline/transform/derive.py).
+  "tendencia-m": ["la tendencia", `Cómo cambió el nivel en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que subió al menos un 5${NBSP}%, o 5${NBSP}cm si el nivel es bajo; «bajando», lo mismo hacia abajo; si no, «estable». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
+};
+
+// Botón «i» con su explicación: un <details>, que funciona con el dedo, con el teclado y sin JavaScript. La
+// explicación se abre debajo de la línea, a lo ancho de la tarjeta (style.css).
+function info(key) {
+  const [term, text] = GLOSS[key];
+  return `<details class="info"><summary>${icon("info", "s")}<span class="sr-only">Qué es ${term}</span></summary><div class="info-pop">${text} <a href="glosario.html">Ver el glosario</a></div></details>`;
+}
+
+// Un botón «i» abierto a la vez: un toque fuera lo cierra; Escape también, sin cerrar la estación.
+function setupInfo() {
+  document.addEventListener("click", (ev) => {
+    document.querySelectorAll("details.info[open]").forEach((d) => { if (!d.contains(ev.target)) d.open = false; });
+  });
+  $("panel").addEventListener("keydown", (ev) => {
+    const open = ev.key === "Escape" && ev.target.closest && ev.target.closest("details.info[open]");
+    if (!open) return;
+    ev.preventDefault();
+    open.open = false;
+    open.querySelector("summary").focus();
+  });
+}
+
 // Tarjeta de un río: su estación de referencia, el estado, el valor con la hora del dato, 72 horas, la
-// tendencia, los umbrales y el aviso de SENAMHI. Todo eso es un botón que abre la estación; las notas con
-// enlace (notes) van debajo, fuera del botón. En el celular la tarjeta va completa.
+// tendencia, los umbrales y el aviso de SENAMHI. El nombre del río es el botón que abre la estación y cubre
+// toda la tarjeta; los botones «i» y los enlaces quedan encima, fuera de él. En el celular va completa.
 function riverCard(s, river, where, data, lines, notes = []) {
   const live = isLive(s, data);
   const when = !s.time_local ? "Sin dato en 72 horas" : live ? `Dato de las ${hour(s.time_local)}` : `Último dato: ${dayHour(s.time_local)} (${ago(s.time_local)})`;
@@ -591,15 +888,14 @@ function riverCard(s, river, where, data, lines, notes = []) {
   const th = live && hasThresholds(s) ? thresholdText(s) : isOldAlert(s, data) ? `${STATUS[s.status].label.toLowerCase()} en el último dato` : "";
   const warn = warningFor(s, data);
   return `<article class="card river${live ? "" : " old"}">
-    <button class="river-main" type="button" data-code="${esc(s.code)}">
-      <span class="river-head"><span class="b">${river}</span><span class="river-chips">${stationPill(s, data)}</span></span>
-      <span class="river-val"><span><span class="num"><span class="t20${live ? "" : " big-old"}">${num(s.value, decimals(s.unit))}</span> <span class="t12 muted">${unitLabel(s.unit)}</span></span>
-        <span class="t12 muted river-where">${where} · ${esc(s.name)}</span><span class="t12 river-where">${when}</span></span>${sparkline(s)}</span>
-      <span class="river-trend t12">${trend}${th ? `<span class="muted river-th">${capitalize(th)}</span>` : ""}</span>
-      <span class="t12 muted river-line">${thresholdsLine(s)}</span>
-      ${warn && warn.danger ? `<span class="t12 river-line river-warn">${icon("triangle-alert", "s")} Aviso de SENAMHI N.° ${esc(warn.number)} (${esc(warn.level)}): ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}.</span>` : ""}
-      ${lines.filter(Boolean).map((t) => `<span class="t12 muted river-line">${t}</span>`).join("")}
-    </button>
+    <div class="river-head"><button class="river-main" type="button" data-code="${esc(s.code)}">${river}<span class="sr-only">: ver ${esc(s.name)}</span></button><span class="river-chips">${stationPill(s, data)}</span></div>
+    <div class="river-val"><div><div><span class="num"><span class="t20${live ? "" : " big-old"}">${num(s.value, decimals(s.unit))}</span> <span class="t12 muted">${unitLabel(s.unit)}</span></span>${info(s.unit === "m" ? "m" : "m3/s")}</div>
+      <span class="t12 muted river-where">${where} · ${esc(s.name)}</span><span class="t12 river-where">${when}</span></div>${sparkline(s)}</div>
+    <div class="river-trend t12"><span>${trend}${info(s.unit === "m" ? "tendencia-m" : "tendencia")}</span>${th ? `<span class="muted river-th">${capitalize(th)}</span>` : ""}</div>
+    <div class="t12 muted river-line">${thresholdsLine(s)}${hasThresholds(s) ? info("umbral") : ""}</div>
+    ${warn && warn.danger ? `<p class="t12 river-line river-warn">${icon("triangle-alert", "s")} Aviso de SENAMHI N.° ${esc(warn.number)} (${esc(warn.level)}${warn.status === "Próximo" ? ", próximo" : ""}): ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}.</p>` : ""}
+    ${overWithoutWarning(s, data) ? `<p class="t12 river-line river-nowarn">${icon("circle-alert", "s")} ${noWarningHtml(s, data)}</p>` : ""}
+    ${lines.filter(Boolean).map((t) => `<p class="t12 muted river-line">${t}</p>`).join("")}
     ${notes.map((t) => `<p class="t12 muted">${t}</p>`).join("")}
   </article>`;
 }
@@ -618,31 +914,30 @@ function stationRow(s, data, extra = "") {
   </button>`;
 }
 
+// Orden del panel: titular (en index.html), río Piura, Bajo Piura, lluvia en la sierra, avisos, río Chira y
+// las estaciones; el boletín para compartir va al final (en index.html).
 function renderSummary(data) {
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
   const city = by[CITY], amotape = by[AMOTAPE];
-  const facts = quickTexts(data);
-  let html = `<div class="rivers">`;
-  if (city) html += riverCard(city, "Río Piura", "En la ciudad", data, [`<span class="hatch" style="vertical-align: -3px; margin-right: 8px"></span>Bajo Piura: sin estación. La referencia es la ciudad.`], [RED_NOTE]);
-  if (amotape) html += riverCard(amotape, "Río Chira", "En Amotape", data, ["El Chira no pasa por el Bajo Piura."]);
-  html += `</div>`;
+  // Lo que viene hacia el Bajo Piura (bajoSummary) va en el titular; aquí, dónde se mide.
+  const measured = [...UPSTREAM.map((c) => by[c]).filter(Boolean).map(where), city ? `la ciudad (${city.name})` : "la ciudad"];
+  let html = "";
+  if (city) html += riverCard(city, "Río Piura", "En la ciudad", data, [], [RED_NOTE]);
   html += `<div class="bajo-row"><span class="hatch" aria-hidden="true"></span><div>
       <p class="b t15">Bajo Piura · sin estación de medición</p>
-      <p>124 km de río de la ciudad al mar sin medir. ${esc(capitalize(bajoSummary(by, data)))} <a href="bajo-piura.html">Ver Bajo Piura</a></p>
+      <p>124 km de río de la ciudad al mar sin medir. Lo que viene se mide antes, en ${esc(listJoin(measured))}. <a href="bajo-piura.html">Ver Bajo Piura</a></p>
     </div></div>`;
-  html += rainNoticeHtml(data);
-  html += `<div class="m-actions only-m"><a class="btn" href="#estaciones">${icon("list", "s")}Las ${data.stations.length} estaciones</a><a class="btn primary" href="que-hacer.html">${icon("phone", "s")}Qué hacer</a></div>`;
-  html += `<nav class="quick" aria-label="Más datos">
-      <a class="card" href="avisos.html">${icon("triangle-alert")}<span><span class="quick-title">Avisos de SENAMHI</span><span class="quick-text">${esc(facts.avisos)}</span></span>${icon("chevron-right", "s")}</a>
-      <a class="card" href="lluvia.html">${icon("cloud-rain")}<span><span class="quick-title">Lluvia</span><span class="quick-text">${esc(facts.lluvia)}</span></span>${icon("chevron-right", "s")}</a>
-      <a class="card" href="poechos.html">${icon("droplets")}<span><span class="quick-title">Poechos y reservorios</span><span class="quick-text">${esc(facts.poechos)}</span></span>${icon("chevron-right", "s")}</a>
+  html += `<nav class="quick" aria-label="Lluvia y avisos">
+      <a class="card" href="lluvia.html">${icon("cloud-rain")}<span><span class="quick-title">Lluvia en la sierra</span><span class="quick-text">${rainText(data)}</span></span>${icon("chevron-right", "s")}</a>
+      <a class="card" href="avisos.html">${icon("triangle-alert")}<span><span class="quick-title">Avisos de SENAMHI</span>${avisosLines(data).map((t) => `<span class="quick-text">${t}</span>`).join("")}</span>${icon("chevron-right", "s")}</a>
     </nav>`;
+  if (amotape) html += riverCard(amotape, "Río Chira", "En Amotape", data, ["El Chira no pasa por el Bajo Piura."]);
 
   const groups = riverGroups(data);
   const gap = `<div class="st gap"><span class="st-ic"><span class="hatch"></span></span><span><span class="st-name">Bajo Piura</span><span class="st-sub">124 km de río hasta el mar, sin estación de medición</span></span><span></span></div>`;
   html += `<section id="estaciones" aria-labelledby="est-h" tabindex="-1">
     <h2 class="label" id="est-h">Estaciones, de la sierra al mar</h2>
-    <p class="t12 muted" style="margin: 8px 0 0">${esc(facts.rios)} <a href="rios.html">Ver la lista con gráficos</a></p>
+    <p class="t12 muted" style="margin: 8px 0 0">${esc(stationsText(data))} <a href="rios.html">Ver los gráficos por río</a></p>
     ${groups.map((g) => `<div class="group">${esc(g.title)}${g.context ? ` <span class="muted">· solo de referencia, fuera del mapa</span>` : ""}</div>
       ${g.list.map((s) => stationRow(s, data, g.context ? " ref" : "")).join("")}${g.id === "piura" ? gap : ""}`).join("")}
   </section>`;
@@ -871,22 +1166,23 @@ function stationHtml(s, data) {
     <div class="sec" style="gap: 16px">
       <div class="tiles${wide ? " wide" : ""}">
         <div class="card tile flow${live ? "" : " old"}">
-          <span class="t12 muted">${what}</span>
+          <div class="t12 muted">${what}${info(s.unit === "m" ? "m" : "m3/s")}</div>
           <span class="num"><span class="t36">${num(s.value, decimals(s.unit))}</span> <span class="t12">${unitLabel(s.unit)}</span></span>
           <span class="t12 muted">${!s.time_local ? "Sin dato en 72 horas" : live ? `Dato de las ${hour(s.time_local)}<span class="tile-src"> · provisional, de SENAMHI</span>` : `Último dato: ${dayHour(s.time_local)}, ${ago(s.time_local)}`}</span>
         </div>
         <div class="card tile">
-          <span class="t12 muted">Tendencia</span>
+          <div class="t12 muted">Tendencia${info(s.unit === "m" ? "tendencia-m" : "tendencia")}</div>
           <span class="row t20">${live && s.trend.label ? icon(TREND_ICON[s.trend.label]) : ""}${trendWord}</span>
           <span class="t12 muted num">${delta}</span>
         </div>
         <div class="card tile">
-          <span class="t12 muted">Estado</span>
+          <div class="t12 muted">Estado${hasThresholds(s) ? info("umbral") : ""}</div>
           <span class="row" style="flex-wrap: wrap">${stationPill(s, data)}</span>
           <span class="t12 muted">${stNote}</span>
         </div>
       </div>
-      ${warn ? `<div class="warn l-${esc(warn.level)}">${icon("triangle-alert")}<div><p class="b">Aviso de SENAMHI N.° ${esc(warn.number)} · ${esc(warn.level)}</p><p>«${esc(warn.danger)}» <a href="avisos.html">Ver el aviso</a></p></div></div>` : ""}
+      ${warn ? `<div class="warn l-${esc(warn.level)}">${icon("triangle-alert")}<div><p class="b">Aviso de SENAMHI N.° ${esc(warn.number)} · ${esc(warn.level)}${warn.status === "Próximo" ? " · próximo" : ""}</p><p>«${esc(warn.danger)}» <a href="avisos.html">Ver el aviso</a></p></div></div>` : ""}
+      ${overWithoutWarning(s, data) ? `<div class="note nowarn">${icon("circle-alert", "s")}<p>${noWarningHtml(s, data)}</p></div>` : ""}
       ${official}
       ${arrivalNote(s, data)}
       <div class="note">${icon("info", "s")}<p>${sp ? `Máximo de esta temporada: ${val(sp.value, s.unit)} (${dayHour(sp.time_local)}). ` : ""}El observatorio todavía no tiene años suficientes de datos para calcular el rango normal de ${month}.</p></div>
@@ -933,7 +1229,7 @@ function stationHtml(s, data) {
         ${areas.map((a) => `<a class="lk" href="impactos.html#${esc(a.id)}">${icon("history")}<span>Qué pasó en ${esc(shortArea(a))} en crecidas anteriores</span>${icon("chevron-right", "s")}</a>`).join("")}
         <a class="lk" href="rio.html">${icon("book-open")}<span>Cómo funciona el río</span>${icon("chevron-right", "s")}</a>
         ${csvMonth ? `<a class="lk" href="data/history/${csvMonth}/${encodeURIComponent(s.code)}.csv" download>${icon("download")}<span>Descargar los datos del mes (CSV)</span>${icon("chevron-right", "s")}</a>` : ""}
-        <a class="lk" href="rios.html#e-${encodeURIComponent(s.code)}">${icon("list")}<span>Ver en la lista de estaciones</span>${icon("chevron-right", "s")}</a>
+        <a class="lk" href="rios.html#e-${encodeURIComponent(s.code)}">${icon("list")}<span>Ver en Gráficos por río</span>${icon("chevron-right", "s")}</a>
         <a class="lk" href="${safeUrl(s.source_url || data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">${icon("external-link")}<span>Ver en el Observatorio SENAMHI</span>${icon("chevron-right", "s")}</a>
       </div>
     </section>
@@ -1007,7 +1303,19 @@ function ensureUplot() {
 }
 
 function destroyPlot() {
+  if (state.plotWatch) { state.plotWatch.disconnect(); state.plotWatch = null; }
   if (state.plot) { state.plot.destroy(); state.plot = null; }
+}
+
+// Alto del gráfico: más bajo en el celular.
+const plotHeight = () => (DESK.matches ? 240 : 200);
+
+// Ancho en píxeles de un texto con la letra de los ejes, para que el eje Y deje sitio a «1 000».
+let measureCtx = null;
+function textWidth(str) {
+  measureCtx = measureCtx || document.createElement("canvas").getContext("2d");
+  measureCtx.font = AXIS_FONT;
+  return measureCtx.measureText(str).width;
 }
 
 // Escala: el máximo de la serie o el umbral siguiente, si no está más de tres veces arriba; con los máximos
@@ -1086,6 +1394,18 @@ async function drawHydro(animate) {
     return;
   }
   if (stationByCode(state.code) !== s || $("hydro") !== box) return;
+  // En la hoja inferior el contenedor puede no tener ancho todavía: se espera a que lo tenga.
+  if (!box.clientWidth && window.ResizeObserver) {
+    const wait = new ResizeObserver(() => {
+      if (!box.clientWidth) return;
+      wait.disconnect();
+      if (state.plotWatch === wait) state.plotWatch = null;
+      if ($("hydro") === box) drawHydro(animate);
+    });
+    state.plotWatch = wait;
+    wait.observe(box);
+    return;
+  }
   box.innerHTML = "";
   box.classList.toggle("enter", !!animate && !REDUCED.matches);
   // Un hueco de más de 3 horas (1,5 días en la temporada) corta la línea.
@@ -1096,61 +1416,108 @@ async function drawHydro(animate) {
     xs.push(t / 1000); ys.push(v);
   });
   const c = (n) => cssVar(n, box);
-  const pr = window.uPlot.pxRatio || 1;
-  const font = `${12 * pr}px Inter, "Segoe UI", system-ui, sans-serif`;
-  const bold = `600 ${12 * pr}px Inter, "Segoe UI", system-ui, sans-serif`;
+  // Lo que dibujan los ganchos va en píxeles del lienzo: ahí sí se multiplica por la densidad. Se lee en
+  // cada dibujo, porque cambia con el zoom del navegador sin que cambie el ancho del gráfico.
+  const ratio = () => window.uPlot.pxRatio || devicePixelRatio || 1;
+  const fontOf = (pr, weight = "") => `${weight}${Math.round(12 * pr)}px Inter, "Segoe UI", system-ui, sans-serif`;
   const chartC = c("--chart");
   const levels = [["yellow", "--s-amarillo", "38", "--th-yellow", "Amarillo"], ["orange", "--s-naranja", "33", "--th-orange", "Naranja"], ["red", "--s-rojo", "1f", "--th-red", "Rojo"]];
-  const text = (ctx, str, x, y, align, color, f) => {
-    ctx.font = f; ctx.textAlign = align; ctx.lineJoin = "round";
+  const shown = (k) => th[k] !== null && th[k] !== undefined && th[k] <= hi;
+  const text = (ctx, pr, str, x, y, align, color, f) => {
+    ctx.font = f; ctx.textAlign = align; ctx.lineJoin = "round"; ctx.setLineDash([]);
     ctx.lineWidth = 4 * pr; ctx.strokeStyle = c("--surface"); ctx.strokeText(str, x, y);
     ctx.fillStyle = color; ctx.fillText(str, x, y);
   };
   const drawBands = (u) => {
+    const pr = ratio();
     const { ctx } = u;
     const { left, top, width, height } = u.bbox;
     ctx.save();
     ctx.beginPath(); ctx.rect(left, top, width, height); ctx.clip();
     levels.forEach(([k, fill, alpha], i) => {
-      const v = th[k];
-      if (v === null || v === undefined || v > hi) return;
+      if (!shown(k)) return;
       const nextV = levels.slice(i + 1).map(([kk]) => th[kk]).find((x) => x !== null && x !== undefined);
-      const y0 = u.valToPos(v, "y", true), y1 = nextV !== undefined && nextV < hi ? u.valToPos(nextV, "y", true) : top;
+      const y0 = u.valToPos(th[k], "y", true), y1 = nextV !== undefined && nextV < hi ? u.valToPos(nextV, "y", true) : top;
       ctx.fillStyle = c(fill) + alpha;
       ctx.fillRect(left, y1, width, y0 - y1);
     });
     levels.forEach(([k, , , line]) => {
-      const v = th[k];
-      if (v === null || v === undefined || v > hi) return;
-      const y = Math.round(u.valToPos(v, "y", true)) + 0.5;
+      if (!shown(k)) return;
+      const y = Math.round(u.valToPos(th[k], "y", true)) + 0.5;
       ctx.strokeStyle = c(line); ctx.lineWidth = 1.5 * pr; ctx.setLineDash([6 * pr, 4 * pr]);
       ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + width, y); ctx.stroke();
     });
     ctx.restore();
   };
+  // Rótulos de umbrales y máximos: cada uno prueba lugares arriba o abajo de su línea, a la izquierda o a la
+  // derecha, y se queda con el primero que no pisa otro rótulo ni tapa la curva (8 px de aire).
   const drawLabels = (u) => {
+    const pr = ratio(), font = fontOf(pr), bold = fontOf(pr, "600 ");
     const { ctx } = u;
-    const { left, top, width } = u.bbox;
+    const { left, top, width, height } = u.bbox;
+    const lh = 12 * pr;
+    const boxes = [];
+    const box = (x, y, tw, align) => {
+      const x0 = align === "right" ? x - tw : align === "center" ? x - tw / 2 : x;
+      return [x0, y - lh, x0 + tw, y + lh / 4];
+    };
+    const hits = (b) => boxes.some((o) => b[0] < o[2] + 4 * pr && b[2] > o[0] - 4 * pr && b[1] < o[3] + 2 * pr && b[3] > o[1] - 2 * pr);
+    const lineYs = levels.filter(([k]) => shown(k)).map(([k]) => u.valToPos(th[k], "y", true));
+    const onLine = (b) => lineYs.some((ly) => ly > b[1] - 2 * pr && ly < b[3] + 2 * pr);
+    // Distancia en px CSS entre el centro del rótulo y la curva, en el tramo que cubre el rótulo.
+    const room = (b) => {
+      const mid = (b[1] + b[3]) / 2;
+      let d = Infinity;
+      for (let i = 0; i < xs.length; i++) {
+        if (ys[i] === null) continue;
+        const px = u.valToPos(xs[i], "x", true);
+        if (px >= b[0] - 4 * pr && px <= b[2] + 4 * pr) d = Math.min(d, Math.abs(u.valToPos(ys[i], "y", true) - mid));
+      }
+      return d / pr;
+    };
+    // spots: [alineación, desplazamiento vertical]. avoidLines: los máximos no se escriben sobre un umbral.
+    const place = (str, f, y, spots, avoidLines) => {
+      ctx.font = f;
+      const tw = ctx.measureText(str).width;
+      const opts = spots.map(([align, dy]) => {
+        const x = align === "right" ? left + width - 6 * pr : align === "center" ? left + width / 2 : left + 6 * pr, ty = y + dy;
+        return { x, y: ty, align, b: box(x, ty, tw, align) };
+      }).filter((o) => o.b[1] >= top && o.y <= top + height - 2 * pr);
+      if (!opts.length) return null;
+      const free = (o) => !hits(o.b) && !(avoidLines && onLine(o.b));
+      // 8 px de aire más medio alto de letra, medido desde el centro del rótulo. Si no hay lugar libre, mejor
+      // cruzar una línea que pisar otro rótulo.
+      const pick = opts.find((o) => free(o) && room(o.b) >= 14) || opts.find(free) || opts.find((o) => !hits(o.b))
+        || opts.slice().sort((a, b) => room(b.b) - room(a.b))[0];
+      boxes.push(pick.b);
+      return pick;
+    };
     ctx.save();
-    ctx.setLineDash([2 * pr, 3 * pr]);
     for (const p of crests) {
       const y = Math.round(u.valToPos(p.value, "y", true)) + 0.5;
-      ctx.strokeStyle = c("--ink-2"); ctx.lineWidth = 1 * pr;
+      ctx.strokeStyle = c("--ink-2"); ctx.lineWidth = 1 * pr; ctx.setLineDash([2 * pr, 3 * pr]);
       ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + width, y); ctx.stroke();
-      const other = stationLabel(p.reference_station).toLowerCase() !== s.name.toLowerCase();
-      text(ctx, `${String(p.date).slice(0, 4)} · ${num(p.value)} ${unitLabel(unit)}${other ? " (otra estación)" : ""}`, left + width - 4 * pr, y - 4 * pr, "right", c("--ink-2"), font);
     }
-    ctx.setLineDash([]);
+    const above = -4 * pr, below = 15 * pr;
     levels.forEach(([k, , , line, name]) => {
-      const v = th[k];
-      if (v === null || v === undefined || v > hi) return;
-      const y = u.valToPos(v, "y", true);
-      text(ctx, `${name} · ${num(v, decimals(unit))}`, left + 6 * pr, Math.max(top + 12 * pr, y - 4 * pr), "left", c(line), bold);
+      if (!shown(k)) return;
+      const label = `${name} · ${num(th[k], decimals(unit))}`;
+      const o = place(label, bold, u.valToPos(th[k], "y", true), [["left", above], ["right", above], ["left", below], ["right", below]], false);
+      if (o) text(ctx, pr, label, o.x, o.y, o.align, c(line), bold);
     });
+    for (const p of crests) {
+      const other = stationLabel(p.reference_station).toLowerCase() !== s.name.toLowerCase();
+      // En pantallas angostas el rótulo va corto; la nota de abajo dice dónde se midió.
+      const label = narrow ? `${String(p.date).slice(0, 4)} · ${num(p.value)}` : `${String(p.date).slice(0, 4)} · ${num(p.value)} ${unitLabel(unit)}${other ? " (otra estación)" : ""}`;
+      const y = Math.round(u.valToPos(p.value, "y", true)) + 0.5;
+      const o = place(label, font, y, [["right", above], ["right", below], ["left", above], ["left", below], ["center", above], ["center", below]], true);
+      if (o) text(ctx, pr, label, o.x, o.y, o.align, c("--ink-2"), font);
+    }
     // Último dato: un punto al final de la línea.
     const i = ys.length - 1 - [...ys].reverse().findIndex((v) => v !== null);
     if (i >= 0 && i < ys.length) {
       const x = u.valToPos(xs[i], "x", true), y = u.valToPos(ys[i], "y", true);
+      ctx.setLineDash([]);
       ctx.fillStyle = chartC; ctx.strokeStyle = c("--surface"); ctx.lineWidth = 2 * pr;
       ctx.beginPath(); ctx.arc(x, y, 4 * pr, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
     }
@@ -1175,7 +1542,9 @@ async function drawHydro(animate) {
     return out;
   };
   const width = Math.max(240, box.clientWidth);
-  const height = DESK.matches ? 240 : 200;
+  const height = plotHeight();
+  const narrow = width < 480;
+  const fmtY = (v) => num(v, decimals(unit));
   const opts = {
     width, height,
     padding: [12, 8, 0, 0],
@@ -1185,15 +1554,17 @@ async function drawHydro(animate) {
     tzDate: (ts) => window.uPlot.tzDate(new Date(ts * 1000), TZ),
     axes: [
       {
-        stroke: c("--muted"), font, size: 32, gap: 6,
+        stroke: c("--muted"), font: AXIS_FONT, size: 32, gap: 6, space: narrow ? 64 : 80,
         grid: { stroke: c("--line"), width: 1, dash: [2, 4] }, ticks: { show: false },
         splits: days ? undefined : limaMidnights,
         values: (u, sp) => sp.map((v) => (days ? day(v * 1000) : weekdayFmt.format(v * 1000).replace(".", "").replace(",", ""))),
       },
       {
-        stroke: c("--muted"), font, size: 52, gap: 6,
+        stroke: c("--muted"), font: AXIS_FONT, gap: 6, space: 28,
+        // Ancho fijo de 48 px, o más si el número más largo no cabe.
+        size: (u, vals) => Math.max(48, Math.ceil(Math.max(0, ...(vals || []).map((t) => textWidth(String(t))))) + 14),
         grid: { stroke: c("--line"), width: 1 }, ticks: { show: false },
-        values: (u, sp) => sp.map((v) => num(v, decimals(unit))),
+        values: (u, sp) => sp.map(fmtY),
       },
     ],
     series: [{}, { stroke: chartC, width: 2, fill: chartC + "1f", points: { show: false }, spanGaps: false }],
@@ -1201,6 +1572,20 @@ async function drawHydro(animate) {
   };
   state.plot = new window.uPlot(opts, [xs, ys], box);
   box.appendChild(tip);
+  // Si cambia el ancho del contenedor (giro del teléfono, panel, hoja), el gráfico se ajusta sin rehacerse.
+  if (window.ResizeObserver) {
+    let lastW = width;
+    const plot = state.plot;
+    const watch = new ResizeObserver(() => {
+      const w = Math.max(240, box.clientWidth);
+      if (!box.clientWidth || (w === lastW && plot.height === plotHeight()) || state.plot !== plot) return;
+      lastW = w;
+      tip.hidden = true;
+      plot.setSize({ width: w, height: plotHeight() });
+    });
+    watch.observe(box);
+    state.plotWatch = watch;
+  }
   // En pantallas táctiles, arrastrar el dedo sobre el gráfico mueve el cursor.
   const over = state.plot.over;
   over.style.touchAction = "pan-y";
@@ -1315,6 +1700,7 @@ function render(data, fromCache) {
   renderHeader(data, fromCache);
   $("skeleton").hidden = true;
   $("panel").removeAttribute("aria-busy");
+  renderHeadline(data);
   redraw($("summary"), () => renderSummary(data));
   updateMarkers(data);
   if (state.first) {
@@ -1343,19 +1729,25 @@ function failed() {
   if (tag) tag.hidden = true;
   $("summary").innerHTML = `<div class="banner">${icon("circle-alert")}<span>No se pudieron cargar los datos. Abajo está el último boletín en texto. Consulte también el <a href="${SENAMHI_URL}" rel="noopener">Observatorio SENAMHI</a>.</span></div>`;
   $("snapshot").open = true;
-  for (const [, m] of map.markers) m.el.remove();
-  map.markers.clear();
+  for (const code of [...map.markers.keys()]) dropMarker(code);
+  renderLegend(null);
+  afterFirstDraw();
 }
 
 // Después del primer dibujo, el mapa interactivo: solo si el navegador informa una conexión 4G sin ahorro de
-// datos, o si el usuario ya lo activó antes. Si no, el botón «Activar mapa interactivo». uPlot se pide al
-// abrir la primera estación.
+// datos (desde 600 px de ancho), o si el usuario ya lo activó antes. Si no, el botón «Activar mapa
+// interactivo» o, en pantallas más angostas, el mapa quieto con «Toque el mapa…». uPlot se pide al abrir la
+// primera estación. También corre si no llegaron los datos, para que el mapa no quede quieto.
 function afterFirstDraw() {
+  if (map.started) return;
+  map.started = true;
   const go = () => {
     // Lo que el usuario activó antes no se baja solo si hoy pide ahorrar datos.
     const saveData = !!(navigator.connection && navigator.connection.saveData);
-    if (connectionAllows() || ((detailOn() || interactiveChosen()) && !saveData)) setTimeout(startInteractive, 400);
-    else $("ml-activate").hidden = false;
+    map.auto = (!NARROW.matches && connectionAllows()) || ((detailOn() || interactiveChosen()) && !saveData);
+    map.offered = true;
+    if (map.auto) setTimeout(() => { map.auto = false; startInteractive(); }, 400);
+    offerMap();
   };
   if (document.readyState === "complete") go();
   else window.addEventListener("load", go, { once: true });
@@ -1368,7 +1760,8 @@ window.addEventListener("resize", () => {
   if (innerWidth === lastWidth) return;
   lastWidth = innerWidth;
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (state.view === "station" && state.plot) drawHydro(false); }, 200);
+  // Sin ResizeObserver, el gráfico se rehace con el ancho nuevo.
+  if (!window.ResizeObserver) resizeTimer = setTimeout(() => { if (state.view === "station" && state.plot) drawHydro(false); }, 200);
 });
 DESK.addEventListener && DESK.addEventListener("change", () => { sheet.set(sheet.pos); showTip(null); });
 document.addEventListener("obs:tema", () => { if (state.view === "station" && state.plot) drawHydro(false); });
@@ -1376,10 +1769,11 @@ document.addEventListener("obs:tema", () => { if (state.view === "station" && st
 // Al iniciar: hoja, mapa con puntos grises y la etiqueta «EN VIVO» en gris mientras llegan los datos.
 sheet.init();
 initMap();
+setupInfo();
 if (!readCache()) {
   const tag = $("live-tag");
   tag.hidden = false;
   tag.classList.add("sk");
   tag.setAttribute("aria-hidden", "true");
 }
-startData({ render, failed });
+startData({ render, failed, tick: renderHeadline });

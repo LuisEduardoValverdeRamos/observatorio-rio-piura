@@ -261,3 +261,13 @@ Verificado después de las correcciones:
 
 Nota: para separar en commits de una idea los arreglos que compartían archivo, los bloques del diff se pasaron al índice uno por uno con un script del scratchpad. Un primer intento con `git apply --unidiff-zero` de varios bloques a la vez corrió algunos de lugar; esos commits locales se rehicieron antes de seguir.
 
+
+## 2026-12-05 (sábado, noche) — jerarquía de la portada y arreglo del hidrograma, rama `jerarquia`
+
+Luis pidió diez cambios de presentación, sin tocar datos ni umbrales (detalle en D52). Primero, el error del hidrograma en Android: los números de los ejes salían gigantes y cortados porque la letra se multiplicaba dos veces por la densidad de la pantalla. Se reprodujo con emulación de Galaxy S8 (DPR 4) y se corrigió; hay capturas antes y después. Después, tres ramas en paralelo (panel, mapa y navegación), unidas en `jerarquia` sin conflictos de texto, más dos ajustes del coordinador (nombres de «Gráficos por río» en el panel y la hora en un renglón en el celular).
+
+Una revisión independiente marcó 2 altos (los dos en el titular), 3 medios y 9 bajos. Se corrigieron todos salvo tres menores anotados en D52.
+
+Verificado: Python 102 tests; titular en 13 escenarios; capturas a 360, 412 (DPR 2,625) y 1440 px, claro y oscuro; carga inicial de la portada 148 KB comprimidos.
+
+Queda: probar en un Android real y en un teléfono los gestos del mapa; las decisiones de D52 para Luis. No se hizo push ni merge a main.
