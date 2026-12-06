@@ -1,59 +1,59 @@
 {
- "generated_at_utc": "2026-12-06T18:20:07+00:00",
+ "generated_at_utc": "2026-12-06T19:20:07+00:00",
  "sources": [
   {
    "source": "senamhi_api_stations",
    "ok": true,
-   "last_attempt_utc": "2026-12-06T18:20:07Z",
-   "last_success_utc": "2026-12-06T18:20:07Z",
+   "last_attempt_utc": "2026-12-06T19:20:07Z",
+   "last_success_utc": "2026-12-06T19:20:07Z",
    "error": null,
    "detail": "144 estaciones"
   },
   {
    "source": "senamhi_api_hydrogram",
    "ok": true,
-   "last_attempt_utc": "2026-12-06T18:20:07Z",
-   "last_success_utc": "2026-12-06T18:20:07Z",
+   "last_attempt_utc": "2026-12-06T19:20:07Z",
+   "last_success_utc": "2026-12-06T19:20:07Z",
    "error": null,
-   "detail": "14/14 estaciones; 13 lecturas nuevas, 0 revisadas"
+   "detail": "14/14 estaciones; 14 lecturas nuevas, 0 revisadas"
   },
   {
    "source": "senamhi_wfs_avisos",
    "ok": true,
-   "last_attempt_utc": "2026-12-06T18:20:07Z",
-   "last_success_utc": "2026-12-06T18:20:07Z",
+   "last_attempt_utc": "2026-12-06T19:20:07Z",
+   "last_success_utc": "2026-12-06T19:20:07Z",
    "error": null,
    "detail": "1 avisos vigentes en la DZ01"
   },
   {
    "source": "senamhi_wfs_reservorios",
    "ok": true,
-   "last_attempt_utc": "2026-12-06T18:20:07Z",
-   "last_success_utc": "2026-12-06T18:20:07Z",
+   "last_attempt_utc": "2026-12-06T19:20:07Z",
+   "last_success_utc": "2026-12-06T19:20:07Z",
    "error": null,
    "detail": "2 reservorios"
   },
   {
    "source": "pechp_csv",
-   "ok": true,
-   "last_attempt_utc": "2026-12-06T18:20:07Z",
+   "ok": false,
+   "last_attempt_utc": "2026-12-06T19:20:07Z",
    "last_success_utc": "2026-12-06T18:20:07Z",
-   "error": null,
-   "detail": "último informe publicado: 2026-12-04"
+   "error": "https://servicios.regionpiura.gob.pe/datosh/data/2026/12: HTTPSConnectionPool(host='servicios.regionpiura.gob.pe', port=443): Max retries exceeded with url: /datosh/data/2026/12 (Caused by ConnectTimeoutError(<HTTPSConnection(host='servicios.regionpiura.gob.pe', port=443) at 0x26f6ddcdf90>, 'Connection to servicios.regionpiura.gob.pe timed out. (connect timeout=10.0)'))",
+   "detail": null
   },
   {
    "source": "senamhi_api_lluvia",
    "ok": true,
-   "last_attempt_utc": "2026-12-06T18:20:07Z",
-   "last_success_utc": "2026-12-06T18:20:07Z",
+   "last_attempt_utc": "2026-12-06T19:20:07Z",
+   "last_success_utc": "2026-12-06T19:20:07Z",
    "error": null,
    "detail": "8 estaciones de la cuenca alta"
   },
   {
    "source": "senamhi_api_avisos_meteo",
    "ok": true,
-   "last_attempt_utc": "2026-12-06T18:20:07Z",
-   "last_success_utc": "2026-12-06T18:20:07Z",
+   "last_attempt_utc": "2026-12-06T19:20:07Z",
+   "last_success_utc": "2026-12-06T19:20:07Z",
    "error": null,
    "detail": "3 avisos (vigentes y próximos de lluvia)"
   }
