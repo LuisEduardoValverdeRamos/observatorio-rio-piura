@@ -1,20 +1,21 @@
 *🌊 OBSERVATORIO RÍO PIURA*
-6 dic, 08:20 (hora de Perú)
+6 dic, 09:20 (hora de Perú)
 
 🟢 *Río Piura en la ciudad: NORMAL*
-• 596 m³/s, subiendo (dato de las 08:00)
+• 600 m³/s, subiendo (dato de las 09:00)
 • Pasa a amarillo desde 900 m³/s
-• Aguas arriba: Puente Ñácara 274 m³/s y Tambogrande 629 m³/s
+• Aguas arriba: Puente Ñácara 268 m³/s y Tambogrande 629 m³/s
 • Bajo Piura: no tiene estación. El último punto medido es la ciudad (Puente Eguiguren)
 
 🔴 *Río Chira en Amotape: ROJO*
-• 1 798 m³/s, subiendo (dato de las 08:00)
+• 1 784 m³/s, subiendo (dato de las 09:00)
 • Sobre el umbral rojo (1 300 m³/s)
 • Poechos descargaba 395 m³/s al Chira a las 07:00 del 4 dic (PECHP)
 
 *Avisos de SENAMHI*
 • Lluvia: aviso N.° 501, nivel extremo, vigente hasta el 8 dic
 • Mayor lluvia del 5 dic: 18,5 mm en San Miguel (Catacaos)
+• Ríos: aviso N.° 1821 (rojo), río Chira, estación Puente Simón Rodríguez: probable desborde del río
 
 La alerta y la orden de evacuar las dan su municipalidad o el COER Piura.
 Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 SAMU (urgencias médicas)
