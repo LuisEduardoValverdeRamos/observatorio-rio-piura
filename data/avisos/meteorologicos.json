@@ -1,40 +1,5 @@
 [
  {
-  "id": 29425,
-  "number": 494,
-  "title": "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA (EXTENSIÓN DEL AVISO 488)",
-  "description": "El SENAMHI informa que, desde el jueves 3 al domingo 6 de diciembre, continuará el incremento de la temperatura diurna, de moderada a extrema intensidad en la costa y de moderada a fuerte intensidad en la sierra del país. Se prevé escasa nubosidad hacia el mediodía, lo que contribuirá al aumento de los niveles de radiación ultravioleta (UV). Durante la vigencia del aviso, se prevé lluvias y cobertura nubosa, principalmente en la costa norte.",
-  "level": "Extrema",
-  "level_code": 4,
-  "start": "jueves, 03 de diciembre de 2026 a las 00:00 horas",
-  "end": "domingo, 06 de diciembre de 2026 a las 23:59 horas",
-  "published": "30/11/2026 17:46 horas",
-  "points": [
-   "Bajo Piura (Catacaos)",
-   "Bajo Chira (Sullana)"
-  ],
-  "status": "Vigente",
-  "source": "SENAMHI"
- },
- {
-  "id": 29426,
-  "number": 495,
-  "title": "INCREMENTO DE TEMPERATURA NOCTURNA EN LA COSTA Y SIERRA (EXTENSIÓN DEL AVISO 489)",
-  "description": "El SENAMHI informa que, desde el jueves 03 de diciembre hasta el domingo 06 de diciembre, continuará el incremento de la temperatura mínimas y/o nocturna, de moderada a extrema intensidad, en la costa y sierra del país. Asimismo, durante la vigencia se espera abundante cobertura nubosa y precipitaciones, principalmente en el sector norte del país.",
-  "level": "Extrema",
-  "level_code": 4,
-  "start": "jueves, 03 de diciembre de 2026 a las 00:00 horas",
-  "end": "domingo, 06 de diciembre de 2026 a las 23:59 horas",
-  "published": "01/12/2026 17:21 horas",
-  "points": [
-   "Bajo Piura (Catacaos)",
-   "Cuenca media y alta del Piura (Chulucanas)",
-   "Bajo Chira (Sullana)"
-  ],
-  "status": "Vigente",
-  "source": "SENAMHI"
- },
- {
   "id": 29432,
   "number": 501,
   "title": "PRECIPITACIONES EN LA COSTA NORTE Y SIERRA",
@@ -44,6 +9,42 @@
   "start": "domingo, 06 de diciembre de 2026 a las 00:00 horas",
   "end": "martes, 08 de diciembre de 2026 a las 23:59 horas",
   "published": "04/12/2026 15:52 horas",
+  "points": [
+   "Bajo Piura (Catacaos)",
+   "Cuenca media y alta del Piura (Chulucanas)",
+   "Bajo Chira (Sullana)"
+  ],
+  "status": "Vigente",
+  "source": "SENAMHI"
+ },
+ {
+  "id": 29434,
+  "number": 503,
+  "title": "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA  Y SIERRA",
+  "description": "El SENAMHI informa que, desde el lunes 7 al jueves 10 de diciembre, continuará el incremento de la temperatura diurna, de moderada a extrema intensidad en la costa y de moderada a fuerte intensidad en la sierra del país. Se prevé escasa nubosidad hacia el mediodía, lo que contribuirá al aumento de los niveles de radiación ultravioleta (UV). Asimismo, se esperan ráfagas de viento con velocidades cercanas a los 45 km/h, principalmente durante las horas de la tarde. No se descarta lluvias  dispersas en la costa norte.",
+  "level": "Extrema",
+  "level_code": 4,
+  "start": "lunes, 07 de diciembre de 2026 a las 00:00 horas",
+  "end": "jueves, 10 de diciembre de 2026 a las 23:59 horas",
+  "published": "04/12/2026 16:32 horas",
+  "points": [
+   "Bajo Piura (Catacaos)",
+   "Cuenca media y alta del Piura (Chulucanas)",
+   "Bajo Chira (Sullana)"
+  ],
+  "status": "Vigente",
+  "source": "SENAMHI"
+ },
+ {
+  "id": 29435,
+  "number": 504,
+  "title": "INCREMENTO DE TEMPERATURA NOCTURNA EN LA COSTA Y SIERRA",
+  "description": "El SENAMHI informa que, desde el lunes 7 al jueves 10 de diciembre, continuará el incremento de la\ntemperatura nocturna, de moderada a extrema intensidad, en la costa y sierra del país. Asimismo,\nse esperan ráfagas de viento con velocidades cercanas a los 45 km/h durante la tarde, así como\nprecipitaciones, principalmente en el sector norte del país.",
+  "level": "Extrema",
+  "level_code": 4,
+  "start": "lunes, 07 de diciembre de 2026 a las 00:00 horas",
+  "end": "jueves, 10 de diciembre de 2026 a las 23:59 horas",
+  "published": "04/12/2026 16:44 horas",
   "points": [
    "Bajo Piura (Catacaos)",
    "Cuenca media y alta del Piura (Chulucanas)",
