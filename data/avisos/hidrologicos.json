@@ -1,1 +1,35 @@
-[]
+[
+ {
+  "number": 1861,
+  "station": "LA ARDILLA",
+  "title": "INCREMENTO DEL CAUDAL DEL RÍO CHIRA - ESTACIÓN LA ARDILLA",
+  "level": "amarillo",
+  "level_text": "AMARILLO",
+  "issued_utc": "2026-12-08T01:00:00Z",
+  "danger": "Probables condiciones que podrían afectar las actividades en el río y zonas aledañas.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ },
+ {
+  "number": 1867,
+  "station": "ALAMOR",
+  "title": "INCREMENTO DEL CAUDAL DEL RÍO ALAMOR - ESTACIÓN ALAMOR",
+  "level": "amarillo",
+  "level_text": "AMARILLO",
+  "issued_utc": "2026-12-08T11:00:00Z",
+  "danger": "Probables condiciones que podrían afectar las actividades en el río y zonas aledañas.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ },
+ {
+  "number": 1866,
+  "station": "HACIENDA BARRIOS",
+  "title": "INCREMENTO DEL CAUDAL DEL RÍO BIGOTE - ESTACIÓN HACIENDA BARRIOS",
+  "level": "amarillo",
+  "level_text": "AMARILLO",
+  "issued_utc": "2026-12-08T11:00:00Z",
+  "danger": "Probables condiciones que podrían afectar las actividades en el río y zonas aledañas.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ }
+]
