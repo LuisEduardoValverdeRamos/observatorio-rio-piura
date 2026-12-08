@@ -1,23 +1,23 @@
 *🌊 OBSERVATORIO RÍO PIURA*
-8 dic, 16:20 (hora de Perú)
+8 dic, 17:20 (hora de Perú)
 
 🟢 *Río Piura en la ciudad: NORMAL*
-• 568 m³/s, subiendo (dato de las 16:00)
+• 577 m³/s, subiendo (dato de las 17:00)
 • Pasa a amarillo desde 900 m³/s
-• Aguas arriba, Puente Ñácara: 548 m³/s, NORMAL, subiendo. De ahí a la ciudad tarda entre 10 y 36 h (estimación del observatorio)
+• Aguas arriba, Puente Ñácara: 546 m³/s, NORMAL, subiendo. De ahí a la ciudad tarda entre 10 y 36 h (estimación del observatorio)
 • Aguas arriba, Tambogrande: 1 075 m³/s, AMARILLO, subiendo. De ahí a la ciudad tarda entre 7 y 18 h (estimación del observatorio)
 • Bajo Piura: no tiene estación. El último punto medido es la ciudad (Puente Eguiguren)
 
-🟠 *Río Chira en Amotape: NARANJA*
-• 1 269 m³/s, subiendo (dato de las 15:00)
-• Pasa a rojo desde 1 300 m³/s
+🔴 *Río Chira en Amotape: ROJO*
+• 1 406 m³/s, subiendo (dato de las 17:00)
+• Sobre el umbral rojo (1 300 m³/s)
 • Poechos descargaba 1 245 m³/s al Chira a las 07:00 del 7 dic (PECHP)
 
 *Avisos de SENAMHI*
 • Lluvia: aviso N.° 501, nivel extremo, vigente hasta el 8 dic
 • Lluvia: aviso N.° 506, nivel extremo, del 9 dic al 11 dic
 • Mayor lluvia del 7 dic: 49,3 mm en Tambo Grande
-• Ríos: aviso N.° 1872 (naranja), río Chira, estación Puente Simón Rodríguez: probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río
+• Ríos: aviso N.° 1876 (rojo), río Chira, estación Puente Simón Rodríguez: probable desborde del río
 • Ríos: aviso N.° 1871 (naranja), río Piura, estación Tambogrande: probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río
 
 La alerta y la orden de evacuar las dan su municipalidad o el COER Piura.
