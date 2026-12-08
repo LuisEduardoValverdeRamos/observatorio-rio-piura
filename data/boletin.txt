@@ -1,14 +1,14 @@
 *🌊 OBSERVATORIO RÍO PIURA*
-8 dic, 08:37 (hora de Perú)
+8 dic, 09:20 (hora de Perú)
 
 🟢 *Río Piura en la ciudad: NORMAL*
-• 457 m³/s, bajando (dato de las 08:00)
+• 463 m³/s, bajando (dato de las 09:00)
 • Pasa a amarillo desde 900 m³/s
 • Aguas arriba, Puente Ñácara: 451 m³/s, NORMAL, subiendo. De ahí a la ciudad tarda entre 10 y 36 h (estimación del observatorio)
 • Bajo Piura: no tiene estación. El último punto medido es la ciudad (Puente Eguiguren)
 
 🟢 *Río Chira en Amotape: NORMAL*
-• 327 m³/s, subiendo (dato de las 08:00)
+• 357 m³/s, subiendo (dato de las 09:00)
 • Pasa a amarillo desde 600 m³/s
 • Poechos descargaba 1 245 m³/s al Chira a las 07:00 del 7 dic (PECHP)
 
