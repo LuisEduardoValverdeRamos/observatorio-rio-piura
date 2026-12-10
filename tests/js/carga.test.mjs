@@ -98,3 +98,25 @@ test("la portada se dibuja con un latest.json viejo que solo trae las estaciones
   assert.doesNotThrow(() => c.with({ viejo }, "render(viejo, true)"));
   assert.doesNotThrow(() => c.with({ data }, "render(data, false)"));
 });
+
+test("sin red, latest.json de la copia de sw.js cuenta como dato guardado", async () => {
+  const data = fixture();
+  const p = pagina({ ahora: Date.parse(data.generated_at_utc) + 3600e3 });
+  p.pedidos[0].resolve(respuesta(data, { "x-observatorio-copia": "1" }));
+  await pausa();
+  assert.deepEqual(plano(p.registro), [[data.generated_at_utc, true]]);
+  assert.match(p.linea.innerHTML, /no se pudo actualizar: se muestran los últimos datos guardados en este teléfono/);
+  assert.equal(p.c.global.localStorage.getItem("observatorio-piura:latest"), null, "la copia de sw.js no reemplaza la del teléfono");
+  assert.deepEqual(p.consola, []);
+});
+
+test("sin red, con la copia del teléfono que no calza, se usa la de sw.js", async () => {
+  const nueva = fixture();
+  const rota = { ...fixture(), generated_at_utc: "2026-11-28T19:36:22Z" };
+  delete rota.weather_warnings;
+  const p = pagina({ copia: rota, ahora: Date.parse(nueva.generated_at_utc) + 3600e3 });
+  p.pedidos[0].resolve(respuesta(nueva, { "x-observatorio-copia": "1" }));
+  await pausa();
+  assert.deepEqual(plano(p.registro), [[nueva.generated_at_utc, true]]);
+  assert.match(p.linea.innerHTML, /no se pudo actualizar/);
+});

@@ -18,6 +18,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(_root))
 
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -35,6 +36,7 @@ PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "stat
 MARKER = "<!--SNAPSHOT-->"
 OG_MARKER = "<!--OPENGRAPH-->"
 INCLUDE = re.compile(r"<!--@include ([\w.-]+)-->")
+SW_VERSION = "__VERSION__"
 
 
 def open_graph(bulletin: str, version: str) -> str:
@@ -250,6 +252,24 @@ def write_report_page(out: Path) -> None:
     page.write_text(text, encoding="utf-8", newline="\n")
 
 
+def site_version(site: Path) -> str:
+    """Resumen del contenido de site/ (código, estilos, letra, piezas): cambia cuando cambia el sitio y no con cada
+    corrida horaria de datos, que no toca site/."""
+    digest = hashlib.sha256()
+    for path in sorted(p for p in site.rglob("*") if p.is_file()):
+        digest.update(path.relative_to(site).as_posix().encode("utf-8") + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()[:12]
+
+
+def write_service_worker(out: Path) -> None:
+    """Pone la versión en sw.js: con una versión nueva, el service worker borra las copias de las anteriores."""
+    sw = out / "sw.js"
+    text = sw.read_text(encoding="utf-8")
+    if text.count(SW_VERSION) != 1:
+        raise SystemExit(f"site/sw.js: falta la marca {SW_VERSION}")
+    sw.write_text(text.replace(SW_VERSION, site_version(ROOT / "site")), encoding="utf-8", newline="\n")
+
+
 def build(out: Path) -> Path:
     out = out.resolve()
     protected = [ROOT, ROOT / "site", ROOT / "data", ROOT / "pipeline", ROOT.parent]
@@ -265,6 +285,7 @@ def build(out: Path) -> Path:
     write_what_to_do(out)
     write_rain_zones(out)
     write_report_page(out)
+    write_service_worker(out)
     (out / "data").mkdir(exist_ok=True)
     for name in PUBLIC_DATA:
         src = DATA_DIR / name

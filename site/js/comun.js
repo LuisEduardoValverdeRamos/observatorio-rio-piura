@@ -7,6 +7,8 @@ const DATA_URL = "data/latest.json";
 const BULLETIN_URL = "data/boletin.txt";
 const SEASON_URL = "data/season.json";
 const CACHE_KEY = "observatorio-piura:latest";
+// Marca de sw.js en lo que sirve de su copia porque no hubo red.
+const SW_COPY_HEADER = "X-Observatorio-Copia";
 const REFRESH_MS = 10 * 60 * 1000;
 const HOUR_MS = 3600e3;
 const DAY_MS = 24 * HOUR_MS;
@@ -626,6 +628,22 @@ function startData(hooks) {
       return false;
     }
   };
+  // Sin datos nuevos (sin conexión, error o solo la copia de sw.js): queda lo que hay en pantalla o, si no hay nada,
+  // la copia más reciente entre la del teléfono y la de sw.js.
+  const offline = (copy) => {
+    state.searching = false;
+    if (!state.data) {
+      const saved = [readCache(), copy].filter(Boolean).sort((a, b) => String(b.generated_at_utc).localeCompare(String(a.generated_at_utc)));
+      if (!saved.some(drawSaved)) hooks.failed();
+    } else if (liveKey(state.data) !== state.liveKey) {
+      // Sin conexión con la página abierta: se vuelve a mirar qué estaciones siguen al día, para que un
+      // estado no parezca actual indefinidamente, y la línea de «Actualizado hace…» sigue avanzando.
+      draw(state.data, true);
+    } else {
+      renderHeader(state.data, true);
+      if (hooks.tick) hooks.tick(state.data);
+    }
+  };
   async function load() {
     if (!state.data) {
       const cached = readCache();
@@ -646,6 +664,11 @@ function startData(hooks) {
       if (!res) throw new Error("Sin respuesta de " + DATA_URL);
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
+      // Sin red, sw.js responde con su última copia: cuenta como dato guardado, no como dato nuevo.
+      if (res.headers && res.headers.get(SW_COPY_HEADER)) {
+        offline(data);
+        return;
+      }
       // Con los mismos datos solo cambia la línea de actualización, salvo que una estación haya dejado
       // de tener dato al día: entonces se vuelve a dibujar todo sin su estado.
       const same = state.data && !state.fromCache && data.generated_at_utc === state.data.generated_at_utc && liveKey(data) === state.liveKey;
@@ -659,19 +682,7 @@ function startData(hooks) {
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) { /* almacenamiento no disponible */ }
     } catch (err) {
       console.error(err);
-      state.searching = false;
-      if (!state.data) {
-        const cached = readCache();
-        if (!(cached && drawSaved(cached))) hooks.failed();
-      } else {
-        // Sin conexión con la página abierta: se vuelve a mirar qué estaciones siguen al día, para que un
-        // estado no parezca actual indefinidamente, y la línea de «Actualizado hace…» sigue avanzando.
-        if (liveKey(state.data) !== state.liveKey) draw(state.data, true);
-        else {
-          renderHeader(state.data, true);
-          if (hooks.tick) hooks.tick(state.data);
-        }
-      }
+      offline(null);
     } finally {
       state.searching = false;
       clearTimeout(timer);
