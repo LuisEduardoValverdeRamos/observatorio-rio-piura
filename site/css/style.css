@@ -992,7 +992,7 @@ details.raw code { display: block; font-size: 12px; line-height: 16px; overflow-
   .status-table td { margin-top: 4px; }
   .status-table .m-label { display: inline; font-weight: 400; color: var(--muted); }
 }
-.prose > * { max-width: 44em; }
+.prose > * { max-width: 38em; }
 .prose ol, .prose ul { padding-left: 24px; }
 .prose li { margin: 0 0 8px; }
 .prose dl { margin: 0; }
