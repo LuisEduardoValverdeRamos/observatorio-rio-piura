@@ -2,70 +2,38 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Estado del sistema · Observatorio Río Piura</title>
-<meta name="description" content="Resultado de la última consulta a cada fuente y antigüedad del dato por estación.">
+<title>Fuentes y actualización · Observatorio Río Piura</title>
+<meta name="description" content="Cuándo se actualizó el observatorio por última vez, cuándo quedó sin actualizar, qué respondió cada fuente y qué estaciones tienen dato al día.">
 <!--@include head.html-->
 </head>
 <body class="page inner">
 <!--@include header.html-->
 <div class="wrap">
-  <nav class="breadcrumb" aria-label="Ruta"><a href="./">Inicio</a> <span aria-hidden="true">›</span> Estado del sistema</nav>
-  <h1 id="contenido">Estado del sistema</h1>
+  <nav class="breadcrumb" aria-label="Ruta"><a href="./">Mapa</a> <span aria-hidden="true">›</span> Fuentes y actualización</nav>
 </div>
-<div class="wrap">
+<main class="wrap" id="contenido">
+  <h1>Fuentes y actualización</h1>
   <div class="banner" id="stale" role="alert" hidden></div>
-</div>
-<main class="wrap">
+  <p class="lead" id="last-run">Cargando datos…</p>
+  <p>Se intenta cada hora desde un equipo del autor; si está apagado, el sitio no se actualiza. Si una fuente no responde, el sitio sigue mostrando el último dato guardado, con su hora.</p>
+
+  <section>
+    <h2>Cuándo no se actualizó</h2>
+    <div id="gaps"><p class="muted">Cargando el registro de corridas…</p></div>
+  </section>
   <section>
     <h2>Fuentes</h2>
-    <div class="table-wrap"><table id="sources"></table></div>
+    <div class="table-wrap"><table class="status-table" id="sources"></table></div>
   </section>
   <section>
     <h2>Estaciones</h2>
-    <div class="table-wrap"><table id="stations"></table></div>
+    <p class="small muted">Un dato está al día si tiene menos de 3 horas.</p>
+    <div class="table-wrap"><table class="status-table" id="stations"></table></div>
   </section>
-  <p class="small muted">El observatorio consulta las fuentes una vez por hora. Si una no responde, el sitio sigue mostrando el último dato guardado, con su hora.</p>
 </main>
 <!--@include footer.html-->
 <script src="js/comun.js" defer></script>
-<script>
-"use strict";
-// La hora de la última consulta va en la línea bajo la barra superior (renderHeader, comun.js), como en las
-// demás páginas con datos. comun.js se carga con defer: esto corre después, al terminar de leer la página.
-document.addEventListener("DOMContentLoaded", () => {
-  const SOURCE = {
-    senamhi_api_stations: "SENAMHI: lista de estaciones",
-    senamhi_api_hydrogram: "SENAMHI: caudal por hora",
-    senamhi_wfs_avisos: "SENAMHI: avisos de ríos",
-    senamhi_wfs_reservorios: "SENAMHI: reservorios",
-    pechp_csv: "PECHP: informe diario",
-    senamhi_api_lluvia: "SENAMHI: lluvia por hora",
-    senamhi_api_lluvia_diaria: "SENAMHI: lluvia del día",
-    senamhi_api_avisos_meteo: "SENAMHI: avisos de lluvia y del tiempo",
-  };
-  const QUALITY = { ok: "al día", stale: "desactualizado" };
-  const THRESHOLDS = { api: "de SENAMHI, en línea", config: "copia guardada" };
-  document.querySelectorAll("[data-updated]").forEach((el) => { el.textContent = "Cargando datos…"; });
-  fetch(DATA_URL, { cache: "no-cache" })
-    .then((r) => r.json())
-    .then((d) => {
-      renderHeader(d, false);
-      $("sources").innerHTML =
-        '<thead><tr><th scope="col">Fuente</th><th scope="col">Resultado</th><th scope="col">Última respuesta correcta</th><th scope="col">Detalle</th></tr></thead><tbody>' +
-        d.sources.map((s) => `<tr><th scope="row">${esc(SOURCE[s.source] || s.source)}</th><td class="${s.ok ? "ok" : "fail"}">${s.ok ? "Respondió" : "No respondió"}</td><td>${dayHour(s.last_success_utc)}</td><td>${esc(s.detail || s.error || "")}</td></tr>`).join("") +
-        "</tbody>";
-      $("stations").innerHTML =
-        '<thead><tr><th scope="col">Estación</th><th scope="col">Código</th><th scope="col">Último dato</th><th scope="col">Dato</th><th scope="col">Umbrales</th></tr></thead><tbody>' +
-        d.stations.map((s) => `<tr><th scope="row">${esc(s.name)}</th><td>${esc(s.code)}</td><td>${dayHour(s.time_local)}</td><td class="${s.quality === "ok" ? "ok" : "fail"}">${QUALITY[s.quality] || "sin dato"}${s.from_cache ? " (dato guardado)" : ""}</td><td>${THRESHOLDS[s.thresholds_source] || "sin umbrales"}</td></tr>`).join("") +
-        "</tbody>";
-    })
-    .catch(() => {
-      document.querySelectorAll("[data-updated]").forEach((el) => { el.textContent = ""; });
-      $("stale").hidden = false;
-      $("stale").textContent = "No se pudieron cargar los datos. Revise su conexión y vuelva a intentar.";
-    });
-});
-</script>
 <script src="js/ui.js" defer></script>
+<script src="js/estado.js" defer></script>
 </body>
 </html>

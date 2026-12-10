@@ -969,8 +969,23 @@ tr.now-row td { background: var(--n-bg); color: var(--n-ink); padding-left: 8px;
 .inner .wrap { max-width: 820px; }
 .inner footer .wrap { max-width: 1080px; }
 .inner h1 { margin-bottom: 16px; }
-.inner #sources td:last-child { overflow-wrap: anywhere; }
-.inner #sources td:nth-child(3), .inner #stations td:nth-child(3) { white-space: nowrap; }
+/* Fuentes y actualización (estado.html): bajo 600 px, un bloque por fila, con el nombre de cada dato. */
+.status-table .m-label { display: none; }
+.status-table .ok .i, .status-table .fail .i { vertical-align: -3px; }
+details.raw { margin-top: 4px; }
+details.raw summary { padding: 4px 0; font-size: 12px; line-height: 16px; }
+details.raw code { display: block; font-size: 12px; line-height: 16px; overflow-wrap: anywhere; color: var(--muted); }
+.gap-list { padding-left: 24px; }
+.gap-list li { margin: 0 0 8px; }
+@media (max-width: 599px) {
+  .status-table thead { position: absolute; left: -999px; }
+  .status-table, .status-table tbody, .status-table tr, .status-table th, .status-table td { display: block; }
+  .status-table tr { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .status-table tr:first-child { border-top: 1px solid var(--line-2); }
+  .status-table th, .status-table td { padding: 0; border: 0; }
+  .status-table td { margin-top: 4px; }
+  .status-table .m-label { display: inline; font-weight: 400; color: var(--muted); }
+}
 .prose > * { max-width: 44em; }
 .prose ol, .prose ul { padding-left: 24px; }
 .prose li { margin: 0 0 8px; }
