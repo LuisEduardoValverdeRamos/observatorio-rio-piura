@@ -72,3 +72,4 @@ other:
   meaning: Estaciones cuya lluvia no se asignó a una zona; puede ir a otros ríos.
   stations:
     - "100105"  # Porculla (distrito de Huarmaca): está en la divisoria y puede drenar hacia Olmos o el Huancabamba, no al Piura; sin fuente, no se asigna
+    - "P-5.8396_-79.5057"  # la misma Porculla, con la ubicación en el código (así sale algunos días desde el 27-nov)
