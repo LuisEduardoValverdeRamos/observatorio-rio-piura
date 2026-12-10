@@ -353,6 +353,54 @@ function noWarningHtml(s, data) {
   return `Pasó el umbral ${esc(s.status)} de SENAMHI. En la última consulta del observatorio (${dayHour(warningsCheckedAt(data))}), SENAMHI no tenía un aviso hidrológico vigente para esta estación.${sameRiverWarnings(s, data)}${link}`;
 }
 
+// ---------- Confianza en el dato ----------
+// Notas que da el pipeline sobre el dato de cada estación (flat_hours, pechp_ref, revised_72h). No cambian el
+// estado ni el color, que son de SENAMHI. Un latest.json anterior no trae esos campos: no hay nota.
+
+// «El dato de SENAMHI casi no cambia desde el 9 dic a las 18:00 (17 h, entre 1 140,7 y 1 145,9 m³/s); puede ser
+// una falla del sensor. El PECHP midió 528,6 m³/s a las 07:00 del 10 dic.» Las horas cuentan la del último
+// dato. Texto para HTML, o "".
+function flatNote(s) {
+  if (!s.flat_hours || !s.time_local || !Array.isArray(s.flat_range)) return "";
+  const dec = s.unit === "m" ? 2 : 1;
+  const u = `${NBSP}${unitLabel(s.unit)}`;
+  const start = new Date(s.time_local).getTime() - (s.flat_hours - 1) * HOUR_MS;
+  const since = day(start) === day(Date.now()) ? `desde las ${hour(start)}` : `desde el ${day(start)} a las ${hour(start)}`;
+  const [lo, hi] = s.flat_range.map((v) => num(v, dec));
+  let text = `El dato de SENAMHI casi no cambia ${since} (${s.flat_hours}${NBSP}h, ${lo === hi ? `siempre ${lo}` : `entre ${lo} y ${hi}`}${u}); puede ser una falla del sensor.`;
+  const ref = s.pechp_ref;
+  if (ref && typeof ref.value === "number" && ref.time_local) text += ` El PECHP midió ${num(ref.value, dec)}${u} a las ${hour(ref.time_local)} del ${day(ref.time_local)}.`;
+  return text;
+}
+
+// «9 dic, de 04:00 a 21:00», «9 dic, 04:00» o «del 8 dic a las 23:00 al 9 dic a las 21:00».
+function spanText(fromIso, toIso) {
+  if (dayHour(fromIso) === dayHour(toIso)) return dayHour(fromIso);
+  if (day(fromIso) === day(toIso)) return `${day(fromIso)}, de ${hour(fromIso)} a ${hour(toIso)}`;
+  return `del ${day(fromIso)} a las ${hour(fromIso)} al ${day(toIso)} a las ${hour(toIso)}`;
+}
+
+// «SENAMHI corrigió 18 datos de las últimas 72 h (hasta 25 % más). Las cifras de aquí son las corregidas. Con
+// la corrección, 18 horas pasaron de normal a amarillo (9 dic, de 04:00 a 21:00).» Texto para HTML, o "".
+function revisedNote(s) {
+  const r = s.revised_72h;
+  if (!r) return "";
+  const pct = typeof r.max_pct === "number" ? ` (${r.count === 1 ? "un" : "hasta"} ${num(Math.abs(r.max_pct))}${NBSP}% ${r.max_pct > 0 ? "más" : "menos"})` : "";
+  let text = r.count
+    ? `SENAMHI corrigió ${r.count === 1 ? "1 dato" : `${r.count} datos`} de las últimas 72${NBSP}h${pct}. Las cifras de aquí son las corregidas.`
+    : `SENAMHI corrigió datos de las últimas 72${NBSP}h. Las cifras de aquí son las corregidas.`;
+  const changes = (r.status_changes || []).map((c) => `${c.hours === 1 ? "1 hora pasó" : `${c.hours} horas pasaron`} de ${esc(c.before)} a ${esc(c.after)} (${spanText(c.first_local, c.last_local)})`);
+  if (changes.length) text += ` Con la corrección, ${listJoin(changes)}.`;
+  return text;
+}
+
+// Las dos notas de la estación, cada una en su recuadro, para la ficha de la estación y las demás páginas
+// (data queda en la firma, como en las demás reglas de estación). HTML, o "" si no hay nada que decir.
+function dataNotesHtml(s, data) {
+  return [flatNote(s), revisedNote(s)].filter(Boolean)
+    .map((t) => `<div class="note datanote">${icon("circle-alert", "s")}<p>${t}</p></div>`).join("");
+}
+
 function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

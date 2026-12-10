@@ -898,9 +898,32 @@ function riverCard(s, river, where, data, lines, notes = []) {
     <div class="t12 muted river-line">${thresholdsLine(s)}${hasThresholds(s) ? info("umbral") : ""}</div>
     ${warn && warn.danger ? `<p class="t12 river-line river-warn">${icon("triangle-alert", "s")} Aviso de SENAMHI N.° ${esc(warn.number)} (${esc(warn.level)}${warn.status === "Próximo" ? ", próximo" : ""}): ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}.${heldSince(data, "hydro") ? ` ${heldText(data, "hydro", true)}` : ""}</p>` : ""}
     ${overWithoutWarning(s, data) ? `<p class="t12 river-line river-nowarn">${icon("circle-alert", "s")} ${noWarningHtml(s, data)}</p>` : ""}
+    ${cardDataNotes(s, data)}
     ${lines.filter(Boolean).map((t) => `<p class="t12 muted river-line">${t}</p>`).join("")}
     ${notes.map((t) => `<p class="t12 muted">${t}</p>`).join("")}
   </article>`;
+}
+
+// Notas del dato (flatNote, revisedNote) en la tarjeta del río. De su estación: el dato que casi no cambia y,
+// si alguna corrección de SENAMHI cambió el estado de una hora, las correcciones. De la estación que manda el
+// estado o la llegada, solo el dato que casi no cambia, con su nombre: en el Piura, Ñácara o Tambogrande sobre
+// un umbral o con agua en camino a la ciudad (las de bajoSummary, en el titular); en el Chira, la estación de su
+// peor color (la del titular). El resto queda en la ficha de cada estación.
+function cardDataNotes(s, data) {
+  let drivers = [];
+  if (s.code === CITY) {
+    drivers = UPSTREAM.map((c) => data.stations.find((x) => x.code === c)).filter((x) => x && ((toneOf(x, data) !== "none" && x.status !== "normal") || arrival(x, data).moving));
+  } else if (s.river_id === "chira") {
+    const top = worstStation(data.stations.filter((x) => x.key && x.river_id === "chira"), data);
+    if (top) drivers = [top];
+  }
+  const line = (text) => `<p class="t12 river-line river-datanote">${icon("circle-alert", "s")} ${text}</p>`;
+  const changed = s.revised_72h && (s.revised_72h.status_changes || []).length;
+  const own = [flatNote(s), changed ? revisedNote(s) : ""].filter(Boolean).join(" ");
+  return (own ? line(own) : "") + drivers.filter((x) => x.code !== s.code).map((x) => {
+    const text = flatNote(x);
+    return text ? line(`${esc(x.name)}: ${text.charAt(0).toLowerCase()}${text.slice(1)}`) : "";
+  }).join("");
 }
 
 function stationRow(s, data, extra = "") {
@@ -1187,6 +1210,7 @@ function stationHtml(s, data) {
       ${warn ? `<div class="warn l-${esc(warn.level)}">${icon("triangle-alert")}<div><p class="b">Aviso de SENAMHI N.° ${esc(warn.number)} · ${esc(warn.level)}${warn.status === "Próximo" ? " · próximo" : ""}</p><p>«${esc(warn.danger)}» <a href="avisos.html">Ver el aviso</a></p>${heldSince(data, "hydro") ? `<p class="t12">${heldText(data, "hydro", true)}</p>` : ""}</div></div>` : ""}
       ${overWithoutWarning(s, data) ? `<div class="note nowarn">${icon("circle-alert", "s")}<p>${noWarningHtml(s, data)}</p></div>` : ""}
       ${official}
+      ${dataNotesHtml(s, data)}
       ${arrivalNote(s, data)}
       <div class="note">${icon("info", "s")}<p>${sp ? `Máximo de esta temporada: ${val(sp.value, s.unit)} (${dayHour(sp.time_local)}). ` : ""}El observatorio todavía no tiene años suficientes de datos para calcular el rango normal de ${month}.</p></div>
     </div>

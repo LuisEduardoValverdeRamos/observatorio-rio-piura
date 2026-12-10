@@ -575,8 +575,9 @@ html:not(.js) .skeleton { display: none; }
 .info > summary:hover, .info[open] > summary { color: var(--link); }
 .info-pop { position: absolute; left: 16px; right: 16px; z-index: 2; margin-top: -8px; padding: 8px 16px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); box-shadow: var(--shadow); color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0; text-transform: none; white-space: normal; }
 .river-warn { color: var(--ink); }
-/* Sobre un umbral y sin aviso hidrológico vigente de SENAMHI: en el color del texto, no en gris. */
-.river-nowarn { color: var(--ink); }
+/* Sobre un umbral y sin aviso hidrológico vigente de SENAMHI, y notas sobre el dato (sensor que casi no cambia,
+   correcciones de SENAMHI): en el color del texto, no en gris. */
+.river-nowarn, .river-datanote { color: var(--ink); }
 .river .big-old { color: var(--muted); }
 @media (max-width: 359px) { .river .spark { width: 88px; } }
 .bajo-row { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 16px; padding: 16px; border-radius: 8px; border: 1px dashed var(--line-2); font-size: 12px; line-height: 16px; }
@@ -647,7 +648,7 @@ pre.bulletin { white-space: pre-wrap; word-break: break-word; background: var(--
 }
 .note { display: flex; gap: 8px; color: var(--muted); font-size: 12px; line-height: 16px; }
 .note p { margin: 0; }
-.note.nowarn { color: var(--ink); }
+.note.nowarn, .note.datanote { color: var(--ink); }
 .warn { display: flex; gap: 16px; padding: 16px; border-radius: 8px; font-size: 12px; line-height: 16px; color: var(--ink); }
 .warn p { margin: 0 0 8px; }
 .warn p:last-child { margin: 0; }

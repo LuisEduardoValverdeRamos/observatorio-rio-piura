@@ -90,12 +90,9 @@ test("el caso del 8-dic: naranja con aviso amarillo", () => {
 
 test("un aviso del mismo nivel o mayor no lleva nota", () => {
   const c = cargar({ ahora: AHORA });
-  for (const level of ["rojo"]) {
-    const data = datos([aviso(level)]);
-    assert.equal(c.with({ s: simon(), data }, "overWithoutWarning(s, data)"), false);
-    assert.equal(c.with({ s: simon(), data }, "lowerWarning(s, data)"), null);
-  }
   const data = datos([aviso("rojo")]);
+  assert.equal(c.with({ s: simon(), data }, "overWithoutWarning(s, data)"), false);
+  assert.equal(c.with({ s: simon(), data }, "lowerWarning(s, data)"), null);
   const naranja = simon({ value: 1100, status: "naranja" });
   assert.equal(c.with({ s: naranja, data }, "overWithoutWarning(s, data)"), false);
 });
@@ -120,4 +117,54 @@ test("la copia de latest.json de las pruebas sigue sin notas de avisos nuevas", 
   const c = cargar({ ahora: data.generated_at_utc });
   assert.equal(c.with({ data }, "heldSince(data, 'hydro')"), null);
   assert.equal(c.with({ data }, "data.stations.filter((s) => lowerWarning(s, data)).length"), 0);
+});
+
+// ---------- Notas sobre el dato (dataNotesHtml) ----------
+
+const plano = (html) => html.replace(/\u00a0/g, " ").replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
+
+function tambogrande(extra = {}) {
+  return {
+    code: "47E0522C", name: "Tambogrande", river: "Piura", basin: "Piura", unit: "m3/s", variable: "flow",
+    value: 1140.722, quality: "ok", status: "naranja", time_local: "2026-12-10T10:00:00-05:00",
+    thresholds: { yellow: 760, orange: 1100, red: 1600 }, downstream: [], series_72h: [],
+    flat_hours: 17, flat_range: [1140.72, 1145.87],
+    pechp_ref: { value: 528.6, time_local: "2026-12-10T07:00:00-05:00", max_24h: 781.2, date: "2026-12-10" },
+    ...extra,
+  };
+}
+
+test("sensor trabado: horas, rango y lectura del PECHP", () => {
+  const c = cargar({ ahora: "2026-12-10T15:20:00Z" });
+  const html = c.with({ s: tambogrande(), data: {} }, "dataNotesHtml(s, data)");
+  assert.equal(plano(html), "|El dato de SENAMHI casi no cambia desde el 9 dic a las 18:00 (17 h, entre 1 140,7 y 1 145,9 m³/s); puede ser una falla del sensor. El PECHP midió 528,6 m³/s a las 07:00 del 10 dic.|");
+  assert.match(html, /^<div class="note datanote"><svg/);
+  // Sin lectura del PECHP, sin la última oración; con el mismo valor todo el tramo, «siempre».
+  const solo = c.with({ s: tambogrande({ pechp_ref: null, flat_range: [253.38, 253.38], flat_hours: 25, time_local: "2026-12-10T09:00:00-05:00" }), data: {} }, "flatNote(s)");
+  assert.equal(solo.replace(/\u00a0/g, " "), "El dato de SENAMHI casi no cambia desde el 9 dic a las 09:00 (25 h, siempre 253,4 m³/s); puede ser una falla del sensor.");
+});
+
+test("correcciones de SENAMHI con cambio de estado", () => {
+  const c = cargar({ ahora: "2026-12-10T17:20:00Z" });
+  const s = {
+    code: "210503", name: "Puente Eguiguren", unit: "m3/s", value: 898, time_local: "2026-12-10T12:00:00-05:00",
+    revised_72h: { count: 43, max_pct: 27.7, status_changes: [{ before: "normal", after: "amarillo", hours: 18, first_local: "2026-12-09T04:00:00-05:00", last_local: "2026-12-09T21:00:00-05:00" }] },
+  };
+  assert.equal(plano(c.with({ s, data: {} }, "dataNotesHtml(s, data)")),
+    "|SENAMHI corrigió 43 datos de las últimas 72 h (hasta 28 % más). Las cifras de aquí son las corregidas. Con la corrección, 18 horas pasaron de normal a amarillo (9 dic, de 04:00 a 21:00).|");
+  const uno = { ...s, revised_72h: { count: 1, max_pct: -4.2, status_changes: [] } };
+  assert.equal(c.with({ s: uno }, "revisedNote(s)").replace(/\u00a0/g, " "),
+    "SENAMHI corrigió 1 dato de las últimas 72 h (un 4 % menos). Las cifras de aquí son las corregidas.");
+});
+
+test("las dos notas van en recuadros separados", () => {
+  const c = cargar({ ahora: "2026-12-10T15:20:00Z" });
+  const s = tambogrande({ revised_72h: { count: 2, max_pct: 3.1, status_changes: [] } });
+  assert.equal((c.with({ s, data: {} }, "dataNotesHtml(s, data)").match(/class="note datanote"/g) || []).length, 2);
+});
+
+test("sin los campos nuevos (latest.json viejo) no hay notas", () => {
+  const data = fixture();
+  const c = cargar({ ahora: data.generated_at_utc });
+  assert.equal(c.with({ data }, "data.stations.map((s) => dataNotesHtml(s, data)).join('')"), "");
 });
