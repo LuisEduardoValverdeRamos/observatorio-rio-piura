@@ -1,5 +1,5 @@
 // Carga de latest.json (startData en site/js/comun.js): la copia guardada en el teléfono se muestra primero, pero
-// si no calza con el código no debe cortar la descarga.
+// si no calza con el código no debe cortar la descarga; y la línea de la hora no dice que falló mientras descarga.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cargar, fixture } from "./cargar.mjs";
@@ -59,6 +59,18 @@ test("una copia que no calza y una descarga que falla: la página dice que no pu
   p.pedidos[0].reject(new TypeError("Failed to fetch"));
   await pausa();
   assert.deepEqual(plano(p.registro), [["falló"]]);
+});
+
+test("con la copia en pantalla, mientras descarga dice «buscando datos nuevos…»; si falla, que no se pudo actualizar", async () => {
+  const copia = fixture();
+  const p = pagina({ copia, ahora: Date.parse(copia.generated_at_utc) + 3600e3 });
+  assert.deepEqual(plano(p.registro), [[copia.generated_at_utc, true]]);
+  assert.match(p.linea.innerHTML, /buscando datos nuevos…/);
+  assert.doesNotMatch(p.linea.innerHTML, /no se pudo actualizar/);
+  p.pedidos[0].reject(new TypeError("Failed to fetch"));
+  await pausa();
+  assert.match(p.linea.innerHTML, /no se pudo actualizar: se muestran los últimos datos guardados en este teléfono/);
+  assert.doesNotMatch(p.linea.innerHTML, /buscando/);
 });
 
 test("con la copia en pantalla y la descarga bien, la línea no lleva notas de la copia", async () => {

@@ -44,8 +44,9 @@ const monthFmt = new Intl.DateTimeFormat("es-PE", { timeZone: TZ, month: "short"
 const monthLongFmt = new Intl.DateTimeFormat("es-PE", { timeZone: TZ, month: "long" });
 
 const $ = (id) => document.getElementById(id);
-// Estado de la página. Cada página le agrega lo suyo (app.js, principal.js).
-const state = { data: null, fromCache: false, liveKey: "", bulletin: "" };
+// Estado de la página. Cada página le agrega lo suyo (app.js, principal.js). searching: hay una copia guardada en
+// pantalla y se está descargando latest.json.
+const state = { data: null, fromCache: false, searching: false, liveKey: "", bulletin: "" };
 
 // ---------- Formato ----------
 
@@ -495,7 +496,8 @@ function renderHeader(data, fromCache) {
   // Cada parte lleva su separador adentro, para poder ocultarla sin dejar un «·» suelto.
   const more = (text, cls = "") => { html += `<span class="${cls}">${NBSP}· <span class="nw">${text}</span></span>`; };
   more("datos provisionales de SENAMHI", "upd-prov");
-  if (fromCache) more("no se pudo actualizar: se muestran los últimos datos guardados en este teléfono");
+  // Con la copia guardada: mientras se descarga, que se buscan datos nuevos; que falló, solo si falló.
+  if (fromCache) more(state.searching ? "buscando datos nuevos…" : "no se pudo actualizar: se muestran los últimos datos guardados en este teléfono");
   // Una fuente caída no merece un recuadro: si eso deja un dato atrasado, lo avisa el recuadro de abajo.
   const failed = (data.sources || []).filter((s) => !s.ok).length;
   if (failed) more(`${failed === 1 ? "1 fuente no respondió" : `${failed} fuentes no respondieron`} (<a href="estado.html">ver</a>)`);
@@ -621,6 +623,8 @@ function startData(hooks) {
   async function load() {
     if (!state.data) {
       const cached = readCache();
+      // Mientras dura esta descarga, la línea de la hora dice «buscando datos nuevos…» (renderHeader).
+      state.searching = !!cached;
       if (cached) drawSaved(cached);
     }
     const ctrl = new AbortController();
@@ -649,6 +653,7 @@ function startData(hooks) {
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) { /* almacenamiento no disponible */ }
     } catch (err) {
       console.error(err);
+      state.searching = false;
       if (!state.data) {
         const cached = readCache();
         if (!(cached && drawSaved(cached))) hooks.failed();
@@ -662,6 +667,7 @@ function startData(hooks) {
         }
       }
     } finally {
+      state.searching = false;
       clearTimeout(timer);
     }
   }
