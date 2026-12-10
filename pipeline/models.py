@@ -164,6 +164,25 @@ class PechpRef(BaseModel):
     date: str
 
 
+class StatusChange(BaseModel):
+    """Horas en que una corrección de SENAMHI cambió el estado, con los umbrales de la estación."""
+
+    before: Status
+    after: Status
+    hours: int
+    first_local: datetime
+    last_local: datetime
+
+
+class Revisions(BaseModel):
+    """Correcciones de SENAMHI en las últimas 72 h: horas en que `value` difiere en más de un 2 % de
+    `value_first` (lo que se publicó primero) y horas en que una corrección cambió el estado."""
+
+    count: int
+    max_pct: float | None = Field(description="Mayor corrección en %, con signo (+ si el valor subió).")
+    status_changes: list[StatusChange] = []
+
+
 class StationState(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -205,6 +224,7 @@ class StationState(BaseModel):
     flat_hours: int | None = Field(None, description="Horas seguidas, hasta el último dato, casi sin cambio.")
     flat_range: tuple[float, float] | None = None
     pechp_ref: PechpRef | None = None
+    revised_72h: Revisions | None = None
     source: str
     source_url: str
     fetched_at_utc: datetime | None

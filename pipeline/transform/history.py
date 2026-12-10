@@ -80,9 +80,12 @@ def upsert(readings: list[Reading], root: Path = HISTORY_DIR) -> tuple[int, int]
 
 
 def load_series(
-    code: str, start: datetime, end: datetime, root: Path = HISTORY_DIR
-) -> list[tuple[datetime, float | None]]:
-    """Serie (hora local, valor) archivada entre start y end, inclusive."""
+    code: str, start: datetime, end: datetime, root: Path = HISTORY_DIR, with_first: bool = False
+) -> list[tuple]:
+    """Serie (hora local, valor) archivada entre start y end, inclusive.
+
+    Con with_first, cada punto lleva además el valor que se publicó primero: (hora, valor, valor_primero).
+    """
     months = []
     cursor = start.astimezone(LIMA).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     while cursor <= end:
@@ -101,11 +104,12 @@ def load_series(
             try:
                 t = datetime.fromisoformat(row["time_local"]).astimezone(LIMA)
                 value = float(row["value"]) if row["value"] and row["quality"] != "suspect" else None
+                first = float(row["value_first"]) if with_first and row.get("value_first") and value is not None else None
             except (TypeError, ValueError):
                 skipped += 1
                 continue
             if start <= t <= end:
-                series.append((t, value))
+                series.append((t, value, first) if with_first else (t, value))
         if skipped:
             log.warning("%s: %d filas dañadas no se usan", path, skipped)
     return sorted(series)

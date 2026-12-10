@@ -14,8 +14,10 @@ from pipeline.models import (
     Peak,
     PechpRef,
     PechpRow,
+    Revisions,
     SeasonPeak,
     Status,
+    StatusChange,
     Thresholds,
     TransitLink,
     Trend,
@@ -114,6 +116,37 @@ def flat_stretch(series: list[tuple[datetime, float | None]], variable: str) -> 
         first, lo, hi = t, min(lo, v), max(hi, v)
     hours = round((t_last - first).total_seconds() / 3600) + 1
     return (hours, (round(lo, 2), round(hi, 2))) if hours >= FLAT_MIN_HOURS else None
+
+
+# SENAMHI corrige datos ya publicados: el 10-dic subió en ~25 % todo el 9-dic de Eguiguren (09:00: 738 → 922)
+# y esa tarde el sitio había dicho NORMAL, cuando con el dato corregido era AMARILLO.
+REVISION_REL = 0.02
+
+
+def revisions(points: list[tuple[datetime, float | None, float | None]], th: Thresholds) -> Revisions | None:
+    """Correcciones de SENAMHI en (hora, valor, valor publicado primero): cuántas horas difieren en más de
+    un 2 %, la mayor corrección con signo y las horas en que una corrección (de cualquier tamaño) cambió el
+    estado con los umbrales de la estación. None si no hubo ninguna de las dos cosas."""
+    count, top = 0, None
+    changed: dict[tuple[Status, Status], list[datetime]] = {}
+    for t, value, first in points:
+        if value is None or first is None or value == first:
+            continue
+        pct = 100 * (value - first) / abs(first) if first else None
+        if pct is None or abs(pct) > 100 * REVISION_REL:
+            count += 1
+            if pct is not None and (top is None or abs(pct) > abs(top)):
+                top = pct
+        before, after = status_for(first, th), status_for(value, th)
+        if before and after and before != after:
+            changed.setdefault((before, after), []).append(t)
+    if not count and not changed:
+        return None
+    changes = [
+        StatusChange(before=b, after=a, hours=len(ts), first_local=min(ts), last_local=max(ts))
+        for (b, a), ts in sorted(changed.items(), key=lambda kv: min(kv[1]))
+    ]
+    return Revisions(count=count, max_pct=None if top is None else round(top, 1), status_changes=changes)
 
 
 def pechp_ref(rows: list[PechpRow], label: str, report_date: str) -> PechpRef | None:

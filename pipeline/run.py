@@ -242,6 +242,9 @@ def build_state(
 
     nxt, pct = derive.next_threshold(value, thresholds)
     flat = derive.flat_stretch(series, st.variable)
+    revised = derive.revisions(
+        history.load_series(st.code, now_local - timedelta(hours=SERIES_HOURS), now_local, with_first=True), thresholds
+    )
     return StationState(
         code=st.code,
         name=st.name,
@@ -277,6 +280,7 @@ def build_state(
         downstream=derive.downstream(st.code, transit_links, time_local if quality == "ok" else None),
         flat_hours=flat[0] if flat else None,
         flat_range=flat[1] if flat else None,
+        revised_72h=revised,
         source=senamhi_api.SOURCE,
         source_url=SENAMHI_OBSERVATORY_URL,
         fetched_at_utc=fetched_at,

@@ -173,3 +173,58 @@ def test_pechp_ref_from_today_or_yesterday(tmp_path, monkeypatch):
     # Un informe de hace dos días ya no se usa.
     run.attach_pechp_refs(states, datetime(2026, 11, 29, 21, tzinfo=UTC))
     assert all(s.pechp_ref is None for s in states)
+
+
+# ---------- Correcciones de SENAMHI ----------
+
+def test_revisions_eguiguren_9_dec():
+    from pipeline.models import Thresholds
+    from pipeline.settings import LIMA
+    from pipeline.transform import derive
+
+    th = Thresholds(yellow=900, orange=1290, red=1900)
+    t0 = datetime(2026, 12, 9, 4, tzinfo=LIMA)
+    points = [
+        (t0, 903.1967, 728.1586),  # normal → amarillo
+        (t0 + timedelta(hours=5), 922.2532, 738.0462),  # normal → amarillo, +25,0 %
+        (t0 + timedelta(hours=6), 700.0, 690.0),  # +1,4 %: no cuenta
+        (t0 + timedelta(hours=7), 610.0, 610.0),  # sin cambio
+        (t0 + timedelta(hours=8), None, 600.0),  # sin valor
+        (t0 + timedelta(hours=9), 880.0, 905.0),  # −2,8 %: amarillo → normal
+    ]
+    r = derive.revisions(points, th)
+    assert r.count == 3 and r.max_pct == 25.0
+    assert [(c.before, c.after, c.hours) for c in r.status_changes] == [("normal", "amarillo", 2), ("amarillo", "normal", 1)]
+    assert r.status_changes[0].first_local == t0 and r.status_changes[0].last_local == t0 + timedelta(hours=5)
+    assert derive.revisions(points[2:4], th) is None
+    # Una corrección chica que cruza un umbral se dice aunque no cuente entre las de más de 2 %.
+    small = derive.revisions([(t0, 901.0, 899.0)], th)
+    assert small.count == 0 and small.max_pct is None and small.status_changes[0].after == "amarillo"
+
+
+def test_build_state_counts_revisions_of_the_last_72_hours(tmp_path, monkeypatch):
+    import functools
+
+    from pipeline.models import Reading, Thresholds
+    from pipeline.settings import LIMA, load_config
+    from pipeline.transform import history
+
+    monkeypatch.setattr(history, "load_series", functools.partial(history.load_series, root=tmp_path))
+    st = next(s for s in load_config().stations if s.code == "210503")
+    now = datetime(2026, 12, 10, 12, 20, tzinfo=LIMA)
+
+    def reading(hours_ago: int, value: float) -> Reading:
+        t = now.replace(minute=0) - timedelta(hours=hours_ago)
+        return Reading(
+            source="SENAMHI", station_code=st.code, station_name=st.name, river=st.river, basin=st.basin, lat=st.lat,
+            lon=st.lon, variable="flow", unit="m3/s", time_local=t, time_utc=t.astimezone(UTC), value=value,
+            fetched_at_utc=now, quality="ok",
+        )
+
+    history.upsert([reading(h, 700.0) for h in (1, 2, 80)], tmp_path)
+    history.upsert([reading(h, 910.0) for h in (1, 80)], tmp_path)  # SENAMHI corrige: la de hace 80 h queda fuera
+    th = Thresholds(yellow=900, orange=1290, red=1900)
+    state = run.build_state(st, th, "api", now.astimezone(UTC), None, None, [], [], None, False)
+    assert state.revised_72h.count == 1 and state.revised_72h.max_pct == 30.0
+    assert state.revised_72h.status_changes[0].before == "normal" and state.revised_72h.status_changes[0].after == "amarillo"
+    assert state.status == "amarillo"  # el estado sale del valor corregido, como antes
