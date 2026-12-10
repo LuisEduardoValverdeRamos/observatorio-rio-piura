@@ -1,10 +1,10 @@
 name: Vigilar el sitio
 
 # Cada hora, en el minuto 50 (los datos llegan cerca del minuto 20, D14), mira la hora de la última actualización
-# del latest.json publicado y falla si tiene entre 2 y 3 horas. GitHub avisa por correo de cada corrida programada
-# que falla a quien editó por última vez este archivo; con esa ventana llega un correo por corte, no uno por hora.
-# Lo que se revisa y por qué: pipeline/vigilancia.py. GitHub puede atrasar u omitir corridas programadas en horas
-# de mucha demanda: si la del minuto 50 se corre más de una hora tarde, ese corte no avisa.
+# del latest.json publicado y falla si tiene 2 horas o más y ese corte todavía no se avisó (se compara con la última
+# corrida de este workflow que falló). GitHub avisa por correo de cada corrida programada que falla a quien editó
+# por última vez este archivo: llega un correo por corte, aunque GitHub atrase u omita alguna corrida.
+# Lo que se revisa y por qué: pipeline/vigilancia.py.
 on:
   schedule:
     - cron: "50 * * * *"
@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: vigilancia
@@ -32,6 +33,9 @@ jobs:
       - name: Antigüedad de latest.json publicado
         env:
           PUBLIC_URL: ${{ vars.OBSERVATORIO_PUBLIC_URL }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           base="${PUBLIC_URL:-https://luiseduardovalverderamos.github.io/observatorio-rio-piura/}"
-          python3 pipeline/vigilancia.py --url "${base%/}/data/latest.json"
+          # Hora de la última corrida que falló (el último aviso); vacía si no hay o si gh no responde.
+          last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow vigilancia.yml --status failure --limit 1 --json createdAt -q '.[0].createdAt' 2>/dev/null || true)
+          python3 pipeline/vigilancia.py --url "${base%/}/data/latest.json" --ultimo-aviso "$last"
