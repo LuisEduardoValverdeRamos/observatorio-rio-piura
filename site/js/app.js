@@ -502,7 +502,7 @@ function groupSummary(list, data) {
       // («NORMAL en El Tigre, subiendo (99 % del umbral amarillo)»), sin volver a nombrarla después.
       const withTh = list.filter(hasThresholds).length;
       const pct = lead && lead.next_threshold && lead.pct_next !== null && lead.pct_next !== undefined
-        ? ` (${num(lead.pct_next)}${NBSP}% del umbral ${TH_NAME[lead.next_threshold]})` : "";
+        ? ` (${num(Math.floor(lead.pct_next))}${NBSP}% del umbral ${TH_NAME[lead.next_threshold]})` : "";
       parts.push(lead ? `en ${lead.name}${lead.trend.label ? `, ${lead.trend.label}` : ""}${pct}${extra}.`
         : `en ${rated.length === list.length ? all(list.length)
           : rated.length === withTh && withTh > 1 ? `sus ${COUNT_WORD[withTh] || withTh} estaciones con umbral`
