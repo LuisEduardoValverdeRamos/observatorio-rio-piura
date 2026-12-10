@@ -967,7 +967,7 @@ table.levels .i { margin-right: 8px; }
 table.refs th { font-weight: 400; padding: 8px 16px 8px 0; }
 table.refs td { font-weight: 600; white-space: nowrap; padding: 8px 0; }
 
-/* Lluvia y reservorios: barras. */
+/* Reservorios: barras. */
 table.bars th { font-weight: 400; width: 44%; padding-right: 16px; }
 table.bars.fill { max-width: 40rem; }
 table.bars .bar-cell { vertical-align: middle; padding-right: 16px; }
@@ -975,34 +975,99 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .bar { display: block; height: 16px; background: var(--chart); min-width: 2px; border-radius: 2px; }
 .bar.flag { background: var(--ink); }
 .bar.key-bar { display: inline-block; width: 16px; height: 8px; margin-right: 8px; vertical-align: 0; }
-.bar.rc0 { background: var(--rc0); } .bar.rc1 { background: var(--rc1); } .bar.rc2 { background: var(--rc2); } .bar.rc3 { background: var(--rc3); }
+/* Lluvia (lluvia.js): resumen arriba y mapa de puntos por estación con su ficha y su lista. Un solo tamaño de punto;
+   el color es la calificación de SENAMHI (día) o la intensidad de AEMET (hora), y siempre va escrito en la ficha, la
+   lista y la leyenda. */
 .rain-summary { margin: 8px 0 16px; }
 .rain-summary p { font-size: 17px; line-height: 26px; margin: 0 0 8px; max-width: 44rem; }
-.rain-key-title { margin: 16px 0 4px; }
-.rain-key { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; max-width: 44rem; }
-.rain-key li { display: flex; gap: 8px; align-items: baseline; font-size: 15px; line-height: 22px; }
-.rain-swatch { flex: none; width: 24px; height: 12px; border-radius: 2px; }
-.rain-swatch.rc0 { background: var(--rc0); } .rain-swatch.rc1 { background: var(--rc1); } .rain-swatch.rc2 { background: var(--rc2); } .rain-swatch.rc3 { background: var(--rc3); }
-.rain-list { list-style: none; padding: 0; margin: 0 0 8px; }
-.rain-list li { padding: 8px 0; border-bottom: 1px solid var(--line); }
-.rl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin: 0 0 4px; }
-.rl-name { min-width: 0; }
-.rl-val { font-weight: 600; white-space: nowrap; }
-.rl-bar { display: block; }
-.rl-bar .bar { height: 12px; }
-.rl-class { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: var(--ink-2); }
-table.rain-now { max-width: 36rem; }
+.rmap { margin-top: 32px; }
+.rmap h2 { margin-bottom: 8px; }
+.rm-seg { display: flex; width: 100%; max-width: 30rem; }
+.rm-seg button { flex: 1 1 0; min-width: 0; height: auto; min-height: 48px; padding: 4px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 15px; line-height: 20px; }
+.rm-seg-n { font-size: 12px; line-height: 16px; font-weight: 400; }
+.rm-seg button[disabled] { color: var(--muted); cursor: default; }
+.rm-line { margin: 8px 0 16px; color: var(--ink-2); }
+.rm-cols { display: grid; gap: 16px; }
+.rm-main, .rm-side { min-width: 0; }
+@media (min-width: 900px) { .rm-cols { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; } }
+.rm-map { position: relative; width: 100%; aspect-ratio: 6 / 5; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--map-sea); }
+/* Navegadores sin aspect-ratio (Android viejos): el alto sale del relleno, con la forma que pone lluvia.js. */
+@supports not (aspect-ratio: 1 / 1) { .rm-map::before { content: ""; display: block; padding-top: var(--rm-pad, 83.33%); } }
+/* El rayado y el tramo punteado del Bajo Piura son de la portada (sin estación de caudal): aquí, río normal. */
+.rm-map .mb-band { display: none; }
+.rm-map .mb-gap { stroke-dasharray: none; stroke-width: 2.6px; }
+.rm-over { position: absolute; inset: 0; }
+.rp { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; cursor: pointer; }
+.rp:focus-visible { outline-offset: -4px; }
+.rv { position: absolute; left: 0; top: 0; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 2px var(--map-land), 0 0 2px var(--map-land), 0 0 3px var(--map-land); }
+/* Punto de una estación: lleno del color de su paso; anillo gris si no llovió; anillo punteado sin dato reciente. */
+.rdot { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; }
+.rdot.rc0 { background: var(--rc0); } .rdot.rc1 { background: var(--rc1); } .rdot.rc2 { background: var(--rc2); } .rdot.rc3 { background: var(--rc3); }
+.rdot.zero { border: 2px solid var(--s-none-edge); }
+.rdot.none { border: 2px dashed var(--s-none-edge); }
+.rp .rdot { width: 14px; height: 14px; box-shadow: 0 0 0 2px var(--map-land); }
+.rp .rdot.rc0 { box-shadow: inset 0 0 0 1px var(--rc1), 0 0 0 2px var(--map-land); }
+.rp .rdot.zero { width: 10px; height: 10px; background: var(--map-land); }
+.rp .rdot.none { width: 12px; height: 12px; box-shadow: none; }
+.rp.sel { z-index: 1000 !important; }
+.rp.sel .rdot { box-shadow: 0 0 0 2px var(--map-land), 0 0 0 4px var(--ink); }
+.rm-key { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.rm-key li { display: inline-flex; align-items: center; gap: 8px; }
+.rm-key-note { font-size: 12px; line-height: 16px; color: var(--muted); margin: 4px 0 0; }
+.rm-how { margin-top: 8px; }
+.rm-how > summary { min-height: 44px; display: flex; align-items: center; }
+.rm-how h3 { margin: 16px 0 4px; }
+.rm-how p { max-width: 44rem; }
+.rm-how-list { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; max-width: 44rem; }
+.rm-how-list li { display: flex; gap: 8px; align-items: baseline; }
+.rm-card { padding: 16px; }
+.rm-card p { margin: 0 0 8px; }
+.rm-card > :last-child { margin-bottom: 0; }
+.rm-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.rm-card-head h3 { font-size: 20px; line-height: 28px; margin: 4px 0 0; min-width: 0; }
+.rm-card-head .icon-btn { width: 44px; height: 44px; margin: -8px -8px 0 0; border-color: transparent; }
+.rm-where { font-size: 12px; line-height: 16px; color: var(--muted); }
+.rm-big { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 8px 0; }
+.rm-big strong { font-size: 20px; line-height: 28px; }
+.rm-big span:last-child { color: var(--ink-2); }
+.rm-zone { border-top: 1px solid var(--line); padding-top: 8px; color: var(--ink-2); }
+.rm-empty { color: var(--muted); }
+/* Las últimas 24 horas en la ficha: una barra por hora; una hora sin dato es una franja gris. */
+.rm-chart { margin: 16px 0 8px; }
+.rm-chart figcaption { font-size: 12px; line-height: 16px; color: var(--muted); margin-bottom: 4px; }
+.rm-bars { position: relative; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); column-gap: 2px; align-items: end; height: 56px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line-2); }
+.rm-bars > span { display: block; background: var(--rc1); border-radius: 2px 2px 0 0; }
+.rm-bars > span.v { min-height: 2px; }
+.rm-bars > span.nd, .rm-nd { background: var(--line); border-radius: 0; }
+.rm-bars > span.nd { height: 100%; }
+.rm-bars > .rm-top { position: absolute; right: 0; bottom: 100%; background: none; font-size: 12px; line-height: 16px; color: var(--muted); }
+.rm-axis { display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: var(--muted); margin-top: 4px; }
+.rm-nd { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; }
+.rm-list-h { margin: 24px 0 8px; }
+.rm-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+.rm-list li { border-bottom: 1px solid var(--line); }
+.rm-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 8px; align-items: baseline; width: 100%; min-height: 44px; padding: 8px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.rm-row:hover { background: var(--surface-2); }
+.rm-row[aria-pressed="true"] { background: var(--n-bg); box-shadow: inset 3px 0 0 var(--link); }
+.rm-row .rdot { align-self: start; margin-top: 6px; }
+.rm-name { font-weight: 600; min-width: 0; }
+.rm-val { font-weight: 600; white-space: nowrap; text-align: right; }
+.rm-word { grid-column: 2 / 4; font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.rm-more { margin-top: 8px; min-height: 44px; }
+.rsum { margin-top: 32px; }
+.rsum h2 { margin-bottom: 8px; }
+.rzones { margin-top: 32px; }
+.rzones h2 { margin-bottom: 8px; }
+.rz-list { list-style: none; padding: 0; margin: 0 0 8px; max-width: 44rem; }
+.rz-list li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.rain-source { margin-top: 24px; }
 /* Poechos y reservorios: tarjeta dentro de la sección del Chira, en Gráficos por río. */
 .res-card { margin-top: 32px; padding: 16px; scroll-margin-top: 8px; }
 .res-card h3 { margin-bottom: 8px; }
 .res-card h4 { margin: 24px 0 8px; }
 .res-card > div > :last-child { margin-bottom: 0; }
 @media (min-width: 720px) { .res-card { padding: 24px; } }
-.rain-zones { display: grid; gap: 24px; margin: 8px 0 16px; }
-@media (min-width: 880px) { .rain-zones { grid-template-columns: 1fr 1fr; gap: 32px 48px; } }
-.rain-zone { min-width: 0; border-top: 2px solid var(--line-2); padding-top: 16px; }
-.rain-zone h3 { margin-bottom: 8px; }
-.zone-meaning { color: var(--ink-2); font-size: 12px; line-height: 16px; margin-bottom: 8px; }
 
 /* Qué hacer: teléfonos primero; el 119, aparte; las recomendaciones a la vista. */
 .phones-more-title { margin: 8px 0 8px; }

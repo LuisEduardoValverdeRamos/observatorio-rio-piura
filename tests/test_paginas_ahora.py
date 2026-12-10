@@ -108,7 +108,7 @@ def test_old_rain_day_cache_without_fetch_time_still_validates(cache):
 
 
 def zone_of(code: str, district: str, cfg: dict) -> str | None:
-    """La regla de zoneOf (site/js/app.js): «otras» por código, luego por código (completo o hasta antes de
+    """La regla de zoneOf (site/js/lluvia.js): «otras» por código, luego por código (completo o hasta antes de
     un «_»), luego por distrito sin tildes."""
     import unicodedata
 

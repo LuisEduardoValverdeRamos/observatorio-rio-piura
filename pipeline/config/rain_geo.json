@@ -1,0 +1,460 @@
+{
+ "source": "SENAMHI, catálogo de estaciones activas (https://servicios.senamhi.gob.pe/api/station/stations/actives)",
+ "stations": {
+  "100105": {
+   "name": "PORCULLA",
+   "lat": -5.83964,
+   "lon": -79.50572,
+   "alt": 2142,
+   "type": null
+  },
+  "100126": {
+   "name": "SAN PEDRO",
+   "lat": -5.07954,
+   "lon": -80.01621,
+   "alt": 236,
+   "type": null
+  },
+  "100131": {
+   "name": "SANTO DOMINGO",
+   "lat": -5.03825,
+   "lon": -79.87049,
+   "alt": 1490,
+   "type": null
+  },
+  "104014": {
+   "name": "PANANGA",
+   "lat": -4.51556,
+   "lon": -80.73945,
+   "alt": 360,
+   "type": null
+  },
+  "104016": {
+   "name": "LANCONES",
+   "lat": -4.64288,
+   "lon": -80.54717,
+   "alt": 136,
+   "type": null
+  },
+  "104019": {
+   "name": "SAPILLICA",
+   "lat": -4.77817,
+   "lon": -79.98178,
+   "alt": 1451,
+   "type": null
+  },
+  "104044": {
+   "name": "ALAMOR",
+   "lat": -4.47749,
+   "lon": -80.3979,
+   "alt": 124,
+   "type": null
+  },
+  "104058": {
+   "name": "AYABACA",
+   "lat": -4.63776,
+   "lon": -79.71077,
+   "alt": 2648,
+   "type": null
+  },
+  "104079": {
+   "name": "MALLARES",
+   "lat": -4.85574,
+   "lon": -80.73556,
+   "alt": 44,
+   "type": null
+  },
+  "104080": {
+   "name": "EL ALTO",
+   "lat": -4.26198,
+   "lon": -81.21815,
+   "alt": 295,
+   "type": null
+  },
+  "104084": {
+   "name": "PARTIDOR",
+   "lat": -4.73197,
+   "lon": -80.27982,
+   "alt": 218,
+   "type": null
+  },
+  "104090": {
+   "name": "LA ESPERANZA",
+   "lat": -4.92114,
+   "lon": -81.05969,
+   "alt": 7,
+   "type": null
+  },
+  "104097": {
+   "name": "ALTO DE POCLUS",
+   "lat": -4.9169,
+   "lon": -79.89047,
+   "alt": 3080,
+   "type": null
+  },
+  "104109": {
+   "name": "EL CHIRA",
+   "lat": -4.85519,
+   "lon": -80.73433,
+   "alt": 49,
+   "type": null
+  },
+  "104113": {
+   "name": "PARTIDOR",
+   "lat": -4.73197,
+   "lon": -80.27978,
+   "alt": 218,
+   "type": null
+  },
+  "104114": {
+   "name": "ALTO DE POCLUS",
+   "lat": -4.91691,
+   "lon": -79.89052,
+   "alt": 3080,
+   "type": null
+  },
+  "105012": {
+   "name": "BERNAL",
+   "lat": -5.4545,
+   "lon": -80.74262,
+   "alt": 11,
+   "type": null
+  },
+  "105015": {
+   "name": "HACIENDA BIGOTE",
+   "lat": -5.3209,
+   "lon": -79.7857,
+   "alt": 198,
+   "type": null
+  },
+  "105016": {
+   "name": "CHALACO",
+   "lat": -5.03865,
+   "lon": -79.79168,
+   "alt": 2290,
+   "type": null
+  },
+  "105022": {
+   "name": "SONDORILLO",
+   "lat": -5.3398,
+   "lon": -79.43137,
+   "alt": 1917,
+   "type": null
+  },
+  "105023": {
+   "name": "TULUCE",
+   "lat": -5.47718,
+   "lon": -79.34742,
+   "alt": 2209,
+   "type": null
+  },
+  "105024": {
+   "name": "HACIENDA SHUMAYA",
+   "lat": -5.36492,
+   "lon": -79.36056,
+   "alt": 1975,
+   "type": null
+  },
+  "105055": {
+   "name": "HUANCABAMBA",
+   "lat": -5.24681,
+   "lon": -79.45399,
+   "alt": 1959,
+   "type": null
+  },
+  "105063": {
+   "name": "SAN MIGUEL",
+   "lat": -5.2462,
+   "lon": -80.68436,
+   "alt": 24,
+   "type": null
+  },
+  "105064": {
+   "name": "HUARMACA",
+   "lat": -5.56479,
+   "lon": -79.51975,
+   "alt": 2232,
+   "type": null
+  },
+  "105070": {
+   "name": "CHULUCANAS",
+   "lat": -5.10843,
+   "lon": -80.16956,
+   "alt": 89,
+   "type": null
+  },
+  "105096": {
+   "name": "SALALA",
+   "lat": -5.11153,
+   "lon": -79.46349,
+   "alt": 2974,
+   "type": null
+  },
+  "105100": {
+   "name": "MIRAFLORES",
+   "lat": -5.17528,
+   "lon": -80.61654,
+   "alt": 34,
+   "type": null
+  },
+  "105105": {
+   "name": "CHUSIS",
+   "lat": -5.52756,
+   "lon": -80.81275,
+   "alt": 8,
+   "type": null
+  },
+  "105106": {
+   "name": "MORROPON",
+   "lat": -5.19465,
+   "lon": -79.97107,
+   "alt": 128,
+   "type": null
+  },
+  "105112": {
+   "name": "MIRAFLORES",
+   "lat": -5.17528,
+   "lon": -80.61654,
+   "alt": 34,
+   "type": null
+  },
+  "105120": {
+   "name": "CHUSIS",
+   "lat": -5.51694,
+   "lon": -80.83361,
+   "alt": 10,
+   "type": null
+  },
+  "105134": {
+   "name": "PIURA",
+   "lat": -5.19323,
+   "lon": -80.62098,
+   "alt": 35,
+   "type": null
+  },
+  "105143": {
+   "name": "SAN MIGUEL",
+   "lat": -5.24619,
+   "lon": -80.68425,
+   "alt": 24,
+   "type": null
+  },
+  "105144": {
+   "name": "BERNAL",
+   "lat": -5.45449,
+   "lon": -80.74262,
+   "alt": 11,
+   "type": null
+  },
+  "105145": {
+   "name": "SANTO DOMINGO",
+   "lat": -5.03827,
+   "lon": -79.87049,
+   "alt": 1490,
+   "type": null
+  },
+  "108007": {
+   "name": "MALACASI",
+   "lat": -5.33977,
+   "lon": -79.85794,
+   "alt": 153,
+   "type": null
+  },
+  "200322": {
+   "name": "ALAMOR",
+   "lat": -4.47401,
+   "lon": -80.39915,
+   "alt": 127,
+   "type": null
+  },
+  "200415": {
+   "name": "SAN PEDRO",
+   "lat": -5.0796,
+   "lon": -80.01624,
+   "alt": 236,
+   "type": null
+  },
+  "220509": {
+   "name": "SONDORILLO",
+   "lat": -5.33922,
+   "lon": -79.41575,
+   "alt": 1702,
+   "type": null
+  },
+  "472761E6": {
+   "name": "HUARMACA",
+   "lat": -5.56586,
+   "lon": -79.52544,
+   "alt": 2171,
+   "type": null
+  },
+  "472F6540": {
+   "name": "CHULUCANAS",
+   "lat": -5.10844,
+   "lon": -80.16954,
+   "alt": 89,
+   "type": null
+  },
+  "472F7636": {
+   "name": "MORROPON",
+   "lat": -5.19465,
+   "lon": -79.97107,
+   "alt": 128,
+   "type": null
+  },
+  "472F86B2": {
+   "name": "CANCHAQUE",
+   "lat": -5.40055,
+   "lon": -79.6052,
+   "alt": 1270,
+   "type": null
+  },
+  "472F95C4": {
+   "name": "HACIENDA BIGOTE",
+   "lat": -5.32089,
+   "lon": -79.78569,
+   "alt": 198,
+   "type": null
+  },
+  "472FA05E": {
+   "name": "MALACASI",
+   "lat": -5.33977,
+   "lon": -79.85794,
+   "alt": 153,
+   "type": null
+  },
+  "472FB328": {
+   "name": "CHALACO",
+   "lat": -5.03389,
+   "lon": -79.83,
+   "alt": 2290,
+   "type": null
+  },
+  "472FC5B8": {
+   "name": "PAIMAS",
+   "lat": -4.63439,
+   "lon": -79.94581,
+   "alt": 603,
+   "type": null
+  },
+  "472FD6CE": {
+   "name": "LANCONES",
+   "lat": -4.6429,
+   "lon": -80.54716,
+   "alt": 136,
+   "type": null
+  },
+  "472FE354": {
+   "name": "HUANCABAMBA",
+   "lat": -5.24681,
+   "lon": -79.45399,
+   "alt": 1959,
+   "type": null
+  },
+  "472FF022": {
+   "name": "SAPILLICA",
+   "lat": -4.79639,
+   "lon": -79.99972,
+   "alt": 1406,
+   "type": null
+  },
+  "47E037CA": {
+   "name": "CORRAL DEL MEDIO",
+   "lat": -5.18871,
+   "lon": -79.89148,
+   "alt": 212,
+   "type": null
+  },
+  "47E0415A": {
+   "name": "PUENTE ÑACARA",
+   "lat": -5.1128,
+   "lon": -80.17296,
+   "alt": 91,
+   "type": null
+  },
+  "47E0522C": {
+   "name": "TAMBO GRANDE",
+   "lat": -4.93848,
+   "lon": -80.34703,
+   "alt": 60,
+   "type": null
+  },
+  "47E067B6": {
+   "name": "SALITRAL",
+   "lat": -5.34602,
+   "lon": -79.83761,
+   "alt": 156,
+   "type": null
+  },
+  "47E074C0": {
+   "name": "HACIENDA BARRIOS",
+   "lat": -5.2895,
+   "lon": -79.69909,
+   "alt": 303,
+   "type": null
+  },
+  "47E08444": {
+   "name": "SAN PEDRO",
+   "lat": -5.07954,
+   "lon": -80.0162,
+   "alt": 240,
+   "type": null
+  },
+  "47E09732": {
+   "name": "LA ARDILLA",
+   "lat": -4.49094,
+   "lon": -80.38819,
+   "alt": 134,
+   "type": null
+  },
+  "47E0B1DE": {
+   "name": "PUENTE SIMON RODRIGUEZ",
+   "lat": -4.87999,
+   "lon": -81.02038,
+   "alt": 12,
+   "type": null
+  },
+  "47E0C74E": {
+   "name": "PUENTE MACARA",
+   "lat": -4.39338,
+   "lon": -79.96412,
+   "alt": 385,
+   "type": null
+  },
+  "47E0D438": {
+   "name": "ALAMOR",
+   "lat": -4.47749,
+   "lon": -80.39788,
+   "alt": 116,
+   "type": null
+  },
+  "47E0E1A2": {
+   "name": "BOCATOMA CHIPILLICO",
+   "lat": -4.7142,
+   "lon": -80.11825,
+   "alt": 340,
+   "type": null
+  },
+  "47E0F2D4": {
+   "name": "LAGARTERA",
+   "lat": -4.7285,
+   "lon": -80.06956,
+   "alt": 461,
+   "type": null
+  },
+  "47E281B0": {
+   "name": "HUALCUY",
+   "lat": -4.74701,
+   "lon": -79.60729,
+   "alt": 1988,
+   "type": null
+  },
+  "47E9177A": {
+   "name": "EL CIRUELO",
+   "lat": -4.29899,
+   "lon": -80.1673,
+   "alt": 225,
+   "type": null
+  }
+ }
+}

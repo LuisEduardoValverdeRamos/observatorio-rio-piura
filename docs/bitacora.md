@@ -285,3 +285,5 @@ Verificado: Python 178 tests, JavaScript 99; 13 páginas en tres anchos, claro y
 Queda: la decisión de Luis sobre la tarea de Windows y la energía del laptop; correr `pipeline/seed_runs.py` en el repositorio principal después de publicar; las confirmaciones de D53.
 
 Misma tarde: la página de Lluvia se reordenó (D54). Luis no veía si 23 mm era mucho; ahora cada estación lleva la calificación de SENAMHI (lluvioso, muy lluvioso, extremadamente lluvioso, por percentiles de esa misma estación) explicada en días de cada 100, la lluvia por hora lleva la intensidad de AEMET y arriba va un resumen del día y de la última hora.
+
+Al final de la tarde: la lluvia pasó a un mapa de puntos por estación (D55), al estilo del BoM australiano, después de revisar MeteoSwiss, KMI, KNMI, DWD, Yr, Met Office y SMHI. Las coordenadas de las estaciones salieron de una sola consulta al catálogo de SENAMHI.

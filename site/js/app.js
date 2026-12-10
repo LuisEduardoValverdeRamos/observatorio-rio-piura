@@ -1,6 +1,7 @@
 "use strict";
 
-// Páginas con datos: Gráficos por río (rios.html), Bajo Piura, Avisos, Lluvia y Poechos. La portada usa principal.js.
+// Páginas con datos: Gráficos por río (rios.html), Bajo Piura, Avisos y Poechos. La portada usa principal.js; Lluvia,
+// lluvia.js.
 // Las reglas del dato (al día, viejo, plazo de 24 h, avisos, llegada a la ciudad) y el formato están en
 // comun.js, que se carga antes. Todo viene de data/latest.json; aquí no hay valores ni umbrales fijos.
 
@@ -958,249 +959,13 @@ function rejump() {
   state.jumpY = scrollY;
 }
 
-// ---------- Lluvia, reservorios y PECHP ----------
+// ---------- Reservorios y PECHP ----------
 
 function barRows(items) {
   const max = Math.max(...items.map((i) => i.value), 1e-9);
   return items.map((i) => `<tr><th scope="row">${esc(i.name)}${i.note ? `<span class="cell-note">${esc(i.note)}</span>` : ""}</th>
       <td class="bar-cell"><span class="bar${i.flag ? " flag" : ""}" style="width:${Math.max(1, Math.round(100 * i.value / (i.max || max)))}%"></span></td>
       <td class="r num strong">${i.text}</td></tr>`).join("");
-}
-
-// Lluvia de la última hora en la parte alta de los ríos: la oración del resumen y la tabla, con la intensidad
-// de cada estación (escala de AEMET; SENAMHI no publica una por hora).
-function rainNowFacts(data) {
-  const rows = data.rain_now || [];
-  const fresh = rows.filter((r) => r.last_hour_mm !== null && r.time_local && !isStale(r.time_local, data));
-  const top = fresh.length ? fresh.reduce((a, r) => (r.last_hour_mm > a.last_hour_mm ? r : a)) : null;
-  return { rows, fresh, top, wet: fresh.filter((r) => r.last_hour_mm > 0) };
-}
-
-// «Lluvia débil en la sierra: 1,3 mm en Hualcuy (cuenca del Chira), a las 13:00. Llovió en 2 de las 8
-// estaciones.» HTML.
-function rainNowSentence(data) {
-  const { rows, fresh, top, wet } = rainNowFacts(data);
-  const mm = (v) => `${num(v, 1)}${NBSP}mm`;
-  if (!rows.length) return "Sin datos de lluvia por hora de las estaciones de la sierra.";
-  if (!top) {
-    const last = rows.filter((r) => r.last_hour_mm !== null && r.time_local).map((r) => r.time_local).sort().pop();
-    return `Sin dato reciente de las estaciones de la sierra${last ? `: el último es del ${dayHour(last)}` : ""}.`;
-  }
-  const hours = listJoin([...new Set(fresh.map((r) => hour(r.time_local)))].sort().map((h) => `las ${h}`));
-  const of = fresh.length === rows.length ? `las ${COUNT_WORD[rows.length] || rows.length} estaciones` : `${fresh.length} de las ${rows.length} estaciones`;
-  if (top.last_hour_mm === 0) return `No llovió en ${of} de la sierra (datos de ${hours}).`;
-  const among = fresh.length === rows.length ? of : `las ${fresh.length} con dato reciente`;
-  return `Lluvia ${rainIntensity(top.last_hour_mm)} en la sierra: la mayor, ${mm(top.last_hour_mm)} en ${esc(top.name)}, cuenca del ${esc(top.basin)}, a las ${hour(top.time_local)}. Llovió en ${wet.length} de ${among}.`;
-}
-
-function renderRainNow(data) {
-  const { rows } = rainNowFacts(data);
-  if (!rows.length) { $("rain-now").innerHTML = ""; return; }
-  const mm = (v) => `${num(v, 1)}${NBSP}mm`;
-  // La columna de 24 horas solo aparece si alguna estación tiene datos suficientes.
-  const sum = (r) => (r.sum_24h_mm === null || r.hours_24h < 20 ? null : r.sum_24h_mm);
-  const with24 = rows.some((r) => sum(r) !== null);
-  const when = (r) => (!r.time_local ? "sin dato" : isStale(r.time_local, data) ? `sin dato reciente, último: ${dayHour(r.time_local)}` : `a las ${hour(r.time_local)}`);
-  const cell = (r) => {
-    if (r.last_hour_mm === null || !r.time_local || isStale(r.time_local, data)) return `<span class="muted">sin dato</span>`;
-    const word = rainIntensity(r.last_hour_mm);
-    return `<span class="strong">${mm(r.last_hour_mm)}</span>${word ? `<span class="cell-note">${word}</span>` : ""}`;
-  };
-  // Primero las que llovieron, de mayor a menor; después las demás, en el orden de la lista.
-  const sorted = rows.slice().sort((a, b) => (b.last_hour_mm || 0) - (a.last_hour_mm || 0));
-  // La oración va en el resumen de arriba; aquí, la tabla.
-  $("rain-now").innerHTML = `<h2 class="spaced">Última hora en la sierra</h2>
-    <div class="table-wrap"><table class="rain-now"><thead><tr><th scope="col">Estación</th><th scope="col" class="r">Última hora</th>${with24 ? `<th scope="col" class="r">24 horas</th>` : ""}</tr></thead><tbody>${
-      sorted.map((r) => `<tr><th scope="row">${esc(r.name)}<span class="cell-note">Cuenca del ${esc(r.basin)} · ${when(r)}</span></th><td class="r num">${cell(r)}</td>${with24 ? `<td class="r num">${sum(r) === null ? `<span class="muted">—</span>` : mm(sum(r))}</td>` : ""}</tr>`).join("")
-    }</tbody></table></div>
-    <p class="small muted">Intensidad con la escala de <a href="${RAIN_INTENSITY_SOURCE}" rel="noopener">AEMET</a>, porque SENAMHI no publica una por hora: débil, hasta 2${NBSP}mm en una hora; moderada, hasta 15; fuerte, hasta 30; muy fuerte, hasta 60; torrencial, más de 60.${with24 ? " La columna de 24 horas queda vacía si faltan horas." : ""} Son datos provisionales de estaciones automáticas.</p>
-    <p class="small muted">La lluvia de la sierra llega al río horas después (<a href="rio.html">cómo funciona el río</a>).</p>`;
-}
-
-// Zonas de lluvia: vienen de pipeline/config/rain_zones.yml, insertado en la página al armar el sitio.
-function rainZones() {
-  try {
-    const cfg = JSON.parse($("rain-zones").textContent);
-    return { zones: cfg.zones || [], other: cfg.other || {}, names: cfg.names || {} };
-  } catch (_) {
-    return { zones: [], other: {}, names: {} };
-  }
-}
-
-// «MALACASI» → «Malacasí», con el mapa de nombres de rain_zones.yml; si no está, en tipo título.
-function nameFixer(names) {
-  const fixed = new Map(Object.entries(names).map(([k, v]) => [plain(k), v]));
-  return (text) => fixed.get(plain(text)) || titleCase(text);
-}
-
-// Primero las estaciones que van a «otras» sin importar su distrito; después por código de estación
-// (completo o hasta antes de un «_») y, si no, por distrito. null = «Otras estaciones».
-function zoneOf(st, cfg) {
-  const code = String(st.code);
-  const listed = (z) => (z.stations || []).some((c) => code === String(c) || code.startsWith(`${c}_`));
-  if (listed(cfg.other)) return null;
-  return cfg.zones.find(listed)
-    || cfg.zones.find((z) => (z.districts || []).some((d) => plain(d) === plain(st.district)))
-    || null;
-}
-
-// SENAMHI publica estaciones sin nombre como «NN» (códigos SPM00001 y SPM00002): no se muestran como «Nn».
-const unnamed = (text) => /^(NN|N\.N\.?|S\/N|)$/.test(plain(text));
-
-// Nombre, distrito y, si hace falta, cómo distinguir una estación de la lluvia diaria. Dos estaciones con el
-// mismo nombre (Chulucanas 105070 y 472F6540) se distinguen por su código; la que está en la lluvia de cada
-// hora (rain_now: estaciones automáticas del catálogo de SENAMHI) se rotula además «automática».
-// Devuelve { name, district, id }.
-function rainLabel(s, nice, repeated, automatic) {
-  const name = unnamed(s.name) ? "Sin nombre" : nice(s.name);
-  const district = unnamed(s.district) ? "" : nice(s.district);
-  const id = unnamed(s.name) ? `SENAMHI no publica su nombre · código ${s.code}`
-    : repeated.has(name) ? `${automatic.has(String(s.code)) ? "automática · " : ""}código ${s.code}` : "";
-  return { name, district, id };
-}
-
-// «SENAMHI publicó la lluvia del 9 dic de 13 estaciones. Consulta del observatorio: 10 dic, 07:34.» Con un
-// latest.json anterior a la hora de consulta (fetched_at_utc), solo el número. HTML.
-function rainDaySource(day, unique) {
-  const n = day.reporting || day.stations.length;
-  const twice = n - unique.length;
-  let text = `SENAMHI publicó la lluvia del ${dateLabel(day.date)} de ${n === 1 ? "1 estación" : `${n} estaciones`}${twice > 0 ? ` (${twice === 1 ? "una viene" : `${twice} vienen`} dos veces con las mismas coordenadas; aquí va una vez)` : ""}.`;
-  if (day.fetched_at_utc) text += ` Consulta del observatorio: ${dayHour(day.fetched_at_utc)}. Hasta las 12:00 el observatorio la vuelve a consultar en cada actualización y se queda con la lista con más estaciones.`;
-  return `<p class="small muted">${text}</p>`;
-}
-
-// Lluvia diaria sin estaciones repetidas: SENAMHI publica algunas dos veces con las mismas coordenadas
-// (MORROPON y MORROPON-2): queda una sola, la de mayor lluvia (la lista viene ordenada de mayor a menor).
-// null si no hay datos.
-function rainDayList(data) {
-  const day = data.rain_day;
-  if (!day || !(day.stations || []).length) return null;
-  const seen = new Set();
-  const unique = day.stations.filter((s) => {
-    const key = String(s.code).split("_").slice(0, 2).join("_");
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  return { day, unique };
-}
-
-// «un día extremadamente lluvioso para esa estación, según SENAMHI (solo 1 de cada 100 días con lluvia allí
-// llega a tanto)» o «sin calificación de SENAMHI».
-function rainClassWords(c) {
-  return c.level ? `un ${c.label.toLowerCase()} para esa estación, según SENAMHI (${rainClassMeaning(c)})` : "sin calificación de SENAMHI";
-}
-
-// Resumen de arriba: el día completo y la última hora, cada uno con su periodo, como lo dicen los servicios
-// de lluvia (EA, BoM, AEMET). HTML.
-function rainSummaryHtml(data, list) {
-  const parts = [];
-  if (!list) parts.push(["Lluvia del último día", "Sin datos de lluvia diaria de SENAMHI en la última consulta."]);
-  else {
-    const { day, unique } = list;
-    const when = dateLabel(day.date);
-    const cfg = rainZones();
-    const nice = nameFixer(cfg.names);
-    const place = (s) => `${esc(nice(s.name))}${s.district && plain(s.district) !== plain(s.name) ? ` (${esc(nice(s.district))})` : ""}`;
-    let text;
-    if (!(unique[0].value_mm > 0)) text = `No llovió en ninguna de las ${unique.length} estaciones de SENAMHI en Piura.`;
-    else {
-      const top = unique[0];
-      text = `La mayor lluvia fue de ${num(top.value_mm, 1)}${NBSP}mm en ${place(top)}: ${rainClassWords(rainClass(top))}.`;
-      const rated = unique.filter((s) => (rainClass(s) || {}).level > 0).length;
-      if (rated > 1) text += ` ${rated} de ${unique.length} estaciones tuvieron un día lluvioso o más.`;
-      // La ciudad y el Bajo Piura van siempre: la lluvia sobre ellos inunda aunque el río esté normal.
-      const city = cfg.zones.find((z) => z.id === "ciudad-bajo-piura");
-      if (city) {
-        const here = unique.filter((s) => zoneOf(s, cfg) === city);
-        const wet = here.filter((s) => s.value_mm > 0);
-        if (!here.length) text += ` De la ciudad y el Bajo Piura, SENAMHI no publicó dato.`;
-        else if (!wet.length) text += ` En la ciudad y el Bajo Piura no llovió.`;
-        else if (wet[0] !== top) text += ` En la ciudad y el Bajo Piura, la mayor fue de ${num(wet[0].value_mm, 1)}${NBSP}mm en ${place(wet[0])} (${rainClass(wet[0]).level ? rainClass(wet[0]).label.toLowerCase() : "sin calificación"}).`;
-      }
-    }
-    parts.push([`Día completo, ${when}`, text]);
-  }
-  parts.push(["Última hora", rainNowSentence(data)]);
-  return `<div class="rain-summary">${parts.map(([head, text]) => `<p><strong>${head}.</strong> ${text}</p>`).join("")}</div>`;
-}
-
-// Leyenda de la calificación de SENAMHI, de la más alta a la más baja. HTML.
-function rainKeyHtml() {
-  const items = RAIN_CLASSES.slice().reverse().map((c) => `<li><span class="rain-swatch ${c.cls}" aria-hidden="true"></span><span><strong>${c.label}:</strong> ${
-    c.level ? `${rainClassMeaning(c)}.` : "menos que eso; puede ser poca lluvia o la común allí."}</span></li>`).join("");
-  return `<ul class="rain-key" aria-label="Calificación de SENAMHI">${items}</ul>`;
-}
-
-function renderRain(data) {
-  const list = rainDayList(data);
-  if ($("rain-summary")) $("rain-summary").innerHTML = rainSummaryHtml(data, list);
-  renderRainNow(data);
-  if (!list) {
-    $("rain-body").innerHTML = `<h2 class="spaced">Lluvia del último día</h2><p class="muted">Sin datos de lluvia diaria en la última consulta.</p>`;
-    return;
-  }
-  const { day, unique } = list;
-  if (!(unique[0].value_mm > 0)) {
-    $("rain-body").innerHTML = `<h2 class="spaced">Lluvia del ${dateLabel(day.date)}</h2>
-      <p>No llovió en ninguna de las ${unique.length} estaciones de SENAMHI en Piura.</p>${rainDaySource(day, unique)}`;
-    return;
-  }
-  const cfg = rainZones();
-  const other = { id: "otras", title: cfg.other.title || "Otras estaciones", meaning: cfg.other.meaning || "" };
-  const groups = [...cfg.zones, other].map((z) => ({ z, items: [] }));
-  for (const s of unique) groups.find((g) => g.z === (zoneOf(s, cfg) || other)).items.push(s);
-  const nice = nameFixer(cfg.names);
-  const repeated = new Set(unique.filter((s) => !unnamed(s.name)).map((s) => nice(s.name)).filter((n, i, all) => all.indexOf(n) !== i));
-  const automatic = new Set((data.rain_now || []).map((r) => String(r.code)));
-  const label = (s) => rainLabel(s, nice, repeated, automatic);
-  // En las barras, el distrito solo si no es el nombre de la estación; en la lista completa, siempre.
-  const notes = (s, all) => {
-    const l = label(s);
-    return [all || plain(l.district) !== plain(l.name) ? l.district : "", l.id].filter(Boolean).join(" · ");
-  };
-  const max = Math.max(...unique.map((s) => s.value_mm), 1e-9);
-  // Cada estación: nombre y milímetros, una barra a todo el ancho del color de su calificación y, si tiene, la
-  // calificación en palabras (la barra no dice nada sola).
-  const row = (s) => {
-    const c = rainClass(s);
-    const note = notes(s, false);
-    return `<li><p class="rl-head"><span class="rl-name">${esc(label(s).name)}${note ? `<span class="cell-note">${esc(note)}</span>` : ""}</span><span class="rl-val num">${num(s.value_mm, 1)}${NBSP}mm</span></p>
-      <span class="rl-bar" aria-hidden="true"><span class="bar ${c.cls}" style="width:${Math.max(1, Math.round(100 * s.value_mm / max))}%"></span></span>
-      ${c.level ? `<p class="rl-class">${c.label}</p>` : ""}</li>`;
-  };
-  const SHOWN = 5;
-  const when = dateLabel(day.date);
-  const zone = ({ z, items }) => {
-    const wet = items.filter((s) => s.value_mm > 0);
-    const rest = [[wet.length - Math.min(wet.length, SHOWN), "con menos lluvia"], [items.length - wet.length, "sin lluvia"]]
-      .filter(([n]) => n > 0).map(([n, what], i) => `${n}${i ? "" : n === 1 ? " estación" : " estaciones"} ${what}`);
-    // Una zona sin estaciones en la lista del día no desaparece: se dice que SENAMHI no dio dato para ella.
-    const body = !items.length ? `<p class="small strong">Sin dato de SENAMHI para esta zona el ${when}.</p>`
-      : wet.length
-        ? `<ul class="rain-list">${wet.slice(0, SHOWN).map(row).join("")}</ul>${
-          rest.length ? `<p class="small muted">Además, ${listJoin(rest)} (en la lista completa, abajo).</p>` : ""}`
-        : `<p class="small strong">No llovió en ${items.length === 1 ? "su estación" : `sus ${COUNT_WORD[items.length] || items.length} estaciones`}.</p>`;
-    return `<section class="rain-zone" aria-labelledby="z-${esc(z.id)}"><h3 id="z-${esc(z.id)}">${esc(z.title)}</h3>
-      ${z.meaning ? `<p class="zone-meaning">${esc(z.meaning)}</p>` : ""}${body}</section>`;
-  };
-  // Las zonas de rain_zones.yml van siempre; «Otras estaciones», solo si tiene alguna.
-  const shown = groups.filter((g) => g.z !== other || g.items.length);
-  const classOf = (s) => { const c = rainClass(s); return c ? (c.level ? c.label : "—") : "No llovió"; };
-  $("rain-body").innerHTML = `<h2 class="spaced">Lluvia del ${when}, por zona</h2>
-    <p>Total del día en ${unique.length} estaciones de SENAMHI en Piura, agrupadas según a dónde va el agua y, en cada zona, de mayor a menor. 1${NBSP}mm es 1 litro de agua por metro cuadrado.</p>
-    <h3 class="rain-key-title">¿Fue mucha lluvia?</h3>
-    <p class="small">Depende del lugar. SENAMHI compara la lluvia del día con los días con lluvia de esa misma estación:</p>
-    ${rainKeyHtml()}
-    <p class="small muted">Por eso los milímetros no se comparan de una estación a otra: el 30 nov, 6,2${NBSP}mm en Bernal (Sechura) fueron un día extremadamente lluvioso; el 1 dic, 24${NBSP}mm en Santo Domingo fueron un día muy lluvioso. Fuente: <a href="${RAIN_CLASS_SOURCE}" rel="noopener">SENAMHI, Nota Técnica 001-SENAMHI-DGM-2014</a> (percentiles 90, 95 y 99).</p>
-    <div class="rain-zones">${shown.map(zone).join("")}</div>
-    ${repeated.size ? `<p class="small muted">Las estaciones con el mismo nombre son estaciones distintas de SENAMHI: se distinguen por su código. «Automática» es la que también da la lluvia de cada hora.</p>` : ""}
-    <details class="table"><summary><span>Ver las ${unique.length} estaciones, de mayor a menor</span></summary>
-      <div class="table-scroll"><table><thead><tr><th scope="col">Estación</th><th scope="col">Zona</th><th scope="col" class="r">Lluvia</th><th scope="col">Calificación de SENAMHI</th></tr></thead><tbody>${
-        unique.map((s) => `<tr><th scope="row">${esc(label(s).name)}<span class="cell-note">${esc(notes(s, true))}</span></th><td>${esc((zoneOf(s, cfg) || other).title)}</td><td class="r num">${num(s.value_mm, 1)}${NBSP}mm</td><td>${esc(classOf(s))}</td></tr>`).join("")
-      }</tbody></table></div>
-    </details>
-    ${rainDaySource(day, unique)}`;
 }
 
 function renderReservoirs(data) {
@@ -1276,7 +1041,6 @@ function render(data, fromCache) {
   if ($("bajo-city")) renderBajo(data);
   if ($("hydro-warnings")) renderWarnings(data);
   if ($("cards")) { renderStations(data); renderFlow(data); }
-  if ($("rain-body")) renderRain(data);
   if ($("res-body")) renderReservoirs(data);
   // Se baja a un ancla solo con todo dibujado, también la tarjeta de Poechos: si no, el destino se corría.
   if ($("cards")) setupDetail();
