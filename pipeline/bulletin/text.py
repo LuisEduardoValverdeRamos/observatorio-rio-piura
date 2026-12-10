@@ -250,8 +250,11 @@ def warning_note(s: StationState, latest: Latest) -> str:
 
 def flat_note(s: StationState, now: datetime) -> str:
     """Dato que casi no cambia hace horas (derive.flat_stretch), con la lectura del PECHP si la hay, como en
-    flatNote de site/js/comun.js. Vacío si no corresponde."""
+    flatNote de site/js/comun.js. Solo si la estación tiene umbrales y está en amarillo, naranja o rojo: con
+    caudales bajos y quietos el dato se repite seguido y la nota perdería valor. Vacío si no corresponde."""
     if not s.flat_hours or s.flat_range is None or s.time_local is None:
+        return ""
+    if s.thresholds.is_empty() or s.status not in COLORED:
         return ""
     dec = 2 if s.unit == "m" else 1
     unit = fmt.UNIT_LABEL.get(s.unit, s.unit)
@@ -261,7 +264,12 @@ def flat_note(s: StationState, now: datetime) -> str:
     since = f"desde las {fmt.hour(start)}" if same_day else f"desde el {fmt.short_date(local.date().isoformat())} a las {fmt.hour(start)}"
     lo, hi = (fmt.num(v, dec) for v in s.flat_range)
     span = f"siempre {lo}" if lo == hi else f"entre {lo} y {hi}"
-    text = f"El dato de SENAMHI casi no cambia {since} ({s.flat_hours} h, {span}{fmt.NBSP}{unit}); puede ser una falla del sensor"
+    # Entre la presa de Poechos y el mar (segmento «Bajo Chira»), el caudal es la descarga de Poechos.
+    if s.river_id == "chira" and s.segment == "Bajo Chira":
+        why = "Puede ser una falla del sensor o una descarga constante de Poechos"
+    else:
+        why = f"Puede ser una falla del sensor o {'un nivel' if s.unit == 'm' else 'un caudal'} que de verdad se mantiene: compárelo con las estaciones vecinas"
+    text = f"El dato de SENAMHI casi no cambia {since} ({s.flat_hours} h, {span}{fmt.NBSP}{unit}). {why}"
     ref = s.pechp_ref
     if ref is not None:
         text += f". El PECHP midió {fmt.num(ref.value, dec)}{fmt.NBSP}{unit} a las {fmt.hour(ref.time_local)} del {fmt.short_date(ref.date)}"

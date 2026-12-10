@@ -505,11 +505,23 @@ def test_bulletin_flags_a_stuck_upstream_station_with_the_pechp_reading():
         "pechp_ref": {"value": 528.6, "time_local": "2026-11-28T07:00:00-05:00", "max_24h": 781.2, "date": "2026-11-28"},
     }
     text = _bulletin(_latest_fixture({"47E0522C": stuck}))
-    assert ("• Tambogrande: el dato de SENAMHI casi no cambia desde las 00:00 (17 h, entre 1 140,7 y 1 145,9 m³/s); "
-            "puede ser una falla del sensor. El PECHP midió 528,6 m³/s a las 07:00 del 28 nov") in text
+    assert ("• Tambogrande: el dato de SENAMHI casi no cambia desde las 00:00 (17 h, entre 1 140,7 y 1 145,9 m³/s). "
+            "Puede ser una falla del sensor o un caudal que de verdad se mantiene: compárelo con las estaciones vecinas. "
+            "El PECHP midió 528,6 m³/s a las 07:00 del 28 nov") in text
     # Si la estación no manda la llegada (normal y sin subir), su nota queda en la ficha, no en el boletín.
     calm = {**stuck, "value": 351.0, "status": "normal", "flat_range": [350.0, 351.0]}
     assert "casi no cambia" not in _bulletin(_latest_fixture({"47E0522C": calm}))
+
+
+def test_bulletin_flat_note_only_over_a_threshold_and_poechos_below_the_dam():
+    # Simón Rodríguez (Bajo Chira) en rojo con el caudal quieto: la otra explicación es la descarga de Poechos.
+    simon = {"flat_hours": 6, "flat_range": [1765.0, 1769.71]}
+    text = _bulletin(_latest_fixture({"47E0B1DE": simon}))
+    assert ("• El dato de SENAMHI casi no cambia desde las 11:00 (6 h, entre 1 765,0 y 1 769,7 m³/s). "
+            "Puede ser una falla del sensor o una descarga constante de Poechos") in text
+    # La ciudad en normal con el caudal quieto: el dato está en latest.json, pero el boletín no lo dice.
+    city = {"flat_hours": 9, "flat_range": [522.0, 523.0]}
+    assert "casi no cambia" not in _bulletin(_latest_fixture({"210503": city}))
 
 
 def test_warning_for_matches_names_like_the_site():

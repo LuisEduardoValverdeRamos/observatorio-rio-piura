@@ -137,11 +137,33 @@ function tambogrande(extra = {}) {
 test("sensor trabado: horas, rango y lectura del PECHP", () => {
   const c = cargar({ ahora: "2026-12-10T15:20:00Z" });
   const html = c.with({ s: tambogrande(), data: {} }, "dataNotesHtml(s, data)");
-  assert.equal(plano(html), "|El dato de SENAMHI casi no cambia desde el 9 dic a las 18:00 (17 h, entre 1 140,7 y 1 145,9 m³/s); puede ser una falla del sensor. El PECHP midió 528,6 m³/s a las 07:00 del 10 dic.|");
+  assert.equal(plano(html), "|El dato de SENAMHI casi no cambia desde el 9 dic a las 18:00 (17 h, entre 1 140,7 y 1 145,9 m³/s). Puede ser una falla del sensor o un caudal que de verdad se mantiene: compárelo con las estaciones vecinas. El PECHP midió 528,6 m³/s a las 07:00 del 10 dic.|");
   assert.match(html, /^<div class="note datanote"><svg/);
   // Sin lectura del PECHP, sin la última oración; con el mismo valor todo el tramo, «siempre».
   const solo = c.with({ s: tambogrande({ pechp_ref: null, flat_range: [253.38, 253.38], flat_hours: 25, time_local: "2026-12-10T09:00:00-05:00" }), data: {} }, "flatNote(s)");
-  assert.equal(solo.replace(/\u00a0/g, " "), "El dato de SENAMHI casi no cambia desde el 9 dic a las 09:00 (25 h, siempre 253,4 m³/s); puede ser una falla del sensor.");
+  assert.equal(solo.replace(/\u00a0/g, " "), "El dato de SENAMHI casi no cambia desde el 9 dic a las 09:00 (25 h, siempre 253,4 m³/s). Puede ser una falla del sensor o un caudal que de verdad se mantiene: compárelo con las estaciones vecinas.");
+});
+
+test("el dato que casi no cambia solo se dice con la estación en amarillo, naranja o rojo", () => {
+  const c = cargar({ ahora: "2026-12-10T15:20:00Z" });
+  // Caudal bajo y quieto (Hacienda Barrios, Salitral): es dato, pero no lleva nota.
+  assert.equal(c.with({ s: tambogrande({ status: "normal", value: 14.2, flat_range: [14.2, 14.2] }) }, "flatNote(s)"), "");
+  assert.equal(c.with({ s: tambogrande({ thresholds: { yellow: null, orange: null, red: null }, status: null }) }, "flatNote(s)"), "");
+  assert.equal(c.with({ s: tambogrande({ status: "amarillo" }) }, "flatNote(s) !== ''"), true);
+});
+
+test("aguas abajo de Poechos, la otra explicación es la descarga de la presa", () => {
+  const c = cargar({ ahora: "2026-12-10T15:20:00Z" });
+  const s = {
+    code: "47E0B1DE", name: "Puente Simón Rodríguez", river: "Chira", river_id: "chira", segment: "Bajo Chira", unit: "m3/s",
+    value: 1618.8, status: "rojo", time_local: "2026-12-06T00:00:00-05:00", thresholds: { yellow: 600, orange: 1000, red: 1300 },
+    flat_hours: 6, flat_range: [1612.1, 1618.8],
+  };
+  assert.equal(c.with({ s }, "flatNote(s)").replace(/\u00a0/g, " "),
+    "El dato de SENAMHI casi no cambia desde el 5 dic a las 19:00 (6 h, entre 1 612,1 y 1 618,8 m³/s). Puede ser una falla del sensor o una descarga constante de Poechos.");
+  // La Ardilla está antes de la presa: la explicación es la de siempre.
+  const ardilla = { ...s, code: "47E09732", name: "La Ardilla", segment: "Entrada a Poechos" };
+  assert.match(c.with({ s: ardilla }, "flatNote(s)"), /compárelo con las estaciones vecinas/);
 });
 
 test("correcciones de SENAMHI con cambio de estado", () => {

@@ -357,17 +357,26 @@ function noWarningHtml(s, data) {
 // Notas que da el pipeline sobre el dato de cada estación (flat_hours, pechp_ref, revised_72h). No cambian el
 // estado ni el color, que son de SENAMHI. Un latest.json anterior no trae esos campos: no hay nota.
 
-// «El dato de SENAMHI casi no cambia desde el 9 dic a las 18:00 (17 h, entre 1 140,7 y 1 145,9 m³/s); puede ser
-// una falla del sensor. El PECHP midió 528,6 m³/s a las 07:00 del 10 dic.» Las horas cuentan la del último
-// dato. Texto para HTML, o "".
+// Estación del Chira entre la presa de Poechos y el mar (segmento «Bajo Chira» de stations.yml): su caudal es el
+// que descarga Poechos, que puede quedarse fijo horas.
+const belowPoechos = (s) => s.river_id === "chira" && s.segment === "Bajo Chira";
+
+// «El dato de SENAMHI casi no cambia desde el 9 dic a las 18:00 (17 h, entre 1 140,7 y 1 145,9 m³/s). Puede ser
+// una falla del sensor o un caudal que de verdad se mantiene: compárelo con las estaciones vecinas. El PECHP
+// midió 528,6 m³/s a las 07:00 del 10 dic.» Las horas cuentan la del último dato. Solo si la estación tiene
+// umbrales y su estado es amarillo, naranja o rojo: con caudales bajos y quietos el dato se repite seguido
+// (Hacienda Barrios, Salitral, Lagartera) y la nota perdería valor. Texto para HTML, o "".
 function flatNote(s) {
   if (!s.flat_hours || !s.time_local || !Array.isArray(s.flat_range)) return "";
+  if (!hasThresholds(s) || !(LEVEL_RANK[s.status] > 0)) return "";
   const dec = s.unit === "m" ? 2 : 1;
   const u = `${NBSP}${unitLabel(s.unit)}`;
   const start = new Date(s.time_local).getTime() - (s.flat_hours - 1) * HOUR_MS;
   const since = day(start) === day(Date.now()) ? `desde las ${hour(start)}` : `desde el ${day(start)} a las ${hour(start)}`;
   const [lo, hi] = s.flat_range.map((v) => num(v, dec));
-  let text = `El dato de SENAMHI casi no cambia ${since} (${s.flat_hours}${NBSP}h, ${lo === hi ? `siempre ${lo}` : `entre ${lo} y ${hi}`}${u}); puede ser una falla del sensor.`;
+  const why = belowPoechos(s) ? "Puede ser una falla del sensor o una descarga constante de Poechos."
+    : `Puede ser una falla del sensor o ${s.unit === "m" ? "un nivel" : "un caudal"} que de verdad se mantiene: compárelo con las estaciones vecinas.`;
+  let text = `El dato de SENAMHI casi no cambia ${since} (${s.flat_hours}${NBSP}h, ${lo === hi ? `siempre ${lo}` : `entre ${lo} y ${hi}`}${u}). ${why}`;
   const ref = s.pechp_ref;
   if (ref && typeof ref.value === "number" && ref.time_local) text += ` El PECHP midió ${num(ref.value, dec)}${u} a las ${hour(ref.time_local)} del ${day(ref.time_local)}.`;
   return text;
