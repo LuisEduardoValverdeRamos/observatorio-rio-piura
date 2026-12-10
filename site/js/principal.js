@@ -1241,7 +1241,7 @@ function stationHtml(s, data) {
         <a class="lk" href="rio.html">${icon("book-open")}<span>Cómo funciona el río</span>${icon("chevron-right", "s")}</a>
         ${csvMonth ? `<a class="lk" href="data/history/${csvMonth}/${encodeURIComponent(s.code)}.csv" download>${icon("download")}<span>Descargar los datos del mes (CSV)</span>${icon("chevron-right", "s")}</a>` : ""}
         <a class="lk" href="${riosHref(s)}">${icon("list")}<span>Ver en Gráficos por río</span>${icon("chevron-right", "s")}</a>
-        <a class="lk" href="${safeUrl(s.source_url || data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">${icon("external-link")}<span>Ver en el Observatorio SENAMHI</span>${icon("chevron-right", "s")}</a>
+        <a class="lk" href="${safeUrl(s.source_url || (data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">${icon("external-link")}<span>Ver en el Observatorio SENAMHI</span>${icon("chevron-right", "s")}</a>
       </div>
     </section>
 

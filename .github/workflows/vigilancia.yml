@@ -1,0 +1,37 @@
+name: Vigilar el sitio
+
+# Cada hora, en el minuto 50 (los datos llegan cerca del minuto 20, D14), mira la hora de la última actualización
+# del latest.json publicado y falla si tiene entre 2 y 3 horas. GitHub avisa por correo de cada corrida programada
+# que falla a quien editó por última vez este archivo; con esa ventana llega un correo por corte, no uno por hora.
+# Lo que se revisa y por qué: pipeline/vigilancia.py. GitHub puede atrasar u omitir corridas programadas en horas
+# de mucha demanda: si la del minuto 50 se corre más de una hora tarde, ese corte no avisa.
+on:
+  schedule:
+    - cron: "50 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vigilancia
+  cancel-in-progress: true
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: pipeline/vigilancia.py
+          sparse-checkout-cone-mode: false
+
+      # Python del sistema: el script solo usa la biblioteca estándar.
+      - name: Antigüedad de latest.json publicado
+        env:
+          PUBLIC_URL: ${{ vars.OBSERVATORIO_PUBLIC_URL }}
+        run: |
+          base="${PUBLIC_URL:-https://luiseduardovalverderamos.github.io/observatorio-rio-piura/}"
+          python3 pipeline/vigilancia.py --url "${base%/}/data/latest.json"
