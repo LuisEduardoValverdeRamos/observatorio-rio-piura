@@ -461,6 +461,48 @@ function isRain(title) {
   return /PRECIPITACI|LLUVIA|TORMENTA|CHUBASCO/i.test(title);
 }
 
+// ---------- ¿Mucha o poca lluvia? ----------
+
+// Calificación de SENAMHI de la lluvia de un día en su estación (Nota Técnica 001-SENAMHI-DGM-2014): compara
+// con los días con lluvia de esa misma estación. Lluvioso, sobre su percentil 90; muy lluvioso, sobre el 95;
+// extremadamente lluvioso, sobre el 99. Por debajo del 90, SENAMHI no la califica. Mismos milímetros pueden
+// ser poco en la sierra y mucho en la costa.
+const RAIN_CLASSES = [
+  { level: 0, cls: "rc0", label: "Sin calificación", of100: null },
+  { level: 1, cls: "rc1", label: "Día lluvioso", of100: 10 },
+  { level: 2, cls: "rc2", label: "Día muy lluvioso", of100: 5 },
+  { level: 3, cls: "rc3", label: "Día extremadamente lluvioso", of100: 1 },
+];
+const RAIN_CLASS_SOURCE = "https://www.senamhi.gob.pe/load/file/01402SENA-6.pdf";
+
+// Clase de una estación de la lluvia diaria ({ value_mm, extreme, extreme_level }); null si no llovió. Si el
+// dato trae el texto sin el nivel, se lee del texto.
+function rainClass(s) {
+  if (!(s && s.value_mm > 0)) return null;
+  let level = Number(s.extreme_level) || 0;
+  if (!level && s.extreme) {
+    const t = plain(s.extreme);
+    level = t.includes("EXTREMADAMENTE") ? 3 : t.includes("MUY") ? 2 : t.includes("LLUVIOSO") ? 1 : 0;
+  }
+  return RAIN_CLASSES[Math.max(0, Math.min(3, level))];
+}
+
+// «solo 5 de cada 100 días con lluvia allí llegan a tanto» (texto plano); "" sin calificación.
+function rainClassMeaning(c) {
+  return c && c.of100 ? `solo ${c.of100} de cada 100 días con lluvia allí llega${c.of100 === 1 ? "" : "n"} a tanto` : "";
+}
+
+// Intensidad de la lluvia en una hora con la escala de AEMET (Manual de uso de términos meteorológicos, 2023,
+// pp. 20-21): débil hasta 2 mm, moderada hasta 15, fuerte hasta 30, muy fuerte hasta 60 y torrencial más.
+// SENAMHI no publica una escala por hora. "" si no llovió o no hay dato.
+const RAIN_INTENSITY = [[2, "débil"], [15, "moderada"], [30, "fuerte"], [60, "muy fuerte"], [Infinity, "torrencial"]];
+const RAIN_INTENSITY_SOURCE = "https://www.aemet.es/documentos/es/eltiempo/prediccion/comun/Manualdeterminosmeteorologicos.pdf";
+
+function rainIntensity(mm) {
+  if (!(typeof mm === "number" && mm > 0)) return "";
+  return RAIN_INTENSITY.find(([max]) => mm <= max)[1];
+}
+
 function sentenceCase(text) {
   const t = String(text || "");
   return t.charAt(0) + t.slice(1).toLowerCase();

@@ -135,3 +135,16 @@ def test_warnings_follow_the_river_order_and_the_city_names_its_own():
     assert [ln.split("N.° ")[1][:4] for ln in avisos] == ["1891", "1895", "1901"]
     assert "• Ríos: otro aviso en la página Avisos del sitio" in text
     assert "• Aviso de SENAMHI para esta estación: N.° 1895 (amarillo)" in text
+
+
+def test_rain_of_the_day_says_how_senamhi_rates_it():
+    """La mayor lluvia del día lleva la calificación de SENAMHI, que dice si fue mucho para esa estación."""
+    data = json.loads((FIXTURES / "latest.json").read_text(encoding="utf-8"))
+    # Un aviso de lluvia de nivel extremo: con él, el boletín da la mayor lluvia del día.
+    data["weather_warnings"] = [{**data["weather_warnings"][0], "title": "LLUVIAS DE MODERADA A EXTREMA INTENSIDAD EN LA COSTA NORTE", "level_code": 4}]
+    data["rain_day"] = {"date": "2026-12-09", "reporting": 2, "source": "SENAMHI", "stations": [
+        {"code": "105070", "name": "CHULUCANAS", "district": "CHULUCANAS", "value_mm": 28.9, "extreme": "Día extremadamente lluvioso", "extreme_level": 3},
+        {"code": "472F6540", "name": "CHULUCANAS", "district": "CHULUCANAS", "value_mm": 26.6, "extreme": None, "extreme_level": None},
+    ]}
+    text = render_bulletin(Latest.model_validate(data))
+    assert "Mayor lluvia del 9 dic: 28,9 mm en Chulucanas, día extremadamente lluvioso para esa estación según SENAMHI" in text
