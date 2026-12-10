@@ -151,7 +151,7 @@ function stationRows(data) {
   return data.stations.map((s) => {
     const live = isLive(s, data);
     const state = s.value === null ? "Sin dato en 72 horas" : live ? "Al día" : "Sin dato reciente";
-    const cached = s.from_cache && s.value !== null ? '<span class="cell-note">La última consulta falló: se muestra lo archivado</span>' : "";
+    const cached = s.from_cache && s.value !== null ? '<span class="cell-note">Tomado del archivo del observatorio</span>' : "";
     return `<tr class="${live ? "" : "old"}"><th scope="row">${esc(s.name)}<span class="cell-note">${esc(RIVER_NAME[s.river_id] || s.river || "")}</span></th>
       <td><span class="m-label">Último dato: </span>${s.time_local ? whenAgo(s.time_local) : "—"}</td>
       <td class="${live ? "ok" : "fail"}"><span class="m-label">Dato: </span>${live ? icon("circle-check", "s") : icon("circle-dashed", "s")} ${state}${cached}</td>
