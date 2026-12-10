@@ -50,6 +50,9 @@
   --th-yellow: #8a6600;
   --th-orange: #b85705;
   --th-red: #c0271c;
+  /* Lluvia: calificación de SENAMHI del día en su estación, de menos a más (escala azul; no usa los colores
+     de estado del río). */
+  --rc0: #8db3d4; --rc1: #5590c4; --rc2: #2c68a3; --rc3: #103c69;
   /* Series de los gráficos con varias estaciones (Ríos): tonos que no son de estado. */
   --c1: #008300;
   --c2: #d55181;
@@ -83,6 +86,7 @@
     --n-bg: #1d2f3e; --n-ink: #a9cbe8; --a-bg: #3a3110; --a-ink: #f6d75a; --o-bg: #3d2512; --o-ink: #f7ae6e;
     --r-bg: #3d1714; --r-ink: #f4a29b; --x-bg: #222b32; --x-ink: #b4bec6;
     --th-yellow: #f6c81a; --th-orange: #f59a55; --th-red: #f28b82; --c1: #3fb950;
+    --rc0: #3b5f80; --rc1: #4f86b8; --rc2: #7db5e8; --rc3: #c4e0fa;
     --map-sea: #0c141b; --map-land: #161e25; --map-lake: #1b2e3d; --map-lake-edge: #2f4a61; --map-border: #4a5762;
     --map-trib: #2b475e; --map-river: #5b9bd1; --map-canal: #35536b; --map-town: #6f7c87; --map-label: #a3afb9;
     --map-water: #7d95a7; --map-river-label: #7db5e8; --sk: #1c262e; --sk-hi: #24313a; --shadow: 0 4px 16px rgba(0, 0, 0, .35);
@@ -96,6 +100,7 @@
   --n-bg: #1d2f3e; --n-ink: #a9cbe8; --a-bg: #3a3110; --a-ink: #f6d75a; --o-bg: #3d2512; --o-ink: #f7ae6e;
   --r-bg: #3d1714; --r-ink: #f4a29b; --x-bg: #222b32; --x-ink: #b4bec6;
   --th-yellow: #f6c81a; --th-orange: #f59a55; --th-red: #f28b82; --c1: #3fb950;
+    --rc0: #3b5f80; --rc1: #4f86b8; --rc2: #7db5e8; --rc3: #c4e0fa;
   --map-sea: #0c141b; --map-land: #161e25; --map-lake: #1b2e3d; --map-lake-edge: #2f4a61; --map-border: #4a5762;
   --map-trib: #2b475e; --map-river: #5b9bd1; --map-canal: #35536b; --map-town: #6f7c87; --map-label: #a3afb9;
   --map-water: #7d95a7; --map-river-label: #7db5e8; --sk: #1c262e; --sk-hi: #24313a; --shadow: 0 4px 16px rgba(0, 0, 0, .35);
@@ -970,6 +975,23 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .bar { display: block; height: 16px; background: var(--chart); min-width: 2px; border-radius: 2px; }
 .bar.flag { background: var(--ink); }
 .bar.key-bar { display: inline-block; width: 16px; height: 8px; margin-right: 8px; vertical-align: 0; }
+.bar.rc0 { background: var(--rc0); } .bar.rc1 { background: var(--rc1); } .bar.rc2 { background: var(--rc2); } .bar.rc3 { background: var(--rc3); }
+.rain-summary { margin: 8px 0 16px; }
+.rain-summary p { font-size: 17px; line-height: 26px; margin: 0 0 8px; max-width: 44rem; }
+.rain-key-title { margin: 16px 0 4px; }
+.rain-key { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; max-width: 44rem; }
+.rain-key li { display: flex; gap: 8px; align-items: baseline; font-size: 15px; line-height: 22px; }
+.rain-swatch { flex: none; width: 24px; height: 12px; border-radius: 2px; }
+.rain-swatch.rc0 { background: var(--rc0); } .rain-swatch.rc1 { background: var(--rc1); } .rain-swatch.rc2 { background: var(--rc2); } .rain-swatch.rc3 { background: var(--rc3); }
+.rain-list { list-style: none; padding: 0; margin: 0 0 8px; }
+.rain-list li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.rl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin: 0 0 4px; }
+.rl-name { min-width: 0; }
+.rl-val { font-weight: 600; white-space: nowrap; }
+.rl-bar { display: block; }
+.rl-bar .bar { height: 12px; }
+.rl-class { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: var(--ink-2); }
+table.rain-now { max-width: 36rem; }
 /* Poechos y reservorios: tarjeta dentro de la sección del Chira, en Gráficos por río. */
 .res-card { margin-top: 32px; padding: 16px; scroll-margin-top: 8px; }
 .res-card h3 { margin-bottom: 8px; }
