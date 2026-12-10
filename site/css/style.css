@@ -653,6 +653,7 @@ pre.bulletin { white-space: pre-wrap; word-break: break-word; background: var(--
 .note { display: flex; gap: 8px; color: var(--muted); font-size: 12px; line-height: 16px; }
 .note p { margin: 0; }
 .note.nowarn, .note.datanote { color: var(--ink); }
+#chart-legend .datanote { margin-bottom: 16px; }
 .warn { display: flex; gap: 16px; padding: 16px; border-radius: 8px; font-size: 12px; line-height: 16px; color: var(--ink); }
 .warn p { margin: 0 0 8px; }
 .warn p:last-child { margin: 0; }
