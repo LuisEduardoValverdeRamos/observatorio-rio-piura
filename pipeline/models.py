@@ -155,6 +155,34 @@ class TransitLink(BaseModel):
     eta_to_local: datetime | None = None
 
 
+class PechpRef(BaseModel):
+    """Lectura del PECHP en la misma estación, del informe del día o del anterior, para comparar."""
+
+    value: float
+    time_local: datetime
+    max_24h: float | None = None
+    date: str
+
+
+class StatusChange(BaseModel):
+    """Horas en que una corrección de SENAMHI cambió el estado, con los umbrales de la estación."""
+
+    before: Status
+    after: Status
+    hours: int
+    first_local: datetime
+    last_local: datetime
+
+
+class Revisions(BaseModel):
+    """Correcciones de SENAMHI en las últimas 72 h: horas en que `value` difiere en más de un 2 % de
+    `value_first` (lo que se publicó primero) y horas en que una corrección cambió el estado."""
+
+    count: int
+    max_pct: float | None = Field(description="Mayor corrección en %, con signo (+ si el valor subió).")
+    status_changes: list[StatusChange] = []
+
+
 class StationState(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -192,6 +220,11 @@ class StationState(BaseModel):
     season_peaks: list[SeasonPeak] = []
     historical_peaks: list[HistoricalPeak] = []
     downstream: list[TransitLink] = []
+    # Confianza en el dato: no cambian el estado ni el color, que son de SENAMHI.
+    flat_hours: int | None = Field(None, description="Horas seguidas, hasta el último dato, casi sin cambio.")
+    flat_range: tuple[float, float] | None = None
+    pechp_ref: PechpRef | None = None
+    revised_72h: Revisions | None = None
     source: str
     source_url: str
     fetched_at_utc: datetime | None
@@ -342,7 +375,13 @@ class Latest(BaseModel):
     rain_now: list[RainNow] = []
     rain_day: RainDay | None = None
     hydro_warnings: list[HydroWarning]
+    # Una respuesta vacía no borra los avisos confirmados hace menos de 6 h: se conservan sin confirmar
+    # hasta una segunda respuesta (run.hold_warnings). confirmed_utc: última respuesta con avisos.
+    hydro_warnings_unconfirmed: bool = False
+    hydro_warnings_confirmed_utc: datetime | None = None
     weather_warnings: list[WeatherWarning]
+    weather_warnings_unconfirmed: bool = False
+    weather_warnings_confirmed_utc: datetime | None = None
     sources: list[SourceStatus]
     contacts: list[Contact] = []
     actions: list[Action] = []

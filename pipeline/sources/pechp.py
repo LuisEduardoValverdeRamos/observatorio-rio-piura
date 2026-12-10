@@ -27,6 +27,13 @@ KEY_ROWS: list[tuple[str, str, str]] = [
     ("SALIDA DE RESERVORIO", "TOTAL RIO CHIRA", "Poechos: descarga total al Chira"),
     ("PRESA SULLANA", "RÍO CHIRA(SULLANA)", "Río Chira en la presa Sullana"),
 ]
+_LABEL = {(group, station): label for group, station, label in KEY_ROWS}
+# Estaciones de SENAMHI que el PECHP también informa con el mismo nombre: código de SENAMHI → etiqueta de la
+# fila. Sirven para comparar cuando el dato de SENAMHI parece trabado (derive.flat_stretch).
+SAME_STATION: dict[str, str] = {
+    "47E0522C": _LABEL[("RÍO PIURA", "TAMBOGRANDE")],
+    "47E09732": _LABEL[("RÍO CHIRA", "ARDILLA")],
+}
 
 
 def report_days(client: Client, year: int, month: int) -> list[str]:

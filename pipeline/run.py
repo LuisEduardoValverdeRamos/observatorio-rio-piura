@@ -12,8 +12,9 @@ Si una fuente falla o trae datos raros, queda anotada en status.json y se usa su
 
 Uso:  python pipeline/run.py [--daily] [--offline] [--force]
 
---daily    fuerza el modo diario, que sin esta opción rige solo entre 04:00 y 06:59: las estaciones
-           en calma sin contexto del día piden la serie diaria (type=DAILY) en vez de la horaria.
+--daily    fuerza el modo diario: las estaciones en calma sin contexto del día piden la serie diaria
+           (type=DAILY) en vez de la horaria. Sin esta opción lo hacen en la primera corrida del día en
+           que su caché no es de hoy, si su serie horaria se consultó hace menos de 2 h (DAILY_FRESH).
 --offline  no consulta fuentes: recalcula todo desde el archivo y la caché a la hora de la última
            corrida, que no cambia.
 --force    consulta aunque la última consulta que respondió sea de hace menos de 30 min
@@ -48,6 +49,7 @@ from pipeline.models import (
     HydroWarning,
     Latest,
     PechpReport,
+    PechpRow,
     RainDay,
     RainDayStation,
     RainNow,
@@ -82,12 +84,20 @@ from pipeline.settings import (
 )
 from pipeline.sources import pechp, reportes, senamhi_api, senamhi_wfs
 from pipeline.transform import derive, history
-from pipeline.transform.normalize import readings_from_hydrogram, thresholds_from_api
+from pipeline.transform.normalize import reading_quality, readings_from_hydrogram, thresholds_from_api
 
 log = logging.getLogger("pipeline")
 
-DAILY_HOURS = {4, 5, 6}
+# El contexto diario (type=DAILY) reemplaza la consulta horaria de una estación en calma una vez al día (D10).
+# Antes regía solo entre 04:00 y 06:59, cuando el equipo que corre el pipeline suele estar dormido: la caché
+# quedaba días atrasada. Ahora corre en la primera corrida del día en que la caché no es de hoy, pero solo si la
+# serie horaria de la estación se consultó hace menos de esto: al despertar el equipo, primero va la horaria.
+DAILY_FRESH = timedelta(hours=2)
 WARNING_LEVEL = {1: "amarillo", 2: "naranja", 3: "rojo"}
+# Una lista de avisos que vuelve vacía se conserva, sin confirmar, si se confirmó hace menos de esto.
+HOLD_WARNINGS = timedelta(hours=6)
+# Series horarias sin ninguna lectura nueva y con el último dato más viejo que esto: la fuente no queda «OK».
+NO_NEW_DATA = timedelta(hours=2)
 # SENAMHI marca "Próximo" o "Emitido" un aviso publicado que todavía no empieza.
 WARNING_STATUS = {"Vigente": "Vigente", "Próximo": "Próximo", "Emitido": "Próximo"}
 # Hasta esta hora de Lima se vuelve a pedir la lluvia diaria de ayer en cada corrida (fetch_rain_day).
@@ -128,8 +138,12 @@ class SourceTracker:
         self.prev = {s["source"]: s for s in prev.get("sources", [])}
         self.items: dict[str, SourceStatus] = {}
 
-    def record(self, source: str, ok: bool, error: str | None = None, detail: str | None = None) -> None:
-        last_ok = self.now if ok else self.prev.get(source, {}).get("last_success_utc")
+    def record(
+        self, source: str, ok: bool, error: str | None = None, detail: str | None = None, responded: bool = False
+    ) -> None:
+        """responded: la fuente contestó bien aunque se la marque como falla (series sin lecturas nuevas). Su
+        hora queda como última respuesta correcta, para no volver a consultarla antes de MIN_FETCH_INTERVAL."""
+        last_ok = self.now if ok or responded else self.prev.get(source, {}).get("last_success_utc")
         self.items[source] = SourceStatus(
             source=source,
             ok=ok,
@@ -254,6 +268,10 @@ def build_state(
     ]
 
     nxt, pct = derive.next_threshold(value, thresholds)
+    flat = derive.flat_stretch(series, st.variable)
+    revised = derive.revisions(
+        history.load_series(st.code, now_local - timedelta(hours=SERIES_HOURS), now_local, with_first=True), thresholds
+    )
     return StationState(
         code=st.code,
         name=st.name,
@@ -287,6 +305,9 @@ def build_state(
         season_peaks=season_peaks,
         historical_peaks=derive.historical_peaks(st.code, peaks_catalog),
         downstream=derive.downstream(st.code, transit_links, time_local if quality == "ok" else None),
+        flat_hours=flat[0] if flat else None,
+        flat_range=flat[1] if flat else None,
+        revised_72h=revised,
         source=senamhi_api.SOURCE,
         source_url=SENAMHI_OBSERVATORY_URL,
         fetched_at_utc=fetched_at,
@@ -321,7 +342,8 @@ def fetch_stations(
         fetched_at = datetime.fromisoformat(prev["fetched_at_utc"]) if prev and prev.get("fetched_at_utc") else None
         from_cache = True
         if client:
-            use_daily = daily_mode and (daily is None or daily.date != today) and is_calm(prev)
+            fresh = fetched_at is not None and now - fetched_at <= DAILY_FRESH
+            use_daily = (daily_mode or fresh) and (daily is None or daily.date != today) and is_calm(prev)
             try:
                 payload = senamhi_api.hydrogram(client, st.code, st.variable, now, "DAILY" if use_daily else "HOURLY")
                 api_th = thresholds_from_api(payload)
@@ -332,7 +354,8 @@ def fetch_stations(
                     if daily:
                         write_json(daily_cache_path(st.code), daily.model_dump(mode="json"))
                 else:
-                    a, r = history.upsert(readings_from_hydrogram(payload, st, thresholds, now))
+                    peak = derive.historical_max(st.code, peaks_catalog)
+                    a, r = history.upsert(readings_from_hydrogram(payload, st, thresholds, now, peak))
                     added, revised = added + a, revised + r
                     fetched_at, from_cache = now, False
             except Exception as exc:  # una estación con datos raros no debe frenar a las demás
@@ -347,18 +370,64 @@ def fetch_stations(
     if client:
         ok = len(failed) < len(cfg.stations)
         detail = f"{len(cfg.stations) - len(failed)}/{len(cfg.stations)} estaciones; {added} lecturas nuevas, {revised} revisadas"
-        tracker.record("senamhi_api_hydrogram", ok, ", ".join(failed) or None, detail)
+        error = ", ".join(failed) or None
+        # SENAMHI puede responder sin publicar horas nuevas: si ninguna estación consultada por hora trae una y su
+        # último dato tiene más de NO_NEW_DATA, la fuente no queda como correcta, aunque haya respondido. Las que
+        # pidieron la serie diaria no cuentan.
+        hourly = [s for s in states if not s.from_cache]
+        newest = max((s.time_local for s in hourly if s.time_local), default=None)
+        stalled = bool(hourly) and added == 0 and (newest is None or now - newest > NO_NEW_DATA)
+        if stalled:
+            last = f"el último dato es del {fmt.day_hour(newest)}" if newest else "no hay datos en 72 horas"
+            error = f"respondió sin lecturas nuevas: {last}" + (f" (fallaron {error})" if error else "")
+            detail = f"Sin lecturas nuevas: {last}. {detail}"
+        tracker.record("senamhi_api_hydrogram", ok and not stalled, error, detail, responded=stalled)
     return states
 
 
-def fetch_hydro_warnings(client: Client | None, now: datetime, tracker: SourceTracker, previous: list) -> list[HydroWarning]:
+def previous_hold(previous: dict, key: str) -> tuple[bool, datetime | None]:
+    """Marca de «sin confirmar» y hora de la última respuesta con avisos, según el latest.json anterior.
+
+    Un latest.json de antes de estas marcas no las trae: si tenía avisos, cuentan como confirmados a la
+    hora de esa corrida.
+    """
+    unconfirmed = bool(previous.get(f"{key}_unconfirmed"))
+    field = f"{key}_confirmed_utc"
+    stamp = previous.get(field) if field in previous else (previous.get("generated_at_utc") if previous.get(key) else None)
+    try:
+        return unconfirmed, datetime.fromisoformat(stamp) if stamp else None
+    except (TypeError, ValueError):
+        return unconfirmed, None
+
+
+def hold_warnings(fresh: list, kept: list, previous: dict, key: str, now: datetime) -> tuple[list, bool, datetime | None]:
+    """Avisos que se publican, si quedan sin confirmar y la hora de la última respuesta con avisos.
+
+    La capa de avisos de SENAMHI a veces responde vacía y a la hora siguiente vuelve con los mismos avisos
+    (el 9-dic a las 16:57 el sitio dijo que no había aviso con el Chira en rojo). Si la respuesta viene
+    vacía y la corrida anterior tenía avisos confirmados hace menos de HOLD_WARNINGS, se conservan, sin
+    confirmar; «no hay avisos» se acepta con dos respuestas vacías seguidas. kept: los de la corrida anterior.
+    """
+    unconfirmed, confirmed = previous_hold(previous, key)
+    if fresh:
+        return fresh, False, now
+    if kept and not unconfirmed and confirmed is not None and now - confirmed < HOLD_WARNINGS:
+        return kept, True, confirmed
+    return [], False, confirmed
+
+
+def fetch_hydro_warnings(
+    client: Client | None, now: datetime, tracker: SourceTracker, previous: dict
+) -> tuple[list[HydroWarning], bool, datetime | None]:
+    """Avisos hidrológicos, si quedan sin confirmar y la hora de la última respuesta con avisos."""
+    kept = cached(HydroWarning, previous.get("hydro_warnings", []))
     if not client:
-        return cached(HydroWarning, previous)
+        return (kept, *previous_hold(previous, "hydro_warnings"))
     try:
         rows = senamhi_wfs.hydro_warnings(client)
     except FetchError as exc:
         tracker.record("senamhi_wfs_avisos", False, str(exc))
-        return cached(HydroWarning, previous)
+        return (kept, *previous_hold(previous, "hydro_warnings"))
     warnings = []
     for p in rows:
         issued = p.get("fecha_hora")
@@ -375,9 +444,17 @@ def fetch_hydro_warnings(client: Client | None, now: datetime, tracker: SourceTr
                 source=senamhi_wfs.SOURCE,
             )
         )
+    result = hold_warnings(warnings, kept, previous, "hydro_warnings", now)
+    if result[1]:
+        tracker.record("senamhi_wfs_avisos", True, detail=held_detail(len(kept), result[2]))
+        return result
     tracker.record("senamhi_wfs_avisos", True, detail=f"{len(warnings)} avisos vigentes en la DZ01")
     write_json(AVISOS_DIR / "hidrologicos.json", [w.model_dump(mode="json") for w in warnings])
-    return warnings
+    return result
+
+
+def held_detail(count: int, confirmed: datetime) -> str:
+    return f"respuesta vacía: se conservan sin confirmar {count} avisos de la consulta del {fmt.day_hour(confirmed)} (hora de Perú)"
 
 
 def fetch_reservoirs(client: Client | None, cfg, now: datetime, tracker: SourceTracker, previous: list) -> list[Reservoir]:
@@ -428,7 +505,7 @@ def fetch_rain(client: Client | None, cfg, now: datetime, tracker: SourceTracker
                         source=senamhi_api.SOURCE, station_code=st.code, station_name=st.name, river="",
                         basin=st.basin, lat=st.lat, lon=st.lon, variable="rain", unit="mm",
                         time_local=t, time_utc=t.astimezone(UTC), value=value, fetched_at_utc=now,
-                        quality="ok" if value is not None else "missing",
+                        quality=reading_quality(value, Thresholds(), "rain"),
                     )
                 )
             history.upsert(readings)
@@ -539,6 +616,25 @@ def fetch_pechp(client: Client | None, now: datetime, tracker: SourceTracker) ->
     )
 
 
+def attach_pechp_refs(states: list[StationState], now: datetime) -> None:
+    """Lectura de las 07:00 del PECHP en Tambogrande y La Ardilla (pechp_ref), del informe del día o, si ese
+    no la tiene, del día anterior. Sirve para comparar cuando el dato de SENAMHI parece trabado."""
+    today = now.astimezone(LIMA).date()
+    reports = []
+    for day in (today, today - timedelta(days=1)):
+        path = PECHP_DIR / f"{day.isoformat()}.csv"
+        try:
+            text = path.read_text(encoding="utf-8")
+            if pechp.is_valid(text):
+                reports.append((pechp.report_date(text) or day.isoformat(), [PechpRow.model_validate(r) for r in pechp.parse(text)]))
+        except (OSError, ValueError):
+            continue
+    for s in states:
+        label = pechp.SAME_STATION.get(s.code)
+        if label:
+            s.pechp_ref = next((ref for date, rows in reports if (ref := derive.pechp_ref(rows, label, date))), None)
+
+
 def complete_with_national(client: Client, known: dict[int, WeatherWarning]) -> dict[int, WeatherWarning]:
     """Corrige el estado de los avisos con la lista nacional y agrega los de lluvia próximos para Piura.
 
@@ -585,9 +681,18 @@ def complete_with_national(client: Client, known: dict[int, WeatherWarning]) -> 
     return found
 
 
-def fetch_weather_warnings(client: Client | None, cfg, tracker: SourceTracker, previous: list) -> list[WeatherWarning]:
+def fetch_weather_warnings(
+    client: Client | None, cfg, now: datetime, tracker: SourceTracker, previous: dict
+) -> tuple[list[WeatherWarning], bool, datetime | None]:
+    """Avisos meteorológicos, si quedan sin confirmar y la hora de la última respuesta con avisos.
+
+    Misma regla que los avisos de ríos (hold_warnings): si todos los puntos que respondieron vienen vacíos
+    y la lista nacional no agrega ninguno, se conservan los de la corrida anterior hasta una segunda
+    respuesta vacía.
+    """
+    kept = cached(WeatherWarning, previous.get("weather_warnings", []))
     if not client:
-        return [WeatherWarning.model_validate(w) for w in previous]
+        return (kept, *previous_hold(previous, "weather_warnings"))
     merged: dict[int, WeatherWarning] = {}
     failures = []
     for point in cfg.warning_points:
@@ -616,14 +721,18 @@ def fetch_weather_warnings(client: Client | None, cfg, tracker: SourceTracker, p
             )
     if len(failures) == len(cfg.warning_points):
         tracker.record("senamhi_api_avisos_meteo", False, "; ".join(failures))
-        return [WeatherWarning.model_validate(w) for w in previous]
+        return (kept, *previous_hold(previous, "weather_warnings"))
     merged.update(complete_with_national(client, merged))
+    warnings = sorted(merged.values(), key=lambda w: (-(w.level_code or 0), w.id))
+    result = hold_warnings(warnings, kept, previous, "weather_warnings", now)
+    if result[1]:
+        tracker.record("senamhi_api_avisos_meteo", True, "; ".join(failures) or None, held_detail(len(kept), result[2]))
+        return result
     tracker.record(
         "senamhi_api_avisos_meteo", True, "; ".join(failures) or None, f"{len(merged)} avisos (vigentes y próximos de lluvia)"
     )
-    warnings = sorted(merged.values(), key=lambda w: (-(w.level_code or 0), w.id))
     write_json(AVISOS_DIR / "meteorologicos.json", [w.model_dump(mode="json") for w in warnings])
-    return warnings
+    return result
 
 
 def season_overview(cfg, now: datetime) -> dict:
@@ -738,18 +847,21 @@ def main(argv: list[str] | None = None) -> int:
     previous_states = {s["code"]: s for s in previous_latest.get("stations", [])}
     tracker = SourceTracker(now)
     client = None if args.offline else Client()
-    daily_mode = args.daily or now_local.hour in DAILY_HOURS
+    daily_mode = args.daily
 
     states = fetch_stations(client, cfg, now, previous_states, tracker, daily_mode, peaks_catalog, transit_links)
-    prev_hydro = previous_latest.get("hydro_warnings", [])
-    prev_weather = previous_latest.get("weather_warnings", [])
     prev_res = previous_latest.get("reservoirs", [])
-    hydro = safely(tracker, "senamhi_wfs_avisos", cached(HydroWarning, prev_hydro), fetch_hydro_warnings, client, now, tracker, prev_hydro)
+    hydro_kept = (cached(HydroWarning, previous_latest.get("hydro_warnings", [])), *previous_hold(previous_latest, "hydro_warnings"))
+    weather_kept = (cached(WeatherWarning, previous_latest.get("weather_warnings", [])), *previous_hold(previous_latest, "weather_warnings"))
+    hydro, hydro_unconfirmed, hydro_confirmed = safely(tracker, "senamhi_wfs_avisos", hydro_kept, fetch_hydro_warnings, client, now, tracker, previous_latest)
     reservoirs = safely(tracker, "senamhi_wfs_reservorios", cached(Reservoir, prev_res), fetch_reservoirs, client, cfg, now, tracker, prev_res)
     pechp_report = safely(tracker, "pechp_csv", None, fetch_pechp, client, now, tracker)
+    attach_pechp_refs(states, now)
     rain_now = safely(tracker, "senamhi_api_lluvia", [], fetch_rain, client, cfg, now, tracker)
     rain_day = safely(tracker, "senamhi_api_lluvia_diaria", None, fetch_rain_day, client, now, tracker)
-    weather = safely(tracker, "senamhi_api_avisos_meteo", cached(WeatherWarning, prev_weather), fetch_weather_warnings, client, cfg, tracker, prev_weather)
+    weather, weather_unconfirmed, weather_confirmed = safely(
+        tracker, "senamhi_api_avisos_meteo", weather_kept, fetch_weather_warnings, client, cfg, now, tracker, previous_latest
+    )
     if args.offline:
         for s in previous_latest.get("sources", []):
             tracker.items[s["source"]] = SourceStatus.model_validate(s)
@@ -773,7 +885,11 @@ def main(argv: list[str] | None = None) -> int:
         rain_now=rain_now,
         rain_day=rain_day,
         hydro_warnings=hydro,
+        hydro_warnings_unconfirmed=hydro_unconfirmed,
+        hydro_warnings_confirmed_utc=hydro_confirmed,
         weather_warnings=weather,
+        weather_warnings_unconfirmed=weather_unconfirmed,
+        weather_warnings_confirmed_utc=weather_confirmed,
         sources=tracker.all(),
         contacts=display_list("contacts.yml", previous_latest.get("contacts", [])),
         actions=display_list("actions.yml", previous_latest.get("actions", [])),

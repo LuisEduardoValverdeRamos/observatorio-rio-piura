@@ -12,12 +12,17 @@ from pipeline.models import (
     DailyContext,
     HistoricalPeak,
     Peak,
+    PechpRef,
+    PechpRow,
+    Revisions,
     SeasonPeak,
     Status,
+    StatusChange,
     Thresholds,
     TransitLink,
     Trend,
 )
+from pipeline.settings import LIMA
 
 LEVEL_ORDER: list[Status] = ["normal", "amarillo", "naranja", "rojo"]
 _NEXT = {"normal": "yellow", "amarillo": "orange", "naranja": "red"}
@@ -80,6 +85,77 @@ def trend(series: list[tuple[datetime, float | None]], variable: str) -> Trend:
         floor = max(TREND_REL * abs(v0), TREND_ABS.get(variable, 0.0))
         label = "subiendo" if reference >= floor else "bajando" if reference <= -floor else "estable"
     return Trend(delta_1h=d1, delta_3h=d3, delta_6h=d6, label=label)
+
+
+# Sensor trabado: el valor casi no cambia hora tras hora mientras el río cambia (Tambogrande, 9-dic: 17 h entre
+# 1 140,7 y 1 145,9 m³/s, con el PECHP en 528,6 a las 07:00 del 10-dic; 3-4 dic: 25 h en 253,38 exactos).
+FLAT_REL = 0.005
+FLAT_ABS = {"level": 0.01}
+FLAT_MIN_HOURS = 6
+# Un hueco sin dato más largo que esto corta el tramo: no se sabe qué hizo el río mientras tanto.
+FLAT_MAX_GAP = timedelta(hours=3)
+
+
+def flat_stretch(series: list[tuple[datetime, float | None]], variable: str) -> tuple[int, tuple[float, float]] | None:
+    """Horas seguidas, hasta el último dato, en que el valor no se aparta más de ±0,5 % del último (±0,01 m
+    en nivel), y el mínimo y el máximo de ese tramo. None si son menos de 6 h o si el último valor es 0.
+
+    Las horas se cuentan con la del último dato (de 18:00 a 10:00 son 17). Es una señal para el lector: no
+    cambia el estado.
+    """
+    valid = [(t, v) for t, v in series if v is not None]
+    if not valid or valid[-1][1] == 0:
+        return None
+    t_last, v_last = valid[-1]
+    tol = FLAT_ABS.get(variable, FLAT_REL * abs(v_last))
+    first, lo, hi = t_last, v_last, v_last
+    for t, v in reversed(valid[:-1]):
+        # 1e-9: que 1,25 frente a 1,26 cuente como 0,01 m y no como 0,010000000000000009.
+        if abs(v - v_last) > tol + 1e-9 or first - t > FLAT_MAX_GAP:
+            break
+        first, lo, hi = t, min(lo, v), max(hi, v)
+    hours = round((t_last - first).total_seconds() / 3600) + 1
+    return (hours, (round(lo, 2), round(hi, 2))) if hours >= FLAT_MIN_HOURS else None
+
+
+# SENAMHI corrige datos ya publicados: el 10-dic subió en ~25 % todo el 9-dic de Eguiguren (09:00: 738 → 922)
+# y esa tarde el sitio había dicho NORMAL, cuando con el dato corregido era AMARILLO.
+REVISION_REL = 0.02
+
+
+def revisions(points: list[tuple[datetime, float | None, float | None]], th: Thresholds) -> Revisions | None:
+    """Correcciones de SENAMHI en (hora, valor, valor publicado primero): cuántas horas difieren en más de
+    un 2 %, la mayor corrección con signo y las horas en que una corrección (de cualquier tamaño) cambió el
+    estado con los umbrales de la estación. None si no hubo ninguna de las dos cosas."""
+    count, top = 0, None
+    changed: dict[tuple[Status, Status], list[datetime]] = {}
+    for t, value, first in points:
+        if value is None or first is None or value == first:
+            continue
+        pct = 100 * (value - first) / abs(first) if first else None
+        if pct is None or abs(pct) > 100 * REVISION_REL:
+            count += 1
+            if pct is not None and (top is None or abs(pct) > abs(top)):
+                top = pct
+        before, after = status_for(first, th), status_for(value, th)
+        if before and after and before != after:
+            changed.setdefault((before, after), []).append(t)
+    if not count and not changed:
+        return None
+    changes = [
+        StatusChange(before=b, after=a, hours=len(ts), first_local=min(ts), last_local=max(ts))
+        for (b, a), ts in sorted(changed.items(), key=lambda kv: min(kv[1]))
+    ]
+    return Revisions(count=count, max_pct=None if top is None else round(top, 1), status_changes=changes)
+
+
+def pechp_ref(rows: list[PechpRow], label: str, report_date: str) -> PechpRef | None:
+    """Lectura de las 07:00 del PECHP para una estación (fila `label` del informe), o None si no la tiene."""
+    row = next((r for r in rows if r.label == label), None)
+    if row is None or row.at_07h is None:
+        return None
+    t = datetime.fromisoformat(f"{report_date}T07:00").replace(tzinfo=LIMA)
+    return PechpRef(value=row.at_07h, time_local=t, max_24h=row.max_24h, date=report_date)
 
 
 def peak(series: list[tuple[datetime, float | None]]) -> Peak | None:
@@ -149,6 +225,18 @@ def historical_peaks(code: str, catalog: list[dict]) -> list[HistoricalPeak]:
             )
         )
     return sorted(peaks, key=lambda p: p.date)
+
+
+def historical_max(code: str, catalog: list[dict]) -> float | None:
+    """Mayor caudal de historical_peaks.yml para esta estación: las entradas con su código (station_code) o
+    que se muestran en ella (show_at). None si no tiene."""
+    values = [
+        float(item["value"])
+        for item in catalog
+        if item.get("value") not in (None, "") and item.get("unit", "m3/s") == "m3/s"
+        and (str(item.get("station_code")) == code or code in [str(c) for c in item.get("show_at") or []])
+    ]
+    return max(values) if values else None
 
 
 def downstream(code: str, links: list[dict], time_local: datetime | None) -> list[TransitLink]:

@@ -117,6 +117,8 @@ function whenAgo(iso) {
   return iso ? `${dayHour(iso)} <span class="muted">(${ago(iso)})</span>` : "—";
 }
 
+const noNews = (s) => !s.ok && !!s.last_success_utc && s.last_success_utc === s.last_attempt_utc;
+
 // Una fila por fuente. La lluvia del día, que se consulta una vez al día, sale con su última consulta; si un
 // latest.json viejo no la trae, con la fecha de su último informe (rain_day).
 function sourceRows(data) {
@@ -131,8 +133,10 @@ function sourceRows(data) {
     let result;
     if (daily && notNow) result = `<span class="ok">${s.ok ? "Respondió" : "No respondió"}</span><span class="cell-note">Se consulta una vez al día</span>`;
     else if (s.ok) result = `<span class="ok">${icon("circle-check", "s")} Respondió</span>`;
+    // Respondió, pero sin ninguna lectura nueva y con el último dato de hace más de 2 h (el pipeline la marca como falla).
+    else if (noNews(s)) result = `<span class="fail">${icon("circle-alert", "s")} Respondió sin datos nuevos</span>`;
     else result = `<span class="fail">${icon("circle-alert", "s")} ${esc(plainError(s.error, data))}</span>`;
-    const lastOk = s.ok ? "" : `<span class="cell-note">Última respuesta correcta: ${s.last_success_utc ? whenAgo(s.last_success_utc) : "ninguna registrada"}</span>`;
+    const lastOk = s.ok || noNews(s) ? "" : `<span class="cell-note">Última respuesta correcta: ${s.last_success_utc ? whenAgo(s.last_success_utc) : "ninguna registrada"}</span>`;
     const detail = [s.detail ? esc(capitalize(plainDetail(s.detail))) : "", !s.ok && s.error ? `<details class="raw"><summary><span>Texto completo del error</span></summary><code>${esc(s.error)}</code></details>` : ""].filter(Boolean).join("");
     return `<tr><th scope="row">${esc(SOURCE_NAME[s.source] || s.source)}</th>
       <td><span class="m-label">Resultado: </span>${result}</td>

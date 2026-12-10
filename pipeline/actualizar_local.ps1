@@ -3,7 +3,7 @@
 # Programarlo cada hora en el minuto 20 (una sola vez, en PowerShell):
 #   $a = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File C:\60_Observatorio_Rio_Piura\pipeline\actualizar_local.ps1"
 #   $t = New-ScheduledTaskTrigger -Once -At (Get-Date -Minute 20 -Second 0) -RepetitionInterval (New-TimeSpan -Hours 1)
-#   $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 20)
+#   $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -WakeToRun -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 20)
 #   Register-ScheduledTask -TaskName "ObservatorioRioPiura" -Action $a -Trigger $t -Settings $s
 # Para quitarlo: Unregister-ScheduledTask -TaskName "ObservatorioRioPiura"
 #
@@ -11,6 +11,8 @@
 # Código de salida: 0 si terminó bien o no había nada que hacer; distinto de 0 si falló git o el pipeline
 # (el Programador de tareas lo muestra en «Último resultado»).
 # Si git pull choca, el script deshace el rebase y no corre el pipeline: el repositorio nunca queda a medias.
+# Si git pull falla sin chocar (al despertar el equipo la red tarda en volver), reintenta hasta 3 veces, con 30 s
+# entre un intento y otro, y anota cada intento en el registro.
 # Solo hace commit de data/ (sin data/schema.md), aunque haya otros cambios preparados en el repositorio.
 #
 # Este archivo va sin BOM y Windows PowerShell 5.1 lo lee como cp1252: los textos entre comillas, sin tildes.
@@ -76,15 +78,26 @@ if (Test-GitOperation) {
 }
 
 # --autostash: que un cambio a medio hacer en el repositorio no impida traer lo remoto.
-$code = Invoke-Logged "git pull --rebase --autostash --quiet"
-if ($code -ne 0) {
+# Al despertar el equipo la red puede no estar lista (pasó el 10-dic a las 07:29 y a las 09:04): hasta 3 intentos.
+$pullAttempts = 3
+for ($attempt = 1; $attempt -le $pullAttempts; $attempt++) {
+    $code = Invoke-Logged "git pull --rebase --autostash --quiet"
+    if ($code -eq 0) {
+        if ($attempt -gt 1) { Write-Log "INFO" "git pull bien en el intento $attempt de $pullAttempts." }
+        break
+    }
     if (Test-GitOperation) {
         Invoke-Logged "git rebase --abort" | Out-Null
         Write-Log "ERROR" "git pull --rebase choca con cambios locales: se deshace el rebase y no se corre el pipeline."
-    } else {
-        Write-Log "ERROR" "git pull da error $code (sin red o sin acceso a GitHub): no se corre el pipeline."
+        exit 1
     }
-    exit 1
+    if ($attempt -lt $pullAttempts) {
+        Write-Log "WARNING" "git pull da error $code en el intento $attempt de $pullAttempts (sin red o sin acceso a GitHub): se reintenta en 30 s."
+        Start-Sleep -Seconds 30
+    } else {
+        Write-Log "ERROR" "git pull da error $code en el intento $attempt de $pullAttempts (sin red o sin acceso a GitHub): no se corre el pipeline."
+        exit 1
+    }
 }
 
 $code = Invoke-Logged "python pipeline\run.py"

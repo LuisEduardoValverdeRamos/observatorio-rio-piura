@@ -599,7 +599,8 @@ function renderDetailSide(station) {
   const refs = [];
   if (station.peak_72h) refs.push(["Máximo de las últimas 72 horas", station.peak_72h.value, dayHour(station.peak_72h.time_local)]);
   for (const sp of station.season_peaks || []) refs.push([`Máximo de la temporada ${sp.season}`, sp.value, dayHour(sp.time_local)]);
-  if (station.daily && station.daily.previous_year !== null) refs.push(["Mismo día del año anterior", station.daily.previous_year, "valor diario de SENAMHI"]);
+  const prevYear = previousYearRef(station.daily);
+  if (prevYear) refs.push(prevYear);
   // Los máximos históricos medidos en otra estación del mismo tramo lo dicen; los de esta llevan su fecha.
   const same = (name) => stationLabel(name).toLowerCase() === station.name.toLowerCase();
   for (const h of station.historical_peaks || []) {
