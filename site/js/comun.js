@@ -558,6 +558,71 @@ function warningPoints(list) {
   return listJoin(points.map((p) => String(p).replace(/^(Cuenca|Departamento)\b/, (m) => m.toLowerCase())));
 }
 
+// ---------- Avisos hidrológicos en el orden de los ríos ----------
+
+// Orden de los ríos en las listas de avisos: Piura, Chira, otros y, al final, el Tumbes, solo de referencia
+// (como en Gráficos por río y en la portada).
+const WARNING_RIVER_RANK = { piura: 0, chira: 1, tumbes: 3 };
+
+// Estación del sitio de un aviso hidrológico, con la comparación de warningFor: el nombre sin tildes ni
+// espacios y, si el título nombra un río, el de la estación o el de su cuenca. null si no hay.
+function warningStation(w, data) {
+  const squash = (text) => plain(stationLabel(text)).replace(/[^A-Z0-9]/g, "");
+  const river = plain(riverOf(w));
+  return (data.stations || []).find((s) => squash(s.name) === squash(w.station) && (!river || [s.river, s.basin].map(plain).includes(river))) || null;
+}
+
+// Avisos hidrológicos con nivel, cada uno con su río ({ w, river: { id, name, context, station } }): río
+// Piura, Chira, otros ríos y el Tumbes al final; en cada río, de la sierra al mar (el orden de sus
+// estaciones) y, en la misma estación, primero el de mayor nivel y el más reciente.
+function sortedHydroWarnings(data) {
+  const riverOfWarning = (w) => {
+    const s = warningStation(w, data);
+    const id = s ? s.river_id : plain(riverOf(w)).toLowerCase() || "otros";
+    const name = s ? RIVER_NAME[s.river_id] || `Río ${s.river}` : riverOf(w) ? `Río ${riverOf(w)}` : "Otros ríos";
+    const context = !!((data.summary || []).find((r) => r.river_id === id) || {}).context_only;
+    return { id, name, context, station: s };
+  };
+  const rank = (r) => (r.context ? 4 : WARNING_RIVER_RANK[r.id] ?? 2);
+  const order = (r) => (r.station ? r.station.order : 99);
+  return (data.hydro_warnings || []).filter((w) => w.level).map((w) => ({ w, river: riverOfWarning(w) }))
+    .sort((a, b) => rank(a.river) - rank(b.river) || order(a.river) - order(b.river)
+      || (LEVEL_RANK[b.w.level] || 0) - (LEVEL_RANK[a.w.level] || 0) || String(b.w.issued_utc || "").localeCompare(String(a.w.issued_utc || "")));
+}
+
+// Avisos de SENAMHI en dos líneas: ríos (en el orden de sortedHydroWarnings, con el nivel y la estación) y
+// lluvia (vigentes y próximos). HTML; la lluvia de nivel 3 o más va en negrita. La usan la portada y Avisos
+// (estaba en principal.js).
+function avisosLines(data) {
+  const hydro = sortedHydroWarnings(data);
+  const now = hydro.filter(({ w }) => w.status !== "Próximo");
+  const next = hydro.length - now.length;
+  // «naranja en Tambogrande y amarillo en Puente Eguiguren (río Piura); … (río Tumbes, de referencia)».
+  const groups = [];
+  for (const { w, river } of now) {
+    let g = groups.find((x) => x.river.id === river.id);
+    if (!g) groups.push(g = { river, items: [] });
+    g.items.push(`${w.level} en ${river.station ? river.station.name : stationLabel(w.station)}`);
+  }
+  const detail = groups.map((g) => `${listJoin(g.items)} (${g.river.name.replace(/^R/, "r")}${g.river.context ? ", de referencia" : ""})`).join("; ");
+  let rivers = now.length
+    ? `Ríos: ${now.length === 1 ? "1 aviso vigente" : `${now.length} avisos vigentes`}: ${esc(detail)}.`
+    : "Ríos: sin avisos vigentes en la última consulta.";
+  if (next) rivers += ` ${next === 1 ? "Además, 1 aviso próximo" : `Además, ${next} avisos próximos`}.`;
+  const rain = data.weather_warnings.filter((w) => isRain(w.title)).sort((a, b) => (b.level_code || 0) - (a.level_code || 0));
+  const span = (w) => (w.status === "Próximo" ? `del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}` : `vigente hasta el ${senamhiDate(w.end)}`);
+  const level = (w) => `nivel ${warningLevel(w.level)}`;
+  let lluvia = "Lluvia: sin avisos en la última consulta.";
+  if (rain.length === 1) lluvia = `Lluvia: aviso de ${level(rain[0])}, ${span(rain[0])}.`;
+  else if (rain.length) {
+    const same = rain.every((w) => level(w) === level(rain[0]));
+    const parts = rain.map((w, i) => `${i ? "otro" : "uno"}${same ? "" : ` de ${level(w)}`} ${span(w)}`);
+    lluvia = `Lluvia: ${COUNT_WORD[rain.length] || rain.length} avisos${same ? ` de ${level(rain[0])}` : ""}, ${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}.`;
+  }
+  const strong = rain.some((w) => (w.level_code || 0) >= 3);
+  return [rivers, strong ? `<strong>${lluvia}</strong>` : lluvia];
+}
+
 // ---------- Compartir el boletín ----------
 
 // Botones de compartir de la página: [data-share="wa"], [data-share="copy"] y su mensaje [data-share="msg"].
