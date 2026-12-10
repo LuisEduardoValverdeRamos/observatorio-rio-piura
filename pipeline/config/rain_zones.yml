@@ -19,9 +19,34 @@
 #   Eguiguren: docs/fuentes-datos-rio-piura.md §3.
 #
 # Los textos (meaning) no dan tiempos: entre la lluvia y la subida del río solo se sabe que pasan horas.
+
+# Mapa de lluvia: encuadre fijo de «Todo» y recuadro de cada zona (bbox: [oeste, sur, este, norte], en
+# grados). Los escribe pipeline/temporada_lluvia.py con las estaciones de la lluvia diaria vistas en el historial
+# de data/latest.json desde el 27-nov y las de la lluvia de cada hora: cada zona con un margen del 10 % de su lado
+# mayor (al menos 0,05°); «Todo», con todas las estaciones y los pueblos de abajo, y un margen del 8 %. El mapa no
+# se ajusta a las estaciones que publicaron ese día. Botón de cada zona: short.
+all:
+  title: Todo
+  bbox: [-81.362, -5.966, -79.288, -4.135]
+
+# Pueblos rotulados siempre en el mapa de lluvia, para ubicarse. Coordenadas de OpenStreetMap, las mismas del mapa
+# de la portada (analysis/mapa/geometria.json, de donde sale mapa-datos). anchor: dónde va el nombre respecto del
+# pueblo (start, a la derecha; end, a la izquierda; above, arriba), para no quedar bajo el ícono de su estación.
+towns:
+  - {name: Piura, lat: -5.1971, lon: -80.6267, anchor: end}
+  - {name: Sullana, lat: -4.8901, lon: -80.6874, anchor: start}
+  - {name: Paita, lat: -5.0852, lon: -81.1137, anchor: start}
+  - {name: Sechura, lat: -5.5575, lon: -80.8223, anchor: end}
+  - {name: Chulucanas, lat: -5.0965, lon: -80.1609, anchor: end}
+  - {name: Morropón, lat: -5.1843, lon: -79.9717, anchor: end}
+  - {name: Huancabamba, lat: -5.2389, lon: -79.4506, anchor: end}
+  - {name: Ayabaca, lat: -4.6401, lon: -79.7152, anchor: above}
+
 zones:
   - id: piura-alto
+    short: Alto Piura
     title: Río Piura, antes de la ciudad
+    bbox: [-80.430, -5.649, -79.437, -4.855]
     meaning: Esta lluvia baja al río Piura y puede subir su caudal aguas abajo, hasta la ciudad, horas después.
     districts: [Huarmaca, Canchaque, San Miguel de El Faique, Chalaco, Santo Domingo, Morropón, San Juan de Bigote, Buenos Aires, Chulucanas, Tambo Grande]
     stations:
@@ -29,7 +54,9 @@ zones:
       - "P-5.3398_-79.8579"  # Malacasí, distrito de Salitral (Morropón)
 
   - id: ciudad-bajo-piura
+    short: Ciudad y Bajo Piura
     title: Ciudad de Piura y Bajo Piura
+    bbox: [-80.863, -5.578, -80.566, -5.125]
     meaning: Cae directo en calles, drenes y chacras. Puede inundar aunque el río esté normal, como pasó en la ciudad del 26 al 28 de noviembre.
     districts: [Piura, Castilla, Veintiséis de Octubre, Catacaos, Cura Mori, El Tallán, La Arena, La Unión, Bellavista de la Unión, Bernal, Rinconada Llicuar, Cristo Nos Valga, Vice, Sechura]
     # Por código, aunque SENAMHI cambie el distrito: el 27-nov publicó Miraflores con el distrito
@@ -42,12 +69,16 @@ zones:
       - "105105"             # Chusis (Sechura)
 
   - id: chira-alto
+    short: Alto Chira
     title: Parte alta del río Chira
+    bbox: [-80.642, -4.891, -79.513, -4.204]
     meaning: Esta lluvia va a la cuenca del Chira, a sus ríos y a los reservorios Poechos y San Lorenzo. Puede subir el caudal del Chira.
     districts: [Suyo, Lancones, Ayabaca, Sapillica, Las Lomas]
 
   - id: bajo-chira
+    short: Bajo Chira
     title: Bajo Chira
+    bbox: [-81.110, -4.972, -80.685, -4.465]
     meaning: Cae directo en calles y chacras del valle del Chira, después de Poechos.
     districts: [Sullana, Marcavelica, Querecotillo, Ignacio Escudero, La Huaca, Amotape, Tamarindo, Vichayal, Colán]
 
