@@ -230,7 +230,7 @@ def test_rain_zones_go_inside_the_rain_page(tmp_path):
     assert "<!--RAIN_ZONES-->" not in page
     zones = json.loads(re.search(r'<script type="application/json" id="rain-zones">(.*?)</script>', page).group(1))
     assert zones["other"]["title"]
-    # Como en zoneOf (app.js): sin tildes ni diferencia de mayúsculas.
+    # Como en zoneOf (lluvia.js): sin tildes ni diferencia de mayúsculas.
     plain = lambda text: unicodedata.normalize("NFD", text).encode("ascii", "ignore").decode().upper().strip()
     seen = {}
     for z in zones["zones"]:
