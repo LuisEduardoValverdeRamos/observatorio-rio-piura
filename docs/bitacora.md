@@ -110,7 +110,7 @@ Pedido de Luis: "ejecuta, aprende y haz todo lo que está aquí", con todos los 
 5. Si se le pide a SENAMHI DZ01 su tiempo de tránsito oficial Ñácara → ciudad. La cifra de 8-12 h no tiene fuente; en 2026 se observaron 21 h de mediana. Es una buena entrada para la conversación con DZ01 (Fase 4), junto con los huecos de las estaciones (hallazgo 6).
 6. Si se pide acceso a la API oficial de SENAMHI (apikey) y a Google Flood Forecasting (§12).
 7. Si se llama a los números de emergencia antes de publicarlos, como recomienda `docs/acciones-contactos.md`.
-8. Si se corrige CLAUDE.md: en §10, son 24 piscinas por minuto y no 400 (D18); en §5 y §10, se retira la cifra de 8-12 h (D25).
+8. Si se corrige CLAUDE.md: en §10, son 24 piscinas por minuto y no 400 (D18); en §5 y §10, se retira la cifra de 8-12 h (D25). Hecho el 10-dic-2026 (D53).
 
 ### Cierre de sesión (18:20)
 
@@ -271,3 +271,15 @@ Una revisión independiente marcó 2 altos (los dos en el titular), 3 medios y 9
 Verificado: Python 102 tests; titular en 13 escenarios; capturas a 360, 412 (DPR 2,625) y 1440 px, claro y oscuro; carga inicial de la portada 148 KB comprimidos.
 
 Queda: probar en un Android real y en un teléfono los gestos del mapa; las decisiones de D52 para Luis. No se hizo push ni merge a main.
+
+## 2026-12-10 (jueves) — revisión integral y correcciones, rama `mejoras`
+
+Luis preguntó si convenía pasar el sitio a React. La respuesta fue que no: va contra el principio 4 de CLAUDE.md, sumaría unos 45 KB y no resuelve lo difícil (MapLibre y uPlot); se propuso partir `principal.js` en módulos si hace falta. Después pidió revisar todo el proyecto y corregir lo encontrado (detalle en D53).
+
+Lo más grave no era de diseño sino de confianza en el dato: una respuesta vacía de la capa de avisos hacía decir al sitio que SENAMHI no tenía aviso con el Chira en rojo; un valor trabado en Tambogrande mandaba el naranja del río Piura; SENAMHI corrigió un 25 % el 9-dic de Eguiguren sin que nadie se enterara; y desde el 30-nov ninguna noche hubo datos entre la 1 y las 5 porque el laptop duerme.
+
+Cinco ramas en paralelo (`mej-datos`, `mej-ahora`, `mej-graficos`, `mej-entender`, `mej-tecnico`) unidas en `mejoras`. La revisión independiente marcó 2 altos y 7 medios; se corrigieron, y se volvió atrás el tope nuevo de valores imposibles.
+
+Verificado: Python 178 tests, JavaScript 99; 13 páginas en tres anchos, claro y oscuro; carga inicial de la portada 147 KB comprimidos.
+
+Queda: la decisión de Luis sobre la tarea de Windows y la energía del laptop; correr `pipeline/seed_runs.py` en el repositorio principal después de publicar; las confirmaciones de D53.
