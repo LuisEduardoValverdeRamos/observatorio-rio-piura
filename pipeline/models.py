@@ -309,6 +309,8 @@ class RainDay(BaseModel):
     stations: list[RainDayStation]
     reporting: int
     source: str
+    # Hora de la consulta que trajo esta lista (las cachés anteriores al 10-dic-2026 no la tienen).
+    fetched_at_utc: datetime | None = None
 
 
 class Contact(BaseModel):
