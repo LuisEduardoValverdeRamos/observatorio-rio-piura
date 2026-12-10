@@ -1,5 +1,6 @@
-// Mapa de lluvia (site/js/lluvia.js): ubicación de cada estación, encuadre, puntos que caen juntos, milímetros sin
-// pisarse, color por calificación (día) o por intensidad (hora), textos de los botones, la ficha, la lista y las zonas.
+// Mapa de lluvia (site/js/lluvia.js): ubicación de cada estación, puntos que caen juntos, milímetros sin pisarse, paso
+// por calificación (día) o por intensidad (hora), textos de los botones, la ficha, la lista y las zonas. El encuadre,
+// los íconos y la red: tests/js/nubes.test.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -92,23 +93,6 @@ test("cada estación va en su lugar: por código, por las coordenadas de su cód
   assert.equal(lugar("SPM00001"), null);
 });
 
-test("el encuadre contiene todas las estaciones, con margen, forma acotada y dentro del dibujo", () => {
-  const c = cargarLluvia();
-  const pts = JSON.parse(c.with({ GEO, FRAME }, `JSON.stringify(["105070", "104058", "105064", "47E0E1A2", "100131"].map((k) => toMap(GEO[k][0], GEO[k][1], FRAME)))`));
-  const box = c.with({ pts, BOUNDS }, "fitView(pts, BOUNDS)");
-  const [x, y, w, h] = box;
-  for (const [px, py] of pts) {
-    assert.ok(px > x + 5 && px < x + w - 5 && py > y + 5 && py < y + h - 5, `${px},${py} fuera de ${box}`);
-  }
-  assert.ok(w / h >= 0.9 - 1e-9 && w / h <= 1.5 + 1e-9);
-  assert.ok(x >= BOUNDS[0] && y >= BOUNDS[1] && x + w <= BOUNDS[0] + BOUNDS[2] + 0.1 && y + h <= BOUNDS[1] + BOUNDS[3] + 0.1);
-  // Dos estaciones juntas no llenan la pantalla: el recuadro tiene un tamaño mínimo.
-  const [, , w2, h2] = c.with({ BOUNDS }, "fitView([[200, 200], [201, 200]], BOUNDS)");
-  assert.ok(w2 >= 110 && h2 >= 110 / 1.5 - 0.1);
-  // Sin estaciones, el dibujo entero.
-  assert.deepEqual([...c.with({ BOUNDS }, "fitView([], BOUNDS)")], BOUNDS);
-});
-
 test("los puntos que caen en el mismo lugar se abren alrededor de su centro; los demás no se mueven", () => {
   const c = cargarLluvia();
   const out = c.run("spreadDots([{ x: 100, y: 100 }, { x: 100.5, y: 100 }, { x: 200, y: 50 }], 16)");
@@ -156,7 +140,7 @@ test("los milímetros no se pisan entre sí ni con los puntos, ni se salen del m
   assert.ok(free[0] > 100);
 });
 
-test("ayer: de mayor a menor, color por la calificación de SENAMHI y 0 mm como anillo gris", () => {
+test("total del día: de mayor a menor, paso por la calificación de SENAMHI y 0 mm aparte", () => {
   const c = cargarLluvia();
   const v = vistas(c);
   assert.deepEqual(v.day.map((e) => e.code), ["105070", "472F6540", "P-5.1947_-79.9711_MORROPON", "47E0E1A2", "P-5.3398_-79.8579_MALACASI", "472761E6", "SPM00001"]);
@@ -171,7 +155,7 @@ test("ayer: de mayor a menor, color por la calificación de SENAMHI y 0 mm como 
   assert.ok(v.repeated);
 });
 
-test("última hora: color por la intensidad de AEMET con los mismos azules, sin dato reciente al final", () => {
+test("última hora: paso por la intensidad de AEMET con los mismos íconos, sin dato reciente al final", () => {
   const c = cargarLluvia();
   const v = vistas(c);
   assert.deepEqual(v.hour.map((e) => [e.code, e.look, e.word]), [
@@ -191,16 +175,16 @@ test("botones y línea de cada periodo: fecha u hora de corte y número de estac
   const c = cargarLluvia();
   const modes = (data) => c.with({ data, CFG, GEO }, "(() => { const l = rainDayList(data); return rainModes(data, l, rainViews(data, l, CFG, GEO)); })()");
   const m = modes(datos());
-  assert.equal(m.day.title, "Ayer · 9 dic");
+  assert.equal(m.day.title, "Total del día · 9 dic");
   assert.equal(m.day.sub, "7 estaciones");
   assert.equal(m.day.line, "Total del 9 dic según SENAMHI · 7 estaciones (1 sin ubicación está solo en la lista)");
   assert.equal(m.hour.title, "Última hora · 16:00");
   assert.equal(m.hour.sub, "4 de 5 estaciones");
   assert.equal(m.hour.line, "Lluvia de la última hora, hasta las 15:00 o las 16:00, según la estación · 4 de las 5 estaciones automáticas de la sierra (las demás, sin dato reciente)");
-  // Una lista del día que no es la de ayer no se llama «Ayer».
+  // Con la fecha de la lista, sea o no la de ayer.
   const old = datos();
   old.rain_day.date = "2026-12-07";
-  assert.equal(modes(old).day.title, "Día · 7 dic");
+  assert.equal(modes(old).day.title, "Total del día · 7 dic");
   // Todas a la misma hora.
   const same = datos();
   same.rain_now = same.rain_now.slice(1, 3);
@@ -237,9 +221,10 @@ test("leyendas: pasos fijos con unidades, una por periodo, sin mezclar las escal
   const c = cargarLluvia();
   const day = c.run('rainKeyHtml("day")');
   const hour = c.run('rainKeyHtml("hour")');
-  assert.match(day, /rc3" aria-hidden="true"><\/span>Extremadamente lluvioso<\/li>.*rc2.*Muy lluvioso.*rc1.*Lluvioso.*rc0.*Llovió, sin calificación.*zero.*No llovió/s);
+  // De menos a más: cada ícono con su palabra.
+  assert.match(day, /#ri-zero"\/><\/svg><span>No llovió<\/span>.*#ri-rc0"\/><\/svg><span>Llovió, sin calificación.*#ri-rc1.*Lluvioso.*#ri-rc2.*Muy lluvioso.*#ri-rc3"\/><\/svg><span>Extremadamente lluvioso/s);
   assert.doesNotMatch(day, /AEMET|Débil|Sin dato reciente/);
-  assert.match(hour, new RegExp(`Muy fuerte o torrencial: más de 30${NB}mm.*Fuerte: más de 15 y hasta 30${NB}mm.*Moderada: más de 2 y hasta 15${NB}mm.*Débil: hasta 2${NB}mm.*No llovió.*none.*Sin dato reciente`, "s"));
+  assert.match(hour, new RegExp(`No llovió.*ri-rc0.*Débil: hasta 2${NB}mm.*ri-rc1.*Moderada: más de 2 y hasta 15${NB}mm.*ri-rc2.*Fuerte: más de 15 y hasta 30${NB}mm.*ri-rc3.*Muy fuerte o torrencial: más de 30${NB}mm.*ri-none.*Sin dato reciente`, "s"));
   assert.doesNotMatch(hour, /lluvioso/);
 });
 

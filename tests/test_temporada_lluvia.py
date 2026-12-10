@@ -169,3 +169,20 @@ def test_catalog_stations_that_never_gave_daily_rain_are_not_in_the_season():
     assert "105134" not in codes and "105100" not in codes
     assert {"105070", "P-5.1753_-80.6165"} <= codes
 
+
+def test_rain_page_carries_the_network(tmp_path):
+    """lluvia.html lleva la red (rain-net): las 8 estaciones de cada hora y las de la temporada, sin otra descarga."""
+    import re
+
+    from pipeline.build_site import build
+
+    page = (build(tmp_path / "sitio") / "lluvia.html").read_text(encoding="utf-8")
+    net = json.loads(re.search(r'<script type="application/json" id="rain-net">(.*?)</script>', page).group(1))
+    assert net["hourly"] == [st.code for st in load_config().rain_stations] and len(net["hourly"]) == 8
+    geo_doc = json.loads((CONFIG_DIR / "rain_geo.json").read_text(encoding="utf-8"))
+    assert net["daily"] == geo_doc["daily"]["codes"]
+    # Los distritos y las fechas se quedan en el repositorio: la página no los necesita.
+    assert "districts" not in net and "rain_geo.json" not in page
+    # La página dice qué mide antes del mapa, con el h1 de siempre.
+    assert "<h1>Lluvia</h1>" in page and "Lluvia medida por SENAMHI en Piura: el total del día y la última hora." in page
+    assert page.index('id="rain-net-sec"') < page.index('id="rain-body"')

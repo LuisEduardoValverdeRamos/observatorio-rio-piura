@@ -187,13 +187,20 @@ def write_rain_zones(out: Path) -> None:
 
 def write_rain_geo(out: Path) -> None:
     """Ubicación de las estaciones de lluvia (rain_geo.json) dentro de lluvia.html, para el mapa, sin otra descarga.
-    Solo lo que usa el mapa: {código: [latitud, longitud, altitud en m]}; la altitud puede ser null."""
-    stations = json.loads((CONFIG_DIR / "rain_geo.json").read_text(encoding="utf-8")).get("stations") or {}
+    Solo lo que usa el mapa: {código: [latitud, longitud, altitud en m]}; la altitud puede ser null. Además, la red de
+    «¿Dónde se mide la lluvia?» (rain-net): los códigos de la lluvia de cada hora (rain_stations de stations.yml) y los
+    que dieron lluvia diaria en la temporada («daily» de rain_geo.json, de pipeline/temporada_lluvia.py)."""
+    doc = json.loads((CONFIG_DIR / "rain_geo.json").read_text(encoding="utf-8"))
+    stations = doc.get("stations") or {}
     geo = {code: [s["lat"], s["lon"], s.get("alt")] for code, s in stations.items() if s.get("lat") is not None and s.get("lon") is not None}
     data = json.dumps(geo, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    daily = doc.get("daily") or {}
+    net = {"hourly": [st.code for st in load_config().rain_stations], "daily": daily.get("codes") or []}
+    net_data = json.dumps(net, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     page = out / "lluvia.html"
     text = page.read_text(encoding="utf-8")
-    text = text.replace("<!--RAIN_GEO-->", f'<script type="application/json" id="rain-geo">{data}</script>')
+    text = text.replace("<!--RAIN_GEO-->", f'<script type="application/json" id="rain-geo">{data}</script>\n'
+                        f'<script type="application/json" id="rain-net">{net_data}</script>')
     page.write_text(text, encoding="utf-8", newline="\n")
 
 
