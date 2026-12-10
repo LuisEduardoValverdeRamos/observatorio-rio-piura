@@ -707,12 +707,14 @@ pre.bulletin { white-space: pre-wrap; word-break: break-word; background: var(--
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
 @media (min-width: 720px) { .wrap { padding: 0 32px; } }
 .band { padding: 32px 0; }
-.band-top { padding-top: 32px; }
+/* La banda de arriba va pegada a la ruta («Mapa › …»), como en las páginas de lectura. */
+.band-top { padding-top: 0; }
 @media (min-width: 720px) {
   .band { padding: 48px 0; }
-  .band-top { padding-top: 40px; }
+  .band-top { padding-top: 0; }
 }
-.page h1 { font-size: 20px; line-height: 28px; font-weight: 700; margin: 0 0 16px; }
+/* El título de cada página es mayor que sus secciones (h2 y términos del glosario, 20 px) también en el celular. */
+.page h1 { font-size: 28px; line-height: 36px; font-weight: 700; letter-spacing: -.01em; margin: 0 0 16px; }
 @media (min-width: 720px) { .page h1 { font-size: 36px; line-height: 40px; font-weight: 700; letter-spacing: -.02em; } }
 h3.spaced, h2.spaced { margin-top: 48px; }
 .updated { color: var(--muted); font-size: 12px; line-height: 16px; margin-bottom: 24px; }
@@ -721,6 +723,8 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 @media (min-width: 880px) { .cols { grid-template-columns: 1fr 1fr; gap: 48px; } }
 .cols h2 { margin-bottom: 16px; }
 .breadcrumb { font-size: 12px; line-height: 16px; padding: 24px 0 8px; color: var(--muted); }
+/* El enlace de la ruta se toca en 44 px de alto sin mover el texto. */
+.breadcrumb a { display: inline-block; padding: 14px 8px; margin: -14px -8px; }
 .more { margin: 24px 0 0; font-weight: 600; }
 .plain-list { list-style: none; margin: 0 0 16px; padding: 0; }
 .plain-list li { margin: 0 0 8px; padding-left: 16px; border-left: 3px solid var(--line-2); }

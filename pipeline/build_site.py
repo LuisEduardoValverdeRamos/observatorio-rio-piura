@@ -119,8 +119,9 @@ def write_rain_zones(out: Path) -> None:
 # ---------- Reportar (D50) ----------
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"]
 # Pieza, enlace después del cual va «Reportar» y su texto: en el menú, en el grupo «Ahora», después de
-# «Avisos» («Qué hacer» ya no está en el menú: es el botón de la barra); en el pie, después de «Qué hacer».
-REPORT_LINKS = {"header.html": ("avisos.html", "Reportar"), "footer.html": ("que-hacer.html", "Reportar qué pasó en su zona")}
+# «Avisos de SENAMHI» («Qué hacer» ya no está en el menú: es el botón de la barra); en el pie, después de
+# «Qué hacer». El menú, el pie y la ruta usan el mismo nombre.
+REPORT_LINKS = {"header.html": ("avisos.html", "Reportar"), "footer.html": ("que-hacer.html", "Reportar")}
 
 
 def report_config() -> dict | None:
