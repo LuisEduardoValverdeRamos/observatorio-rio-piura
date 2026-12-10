@@ -5,10 +5,13 @@
 <title>Lluvia · Observatorio Río Piura</title>
 <meta name="description" content="Cuánto llueve ahora en la sierra de Piura y dónde llovió más en el último día con datos, según las estaciones de SENAMHI, y qué implica esa lluvia en cada zona.">
 <!--@include head.html-->
+<script>window.obsLatest = fetch("data/latest.json", { cache: "no-cache" }).catch(function () { return null; });</script>
 </head>
 <body class="page">
 <!--@include header.html-->
-
+<div class="wrap">
+  <nav class="breadcrumb" aria-label="Ruta"><a href="./">Mapa</a> <span aria-hidden="true">›</span> Lluvia</nav>
+</div>
 <main id="contenido">
   <section class="band band-top">
     <div class="wrap">

@@ -5,10 +5,13 @@
 <title>Avisos de SENAMHI · Observatorio Río Piura</title>
 <meta name="description" content="Avisos de SENAMHI sobre ríos y lluvia para Piura y Tumbes, vigentes y próximos, con su texto.">
 <!--@include head.html-->
+<script>window.obsLatest = fetch("data/latest.json", { cache: "no-cache" }).catch(function () { return null; });</script>
 </head>
 <body class="page">
 <!--@include header.html-->
-
+<div class="wrap">
+  <nav class="breadcrumb" aria-label="Ruta"><a href="./">Mapa</a> <span aria-hidden="true">›</span> Avisos de SENAMHI</nav>
+</div>
 <main id="contenido">
   <section class="band band-top">
     <div class="wrap">
@@ -16,11 +19,13 @@
       <div class="banner" id="stale" role="alert" hidden></div>
       <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
       <div id="warnings" hidden>
+        <div id="unwarned"></div>
+        <div class="warn-sum" id="warn-sum"></div>
         <div class="cols">
           <div id="hydro-warnings"></div>
           <div id="weather-warnings"></div>
         </div>
-        <p class="small muted">Avisos de SENAMHI tal como los publica, consultados cada hora. Más avisos en <a href="https://www.senamhi.gob.pe/" rel="noopener">senamhi.gob.pe</a>.</p>
+        <p class="small muted">Avisos de SENAMHI tal como los publica, en la última consulta del observatorio. Más avisos en <a href="https://www.senamhi.gob.pe/" rel="noopener">senamhi.gob.pe</a>.</p>
       </div>
     </div>
   </section>

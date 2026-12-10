@@ -4,22 +4,30 @@
 # Reglas: una fila = un hecho fechado con fuente. Sin fuente, no hay fila. El caudal es el de la
 # estación que cita la fuente (reference); station_code es la estación del observatorio con la que se compara.
 # kind: record | impact | nodamage | reference. confidence: documented | press | testimony | estimate.
+# estimated: true en un máximo que la fuente da como estimación (se rotula «MÁXIMO ESTIMADO»).
+# short: nombre corto de la zona para el índice de impactos.html.
+# Las series horarias de SENAMHI (url de la API) se enlazan en el sitio a la copia del mes en data/history/
+# si existe (build_site.py).
 
 areas:
   - id: bajo-piura
     title: Bajo Piura (Catacaos, Cura Mori, El Tallán, La Arena, La Unión)
+    short: Bajo Piura
     station_code: "210503"
     note: >-
       No hay estación de medición en el Bajo Piura. Se compara con el caudal de la ciudad (Eguiguren). No hay
-      tiempo de tránsito oficial de la ciudad al Bajo Piura. En 2017 el Bajo Piura se inundó a la misma hora
-      que la ciudad: con el cauce lleno, el río se desborda por varios puntos a la vez, y el desborde puede
-      empezar en el Bajo Piura a la misma hora que en la ciudad.
+      cifra de cuánto tarda el agua de la ciudad en llegar al Bajo Piura. En 2017, según INDECI, el río se
+      desbordó hacia las 06:00 del 27 de marzo en la ciudad, en Catacaos y en Cucungará (Cura Mori). Por eso,
+      el aviso para el Bajo Piura tiene que salir de las estaciones de aguas arriba, no de la ciudad.
     gaps: hora de cada rotura de defensa en 2017; Bernal, Vice, Bellavista de la Unión, Rinconada Llicuar y Sechura en 2017; Pedregal Grande y La Legua en 2023; impactos de 1983.
     rows:
       - kind: record
         year: "1998"
         flow: 4424
-        reference: Puente Sánchez Cerro, 12-mar-1998, caudal estimado (CAF)
+        estimated: true
+        reference: >-
+          Puente Sánchez Cerro, 12-mar-1998, caudal estimado (CAF). CENEPRED da otra cifra para 1998 en la
+          misma estación: 3 367 m³/s
         text: >-
           El río no se desbordó en la ciudad, pero hubo desbordes aguas abajo. Inundaciones prolongadas de
           viviendas en Cura Mori, Chato Chico y El Tallán; 2 300 evacuados en Cura Mori y 700 en La Arena.
@@ -28,6 +36,8 @@ areas:
         sources:
           - label: CAF, Las lecciones de El Niño, vol. V Perú (2000), p. 37, 61-62 y 163-164
             url: https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf
+          - label: CENEPRED, Potenciales impactos de inundaciones río Piura (ago-2015), lámina 2 (otra cifra)
+            url: https://sigrid.cenepred.gob.pe/sigridv3/documento/2654/descargar
       - kind: impact
         year: "2002"
         flow: 3642
@@ -38,7 +48,7 @@ areas:
           El caudal no tiene fecha exacta ni otra fuente que lo confirme.
         confidence: documented
         sources:
-          - label: ANA-DEPHM, estudio de puntos críticos del río Piura, p. 74 (caudal)
+          - label: ANA-DEPHM, Estudio de identificación de puntos críticos del río Piura (s. f.), p. 74 (caudal)
             url: https://sigrid.cenepred.gob.pe/sigridv3/documento/972/descargar
           - label: SENAMHI, Inventario de eventos de inundaciones, anexo C, p. 35 (damnificados)
             url: https://www.senamhi.gob.pe/load/file/01401SENA-99.pdf
@@ -47,22 +57,24 @@ areas:
         flow: 3468
         reference: Presa Los Ejidos, pico a las 12:00 del 27-mar-2017 (PECHP)
         text: >-
-          El Bajo Piura se inundó a la misma hora que la ciudad, no después: según INDECI, el desborde empezó
-          hacia las 06:00 en Catacaos, Cucungará (Cura Mori) y Pedregal, y a las 10:00 llegó a su punto crítico.
-          Antes, a las 04:00, el río ya rebasaba los sacos del dique de Simbilá. El muro de tierra de la margen
+          Según INDECI, el río se desbordó hacia las 06:00 del 27 de marzo en la ciudad, en Catacaos, en
+          Cucungará (Cura Mori) y en Pedregal Chico y Grande, y hacia las 10:00 el agua llegó a su punto crítico.
+          Según una crónica, a las 04:00 el río ya rebasaba los sacos del dique de Simbilá. El muro de tierra de la margen
           izquierda se rompió en cinco puntos (El Rancho, Pedregal, puente Independencia, Los Mores y Pan de
           Azúcar), de 61 a 140 m cada uno. Diez de los 14 centros poblados de Catacaos quedaron bajo el agua y
           Cura Mori se inundó por completo. Murieron 4 personas en Catacaos y Cura Mori, y 11 964 personas
           pasaron a 34 albergues. Áreas inundadas: El Tallán 33,83 km², Cura Mori 32,51 y Catacaos 27,39.
         confidence: documented
         sources:
-          - label: INDECI, Compendio Estadístico 2017, p. 28 (horas y albergues)
+          - label: INDECI, Boletín Estadístico Virtual de la Gestión Reactiva N.° 07 (jul-2017), p. 29 (horas)
+            url: https://portal.indeci.gob.pe/wp-content/uploads/2019/01/201708091706381.pdf
+          - label: INDECI, Compendio Estadístico 2017, p. 28 (albergues)
             url: https://cdn.www.gob.pe/uploads/document/file/1048401/20180227171454120200726-15599-1ptpifw.pdf
-          - label: INGEMMET, Informe técnico A6787, p. 43-50 (roturas del muro)
+          - label: INGEMMET, Informe técnico A6787 (2017), p. 43-50 (roturas del muro)
             url: https://sigrid.cenepred.gob.pe/sigridv3/documento/3969/descargar
           - label: ISET-International, Learning from El Niño Costero 2017, p. 25 (fallecidos)
             url: https://i-s-e-t.org/wp-content/uploads/Learning-from-El-Nino-Costero-2017-Opportunities-for-building-resilience-in-Peru.pdf
-          - label: R. Zapata, UDEP Hoy, 27-abr-2017
+          - label: R. Zapata, crónica en UDEP Hoy, 27-abr-2017 (dique de Simbilá)
             url: https://www.udep.edu.pe/hoy/2017/04/a-un-mes-de-la-inundacion-en-piura/
           - label: Testimonio en El Tiempo, 27-mar-2025
             url: https://eltiempo.pe/local/catacaos-desborde-del-rio-piura-2017-una-casona-y-el-techo-de-una-casa-deshabitada-salvo-vidas-lr/
@@ -99,17 +111,21 @@ areas:
             url: https://portal.indeci.gob.pe/wp-content/uploads/2023/03/INFORME-DE-EMERGENCIA-N%C2%BA-763-27MAR2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-55.pdf
   - id: ciudad
     title: Ciudad de Piura, Castilla y Veintiséis de Octubre
+    short: Ciudad
     station_code: "210503"
     note: >-
       Se compara con Puente Eguiguren, la estación de SENAMHI en la ciudad. Las cifras históricas se
-      midieron en Puente Sánchez Cerro o en la presa Los Ejidos (PECHP): son otros puntos del mismo río y
-      sus cifras no se comparan una a una con las de Eguiguren.
+      midieron en Puente Sánchez Cerro o en la presa Los Ejidos (PECHP): son otros puntos del mismo río, no
+      la misma medición que Eguiguren. Sirven de referencia.
     gaps: impactos de 1983 por distrito; caudal de 2023 en Eguiguren.
     rows:
       - kind: record
         year: "1998"
         flow: 4424
-        reference: Puente Sánchez Cerro, 12-mar-1998, caudal estimado (CAF)
+        estimated: true
+        reference: >-
+          Puente Sánchez Cerro, 12-mar-1998, caudal estimado (CAF). CENEPRED da otra cifra para 1998 en la
+          misma estación: 3 367 m³/s
         text: >-
           Las defensas del río en la ciudad, diseñadas para 4 000 m³/s, contuvieron el río. Colapsaron los
           puentes Bolognesi, San Miguel de Piura e Independencia por erosión en las bases. La ciudad se inundó
@@ -118,22 +134,25 @@ areas:
         sources:
           - label: CAF, Las lecciones de El Niño, vol. V Perú (2000), p. 36-37 y 61
             url: https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf
-          - label: ANA-DEPHM, estudio de puntos críticos del río Piura, p. 73
+          - label: CENEPRED, Potenciales impactos de inundaciones río Piura (ago-2015), lámina 2 (otra cifra)
+            url: https://sigrid.cenepred.gob.pe/sigridv3/documento/2654/descargar
+          - label: ANA-DEPHM, Estudio de identificación de puntos críticos del río Piura (s. f.), p. 73
             url: https://sigrid.cenepred.gob.pe/sigridv3/documento/972/descargar
       - kind: impact
         year: "2017"
         flow: 3468
         reference: Presa Los Ejidos, pico a las 12:00 del 27-mar-2017 (PECHP); media diaria en Sánchez Cerro 2 754,5
         text: >-
-          Según INDECI, el río se desbordó hacia las 06:00 en la ciudad, seis horas antes del pico. El agua no
+          Según INDECI, el río se desbordó hacia las 06:00 del 27 de marzo en la ciudad, seis horas antes del
+          pico. El agua no
           cabía bajo el puente Cáceres: el agua represada inundó Los Cocos del Chipe, la Universidad Nacional de Piura
           y el terminal de Castilla, pasó sobre el puente y salió por ambas márgenes. Llegó a la plaza de Armas
           (1,50 m en el centro) y al mercado de Castilla (1,20 m). Se cerraron los puentes entre Piura y Castilla.
         confidence: documented
         sources:
-          - label: INDECI, Compendio Estadístico 2017, p. 28 (hora)
-            url: https://cdn.www.gob.pe/uploads/document/file/1048401/20180227171454120200726-15599-1ptpifw.pdf
-          - label: INGEMMET, Informe técnico A6787, p. 38-40
+          - label: INDECI, Boletín Estadístico Virtual de la Gestión Reactiva N.° 07 (jul-2017), p. 29 (hora)
+            url: https://portal.indeci.gob.pe/wp-content/uploads/2019/01/201708091706381.pdf
+          - label: INGEMMET, Informe técnico A6787 (2017), p. 38-40
             url: https://sigrid.cenepred.gob.pe/sigridv3/documento/3969/descargar
           - label: PECHP, informe hidrometeorológico de marzo de 2017
             url: https://cdn.www.gob.pe/uploads/document/file/3274125/Informes%20T%C3%A9cnicos%20hidro%20N%C2%B0%2000003-2017.pdf
@@ -175,6 +194,7 @@ areas:
             url: https://portal.indeci.gob.pe/wp-content/uploads/2023/03/INFORME-DE-EMERGENCIA-N%C2%BA-763-27MAR2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-55.pdf
   - id: medio-piura
     title: Tambogrande y Medio Piura
+    short: Tambogrande
     station_code: "47E0522C"
     note: Se compara con la estación Tambogrande de SENAMHI. El COER usa además una estación del PECHP con valores distintos.
     gaps: impactos de 2026 en Tambogrande; caudales de 1998 y 2017 en Tambogrande.
@@ -186,7 +206,7 @@ areas:
         text: Máximo horario de la temporada 2023 en la estación de SENAMHI.
         confidence: documented
         sources:
-          - label: SENAMHI, API del Observatorio (serie horaria archivada por el observatorio)
+          - label: SENAMHI, serie horaria de marzo de 2023 archivada por el observatorio
             url: https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0522C/hydrogram?type=HOURLY&variable=FLOW&date=2023-03-15T12:00
       - kind: impact
         year: "2023"
@@ -206,10 +226,11 @@ areas:
         text: Mayor caudal horario archivado de la temporada 2025-2026, por encima del umbral naranja. Impactos en Tambogrande, sin dato verificado.
         confidence: documented
         sources:
-          - label: SENAMHI, API del Observatorio (serie horaria archivada por el observatorio)
+          - label: SENAMHI, serie horaria de marzo de 2026 archivada por el observatorio
             url: https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0522C/hydrogram?type=HOURLY&variable=FLOW&date=2026-03-15T12:00
   - id: bajo-chira
     title: Bajo Chira (Sullana, Marcavelica, Querecotillo, Amotape, Tamarindo, La Huaca, Vichayal, Colán)
+    short: Bajo Chira
     station_code: "47E0B1DE"
     note: >-
       Se compara con Puente Simón Rodríguez (Amotape). Los caudales de 2023 en esa estación vienen del archivo
@@ -256,7 +277,7 @@ areas:
         sources:
           - label: INDECI, Informe de Emergencia N.° 2186 (2023), p. 1
             url: https://portal.indeci.gob.pe/wp-content/uploads/2023/07/INFORME-DE-EMERGENCIA-N.%C2%BA-2186-27JUL2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-164-DEE.pdf
-          - label: SENAMHI, API del Observatorio (serie horaria archivada por el observatorio)
+          - label: SENAMHI, serie horaria de abril de 2023 archivada por el observatorio
             url: https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0B1DE/hydrogram?type=HOURLY&variable=FLOW&date=2023-04-18T12:00
       - kind: impact
         year: "2023"
@@ -281,9 +302,9 @@ areas:
           de Colán; según Correo, los alcaldes de Colán y Vichayal dispusieron la evacuación y habilitaron albergues.
         confidence: press
         sources:
-          - label: Correo, 2023
+          - label: Correo, 1-may-2023
             url: https://diariocorreo.pe/peru/piura-mas-de-mil-familias-estan-en-riesgo-al-colapsar-el-dique-1020-en-el-bajo-chira-peru-noticia/
-          - label: El Tiempo, 2023
+          - label: El Tiempo, 29-abr-2023
             url: https://eltiempo.pe/local/rotura-de-dique-en-el-bajo-chira-pone-en-riesgo-de-inundacion-a-pobladores/
-          - label: SENAMHI, API del Observatorio (serie horaria archivada por el observatorio)
+          - label: SENAMHI, serie horaria de abril de 2023 archivada por el observatorio
             url: https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0B1DE/hydrogram?type=HOURLY&variable=FLOW&date=2023-04-30T12:00

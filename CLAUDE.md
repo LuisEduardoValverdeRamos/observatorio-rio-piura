@@ -8,7 +8,7 @@ Master prompt del proyecto. Léelo completo antes de tocar cualquier archivo. Si
 
 Luis Valverde Ramos (politólogo, PUCP; investigador en la ESEG/JNE; de Pedregal Grande, Catacaos, Piura) construye un observatorio público, abierto y en tiempo casi real de las cuencas que afectan a Piura y al Bajo Piura, durante El Niño costero 2026-2027. ENFEN (Comunicado N.° 20-2026, 13-nov-2026) proyecta magnitud extraordinaria hasta febrero de 2027 con lluvias sobre lo normal en la costa norte. El 26-28 de noviembre de 2026 Piura ciudad se inundó por lluvia (117-163 mm en una noche, la mayor tormenta desde 2017) y el río Chira superó su umbral rojo en Pte. Simón Rodríguez. El río Piura todavía no es la amenaza para el Bajo Piura; lo será cuando la lluvia se mueva a la cuenca alta.
 
-El objetivo no es replicar el mapa de SENAMHI. SENAMHI ya mide y publica. Lo que no existe y este proyecto construye es **traducibilidad**: convertir un número de caudal en (a) un estado entendible, (b) un impacto concreto en un lugar concreto, (c) una acción y un tiempo ("en 8-12 h el río pasa la ciudad; Catacaos, atentos esta noche"), y (d) que eso llegue por WhatsApp a gente que nunca va a abrir un dashboard. Además: archivo histórico de la temporada (SENAMHI solo devuelve ~3 días) y visibilizar el vacío de medición del Bajo Piura.
+El objetivo no es replicar el mapa de SENAMHI. SENAMHI ya mide y publica. Lo que no existe y este proyecto construye es **traducibilidad**: convertir un número de caudal en (a) un estado entendible, (b) un impacto concreto en un lugar concreto, (c) una acción y un tiempo ("el pico llegaría a la ciudad esta noche, estimación del observatorio; Catacaos, atentos"), y (d) que eso llegue por WhatsApp a gente que nunca va a abrir un dashboard. Además: archivo histórico de la temporada (SENAMHI solo devuelve ~3 días) y visibilizar el vacío de medición del Bajo Piura.
 
 Hay vidas en juego. Esto obliga a rigor, no a velocidad ciega: todo dato lleva fuente y hora; nada se inventa.
 
@@ -70,7 +70,7 @@ Definimos cuatro capas de traducción. Cada feature del sitio debe ubicarse en u
 
 1. **Número → estado.** Caudal actual contra umbrales oficiales (normal / amarillo / naranja / rojo), porcentaje del siguiente umbral, tendencia (Δ en 1 h, 3 h, 6 h), comparación con lo normal para la fecha y con los máximos de 1998, 2017 y 2023.
 2. **Estado → impacto local.** Para cada localidad del Bajo Piura y del Bajo Chira: qué pasó históricamente a qué caudal (2017: desborde con >2 500 m³/s en Sánchez Cerro; 2023: Yaku; 1998; 1983). Formato tipo "declaraciones de impacto" del NWS de EE. UU.: "A 1 900 m³/s en Eguiguren, históricamente: X". Requiere investigación documental seria (informes INDECI, CENEPRED, prensa, testimonios) y se publica con fuente por afirmación.
-3. **Impacto → tiempo.** Tiempos de tránsito entre estaciones (SENAMHI DZ01 estima 8-12 h de Puente Ñácara a la ciudad; ciudad-Catacaos: sin cifra oficial, hay que estimarla con eventos pasados y validarla con PECHP/SENAMHI DZ01). Resultado: "si Ñácara entra en naranja ahora, la ciudad lo ve entre las 02:00 y las 06:00".
+3. **Impacto → tiempo.** Tiempos de tránsito entre estaciones (no hay cifra oficial de SENAMHI de Puente Ñácara a la ciudad: la de «8-12 h» no tiene fuente; lo observado en 2026 está en `pipeline/config/transit.yml` y `docs/tiempos-transito.md`; ciudad-Catacaos: sin cifra oficial, hay que estimarla con eventos pasados y validarla con PECHP/SENAMHI DZ01). Resultado: "si Ñácara entra en naranja ahora, la ciudad lo ve entre las 02:00 y las 06:00".
 4. **Impacto → acción.** Qué hacer y a quién llamar según el nivel: COER Piura, Defensa Civil de cada municipalidad, rutas de evacuación conocidas, albergues. Todo verificado con la autoridad; nada inventado.
 
 Transversal: **el dato debe viajar**. Boletín de texto plano (copiable a WhatsApp), imagen PNG de una sola pantalla para compartir, y opcionalmente canal de WhatsApp / bot de Telegram / cuenta en X.
@@ -213,7 +213,7 @@ observatorio-piura/
 🌊 OBSERVATORIO RÍO PIURA — {fecha} {hora}
 Río Piura en la ciudad (Pte. Eguiguren): {valor} m³/s — {ESTADO}. Alerta amarilla desde 900.
 Tendencia: {subiendo/estable/bajando} ({delta} en 3 h).
-Chulucanas (Ñácara, 8-12 h aguas arriba): {valor} m³/s — {ESTADO}, {tendencia}.
+Chulucanas (Ñácara, aguas arriba): {valor} m³/s — {ESTADO}, {tendencia}.
 Tambogrande: {valor} m³/s — {ESTADO}.
 Río Chira en Amotape: {valor} m³/s — {ESTADO}. Umbral rojo 1 300.
 Poechos: {pct}% ({fecha}).
@@ -221,7 +221,7 @@ Aviso SENAMHI vigente: {titulo o "ninguno"}.
 Fuente: SENAMHI/PECHP. Datos sujetos a revisión. Más: {url}
 ```
 
-**Glosario** (`site/glosario.html`): caudal, m³/s, umbral, tendencia, tiempo de tránsito, con comparaciones concretas ("1 000 m³/s = 400 piscinas olímpicas por minuto").
+**Glosario** (`site/glosario.html`): caudal, m³/s, umbral, tendencia, tiempo de tránsito, con comparaciones concretas ("1 000 m³/s = 24 piscinas olímpicas por minuto").
 
 ---
 

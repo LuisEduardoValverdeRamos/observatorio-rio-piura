@@ -5,40 +5,43 @@
 <title>Bajo Piura · Observatorio Río Piura</title>
 <meta name="description" content="Mapa del río Piura de la ciudad al mar, por Catacaos, Cura Mori, El Tallán, La Arena, La Unión y Sechura: cómo está el río en la ciudad y qué viene de aguas arriba.">
 <!--@include head.html-->
+<script>window.obsLatest = fetch("data/latest.json", { cache: "no-cache" }).catch(function () { return null; });</script>
 </head>
 <body class="page">
 <!--@include header.html-->
-
+<div class="wrap">
+  <nav class="breadcrumb" aria-label="Ruta"><a href="./">Mapa</a> <span aria-hidden="true">›</span> Bajo Piura</nav>
+</div>
 <main id="contenido">
   <section class="band band-top">
     <div class="wrap">
       <h1>Bajo Piura</h1>
       <div class="banner" id="stale" role="alert" hidden></div>
       <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
+      <p class="bajo-sum" id="bajo-sum" hidden></p>
+      <div id="rain-notice"></div>
       <div class="bajo-cols">
         <section class="bajo-a" id="bajo" hidden>
           <h2>El río en la ciudad</h2>
           <div id="bajo-city"></div>
         </section>
+        <!-- En el celular, lo que viene de aguas arriba va antes del mapa (orden de .bajo-cols en style.css). -->
+        <section class="bajo-up" id="bajo-more" hidden>
+          <h2>Lo que viene de aguas arriba</h2>
+          <div id="bajo-up"></div>
+        </section>
         <figure class="map-fig bajo-fig">
           <!--@include mapa-bajo.svg-->
           <figcaption>
-            <span class="map-key"><span class="dot s-normal"></span>Normal</span>
-            <span class="map-key"><span class="dot s-amarillo"></span>Amarillo</span>
-            <span class="map-key"><span class="dot s-naranja"></span>Naranja</span>
-            <span class="map-key"><span class="dot s-rojo"></span>Rojo</span>
-            <span class="map-key"><span class="dot s-none"></span>Sin dato reciente o sin umbral</span>
-            <span class="map-key"><span class="dot s-rojo old"></span>Borde punteado: color del último dato, sin dato reciente</span>
+            <span class="map-key" id="bajo-key" hidden></span>
             <span class="map-credit">El punto es la estación Puente Eguiguren, con el color de su estado según los umbrales de SENAMHI. La laguna Ramón va en un azul más claro: no siempre tiene agua. Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.</span>
           </figcaption>
         </figure>
         <section class="bajo-b">
-          <!-- Solo esta parte depende de los datos; el texto de 2017 y los enlaces se ven aunque falle la carga. -->
-          <div id="bajo-more" hidden>
-            <h2>Lo que viene de aguas arriba</h2>
-            <div id="bajo-up"></div>
-          </div>
+          <!-- Esta parte no depende de los datos: el texto de 2017, la comparación y los enlaces se ven aunque falle la carga. -->
           <p>No hay cifra de cuánto tarda el agua de la ciudad en llegar al Bajo Piura. En 2017, según <a href="https://portal.indeci.gob.pe/wp-content/uploads/2019/01/201708091706381.pdf" rel="noopener">INDECI</a>, el río se desbordó hacia las 06:00 del 27 de marzo en la ciudad, en Catacaos y en Cucungará (Cura Mori). Por eso, el aviso para el Bajo Piura tiene que salir de las estaciones de aguas arriba, no de la ciudad.</p>
+          <!-- Cifras de pipeline/config/impacts.yml (zona bajo-piura); tests/test_pipeline.py comprueba que coincidan. -->
+          <p id="bajo-compare">Para comparar, con caudales del PECHP en Puente Sánchez Cerro, otro punto del río en la ciudad (no se comparan una a una con los de Puente Eguiguren): en marzo de 2023, con 1 664 m³/s, no se encontró desborde del río en el Bajo Piura y los daños vinieron sobre todo de la lluvia (<a href="https://portal.indeci.gob.pe/wp-content/uploads/2023/03/INFORME-DE-EMERGENCIA-N%C2%BA-763-27MAR2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-55.pdf" rel="noopener">INDECI</a>); el 31 de marzo de 2017, cuatro días después del pico, con 1 909 m³/s de media diaria, el agua volvió a centros poblados de Catacaos por brechas abiertas en las defensas (<a href="https://es.mongabay.com/2017/04/emergencia-piura-balance-mes-funesto-norte-del-peru/" rel="noopener">Mongabay</a>).</p>
           <p class="more"><a href="impactos.html#bajo-piura">Qué pasó en el Bajo Piura en crecidas anteriores</a><br><a href="que-hacer.html">Qué hacer y teléfonos</a></p>
         </section>
       </div>

@@ -20,11 +20,44 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    # actions: read solo para listar las corridas anteriores de este flujo (paso «Cambios fuera de data/»).
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      # Los tests corren antes de publicar solo si cambió algo fuera de data/: los commits horarios de datos se
+      # publican sin esperar tests, para que un test roto no deje el sitio sin datos nuevos. Se compara con el
+      # commit de la última corrida de este flujo que terminó (bien o con error), no solo con el commit anterior al
+      # push: si un push con código se canceló porque llegó otro (concurrency), sus cambios se prueban en la corrida
+      # siguiente. Si no se puede saber qué cambió, se prueba.
+      - name: Cambios fuera de data/
+        id: cambios
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          terminada='[.[] | select(.status == "completed" and (.conclusion == "success" or .conclusion == "failure"))][0].headSha // empty'
+          base=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow fetch.yml --branch main --limit 30 --json headSha,status,conclusion --jq "$terminada" 2>/dev/null || true)
+          [ -n "$base" ] || base="${BEFORE:-}"
+          tests=si
+          if [ -n "${base//0/}" ] && { git cat-file -e "$base^{commit}" 2>/dev/null || git fetch --quiet --no-tags --depth=1 origin "$base"; }; then
+            cambios=$(git diff --name-only "$base" HEAD | grep -v '^data/' || true)
+            if [ -z "$cambios" ]; then
+              tests=no
+              echo "Desde ${base:0:7} solo cambió data/: se publica sin correr los tests."
+            else
+              echo "Desde ${base:0:7} cambió (fuera de data/):"
+              echo "$cambios" | sed -n "1,30p"
+            fi
+          else
+            echo "No se pudo saber qué cambió desde la última publicación: se corren los tests."
+          fi
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v7
         with:
@@ -33,6 +66,19 @@ jobs:
           cache-dependency-path: pipeline/requirements.txt
 
       - run: pip install -r pipeline/requirements.txt
+
+      # node también lo usa pytest (tests/test_paridad_js.py compara el boletín con site/js/comun.js).
+      - uses: actions/setup-node@v7
+        if: steps.cambios.outputs.tests == 'si'
+        with:
+          node-version: "24"
+
+      - name: Tests del pipeline y del sitio
+        if: steps.cambios.outputs.tests == 'si'
+        run: |
+          pip install pytest
+          python -m pytest -q
+          node --test "tests/js/*.test.mjs"
 
       - name: Generar la imagen del boletín
         # data/boletin.png no se versiona; se dibuja aquí con los datos ya guardados en data/latest.json.

@@ -54,9 +54,9 @@ def test_open_page_is_linked_after_avisos_and_que_hacer(tmp_path, monkeypatch):
     _config_file(tmp_path, monkeypatch, **OPEN)
     out = build_site.build(tmp_path / "sitio")
     index = (out / "index.html").read_text(encoding="utf-8")
-    # En el menú, en el grupo «Ahora», después de «Avisos»; en el pie, después de «Qué hacer».
-    assert re.search(r'href="avisos\.html">Avisos</a></li>\s*<li><a href="reportar\.html">Reportar</a></li>', index)
-    assert re.search(r'href="que-hacer\.html">Qué hacer y teléfonos</a></li>\s*<li><a href="reportar\.html">Reportar qué pasó en su zona</a></li>', index)
+    # En el menú, en el grupo «Ahora», después de «Avisos de SENAMHI»; en el pie, después de «Qué hacer».
+    assert re.search(r'href="avisos\.html">Avisos de SENAMHI</a></li>\s*<li><a href="reportar\.html">Reportar</a></li>', index)
+    assert re.search(r'href="que-hacer\.html">Qué hacer y teléfonos</a></li>\s*<li><a href="reportar\.html">Reportar</a></li>', index)
     page = (out / "reportar.html").read_text(encoding="utf-8")
     assert 'href="reportar.html" aria-current="page"' in page
     assert "noindex" not in page and "Página en preparación" not in page

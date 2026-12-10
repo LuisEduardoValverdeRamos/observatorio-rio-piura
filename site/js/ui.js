@@ -150,5 +150,22 @@
     // Un navegador sin <dialog> no puede mostrar la guía: el botón no aparece.
     document.querySelectorAll("[data-guide-open]").forEach((b) => { b.hidden = true; });
   }
+
+  // Copia para abrir el sitio sin conexión (sw.js, red primero; cómo desactivarlo está en sw.js). Se registra al
+  // terminar de cargar la página, para no competir con ella. Al service worker que controla la página se le pasa
+  // lo que la página ya bajó, y otra vez cuando lo reemplaza uno nuevo (primera visita o versión nueva del sitio,
+  // que empieza con sus copias vacías): así la página que se está viendo queda guardada. Sin service worker
+  // (navegador viejo, http) el sitio funciona igual.
+  if ("serviceWorker" in navigator) {
+    const save = () => {
+      const sw = navigator.serviceWorker.controller;
+      const urls = [location.href.split("#")[0], ...performance.getEntriesByType("resource").map((e) => e.name)];
+      if (sw) sw.postMessage({ type: "guardar", urls });
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", save);
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").then(save).catch(() => { /* sin copia: la página sigue igual */ });
+    });
+  }
   paint();
 })();

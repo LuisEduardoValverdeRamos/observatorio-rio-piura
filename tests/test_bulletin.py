@@ -111,3 +111,27 @@ def test_image_renders_with_stale_stations(tmp_path):
     out = tmp_path / "boletin.png"
     render_png(latest, out)
     assert out.stat().st_size > 10_000
+
+
+def test_warnings_follow_the_river_order_and_the_city_names_its_own():
+    """Los avisos van como en el sitio: Piura, Chira y el Tumbes al final (el primero que se recorta), y la
+    ciudad nombra su propio aviso aunque esté en normal (revisión del 10-dic: salía El Tigre y no Eguiguren)."""
+    data = json.loads((FIXTURES / "latest.json").read_text(encoding="utf-8"))
+    base = data["hydro_warnings"][0]
+    def aviso(number, station, river, level):
+        return {**base, "number": number, "station": station, "level": level, "level_text": level.upper(),
+                "title": f"INCREMENTO DEL CAUDAL DEL RÍO {river} - ESTACIÓN {station}"}
+    data["hydro_warnings"] = [
+        aviso(1903, "EL TIGRE", "TUMBES", "amarillo"),
+        aviso(1901, "PTE. SIMÓN RODRÍGUEZ", "CHIRA", "naranja"),
+        aviso(1895, "PTE. EGUIGUREN", "PIURA", "amarillo"),
+        aviso(1891, "TAMBOGRANDE", "PIURA", "naranja"),
+    ]
+    for s in data["stations"]:
+        if s["code"] == "210503":
+            s.update({"status": "normal", "next_threshold": "yellow", "pct_next": 93.0})
+    text = render_bulletin(Latest.model_validate(data))
+    avisos = [ln for ln in text.splitlines() if ln.startswith("• Ríos: aviso")]
+    assert [ln.split("N.° ")[1][:4] for ln in avisos] == ["1891", "1895", "1901"]
+    assert "• Ríos: otro aviso en la página Avisos del sitio" in text
+    assert "• Aviso de SENAMHI para esta estación: N.° 1895 (amarillo)" in text
