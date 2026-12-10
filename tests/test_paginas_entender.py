@@ -153,3 +153,18 @@ def test_river_page_gives_the_sample_and_the_sea(site):
     assert "2\u00a0945\u00a0m³/s" in page and "3\u00a0200" not in page and "N.%C2%BA-2186" in page and "2028" not in page
     assert "201708091706381.pdf" in page and "Pte. Simón" not in page
 
+
+def test_glossary_terms_have_ids_and_the_map_buttons_link_to_them(site):
+    page = read(site, "glosario.html")
+    ids = re.findall(r'<dt id="([\w-]+)">', page)
+    toc = re.findall(r'href="#([\w-]+)"', re.search(r'<nav class="toc".*?</nav>', page, re.S).group(0))
+    assert toc == ids and len(ids) == len(set(ids))
+    for term in ("en-vivo", "sin-dato", "estimacion", "aviso-de-rios", "mapa-senamhi"):
+        assert term in ids
+    js = (Path(build_site.ROOT) / "site" / "js" / "principal.js").read_text(encoding="utf-8")
+    gloss = re.search(r"const GLOSS_ID = \{(.*?)\};", js).group(1)
+    for anchor in re.findall(r':\s*"([\w-]+)"', gloss):
+        assert anchor in ids, anchor
+    assert 'href="glosario.html#${GLOSS_ID[key]}"' in js
+    # Chulucanas está en la cuenca media; los niveles usan 5 cm para la tendencia.
+    assert "5\u00a0cm" in page and "cuenca media (Chulucanas" in page

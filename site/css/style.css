@@ -1026,6 +1026,9 @@ details.raw code { display: block; font-size: 12px; line-height: 16px; overflow-
 .prose li { margin: 0 0 8px; }
 .prose dl { margin: 0; }
 .prose dt { font-weight: 600; font-size: 20px; line-height: 28px; margin-top: 24px; }
+/* Glosario: cada término tiene su id (enlaces desde los «i» de la portada); el elegido se marca. */
+.prose dt { scroll-margin-top: 8px; }
+.prose dt:target { box-shadow: inset 4px 0 0 var(--brand); padding-left: 12px; }
 .prose dd { margin: 8px 0 0; }
 .zone-places { display: block; margin-top: 4px; font-size: 15px; font-weight: 400; color: var(--muted); }
 
