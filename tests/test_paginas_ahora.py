@@ -105,3 +105,47 @@ def test_old_rain_day_cache_without_fetch_time_still_validates(cache):
     }), encoding="utf-8")
     day = run.fetch_rain_day(None, lima(10, 9), run.SourceTracker(lima(10, 9)))
     assert day.reporting == 1 and day.fetched_at_utc is None
+
+
+def zone_of(code: str, district: str, cfg: dict) -> str | None:
+    """La regla de zoneOf (site/js/app.js): «otras» por código, luego por código (completo o hasta antes de
+    un «_»), luego por distrito sin tildes."""
+    import unicodedata
+
+    plain = lambda text: unicodedata.normalize("NFD", text).encode("ascii", "ignore").decode().upper().strip()
+    listed = lambda z: any(code == str(c) or code.startswith(f"{c}_") for c in z.get("stations") or [])
+    if listed(cfg["other"]):
+        return None
+    for z in cfg["zones"]:
+        if listed(z):
+            return z["id"]
+    for z in cfg["zones"]:
+        if any(plain(d) == plain(district) for d in z.get("districts") or []):
+            return z["id"]
+    return None
+
+
+@pytest.mark.parametrize(
+    ("code", "district"),
+    [
+        # Códigos y distritos como los publicó SENAMHI en rain_day (historial de data/latest.json).
+        ("P-5.1753_-80.6165_MIRAFLORES", "MIRAFLORES"),  # 27-nov: con este distrito iba a «Otras estaciones»
+        ("P-5.1753_-80.6165_MIRAFLORES", "CASTILLA"),
+        ("105063", "CATACAOS"),  # San Miguel
+        ("105012", "BERNAL"),
+        ("105105", "SECHURA"),  # Chusis
+    ],
+)
+def test_city_and_lower_piura_rain_stations_go_to_their_zone(code, district):
+    cfg = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8"))
+    assert zone_of(code, district, cfg) == "ciudad-bajo-piura"
+
+
+def test_no_rain_station_code_is_in_two_zones():
+    cfg = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8"))
+    seen = {}
+    for z in [*cfg["zones"], {"id": "otras", **cfg["other"]}]:
+        for c in z.get("stations") or []:
+            assert isinstance(c, str), f"{c!r} debe ir entre comillas en rain_zones.yml"
+            assert c not in seen, f"{c} está en {seen[c]} y en {z['id']}"
+            seen[c] = z["id"]
