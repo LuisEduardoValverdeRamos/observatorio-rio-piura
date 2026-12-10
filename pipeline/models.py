@@ -340,7 +340,13 @@ class Latest(BaseModel):
     rain_now: list[RainNow] = []
     rain_day: RainDay | None = None
     hydro_warnings: list[HydroWarning]
+    # Una respuesta vacía no borra los avisos confirmados hace menos de 6 h: se conservan sin confirmar
+    # hasta una segunda respuesta (run.hold_warnings). confirmed_utc: última respuesta con avisos.
+    hydro_warnings_unconfirmed: bool = False
+    hydro_warnings_confirmed_utc: datetime | None = None
     weather_warnings: list[WeatherWarning]
+    weather_warnings_unconfirmed: bool = False
+    weather_warnings_confirmed_utc: datetime | None = None
     sources: list[SourceStatus]
     contacts: list[Contact] = []
     actions: list[Action] = []
