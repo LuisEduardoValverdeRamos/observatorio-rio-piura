@@ -691,6 +691,7 @@ function selectRain(code, { fromList = false } = {}) {
 function renderRain(data) {
   const list = rainDayList(data);
   $("rain-summary").innerHTML = rainSummaryHtml(data, list);
+  $("rain-summary-sec").hidden = false;
   const cfg = rainZones();
   const views = rainViews(data, list, cfg, rainGeo());
   const modes = rainModes(data, list, views);

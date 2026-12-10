@@ -18,7 +18,6 @@
       <h1>Lluvia</h1>
       <div class="banner" id="stale" role="alert" hidden></div>
       <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
-      <div id="rain-summary"></div>
       <div id="rain-notice"></div>
       <!-- Mapa de lluvia: lo llena lluvia.js; sin JavaScript queda oculto y vale el aviso de arriba. -->
       <section class="rmap" id="rain-body" aria-labelledby="h-rmap" hidden>
@@ -45,6 +44,11 @@
             <p class="small muted" id="rm-list-note" hidden>Las estaciones con el mismo nombre son estaciones distintas de SENAMHI: se distinguen por su código. «Automática» es la que también da la lluvia de cada hora.</p>
           </div>
         </div>
+      </section>
+      <!-- El mapa va primero; el resumen en palabras, debajo. -->
+      <section class="rsum" id="rain-summary-sec" aria-labelledby="rs-h" hidden>
+        <h2 id="rs-h">En resumen</h2>
+        <div id="rain-summary"></div>
       </section>
       <section class="rzones" id="rain-zones-sec" aria-labelledby="rz-h" hidden>
         <h2 id="rz-h">Por zona</h2>

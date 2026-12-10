@@ -1055,6 +1055,8 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .rm-val { font-weight: 600; white-space: nowrap; text-align: right; }
 .rm-word { grid-column: 2 / 4; font-size: 12px; line-height: 16px; color: var(--ink-2); }
 .rm-more { margin-top: 8px; min-height: 44px; }
+.rsum { margin-top: 32px; }
+.rsum h2 { margin-bottom: 8px; }
 .rzones { margin-top: 32px; }
 .rzones h2 { margin-bottom: 8px; }
 .rz-list { list-style: none; padding: 0; margin: 0 0 8px; max-width: 44rem; }
