@@ -233,7 +233,9 @@ function lastTrend(s) {
   const ref = at.has(t0 - 6 * HOUR_MS) ? at.get(t0 - 6 * HOUR_MS) : at.get(t0 - 3 * HOUR_MS);
   if (ref === undefined) return null;
   const floor = Math.max(0.05 * Math.abs(v0), s.unit === "m" ? 0.05 : 5);
-  const d = v0 - ref;
+  // El cambio se redondea a tres decimales antes de compararlo, como en el pipeline (derive.trend): sin eso,
+  // un cambio justo en el piso (0,30 − 0,25 m) da 0,0499… en coma flotante y no cuenta.
+  const d = Math.round((v0 - ref) * 1000) / 1000;
   return d >= floor ? "subiendo" : d <= -floor ? "bajando" : "estable";
 }
 

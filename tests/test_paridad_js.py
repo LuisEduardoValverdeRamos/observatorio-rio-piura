@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from pipeline.bulletin import text
-from pipeline.models import Latest
+from pipeline.models import Latest, StationState
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "latest.json"
@@ -164,3 +164,32 @@ def test_los_casos_cubren_las_reglas():
     assert ("210503", 5) in seen["old"]
     assert any(code == "47E0415A" for code, _ in seen["arrival"]) and "47E0415A" in seen["rising"]
 
+
+def _trend_station(base: dict, unit: str, prev: float, last: float) -> dict:
+    s = deepcopy(base)
+    s["unit"], s["variable"] = unit, ("level" if unit == "m" else "flow")
+    t0 = datetime.fromisoformat(s["time_local"])
+    stamps = [(t0 - timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M") for h in range(6, -1, -1)]
+    s["series_72h"] = [[stamps[0], prev], *[[t, None] for t in stamps[1:-1]], [stamps[-1], last]]
+    s["value"] = last
+    return s
+
+
+def test_pisos_de_tendencia_iguales_en_el_borde():
+    """Cambios en 6 horas justo en el piso de D09 (5 cm, 5 m³/s o el 5 % del valor). Con los valores de la serie
+    (dos decimales), la resta en coma flotante queda a veces apenas por debajo del piso: el pipeline redondea el
+    cambio a tres decimales antes de comparar (derive.trend) y el sitio tiene que hacer lo mismo."""
+    base = json.loads(FIXTURE.read_text(encoding="utf-8"))["stations"][0]
+    pairs = []
+    for i in range(1, 400):
+        last = i / 100
+        pairs += [("m", round(last - 0.05, 2), last), ("m", round(last + 0.05, 2), last)]
+    for i in range(500, 12000, 7):
+        last = i / 100
+        floor = max(0.05 * last, 5.0)
+        pairs += [("m3/s", round(last - floor, 2), last), ("m3/s", round(last + floor, 2), last)]
+    stations = [_trend_station(base, unit, prev, last) for unit, prev, last in pairs if prev >= 0]
+    want = [text.last_trend(StationState.model_validate(s)) for s in stations]
+    got = site_view([], stations)["tendencias"]
+    differences = [f"{s['unit']}: {s['series_72h'][0][1]} → {s['value']}: boletín {w}, sitio {g}" for s, w, g in zip(stations, want, got) if w != g]
+    assert not differences, f"{len(differences)} de {len(stations)}:\n" + "\n".join(differences[:20])
