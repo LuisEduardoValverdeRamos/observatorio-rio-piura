@@ -158,6 +158,13 @@ def site(tmp_path_factory):
     return build(tmp_path_factory.mktemp("ahora") / "sitio")
 
 
+def test_pages_ask_for_latest_json_from_head(site):
+    # Como la portada: latest.json se pide en <head>, antes que los scripts; startData usa esa respuesta.
+    for name in ["index.html", "bajo-piura.html", "lluvia.html", "avisos.html"]:
+        head = (site / name).read_text(encoding="utf-8").split("</head>")[0]
+        assert 'window.obsLatest = fetch("data/latest.json"' in head, name
+
+
 def test_lower_piura_page_has_summary_rain_notice_and_order(site):
     page = (site / "bajo-piura.html").read_text(encoding="utf-8")
     assert 'id="bajo-sum"' in page and '<div id="rain-notice"></div>' in page
