@@ -334,8 +334,63 @@ function renderWarnings(data) {
 
 // ---------- Gráficos por río ----------
 
-// Una línea por grupo: el peor estado, dónde y si sube; después, lo que sube, lo que el mapa de
-// SENAMHI muestra distinto y lo que no tiene dato reciente. Devuelve la etiqueta y el texto.
+// El umbral más alto de SENAMHI que la estación pasó en la serie (pts: [[t, v]], ya recortada a las 72 horas
+// del gráfico), con la regla del pipeline (D08): un dato igual o mayor que el umbral lo pasa. Devuelve el
+// nivel, cada tramo sobre ese umbral (primera y última hora sobre él), el máximo y si el último dato
+// sigue sobre él; null si no pasó ninguno. Un hueco de más de 3 horas corta un tramo, como en el gráfico.
+function crossings(pts, th) {
+  const vals = pts.filter(([, v]) => v !== null && v !== undefined);
+  const keys = TH_KEYS.filter((k) => th && th[k] !== null && th[k] !== undefined && vals.some(([, v]) => v >= th[k]));
+  if (!keys.length) return null;
+  const key = keys.reduce((a, k) => (th[k] > th[a] ? k : a));
+  const runs = [];
+  let run = null, prev = null;
+  for (const [t, v] of vals) {
+    if (v < th[key]) run = null;
+    else if (run && t - prev <= 3 * HOUR_MS) { run.to = t; if (v > run.max) Object.assign(run, { max: v, maxAt: t }); }
+    else runs.push(run = { from: t, to: t, max: v, maxAt: t });
+    prev = t;
+  }
+  const top = runs.reduce((a, r) => (r.max > a.max ? r : a));
+  const last = vals[vals.length - 1][0];
+  return {
+    key, level: TH_NAME[key], value: th[key], runs, max: top.max, maxAt: top.maxAt,
+    first: vals[0][0], last, ongoing: runs[runs.length - 1].to === last,
+  };
+}
+
+// «Pasó el rojo del 8 dic 16:00 al 10 dic 03:00 (máx. 2 379 m³/s)». live: la estación tiene dato al día (si
+// no, un tramo que llega al último dato se cuenta hasta ese dato). Sin punto final. Texto plano.
+function crossingText(c, unit, live = true) {
+  const at = (t) => `${day(t)} ${hour(t)}`;
+  const max = `máx. ${val(c.max, unit)}`;
+  const span = (r) => (r.from === r.to ? `el ${at(r.from)}` : `del ${at(r.from)} al ${at(r.to)}`);
+  const n = c.runs.length;
+  if (n === 1) {
+    const r = c.runs[0];
+    // Sobre el umbral desde el primer dato del gráfico: no se sabe desde cuándo.
+    const since = r.from === c.first ? "desde antes del comienzo del gráfico" : `desde el ${at(r.from)}`;
+    if (c.ongoing && live) return `Sobre el ${c.level} ${since} (${max})`;
+    if (c.ongoing) return `Estaba sobre el ${c.level} ${since} hasta su último dato, el ${at(r.to)} (${max})`;
+    if (r.from === c.first) return `Estuvo sobre el ${c.level} ${since} hasta el ${at(r.to)} (${max})`;
+    return `Pasó el ${c.level} ${span(r)} (${max})`;
+  }
+  return `Pasó el ${c.level} ${COUNT_WORD[n] || n} veces entre el ${at(c.runs[0].from)} y el ${at(c.runs[n - 1].to)} (${max})`;
+}
+
+// Lo más alto de las 72 horas del gráfico, si fue más que el estado que se muestra ahora («Pasó el rojo…»
+// en una estación que hoy está en naranja). null si no.
+function pastCrossing(s, data) {
+  if (!hasThresholds(s)) return null;
+  const { tMin, tMax } = window72();
+  const c = crossings(seriesOf(s).filter(([t]) => t >= tMin && t <= tMax), s.thresholds);
+  const now = toneOf(s, data) === "none" ? 0 : LEVEL_RANK[s.status] || 0;
+  return c && LEVEL_RANK[c.level] > now ? c : null;
+}
+
+// Una línea por grupo: el peor estado, dónde y si sube; después, el umbral más alto que pasó una estación en
+// las 72 horas si fue más que ese estado, lo que sube, lo que el mapa de SENAMHI muestra distinto y lo que no
+// tiene dato reciente. Cada estación se nombra una vez donde se puede. Devuelve la etiqueta y el texto.
 function groupSummary(list, data) {
   const live = list.filter((s) => isLive(s, data));
   // Cuentan para el peor estado las estaciones al día con umbral y las que se cortaron en color (D49).
@@ -344,22 +399,35 @@ function groupSummary(list, data) {
   const all = (n) => (n > 1 ? `sus ${COUNT_WORD[n] || n} estaciones` : list[0].name);
   const named = (s) => (isOldAlert(s, data) ? `${s.name} (último dato ${atTime(s.time_local)})` : s.name);
   const parts = [];
-  let state = NO_STATUS, tone = "none", lead = null, stale = false;
+  let state = NO_STATUS, tone = "none", lead = null, stale = false, worstRank = 0;
+  // «; pasó el rojo del 8 dic 16:00 al 10 dic 03:00 (máx. 2 379 m³/s)» después de la estación que encabeza.
+  const passed = (s) => {
+    const c = pastCrossing(s, data);
+    return c && LEVEL_RANK[c.level] > worstRank ? crossingText(c, s.unit, isLive(s, data)) : "";
+  };
+  const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
   if (rated.length) {
     const worst = rated.reduce((w, s) => (LEVEL_RANK[s.status] > LEVEL_RANK[w] ? s.status : w), "normal");
     const top = rated.filter((s) => s.status === worst);
     state = STATUS[worst];
     tone = worst;
     stale = top.every((s) => isOldAlert(s, data));
+    worstRank = LEVEL_RANK[worst];
+    lead = top.length === 1 ? top[0] : null;
+    const extra = lead && passed(lead) ? `; ${lower(passed(lead))}` : "";
     if (worst === "normal") {
+      // Una sola estación normal con umbral: su tendencia y cuánto le falta, en la misma oración
+      // («NORMAL en El Tigre, subiendo (99 % del umbral amarillo)»), sin volver a nombrarla después.
       const withTh = list.filter(hasThresholds).length;
-      parts.push(`en ${rated.length === list.length ? all(list.length)
-        : rated.length === withTh && withTh > 1 ? `sus ${COUNT_WORD[withTh] || withTh} estaciones con umbral`
-        : listJoin(top.map((s) => s.name))}.`);
+      const pct = lead && lead.next_threshold && lead.pct_next !== null && lead.pct_next !== undefined
+        ? ` (${num(lead.pct_next)}${NBSP}% del umbral ${TH_NAME[lead.next_threshold]})` : "";
+      parts.push(lead ? `en ${lead.name}${lead.trend.label ? `, ${lead.trend.label}` : ""}${pct}${extra}.`
+        : `en ${rated.length === list.length ? all(list.length)
+          : rated.length === withTh && withTh > 1 ? `sus ${COUNT_WORD[withTh] || withTh} estaciones con umbral`
+          : listJoin(top.map((s) => s.name))}.`);
     } else {
-      lead = top.length === 1 ? top[0] : null;
-      if (lead && isOldAlert(lead, data)) parts.push(`en ${where(lead)} ${atTime(lead.time_local)}; sin dato desde entonces.`);
-      else parts.push(`en ${lead ? where(lead) : listJoin(top.map(named))}${lead && lead.trend.label ? `, ${lead.trend.label}` : ""}.`);
+      if (lead && isOldAlert(lead, data)) parts.push(`en ${where(lead)} ${atTime(lead.time_local)}; sin dato desde entonces${extra}.`);
+      else parts.push(`en ${lead ? where(lead) : listJoin(top.map(named))}${lead && lead.trend.label ? `, ${lead.trend.label}` : ""}${extra}.`);
       for (const level of ["naranja", "amarillo"]) {
         const at = LEVEL_RANK[level] < LEVEL_RANK[worst] ? rated.filter((s) => s.status === level) : [];
         if (at.length) parts.push(`${capitalize(level)} en ${listJoin(at.map(named))}.`);
@@ -371,6 +439,13 @@ function groupSummary(list, data) {
     state = OLD_DATA;
     parts.push(`en ${all(list.length)}.`);
   }
+  // Las demás estaciones que pasaron un umbral más alto que el del grupo: la del umbral mayor, con sus horas;
+  // si son varias en ese umbral, solo sus nombres.
+  const others = list.filter((s) => s !== lead && passed(s)).map((s) => [s, pastCrossing(s, data)]);
+  const topLevel = Math.max(0, ...others.map(([, c]) => LEVEL_RANK[c.level]));
+  const atTop = others.filter(([, c]) => LEVEL_RANK[c.level] === topLevel);
+  if (atTop.length === 1) parts.push(`${atTop[0][0].name} ${lower(passed(atTop[0][0]))}.`);
+  else if (atTop.length > 1) parts.push(`${listJoin(atTop.map(([s]) => s.name))} pasaron el ${atTop[0][1].level} en las últimas 72 horas.`);
   const rising = live.filter((s) => s.trend.label === "subiendo" && s !== lead);
   if (rising.length) parts.push(`Sube en ${listJoin(rising.map(where))}.`);
   // Si el mapa de SENAMHI muestra otro color, se nombra ese color y el aviso vigente de cada estación.
@@ -381,7 +456,7 @@ function groupSummary(list, data) {
     const levels = [...new Set(warned.map(([, w]) => w.level))];
     if (levels.length === 1) {
       const k = warned.length;
-      const who = k === 1 ? warned[0][0].name : k === differs.length ? (k === 2 ? "las dos" : `las ${COUNT_WORD[k] || k}`) : listJoin(warned.map(([s]) => s.name));
+      const who = k === 1 ? (differs.length === 1 ? "esa estación" : warned[0][0].name) : k === differs.length ? (k === 2 ? "las dos" : `las ${COUNT_WORD[k] || k}`) : listJoin(warned.map(([s]) => s.name));
       text += `; hay ${k > 1 ? `avisos ${levels[0]} vigentes` : `aviso ${levels[0]} vigente`} para ${who}`;
     } else if (levels.length > 1) {
       text += `; hay avisos vigentes: ${listJoin(warned.map(([s, w]) => `${w.level} para ${s.name}`))}`;
@@ -468,11 +543,12 @@ function stateNote(s, data) {
 function stationRow(s, data) {
   const live = isLive(s, data);
   const warn = warningFor(s, data);
+  const past = pastCrossing(s, data);
   const official = (officialDiffers(s, data) ? `<span class="cell-note">Mapa de SENAMHI: ${STATUS[s.status_official].label.toLowerCase()}</span>` : "")
     + (warn ? `<span class="cell-note"><a href="avisos.html">Aviso SENAMHI N.° ${esc(warn.number)}: ${esc(warn.level)}</a></span>` : "");
   return `<tr data-code="${esc(s.code)}"${live ? "" : ' class="old"'}>
     <th scope="row" class="c-name"><button class="name-btn" type="button" data-code="${esc(s.code)}">${esc(s.name)}</button><span class="cell-note">${esc(s.place)}</span></th>
-    <td class="c-state">${stationPill(s, data)}<span class="cell-note${live ? "" : " strong"}">${stateNote(s, data)}</span>${official}</td>
+    <td class="c-state">${stationPill(s, data)}<span class="cell-note${live ? "" : " strong"}">${stateNote(s, data)}</span>${past ? `<span class="cell-note past">${esc(crossingText(past, s.unit, live))}.</span>` : ""}${official}</td>
     <td class="c-value r num">${live ? `<span class="strong">${val(s.value, s.unit)}</span><span class="cell-note">a las ${hour(s.time_local)}</span>` : `<span class="muted">—</span>`}</td>
     <td class="c-trend">${live ? trendCell(s.trend, s.unit) : `<span class="muted">—</span>`}</td>
     <td class="c-spark">${sparkline(s)}</td>

@@ -820,6 +820,7 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 table.stations .c-value { white-space: nowrap; }
 table.stations .c-state .chip { margin: 0 4px 4px 0; }
 table.stations .c-state .cell-note.strong { color: var(--ink); font-weight: 600; }
+table.stations .cell-note.past { color: var(--ink-2); }
 table.stations .c-spark { width: 130px; }
 table.stations tr.selected th, table.stations tr.selected td { background: var(--surface-2); }
 table.stations .spark { width: 120px; height: 28px; }
