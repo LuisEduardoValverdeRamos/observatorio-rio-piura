@@ -1,5 +1,5 @@
 // Gráficos por río (site/js/app.js): umbral más alto que pasó una estación en las 72 horas («Pasó el rojo del
-// 8 dic 16:00 al 10 dic 03:00») y resumen por río.
+// 8 dic 16:00 al 10 dic 03:00»), resumen por río, grupos de la página y fila de Poechos.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -135,4 +135,26 @@ test("resumen con una sola estación normal: tendencia y porcentaje juntos, y el
   assert.ok(text.includes("hay aviso amarillo vigente para esa estación"), text);
   assert.equal(text.split("El Tigre").length - 1, 2, text);
   assert.ok(!text.includes("Sube en"), text);
+});
+
+test("el Chira pliega aparte las estaciones fuera de su cauce principal", () => {
+  const c = cargarApp(AHORA);
+  const est = (code, key, order) => ({ code, name: code, river_id: "chira", river: "Chira", key, order });
+  const data = { stations: [est("MAC", false, 1), est("CIR", true, 2), est("ALA", false, 3), est("ARD", true, 4), est("LAG", false, 5), est("SIM", true, 6)], summary: [] };
+  const groups = JSON.parse(c.with({ data }, "JSON.stringify(pageGroups(data).map((g) => [g.id, g.list.map((s) => s.code).join(',')]))"));
+  assert.deepEqual(groups, [["chira", "CIR,ARD,SIM"], ["afluentes-chira", "MAC,ALA,LAG"]]);
+});
+
+test("la fila de Poechos da la descarga del PECHP y enlaza a su tarjeta", () => {
+  const c = cargarApp(AHORA);
+  const data = {
+    reservoirs: [{ name: "Poechos", pct: 19.14, date: "2026-12-10" }],
+    pechp: { date: "2026-12-10", rows: [{ label: "Poechos: descarga total al Chira", unit: "m3/s", at_07h: 2000, max_24h: 2000 }] },
+  };
+  const html = c.with({ data }, "poechosRow(data)");
+  assert.ok(html.includes(`Descargaba 2${NB}000${NB}m³/s al río Chira el 10 dic a las 07:00, según el PECHP.`), html);
+  assert.ok(html.includes(`Llenado: 19,1${NB}% (SENAMHI, 10 dic)`), html);
+  assert.ok(html.includes('href="#poechos"'), html);
+  const sin = c.with({ data: { reservoirs: [], pechp: { rows: [] } } }, "poechosRow(data)");
+  assert.ok(sin.includes("Sin dato de su descarga"), sin);
 });

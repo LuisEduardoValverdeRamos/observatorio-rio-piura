@@ -388,6 +388,15 @@ function pastCrossing(s, data) {
   return c && LEVEL_RANK[c.level] > now ? c : null;
 }
 
+// Grupos de esta página: los de riverGroups y, aparte, las estaciones del Chira fuera de su cauce principal
+// (Macará, Alamor y Lagartera), que van plegadas como los afluentes del Piura.
+function pageGroups(data) {
+  return riverGroups(data).flatMap((g) => (g.id !== "chira" ? [g] : [
+    { ...g, list: g.list.filter((s) => s.key) },
+    { id: "afluentes-chira", rid: "chira", title: "Afluentes del Chira", list: g.list.filter((s) => !s.key) },
+  ])).filter((g) => g.list.length);
+}
+
 // Una línea por grupo: el peor estado, dónde y si sube; después, el umbral más alto que pasó una estación en
 // las 72 horas si fue más que ese estado, lo que sube, lo que el mapa de SENAMHI muestra distinto y lo que no
 // tiene dato reciente. Cada estación se nombra una vez donde se puede. Devuelve la etiqueta y el texto.
@@ -555,15 +564,29 @@ function stationRow(s, data) {
   </tr>`;
 }
 
-function stationTable(list, data, gapRow) {
+// extra: filas que no son estaciones, antes de la estación de ese código ({ [código]: html }) o al final (end).
+function stationTable(list, data, extra = {}) {
   return `<table class="stations">
     <thead><tr><th scope="col">Estación</th><th scope="col">Estado</th><th scope="col" class="r">Caudal o nivel</th><th scope="col">Tendencia</th><th scope="col">72 horas</th></tr></thead>
-    <tbody>${list.map((s) => stationRow(s, data)).join("")}${gapRow || ""}</tbody>
+    <tbody>${list.map((s) => (extra[s.code] || "") + stationRow(s, data)).join("")}${extra.end || ""}</tbody>
   </table>`;
 }
 
+// Fila de Poechos entre La Ardilla y Simón Rodríguez, como la del Bajo Piura: lo que descargaba al Chira según
+// el informe del PECHP y el enlace a su tarjeta.
+function poechosRow(data) {
+  const r = data.pechp && data.pechp.rows.length ? data.pechp : null;
+  const out = r ? r.rows.find((x) => /descarga total/i.test(x.label) && x.at_07h !== null) : null;
+  const res = (data.reservoirs || []).find((x) => plain(x.name) === "POECHOS");
+  const note = res ? `Llenado: ${num(res.pct, 1)}${NBSP}% (SENAMHI, ${dateLabel(res.date)})` : "Reservorio en el río Chira";
+  const text = out
+    ? `Descargaba ${val(out.at_07h, out.unit)} al río Chira el ${dateLabel(r.date)} a las 07:00, según el PECHP.`
+    : "Sin dato de su descarga en el último informe del PECHP.";
+  return `<tr class="gap-row res-row"><th scope="row" class="c-name">Reservorio Poechos<span class="cell-note">${note}</span></th><td colspan="4">${text} <a href="#poechos">Ver Poechos y reservorios</a></td></tr>`;
+}
+
 function renderStations(data) {
-  const groups = riverGroups(data);
+  const groups = pageGroups(data);
   $("river-summary").innerHTML = groups.map((g) => {
     const sum = groupSummary(g.list, data);
     return `<li class="st-${sum.tone}${sum.state.old ? " st-old" : ""}"><a class="sum-name" href="#g-${g.id}">${esc(g.title)}</a>${g.context ? `<span class="sum-ref"> · solo de referencia</span>` : ""}
@@ -591,11 +614,14 @@ function renderStations(data) {
       <div id="res-body"></div>
       <div id="pechp"></div>
     </section>`;
+  // Los afluentes de cada río van plegados en su sección.
+  const folded = { piura: "afluentes", chira: "afluentes-chira" };
   let html = "";
   for (const g of groups) {
-    if (g.id === "afluentes") continue;
+    if (Object.values(folded).includes(g.id)) continue;
     const reach = reachOf(g.rid, data);
-    const tributaries = g.id === "piura" ? groups.find((x) => x.id === "afluentes") : null;
+    const tributaries = groups.find((x) => x.id === folded[g.id]);
+    const extra = g.id === "piura" ? { end: gap } : g.id === "chira" ? { [AMOTAPE]: poechosRow(data) } : {};
     html += `<section class="river-sec" id="g-${g.id}" aria-labelledby="h-${g.id}">
       <h2 class="spaced" id="h-${g.id}">${esc(g.title)}</h2>
       ${g.context ? `<p class="chart-sub">Solo de referencia: el ${esc(g.title.replace(/^Río/, "río"))} no pasa por Piura.</p>` : ""}
@@ -604,7 +630,7 @@ function renderStations(data) {
         <p class="legend-note" id="flownote-${g.rid}"></p>
         <details class="table" id="tabla-${g.rid}"><summary><span>Ver los datos de los gráficos en tabla</span></summary><div class="table-scroll" id="flowtab-${g.rid}"></div></details>
         <h3 class="group-title">Estaciones, de la sierra al mar</h3>` : ""}
-      ${stationTable(g.list, data, g.id === "piura" ? gap : "")}${diffNote(g.list, data)}
+      ${stationTable(g.list, data, extra)}${diffNote(g.list, data)}
       ${tributaries ? fold(tributaries) : ""}
       ${g.id === "chira" ? reservoirs : ""}
     </section>`;
@@ -997,7 +1023,10 @@ function renderReservoirs(data) {
   const row = (re) => (r ? r.rows.find((x) => re.test(x.label) && x.at_07h !== null) : null);
   const out = row(/descarga total/i), stored = row(/volumen almacenado/i), sullana = row(/presa Sullana/i);
   const facts = [
-    out && `<strong>Poechos descargaba ${val(out.at_07h, out.unit)} al río Chira.</strong>${out.max_24h !== null ? ` En las 24 horas del informe, la descarga más alta fue de ${val(out.max_24h, out.unit)}.` : ""}`,
+    // Si la descarga de las 07:00 fue la más alta de las 24 horas, se dice así y no se repite la cifra.
+    out && `<strong>Poechos descargaba ${val(out.at_07h, out.unit)} al río Chira.</strong>${out.max_24h === null ? ""
+      : out.max_24h === out.at_07h ? " Fue la descarga más alta de las 24 horas del informe."
+      : ` En las 24 horas del informe, la descarga más alta fue de ${val(out.max_24h, out.unit)}.`}`,
     stored && `Poechos guardaba ${num(stored.at_07h, 1)} millones de m³ de agua.`,
     sullana && `El Chira pasaba por la presa Sullana con ${val(sullana.at_07h, sullana.unit)}${sullana.max_24h !== null ? ` (máximo de las 24 horas: ${val(sullana.max_24h, sullana.unit)})` : ""}.`,
   ].filter(Boolean);
