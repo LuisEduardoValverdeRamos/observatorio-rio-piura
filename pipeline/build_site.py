@@ -185,6 +185,18 @@ def write_rain_zones(out: Path) -> None:
     page.write_text(text, encoding="utf-8", newline="\n")
 
 
+def write_rain_geo(out: Path) -> None:
+    """Ubicación de las estaciones de lluvia (rain_geo.json) dentro de lluvia.html, para el mapa, sin otra descarga.
+    Solo lo que usa el mapa: {código: [latitud, longitud, altitud en m]}; la altitud puede ser null."""
+    stations = json.loads((CONFIG_DIR / "rain_geo.json").read_text(encoding="utf-8")).get("stations") or {}
+    geo = {code: [s["lat"], s["lon"], s.get("alt")] for code, s in stations.items() if s.get("lat") is not None and s.get("lon") is not None}
+    data = json.dumps(geo, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    page = out / "lluvia.html"
+    text = page.read_text(encoding="utf-8")
+    text = text.replace("<!--RAIN_GEO-->", f'<script type="application/json" id="rain-geo">{data}</script>')
+    page.write_text(text, encoding="utf-8", newline="\n")
+
+
 # ---------- Qué pasó en cada zona (impactos.html) ----------
 NBSP = "\u00a0"
 THOUSANDS = re.compile(r"(?<![\d,.])(\d{1,3})((?: \d{3})+)(?!\d)")
@@ -499,6 +511,7 @@ def build(out: Path) -> Path:
     expand_includes(out)
     write_what_to_do(out)
     write_rain_zones(out)
+    write_rain_geo(out)
     write_report_page(out)
     write_impacts(out)
     for name in ("rio.html", "glosario.html", "acerca.html"):

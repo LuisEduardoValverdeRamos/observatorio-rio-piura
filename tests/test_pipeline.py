@@ -384,3 +384,26 @@ def test_pechp_rejects_html():
     assert pechp.is_valid((FIXTURES / "pechp_2026-11-27.csv").read_text(encoding="utf-8"))
     assert not pechp.is_valid("<html><body>Mantenimiento</body></html>\n<p>vuelva luego</p>")
     assert not pechp.is_valid("")
+
+
+def test_rain_station_places_go_inside_the_rain_page(tmp_path):
+    import json
+    import re
+
+    from pipeline.build_site import build
+    from pipeline.settings import CONFIG_DIR, load_config
+
+    out = build(tmp_path / "sitio")
+    page = (out / "lluvia.html").read_text(encoding="utf-8")
+    assert "<!--RAIN_GEO-->" not in page
+    geo = json.loads(re.search(r'<script type="application/json" id="rain-geo">(.*?)</script>', page).group(1))
+    source = json.loads((CONFIG_DIR / "rain_geo.json").read_text(encoding="utf-8"))["stations"]
+    assert set(geo) == set(source)
+    # Solo lo que usa el mapa: latitud, longitud y altitud, sin nombres ni tipo.
+    for code, (lat, lon, alt) in geo.items():
+        assert (lat, lon, alt) == (source[code]["lat"], source[code]["lon"], source[code]["alt"])
+        assert -6.5 < lat < -3.5 and -81.5 < lon < -79, code
+    # Las estaciones de la lluvia de cada hora tienen ubicación.
+    assert {st.code for st in load_config().rain_stations} <= set(geo)
+    # La página no pide otro archivo para el mapa.
+    assert "rain_geo.json" not in page
