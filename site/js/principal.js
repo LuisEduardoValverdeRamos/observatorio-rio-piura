@@ -793,9 +793,9 @@ function rainText(data) {
     const hours = listJoin([...new Set(fresh.map((r) => hour(r.time_local)))].sort().map((h) => `las ${h}`));
     return `En la última hora no llovió en ${of} de la parte alta de los ríos Piura y Chira (datos de ${hours}).`;
   }
-  const where = `${esc(top.name)} (cuenca del ${esc(top.basin)}), a las ${hour(top.time_local)}`;
+  const where = `${esc(top.name)}, cuenca del ${esc(top.basin)}, a las ${hour(top.time_local)}`;
   if (top.last_hour_mm < 1) return `En la última hora casi no llovió en la parte alta de los ríos: el máximo fue ${mm(top.last_hour_mm)} en ${where}.`;
-  return `En la última hora llovió en ${wet.length === 1 ? "1 estación" : `${wet.length} estaciones`} de la parte alta de los ríos. La mayor lluvia fue de ${mm(top.last_hour_mm)} en ${where}.`;
+  return `En la última hora llovió en ${wet.length === 1 ? "1 estación" : `${wet.length} estaciones`} de la parte alta de los ríos. La mayor lluvia fue de ${mm(top.last_hour_mm)} (${rainIntensity(top.last_hour_mm)}) en ${where}.`;
 }
 
 // Resumen de las estaciones en una línea. Cuentan las estaciones al día y las que se cortaron en color (D49);
