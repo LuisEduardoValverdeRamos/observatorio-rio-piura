@@ -278,7 +278,7 @@ function renderBajo(data) {
     sum.hidden = false;
   }
   // Primero, el río en la ciudad: es la última medición antes del Bajo Piura.
-  let cityHtml = `<p>Sin dato de Puente Eguiguren en las últimas 72 horas. Consulte el <a href="${safeUrl(data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>.</p>`;
+  let cityHtml = `<p>Sin dato de Puente Eguiguren en las últimas 72 horas. Consulte el <a href="${safeUrl((data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>.</p>`;
   if (city && city.value !== null && isLive(city, data)) {
     const ref = hasThresholds(city) ? thresholdText(city) : "";
     cityHtml = `<p class="bajo-state">${stationPill(city, data)} <span class="strong num">${val(city.value, city.unit)}</span> a las ${hour(city.time_local)}${city.trend.label ? `, ${city.trend.label}` : ""}.</p>
@@ -286,7 +286,7 @@ function renderBajo(data) {
   } else if (city && city.value !== null) {
     const ref = isOldAlert(city, data) ? thresholdText(city) : "";
     cityHtml = `<p class="bajo-state">${stationPill(city, data)}</p>
-      <p>Puente Eguiguren, la última estación antes del Bajo Piura, no tiene dato reciente. ${lastData(city, data)} (${ago(city.time_local)}).${ref ? ` Estaba ${ref.startsWith("sobre") ? "" : "al "}${ref}.` : ""} Consulte el <a href="${safeUrl(data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>.</p>`;
+      <p>Puente Eguiguren, la última estación antes del Bajo Piura, no tiene dato reciente. ${lastData(city, data)} (${ago(city.time_local)}).${ref ? ` Estaba ${ref.startsWith("sobre") ? "" : "al "}${ref}.` : ""} Consulte el <a href="${safeUrl((data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>.</p>`;
   }
   const cityWarn = city ? warningNote(city, data) : "";
   $("bajo-city").innerHTML = cityHtml + (cityWarn ? `<p class="bajo-warn">${cityWarn}</p>` : "");
@@ -371,7 +371,7 @@ function hydroCard({ w, river }) {
 function renderWarnings(data) {
   $("unwarned").innerHTML = unwarnedBlock(data);
   // En el celular la columna de lluvia va después de todos los avisos de ríos: la línea de lluvia lleva hasta ella.
-  const toRain = data.weather_warnings.some((w) => isRain(w.title)) ? ` <a href="#h-lluvia">Ver los avisos de lluvia</a>` : "";
+  const toRain = (data.weather_warnings || []).some((w) => isRain(w.title)) ? ` <a href="#h-lluvia">Ver los avisos de lluvia</a>` : "";
   $("warn-sum").innerHTML = avisosLines(data).map((t, i) => `<p>${t}${i === 1 ? toRain : ""}</p>`).join("");
 
   // Ríos: los vigentes por río (Piura, Chira, otros y el Tumbes al final, de referencia) y, aparte, los próximos.
@@ -394,10 +394,10 @@ function renderWarnings(data) {
     + (next.length ? `<section class="warn-group"><h3>Próximos</h3><p class="chart-sub">Todavía no rigen.</p>${next.map(hydroCard).join("")}</section>` : "");
 
   // Lluvia: vigentes y, aparte, los próximos; los demás avisos del tiempo, plegados.
-  const rain = data.weather_warnings.filter((w) => isRain(w.title));
+  const rain = (data.weather_warnings || []).filter((w) => isRain(w.title));
   const rainNow = rain.filter((w) => w.status !== "Próximo");
   const rainNext = rain.filter((w) => w.status === "Próximo");
-  const other = data.weather_warnings.filter((w) => !isRain(w.title));
+  const other = (data.weather_warnings || []).filter((w) => !isRain(w.title));
   $("weather-warnings").innerHTML = `<h2 id="h-lluvia">Lluvia</h2>${warningsSourceNote(data, "senamhi_api_avisos_meteo")}`
     + (rainNow.length ? `<section class="warn-group" aria-label="Avisos de lluvia vigentes"><h3>Vigentes</h3>${rainNow.map(weatherCard).join("")}</section>`
       : `<p class="muted">Sin avisos de lluvia vigentes para Catacaos, Chulucanas o Sullana en la última consulta.</p>`)
@@ -560,7 +560,7 @@ function groupSummary(list, data) {
 function diffNote(list, data) {
   const differs = list.filter((s) => officialDiffers(s, data));
   if (!differs.length) return "";
-  return `<p class="small note-diff">El color de esta página sale de comparar el último dato de cada estación con los umbrales de SENAMHI. Para ${listJoin(differs.map((s) => esc(s.name)))}, a la misma hora, el <a href="${safeUrl(data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">mapa del Observatorio SENAMHI</a> muestra otro color y no sabemos con qué regla. Si no coinciden, guíese por los avisos de SENAMHI (<a href="avisos.html">Ver avisos</a>).</p>`;
+  return `<p class="small note-diff">El color de esta página sale de comparar el último dato de cada estación con los umbrales de SENAMHI. Para ${listJoin(differs.map((s) => esc(s.name)))}, a la misma hora, el <a href="${safeUrl((data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">mapa del Observatorio SENAMHI</a> muestra otro color y no sabemos con qué regla. Si no coinciden, guíese por los avisos de SENAMHI (<a href="avisos.html">Ver avisos</a>).</p>`;
 }
 
 function reachOf(rid, data) {
