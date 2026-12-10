@@ -132,7 +132,8 @@ def test_hard_spaces_only_touch_text():
     html = '<svg><polygon points="158,258 167,253"/></svg><p>2 300 evacuados en 2017 3 468 m³/s, p. 61-62 y 163</p><script>var a = "1 000";</script>'
     out = build_site.hard_spaces_html(html)
     assert 'points="158,258 167,253"' in out and 'var a = "1 000"' in out
-    assert "2 300 evacuados en 2017 3 468 m³/s, p. 61-62 y 163" in out
+    assert "2 300 evacuados en 2017 3 468 m³/s, p. 61-62 y 163" in out
+    assert build_site.hard_spaces("a más de 3 000 m de altitud; 10 h; 5 mamíferos") == "a más de 3 000 m de altitud; 10 h; 5 mamíferos"
 
 
 def test_runs_file_is_published():

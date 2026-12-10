@@ -194,9 +194,14 @@ CAPACITY_STATIONS = [("210503", "Río Piura en la ciudad"), ("47E0B1DE", "Río C
 SENAMHI_SERIES = re.compile(r"^https://servicios\.senamhi\.gob\.pe/api/hydrology/stations/(\w+)/hydrogram\?.*\bdate=(\d{4})-(\d{2})")
 
 
+UNIT_AFTER = re.compile(r"(\d) (m³/s|m|km²|km|mm|cm|ha|h)(?![\wáéíóúñ])")
+
+
 def hard_spaces(text: str) -> str:
-    """Espacio duro en los miles («2 300 evacuados»), para que la cifra no se parta entre dos renglones."""
-    return THOUSANDS.sub(lambda m: m.group(1) + m.group(2).replace(" ", NBSP), text)
+    """Espacio duro en los miles y antes de la unidad («2 300 evacuados», «3 000 m»), para que la cifra no
+    se parta entre dos renglones."""
+    text = THOUSANDS.sub(lambda m: m.group(1) + m.group(2).replace(" ", NBSP), text)
+    return UNIT_AFTER.sub(lambda m: m.group(1) + NBSP + m.group(2), text)
 
 
 def hard_spaces_html(page: str) -> str:
