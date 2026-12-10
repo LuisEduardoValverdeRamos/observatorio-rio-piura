@@ -168,3 +168,18 @@ test("sin los campos nuevos (latest.json viejo) no hay notas", () => {
   const c = cargar({ ahora: data.generated_at_utc });
   assert.equal(c.with({ data }, "data.stations.map((s) => dataNotesHtml(s, data)).join('')"), "");
 });
+
+// ---------- Valor del año anterior (contexto diario) ----------
+
+test("«mismo día del año anterior» solo si el contexto diario es de hoy", () => {
+  const c = cargar({ ahora: "2026-12-10T15:20:00Z" });
+  // Los arreglos vienen de otro contexto (vm): se comparan como JSON.
+  const ref = (d) => JSON.parse(c.with({ d }, "JSON.stringify(previousYearRef(d))"));
+  assert.deepEqual(ref({ date: "2026-12-10", previous_year: 19.02 }), ["Mismo día del año anterior", 19.02, "valor diario de SENAMHI"]);
+  assert.deepEqual(ref({ date: "2026-12-07", previous_year: 19.02 }), ["7 dic de 2025", 19.02, "valor diario de SENAMHI del año anterior"]);
+  assert.equal(c.with({ d: { date: "2026-12-10", previous_year: null } }, "previousYearRef(d)"), null);
+  assert.equal(c.with({ d: null }, "previousYearRef(d)"), null);
+  // A las 23:30 de Lima ya es otro día en UTC: cuenta el día de Lima.
+  const noche = cargar({ ahora: "2026-12-11T04:30:00Z" });
+  assert.equal(noche.with({ d: { date: "2026-12-10", previous_year: 5 } }, "previousYearRef(d)[0]"), "Mismo día del año anterior");
+});

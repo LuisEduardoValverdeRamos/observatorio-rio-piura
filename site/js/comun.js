@@ -401,6 +401,16 @@ function dataNotesHtml(s, data) {
     .map((t) => `<div class="note datanote">${icon("circle-alert", "s")}<p>${t}</p></div>`).join("");
 }
 
+// Valor diario de SENAMHI del año anterior (contexto diario, `daily`), para «Para comparar»: [rótulo, valor,
+// detalle] o null. Es el del día en que se guardó el contexto (daily.date): «Mismo día del año anterior» solo si
+// ese día es hoy; si no, «7 dic de 2025».
+function previousYearRef(daily) {
+  if (!daily || typeof daily.previous_year !== "number" || !daily.date) return null;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
+  if (daily.date === today) return ["Mismo día del año anterior", daily.previous_year, "valor diario de SENAMHI"];
+  return [`${dateLabel(daily.date)} de ${Number(daily.date.slice(0, 4)) - 1}`, daily.previous_year, "valor diario de SENAMHI del año anterior"];
+}
+
 function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

@@ -363,3 +363,86 @@ def test_recent_data_without_new_readings_stays_ok(tmp_path, monkeypatch):
     run.fetch_stations(client, cfg, last + timedelta(hours=1, minutes=50), {}, tracker, False, [], [])
     assert tracker.items["senamhi_api_hydrogram"].ok
 
+
+# ---------- Contexto diario («mismo día del año anterior») ----------
+
+class TypeClient:
+    """Responde la serie horaria o la diaria según el parámetro type, y anota qué se pidió."""
+
+    def __init__(self, hourly: dict, today: str) -> None:
+        self.hourly, self.today, self.asked = hourly, today, []
+
+    def get_json(self, url, params=None):
+        if "/hydrogram" not in url:
+            return {"status": True, "data": []}
+        self.asked.append(params["type"])
+        if params["type"] == "DAILY":
+            row = {"date": self.today, "current": 500.0, "previous": 412.5, "historicalAverage": None, "maximum": 611.0}
+            return {"status": True, "data": {"daily": [row], "thresholds": {"yellow": 900, "orange": 1290, "red": 1900}}}
+        return self.hourly
+
+
+@pytest.fixture
+def one_station(tmp_path, monkeypatch):
+    import functools
+    from pathlib import Path
+
+    from pipeline.settings import load_config
+    from pipeline.transform import history
+
+    monkeypatch.setattr(run, "STATUS_PATH", tmp_path / "status.json")
+    monkeypatch.setattr(run, "CACHE_DIR", tmp_path / "cache")
+    monkeypatch.setattr(history, "load_series", functools.partial(history.load_series, root=tmp_path / "h"))
+    monkeypatch.setattr(history, "upsert", functools.partial(history.upsert, root=tmp_path / "h"))
+    cfg = load_config()
+    cfg.stations = [s for s in cfg.stations if s.code == "210503"]
+    hourly = json.loads((Path(__file__).parent / "fixtures" / "hydrogram_210503.json").read_text(encoding="utf-8"))
+    return cfg, hourly
+
+
+def _prev(fetched: datetime, status: str = "normal") -> dict:
+    return {"210503": {"status": status, "trend": {"label": "estable"}, "fetched_at_utc": fetched.isoformat()}}
+
+
+@pytest.mark.parametrize("hour", [0, 9, 15, 23])
+def test_daily_context_runs_on_first_run_of_the_day_at_any_hour(one_station, hour):
+    from pipeline.settings import LIMA
+
+    cfg, hourly = one_station
+    now = datetime(2026, 12, 10, hour, 20, tzinfo=LIMA).astimezone(UTC)
+    client = TypeClient(hourly, "2026-12-10")
+    states = run.fetch_stations(client, cfg, now, _prev(now - timedelta(hours=1)), run.SourceTracker(now), False, [], [])
+    assert client.asked == ["DAILY"]
+    assert states[0].daily.date == "2026-12-10" and states[0].daily.previous_year == 412.5
+    # La corrida siguiente del mismo día ya tiene la caché de hoy: pide la serie horaria.
+    later = now + timedelta(minutes=30)
+    run.fetch_stations(client, cfg, later, _prev(now - timedelta(hours=1)), run.SourceTracker(later), False, [], [])
+    assert client.asked == ["DAILY", "HOURLY"]
+
+
+def test_after_sleeping_the_hourly_series_goes_first(one_station):
+    cfg, hourly = one_station
+    now = datetime(2026, 12, 10, 12, 29, tzinfo=UTC)
+    client = TypeClient(hourly, "2026-12-10")
+    run.fetch_stations(client, cfg, now, _prev(now - timedelta(hours=8)), run.SourceTracker(now), False, [], [])
+    assert client.asked == ["HOURLY"]
+    # Con --daily se pide la diaria igual.
+    run.fetch_stations(client, cfg, now, _prev(now - timedelta(hours=8)), run.SourceTracker(now), True, [], [])
+    assert client.asked == ["HOURLY", "DAILY"]
+
+
+def test_station_in_alert_never_swaps_its_hourly_query(one_station):
+    cfg, hourly = one_station
+    now = datetime(2026, 12, 10, 12, 20, tzinfo=UTC)
+    client = TypeClient(hourly, "2026-12-10")
+    tracker = run.SourceTracker(now)
+    run.fetch_stations(client, cfg, now, _prev(now - timedelta(hours=1), "amarillo"), tracker, False, [], [])
+    assert client.asked == ["HOURLY"]
+
+
+def test_daily_query_alone_does_not_mark_the_series_as_stalled(one_station):
+    cfg, hourly = one_station
+    now = datetime(2026, 12, 10, 12, 20, tzinfo=UTC)
+    tracker = run.SourceTracker(now)
+    run.fetch_stations(TypeClient(hourly, "2026-12-10"), cfg, now, _prev(now - timedelta(hours=1)), tracker, False, [], [])
+    assert tracker.items["senamhi_api_hydrogram"].ok

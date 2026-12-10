@@ -11,8 +11,9 @@ Si una fuente falla o trae datos raros, queda anotada en status.json y se usa su
 
 Uso:  python pipeline/run.py [--daily] [--offline] [--force]
 
---daily    fuerza el modo diario, que sin esta opción rige solo entre 04:00 y 06:59: las estaciones
-           en calma sin contexto del día piden la serie diaria (type=DAILY) en vez de la horaria.
+--daily    fuerza el modo diario: las estaciones en calma sin contexto del día piden la serie diaria
+           (type=DAILY) en vez de la horaria. Sin esta opción lo hacen en la primera corrida del día en
+           que su caché no es de hoy, si su serie horaria se consultó hace menos de 2 h (DAILY_FRESH).
 --offline  no consulta fuentes: recalcula todo desde el archivo y la caché a la hora de la última
            corrida, que no cambia.
 --force    consulta aunque la última consulta que respondió sea de hace menos de 30 min
@@ -86,7 +87,11 @@ from pipeline.transform.normalize import reading_quality, readings_from_hydrogra
 
 log = logging.getLogger("pipeline")
 
-DAILY_HOURS = {4, 5, 6}
+# El contexto diario (type=DAILY) reemplaza la consulta horaria de una estación en calma una vez al día (D10).
+# Antes regía solo entre 04:00 y 06:59, cuando el equipo que corre el pipeline suele estar dormido: la caché
+# quedaba días atrasada. Ahora corre en la primera corrida del día en que la caché no es de hoy, pero solo si la
+# serie horaria de la estación se consultó hace menos de esto: al despertar el equipo, primero va la horaria.
+DAILY_FRESH = timedelta(hours=2)
 WARNING_LEVEL = {1: "amarillo", 2: "naranja", 3: "rojo"}
 # Una lista de avisos que vuelve vacía se conserva, sin confirmar, si se confirmó hace menos de esto.
 HOLD_WARNINGS = timedelta(hours=6)
@@ -321,7 +326,8 @@ def fetch_stations(
         fetched_at = datetime.fromisoformat(prev["fetched_at_utc"]) if prev and prev.get("fetched_at_utc") else None
         from_cache = True
         if client:
-            use_daily = daily_mode and (daily is None or daily.date != today) and is_calm(prev)
+            fresh = fetched_at is not None and now - fetched_at <= DAILY_FRESH
+            use_daily = (daily_mode or fresh) and (daily is None or daily.date != today) and is_calm(prev)
             try:
                 payload = senamhi_api.hydrogram(client, st.code, st.variable, now, "DAILY" if use_daily else "HOURLY")
                 api_th = thresholds_from_api(payload)
@@ -814,7 +820,7 @@ def main(argv: list[str] | None = None) -> int:
     previous_states = {s["code"]: s for s in previous_latest.get("stations", [])}
     tracker = SourceTracker(now)
     client = None if args.offline else Client()
-    daily_mode = args.daily or now_local.hour in DAILY_HOURS
+    daily_mode = args.daily
 
     states = fetch_stations(client, cfg, now, previous_states, tracker, daily_mode, peaks_catalog, transit_links)
     prev_res = previous_latest.get("reservoirs", [])
