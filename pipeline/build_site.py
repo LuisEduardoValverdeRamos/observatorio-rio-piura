@@ -23,7 +23,7 @@ import json
 import re
 import shutil
 import urllib.parse
-from datetime import datetime
+from datetime import date, datetime
 
 import yaml
 
@@ -82,27 +82,62 @@ def safe_url(url: str) -> str:
     return html.escape(url, quote=True) if re.match(r"(?i)^(https:|tel:)", str(url or "")) else "#"
 
 
+# Teléfonos de urgencia, en este orden, al principio de «Qué hacer»; los demás (el 119) van aparte, debajo.
+MAIN_PHONES = ("115", "116", "106", "105")
+
+
+def as_date(value: object) -> date | None:
+    """Una fecha de YAML («2026-11-28», con o sin comillas); None si no se entiende."""
+    if isinstance(value, date):
+        return value
+    try:
+        return datetime.strptime(str(value).strip(), "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def long_date(day: date) -> str:
+    """«28 de noviembre de 2026»."""
+    return f"{day.day} de {MONTHS[day.month - 1]} de {day.year}"
+
+
+def phone_row(c: dict) -> str:
+    esc = lambda t: html.escape(str(t), quote=True)
+    return f'<li><a class="phone-row" href="tel:{esc(c["number"])}"><span class="phone num">{esc(c["number"])}</span><span>{esc(c["label"])}</span></a></li>'
+
+
 def write_what_to_do(out: Path) -> None:
     """«Qué hacer» no cambia cada hora: las recomendaciones y los teléfonos se escriben en el HTML
-    desde actions.yml y contacts.yml, para que se vean sin JavaScript y sin datos."""
+    desde actions.yml y contacts.yml, para que se vean sin JavaScript y sin datos. Primero los teléfonos de
+    urgencia (MAIN_PHONES), después los demás (el 119, para mensajes de la familia) y las recomendaciones
+    a la vista, sin plegar."""
     esc = lambda t: html.escape(str(t), quote=True)
     contacts = yaml.safe_load((CONFIG_DIR / "contacts.yml").read_text(encoding="utf-8")) or []
     actions = yaml.safe_load((CONFIG_DIR / "actions.yml").read_text(encoding="utf-8")) or []
-    phones = "".join(
-        f'<li><a class="phone-row" href="tel:{esc(c["number"])}"><span class="phone num">{esc(c["number"])}</span><span>{esc(c["label"])}</span></a></li>'
-        for c in contacts
+    main = sorted((c for c in contacts if str(c["number"]) in MAIN_PHONES), key=lambda c: MAIN_PHONES.index(str(c["number"])))
+    more = [c for c in contacts if str(c["number"]) not in MAIN_PHONES]
+    phones = "".join(phone_row(c) for c in main)
+    phones_more = (
+        '<h3 class="phones-more-title">Para dejar o escuchar mensajes de su familia</h3>'
+        f'<ul class="phones phones-more">{"".join(phone_row(c) for c in more)}</ul>'
+        if more else ""
     )
     quotes = "".join(
-        f'<details class="action"><summary>{esc(a["title"])}</summary><blockquote>«{esc(a["quote"])}»</blockquote>'
-        f'<p class="small"><a href="{safe_url(a["url"])}" rel="noopener">{esc(a["source"])}</a></p></details>'
+        f'<div class="action"><h3>{esc(a["title"])}</h3><blockquote>«{esc(a["quote"])}»</blockquote>'
+        f'<p class="small"><a href="{safe_url(a["url"])}" rel="noopener">{esc(a["source"])}</a></p></div>'
         for a in actions
     )
     by_url = {c["url"]: c for c in contacts}
     sources = ", ".join(f'<a href="{safe_url(u)}" rel="noopener">{esc(c["source"].split(",")[0])}</a>' for u, c in by_url.items())
+    dates = sorted({d for d in (as_date(c.get("verified")) for c in contacts) if d})
+    if len(dates) > 1:
+        checked = f", verificados entre el {long_date(dates[0])} y el {long_date(dates[-1])}"
+    else:
+        checked = f", verificados el {long_date(dates[0])}" if dates else ""
     page = out / "que-hacer.html"
     text = page.read_text(encoding="utf-8")
-    text = text.replace("<!--PHONES-->", phones).replace("<!--ACTIONS-->", quotes)
-    text = text.replace("<!--PHONES_SOURCES-->", f"Números nacionales publicados en gob.pe: {sources}." if sources else "")
+    text = text.replace("<!--PHONES-->", phones).replace("<!--PHONES_MORE-->", phones_more).replace("<!--ACTIONS-->", quotes)
+    text = text.replace("<!--PHONES_SOURCES-->", f"Números nacionales publicados en gob.pe ({sources}){checked}." if sources else "")
     page.write_text(text, encoding="utf-8", newline="\n")
 
 

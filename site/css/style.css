@@ -214,7 +214,7 @@ th:last-child, td:last-child { padding-right: 0; }
 
 /* Teléfonos: tarjetas con el número grande. */
 .phones { list-style: none; padding: 0; margin: 0 0 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.phone-row { display: flex; align-items: center; gap: 16px; min-height: 56px; height: 100%; padding: 8px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 12px; line-height: 16px; }
+.phone-row { display: flex; align-items: center; gap: 16px; min-height: 56px; height: 100%; padding: 8px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 15px; line-height: 20px; }
 .phone-row:hover { border-color: var(--line-2); color: var(--ink); }
 .phone { font-size: 20px; line-height: 28px; font-weight: 700; color: var(--link); min-width: 2.4em; }
 
@@ -956,11 +956,13 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .rain-zone h3 { margin-bottom: 8px; }
 .zone-meaning { color: var(--ink-2); font-size: 12px; line-height: 16px; margin-bottom: 8px; }
 
-/* Qué hacer. */
-details.action { border-bottom: 1px solid var(--line); }
-details.action:first-of-type { border-top: 1px solid var(--line); }
-details.action summary { font-weight: 600; padding: 16px 0; }
-details.action blockquote { margin: 0 0 16px; padding: 0 0 0 16px; border-left: 3px solid var(--line-2); }
+/* Qué hacer: teléfonos primero; el 119, aparte; las recomendaciones a la vista. */
+.phones-more-title { margin: 8px 0 8px; }
+@media (min-width: 880px) { #contacts .phones { grid-template-columns: 1fr 1fr; } #contacts .phones-more { grid-template-columns: 1fr; } }
+.phones-more { grid-template-columns: 1fr; }
+.action { padding: 16px 0 0; border-top: 1px solid var(--line); }
+.action h3 { margin-bottom: 8px; }
+.action blockquote { margin: 0 0 8px; padding: 0 0 0 16px; border-left: 3px solid var(--line-2); }
 
 /* Páginas de lectura (Cómo funciona el río, Qué pasó en cada zona, Glosario, Estado, Acerca, Reportar). */
 main.wrap { padding-bottom: 56px; }
