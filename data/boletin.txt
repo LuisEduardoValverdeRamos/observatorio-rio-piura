@@ -1,22 +1,23 @@
 *🌊 OBSERVATORIO RÍO PIURA*
-9 dic, 21:20 (hora de Perú)
+10 dic, 07:34 (hora de Perú)
 
-🟢 *Río Piura en la ciudad: NORMAL*
-• 758 m³/s, estable (dato de las 21:00)
-• Pasa a amarillo desde 900 m³/s
-• Aguas arriba, Tambogrande: 1 141 m³/s, NARANJA, bajando. De ahí a la ciudad tarda entre 7 y 18 h (estimación del observatorio)
+🟡 *Río Piura en la ciudad: AMARILLO*
+• 1 012 m³/s, estable (dato de las 07:00)
+• Pasa a naranja desde 1 290 m³/s
+• Aguas arriba, Tambogrande: 1 141 m³/s, NARANJA, estable. De ahí a la ciudad tarda entre 7 y 18 h (estimación del observatorio)
 • Bajo Piura: no tiene estación. El último punto medido es la ciudad (Puente Eguiguren)
 
-🔴 *Río Chira en Amotape: ROJO*
-• 2 041 m³/s, bajando (dato de las 21:00)
-• Sobre el umbral rojo (1 300 m³/s)
+🟠 *Río Chira en Amotape: NARANJA*
+• 1 047 m³/s, bajando (dato de las 07:00)
+• Pasa a rojo desde 1 300 m³/s
 • Poechos descargaba 1 245 m³/s al Chira a las 07:00 del 7 dic (PECHP)
 
 *Avisos de SENAMHI*
 • Lluvia: aviso N.° 506, nivel extremo, vigente hasta el 11 dic
-• Mayor lluvia del 8 dic: 87,5 mm en Alamor (Lancones)
-• Ríos: aviso N.° 1876 (rojo), río Chira, estación Puente Simón Rodríguez: probable desborde del río
+• Mayor lluvia del 9 dic: 28,9 mm en Chulucanas
+• Ríos: aviso N.° 1901 (naranja), río Chira, estación Puente Simón Rodríguez: probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río
 • Ríos: aviso N.° 1891 (naranja), río Piura, estación Tambogrande: probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río
+• Ríos: aviso N.° 1895 (amarillo), río Piura, estación Puente Eguiguren: probables condiciones que podrían afectar las actividades en el río y zonas aledañas
 
 La alerta y la orden de evacuar las dan su municipalidad o el COER Piura.
 Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 SAMU (urgencias médicas)
