@@ -801,11 +801,11 @@ function rainText(data) {
 // Avisos de SENAMHI en dos líneas: ríos y lluvia (vigentes y próximos). HTML; el nivel 3 o más va en negrita,
 // como el aviso de lluvias que antes iba aparte en el panel.
 function avisosLines(data) {
-  const hydro = data.hydro_warnings.filter((w) => w.level);
+  const hydro = (data.hydro_warnings || []).filter((w) => w.level);
   const rivers = hydro.length
     ? `Ríos: ${hydro.length === 1 ? "1 aviso vigente" : `${hydro.length} avisos vigentes`} (${esc(hydro.map((w) => `${riverOf(w) || stationLabel(w.station)}, ${w.level}`).join("; "))}).`
     : "Ríos: sin avisos vigentes en la última consulta.";
-  const rain = data.weather_warnings.filter((w) => isRain(w.title)).sort((a, b) => (b.level_code || 0) - (a.level_code || 0));
+  const rain = (data.weather_warnings || []).filter((w) => isRain(w.title)).sort((a, b) => (b.level_code || 0) - (a.level_code || 0));
   const span = (w) => (w.status === "Próximo" ? `del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}` : `vigente hasta el ${senamhiDate(w.end)}`);
   const level = (w) => `nivel ${warningLevel(w.level)}`;
   let lluvia = "Lluvia: sin avisos en la última consulta.";
@@ -1230,7 +1230,7 @@ function stationHtml(s, data) {
         <a class="lk" href="rio.html">${icon("book-open")}<span>Cómo funciona el río</span>${icon("chevron-right", "s")}</a>
         ${csvMonth ? `<a class="lk" href="data/history/${csvMonth}/${encodeURIComponent(s.code)}.csv" download>${icon("download")}<span>Descargar los datos del mes (CSV)</span>${icon("chevron-right", "s")}</a>` : ""}
         <a class="lk" href="rios.html#e-${encodeURIComponent(s.code)}">${icon("list")}<span>Ver en Gráficos por río</span>${icon("chevron-right", "s")}</a>
-        <a class="lk" href="${safeUrl(s.source_url || data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">${icon("external-link")}<span>Ver en el Observatorio SENAMHI</span>${icon("chevron-right", "s")}</a>
+        <a class="lk" href="${safeUrl(s.source_url || (data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">${icon("external-link")}<span>Ver en el Observatorio SENAMHI</span>${icon("chevron-right", "s")}</a>
       </div>
     </section>
 

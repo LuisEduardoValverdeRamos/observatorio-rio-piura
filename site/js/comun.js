@@ -356,7 +356,7 @@ const plain = (text) => String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, 
 
 function seriesOf(station) {
   // Las horas de la serie vienen en hora de Lima sin zona: se agrega el desfase fijo de Lima (−05:00).
-  return station.series_72h.map(([t, v]) => [new Date(t + ":00-05:00").getTime(), v]);
+  return (station.series_72h || []).map(([t, v]) => [new Date(t + ":00-05:00").getTime(), v]);
 }
 
 // Eguiguren (SENAMHI) y Sánchez Cerro (PECHP) están en el mismo tramo urbano del río.
@@ -373,7 +373,7 @@ function window72() {
 // caudal de ahora), esa agua todavía puede estar en camino a la ciudad. Devuelve las horas desde el pico.
 function passedPeak(s) {
   if (!s.peak_72h || s.peak_72h.value < 300 || s.peak_72h.value < 1.2 * (s.value || 0)) return null;
-  const hours = s.downstream.filter(isCity).map((l) => l.hours_max || 0);
+  const hours = (s.downstream || []).filter(isCity).map((l) => l.hours_max || 0);
   const since = (Date.now() - new Date(s.peak_72h.time_local).getTime()) / HOUR_MS;
   return since <= Math.min(36, hours.length ? Math.max(...hours) : 36) ? Math.round(since) : null;
 }
@@ -421,7 +421,7 @@ function windowText(fromIso, toIso) {
 function arrival(s, data) {
   const live = isLive(s, data);
   if (s.value === null || !s.time_local) return { text: "Sin dato", moving: false };
-  const links = s.downstream.filter((l) => isCity(l) && typeof l.hours_min === "number" && typeof l.hours_max === "number");
+  const links = (s.downstream || []).filter((l) => isCity(l) && typeof l.hours_min === "number" && typeof l.hours_max === "number");
   const trend = live ? s.trend.label : lastTrend(s);
   const moving = (hasThresholds(s) && LEVEL_RANK[s.status] > 0) || trend === "subiendo";
   if (!moving || !links.length) return { text: live ? "Sin subida ahora" : "Sin dato reciente", moving: false };
@@ -450,7 +450,7 @@ function riverGroups(data) {
   const groups = [];
   for (const [rid, list] of Object.entries(byRiver)) {
     list.sort((a, b) => a.order - b.order);
-    const context = !!data.summary.find((r) => r.river_id === rid)?.context_only;
+    const context = !!(data.summary || []).find((r) => r.river_id === rid)?.context_only;
     if (rid === "piura") {
       groups.push({ id: "piura", rid, title: "Río Piura", list: list.filter((s) => s.key) });
       groups.push({ id: "afluentes", rid, title: "Afluentes del Piura en la sierra", list: list.filter((s) => !s.key) });
@@ -497,14 +497,14 @@ function renderHeader(data, fromCache) {
   more("datos provisionales de SENAMHI", "upd-prov");
   if (fromCache) more("no se pudo actualizar: se muestran los últimos datos guardados en este teléfono");
   // Una fuente caída no merece un recuadro: si eso deja un dato atrasado, lo avisa el recuadro de abajo.
-  const failed = data.sources.filter((s) => !s.ok).length;
+  const failed = (data.sources || []).filter((s) => !s.ok).length;
   if (failed) more(`${failed === 1 ? "1 fuente no respondió" : `${failed} fuentes no respondieron`} (<a href="estado.html">ver</a>)`);
   document.querySelectorAll("[data-updated]").forEach((el) => { el.innerHTML = html; });
   renderLive(data, fromCache);
 
   if (!$("stale")) return;
   const stale = data.stations.filter((s) => s.key && isStale(s.time_local, data));
-  const senamhi = `<a href="${safeUrl(data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>`;
+  const senamhi = `<a href="${safeUrl((data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>`;
   let msg = "";
   if (isStale(gen, data)) {
     msg = `Datos desactualizados: la última actualización fue ${ago(gen)}. Consulte el ${senamhi}.`;
@@ -536,7 +536,7 @@ function renderLive(data, fromCache) {
 
 // Aviso de lluvias de SENAMHI de nivel 3 o más, en una línea. Devuelve HTML o "".
 function rainNoticeHtml(data) {
-  const rain = data.weather_warnings.filter((w) => isRain(w.title) && (w.level_code || 0) >= 3)
+  const rain = (data.weather_warnings || []).filter((w) => isRain(w.title) && (w.level_code || 0) >= 3)
     .sort((a, b) => (b.level_code || 0) - (a.level_code || 0));
   if (!rain.length) return "";
   const span = (w) => (w.status === "Próximo" ? `del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}` : `vigente hasta el ${senamhiDate(w.end)}`);
@@ -605,10 +605,23 @@ function startData(hooks) {
     state.liveKey = liveKey(data);
     hooks.render(data, fromCache);
   };
+  // Una copia guardada que no calza con este código (de otra versión del sitio, sin algún campo) no debe cortar
+  // la carga: se descarta, se borra del teléfono y se sigue con la descarga. Devuelve si se pudo dibujar.
+  const drawSaved = (data) => {
+    try {
+      draw(data, true);
+      return true;
+    } catch (err) {
+      console.warn("Copia guardada descartada:", err);
+      Object.assign(state, { data: null, fromCache: false, liveKey: "" });
+      try { localStorage.removeItem(CACHE_KEY); } catch (_) { /* almacenamiento no disponible */ }
+      return false;
+    }
+  };
   async function load() {
     if (!state.data) {
       const cached = readCache();
-      if (cached) draw(cached, true);
+      if (cached) drawSaved(cached);
     }
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 15000);
@@ -636,11 +649,9 @@ function startData(hooks) {
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) { /* almacenamiento no disponible */ }
     } catch (err) {
       console.error(err);
-      const cached = state.data ? null : readCache();
-      if (cached) {
-        draw(cached, true);
-      } else if (!state.data) {
-        hooks.failed();
+      if (!state.data) {
+        const cached = readCache();
+        if (!(cached && drawSaved(cached))) hooks.failed();
       } else {
         // Sin conexión con la página abierta: se vuelve a mirar qué estaciones siguen al día, para que un
         // estado no parezca actual indefinidamente, y la línea de «Actualizado hace…» sigue avanzando.
