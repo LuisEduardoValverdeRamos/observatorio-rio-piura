@@ -172,7 +172,7 @@ td.num { white-space: nowrap; }
 /* Último dato en color, sin dato reciente (D49): borde punteado, no solo el color. */
 .chip.chip-old { outline: 2px dashed currentColor; outline-offset: -2px; }
 
-.notice { display: flex; gap: 16px; align-items: flex-start; padding: 16px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12px; line-height: 16px; }
+.notice { display: flex; gap: 16px; align-items: flex-start; padding: 16px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12px; line-height: 16px; margin: 0 0 24px; }
 .notice p { margin: 0; }
 .notice > .i { margin-top: -2px; }
 .banner { display: block; background: var(--x-bg); border: 1px solid var(--line-2); border-radius: 8px; padding: 16px; margin: 0 0 16px; font-weight: 600; }
