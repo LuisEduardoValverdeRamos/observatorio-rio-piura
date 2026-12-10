@@ -1557,7 +1557,8 @@ async function drawHydro(animate) {
         stroke: c("--muted"), font: AXIS_FONT, size: 32, gap: 6, space: narrow ? 64 : 80,
         grid: { stroke: c("--line"), width: 1, dash: [2, 4] }, ticks: { show: false },
         splits: days ? undefined : limaMidnights,
-        values: (u, sp) => sp.map((v) => (days ? day(v * 1000) : weekdayFmt.format(v * 1000).replace(".", "").replace(",", ""))),
+        // «8 dic»: «mar 8» se leía como «8 mar» (marzo). Igual que en Gráficos por río.
+        values: (u, sp) => sp.map((v) => day(v * 1000)),
       },
       {
         stroke: c("--muted"), font: AXIS_FONT, gap: 6, space: 28,

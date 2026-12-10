@@ -28,6 +28,15 @@ function niceStep(range, parts) {
   return [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) || mag * 10;
 }
 
+// Ancho de un texto de 12 px, para ubicar rótulos sin que se pisen. Mide con la letra del sitio.
+let measureCtx = null;
+function textWidth(text, bold) {
+  if (!measureCtx) measureCtx = document.createElement("canvas").getContext("2d");
+  if (!measureCtx) return text.length * 6.8;
+  measureCtx.font = `${bold ? "600 " : ""}12px Inter, "Segoe UI", system-ui, sans-serif`;
+  return measureCtx.measureText(text).width;
+}
+
 // Dibuja una o varias series con umbrales. Opciones:
 //   series: [{name, cls, pts: [[t, v]], old (sin dato reciente)}], unit, th (umbrales), tMin, tMax,
 //   mode: "hours" | "days", area, now, endLabels, label.
@@ -102,12 +111,12 @@ function lineChart(box, o) {
       lastMonth = month;
     }
   } else {
-    // Medianoche de Lima = 05:00 UTC.
+    // Medianoche de Lima = 05:00 UTC. Los días van como «8 dic»: «mar 8» se confundía con «8 mar» (marzo).
     for (let t = Math.floor((o.tMin - 5 * HOUR_MS) / DAY_MS) * DAY_MS + 5 * HOUR_MS; t <= o.tMax; t += DAY_MS) {
       if (t < o.tMin) continue;
-      const label = weekdayFmt.format(t).replace(".", "").replace(",", "");
+      const label = day(t);
       xAxis += `<line class="tick" x1="${x(t).toFixed(1)}" x2="${x(t).toFixed(1)}" y1="${m.t}" y2="${yBase}"/>`;
-      if (x1 - x(t) > 46) xAxis += `<text x="${(x(t) + 4).toFixed(1)}" y="${H - 9}">${label}</text>`;
+      if (x1 - x(t) >= textWidth(label) + 6) xAxis += `<text x="${(x(t) + 4).toFixed(1)}" y="${H - 9}">${label}</text>`;
     }
   }
 
