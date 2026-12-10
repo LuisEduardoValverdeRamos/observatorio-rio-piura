@@ -534,7 +534,8 @@ function renderLive(data, fromCache) {
   tag.title = `Última actualización: ${dayHour(data.generated_at_utc)}, hora de Perú`;
 }
 
-// Aviso de lluvias de SENAMHI de nivel 3 o más, en una línea. Devuelve HTML o "".
+// Aviso de lluvias de SENAMHI de nivel 3 o más, en una línea, con los lugares que consulta el observatorio
+// en los que rige (points: «Bajo Piura (Catacaos)»…), si vienen en el dato. Devuelve HTML o "".
 function rainNoticeHtml(data) {
   const rain = data.weather_warnings.filter((w) => isRain(w.title) && (w.level_code || 0) >= 3)
     .sort((a, b) => (b.level_code || 0) - (a.level_code || 0));
@@ -546,7 +547,15 @@ function rainNoticeHtml(data) {
   const text = rain.length === 1
     ? `${span(rain[0]).charAt(0).toUpperCase()}${span(rain[0]).slice(1)}.`
     : `${count} avisos: ${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}.`;
-  return `<div class="notice">${icon("cloud-rain")}<p><strong>Aviso de lluvias de SENAMHI, nivel ${warningLevel(rain[0].level)}.</strong> ${text} <a href="avisos.html">Ver avisos</a></p></div>`;
+  const points = warningPoints(rain);
+  return `<div class="notice">${icon("cloud-rain")}<p><strong>Aviso de lluvias de SENAMHI, nivel ${warningLevel(rain[0].level)}.</strong> ${text}${points ? ` Incluye ${esc(points)}.` : ""} <a href="avisos.html">Ver avisos</a></p></div>`;
+}
+
+// Lugares de uno o más avisos del tiempo, sin repetir: «Bajo Piura (Catacaos), cuenca media y alta del Piura
+// (Chulucanas) y Bajo Chira (Sullana)». Texto plano o "".
+function warningPoints(list) {
+  const points = [...new Set(list.flatMap((w) => w.points || []))];
+  return listJoin(points.map((p) => String(p).replace(/^(Cuenca|Departamento)\b/, (m) => m.toLowerCase())));
 }
 
 // ---------- Compartir el boletín ----------
