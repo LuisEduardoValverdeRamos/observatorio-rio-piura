@@ -50,7 +50,8 @@ async function networkFirst(ev, key) {
     if (storable(response)) ev.waitUntil(store(key, response.clone()));
     return response;
   } catch (err) {
-    const copy = await (await caches.open(CACHE)).match(key, { ignoreVary: true });
+    let copy = null;
+    try { copy = await (await caches.open(CACHE)).match(key, { ignoreVary: true }); } catch (_) { /* almacenamiento bloqueado */ }
     if (!copy) throw err;
     const headers = new Headers(copy.headers);
     headers.set(COPY_HEADER, "1");
@@ -69,16 +70,17 @@ self.addEventListener("fetch", (ev) => {
 self.addEventListener("message", (ev) => {
   if (!ev.data || ev.data.type !== "guardar" || !Array.isArray(ev.data.urls)) return;
   ev.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
+    let cache;
+    try { cache = await caches.open(CACHE); } catch (_) { return; /* almacenamiento bloqueado: sin copia */ }
     for (const url of ev.data.urls.slice(0, 100)) {
       let request;
       try { request = new Request(url); } catch (_) { continue; }
       const key = keyOf(request);
-      if (!key || await cache.match(key, { ignoreVary: true })) continue;
       try {
+        if (!key || await cache.match(key, { ignoreVary: true })) continue;
         const response = await fetch(request);
         if (storable(response)) await cache.put(key, response);
-      } catch (_) { /* sin red: queda para la próxima visita */ }
+      } catch (_) { /* sin red o sin espacio: queda para la próxima visita */ }
     }
   })());
 });

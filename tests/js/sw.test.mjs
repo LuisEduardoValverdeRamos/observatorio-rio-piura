@@ -163,3 +163,13 @@ test("guarda lo que la página bajó antes de que la controlara, una sola vez", 
   sw.red.conectada = false;
   assert.equal(await (await sw.pedir(SITIO + "lluvia.html")).text(), `${SITIO}lluvia.html #1`);
 });
+
+test("con el almacenamiento bloqueado, la red funciona igual y sin red queda el error normal", async () => {
+  const sw = cargarSw();
+  sw.caches.open = async () => { throw new Error("UnknownError: Unexpected internal error."); };
+  const url = SITIO + "index.html";
+  assert.equal(await (await sw.pedir(url)).text(), `${url} #1`);
+  await sw.avisar({ type: "guardar", urls: [url] });
+  sw.red.conectada = false;
+  await assert.rejects(sw.pedir(url), /Failed to fetch/);
+});
