@@ -149,3 +149,34 @@ def test_no_rain_station_code_is_in_two_zones():
             assert isinstance(c, str), f"{c!r} debe ir entre comillas en rain_zones.yml"
             assert c not in seen, f"{c} está en {seen[c]} y en {z['id']}"
             seen[c] = z["id"]
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory):
+    from pipeline.build_site import build
+
+    return build(tmp_path_factory.mktemp("ahora") / "sitio")
+
+
+def test_lower_piura_page_has_summary_rain_notice_and_order(site):
+    page = (site / "bajo-piura.html").read_text(encoding="utf-8")
+    assert 'id="bajo-sum"' in page and '<div id="rain-notice"></div>' in page
+    # En el HTML (y así en el celular), lo que viene de aguas arriba va antes del mapa.
+    assert page.index('id="bajo-more"') < page.index('class="map-fig bajo-fig"') < page.index('class="bajo-b"')
+    # La leyenda del mapa la llena app.js con el estado del punto: no van los seis estados fijos.
+    assert page.count('class="map-key"') == 1 and "Borde punteado" not in page
+
+
+def test_lower_piura_comparison_matches_impacts_yml(site):
+    page = (site / "bajo-piura.html").read_text(encoding="utf-8")
+    text = re.search(r'<p id="bajo-compare">(.*?)</p>', page, re.S).group(1)
+    impacts = yaml.safe_load((CONFIG_DIR / "impacts.yml").read_text(encoding="utf-8"))
+    rows = next(a for a in impacts["areas"] if a["id"] == "bajo-piura")["rows"]
+    for year, flow in [("2023", 1664), ("2017", 1909)]:
+        row = next(r for r in rows if r["year"] == year and r["flow"] == flow)
+        # El caudal es de Sánchez Cerro, no de Eguiguren, y la página lo dice.
+        assert "Sánchez Cerro" in row["reference"]
+        assert f"{flow // 1000}{NBSP}{flow % 1000:03d}{NBSP}m³/s" in text
+        assert any(s["url"] in text for s in row["sources"]), f"falta la fuente de {year}"
+    assert "Puente Sánchez Cerro" in text and "Puente Eguiguren" in text
+    assert 'href="impactos.html#bajo-piura"' in page

@@ -728,15 +728,19 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .fact-list li { margin: 0 0 8px; }
 .trend { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 
-/* Bajo Piura. */
-.bajo-cols { display: grid; gap: 32px; grid-template-areas: "a" "map" "b"; }
+/* Bajo Piura. En el celular: el río en la ciudad, lo que viene de aguas arriba, el mapa y el resto. */
+.bajo-sum { max-width: 44em; margin: 0 0 24px; }
+.bajo-cols { display: grid; gap: 32px; grid-template-areas: "a" "up" "map" "b"; }
 .bajo-cols > * { min-width: 0; }
 .bajo-a { grid-area: a; }
+.bajo-up { grid-area: up; }
 .bajo-b { grid-area: b; }
 .bajo-fig { grid-area: map; }
 @media (min-width: 880px) {
-  .bajo-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-rows: auto 1fr; grid-template-areas: "a map" "b map"; gap: 32px 48px; align-items: start; }
+  .bajo-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-rows: auto auto 1fr; grid-template-areas: "a map" "up map" "b map"; gap: 32px 48px; align-items: start; }
 }
+/* Aviso de SENAMHI de la estación, debajo de su oración. */
+.bajo-warn { display: block; margin-top: 8px; }
 .bajo-state { font-size: 20px; line-height: 28px; margin-bottom: 8px; }
 .bajo-state .chip { margin-right: 8px; }
 .map-fig { margin: 0; }

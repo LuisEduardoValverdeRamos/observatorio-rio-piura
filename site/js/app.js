@@ -175,31 +175,49 @@ function lineChart(box, o) {
 
 // ---------- Bajo Piura ----------
 
+// Aviso hidrológico de SENAMHI de la estación, con enlace a Avisos («Aviso SENAMHI N.° 1891: naranja») y, si
+// pasó un umbral sin un aviso que lo confirme, la nota de comun.js (overWithoutWarning, noWarningHtml). HTML o "".
+function warningNote(s, data) {
+  const w = warningFor(s, data);
+  const parts = [];
+  if (w) parts.push(`<a href="avisos.html">Aviso SENAMHI N.° ${esc(w.number)}: ${esc(w.level)}${w.status === "Próximo" ? " (próximo)" : ""}</a>`);
+  if (overWithoutWarning(s, data)) parts.push(noWarningHtml(s, data));
+  return parts.join(" ");
+}
+
 // Una estación de aguas arriba en una oración: caudal, estado, tendencia y, si sube, cuándo llegaría.
 function upstreamLine(s, data) {
   const head = `<strong>${esc(where(s))}:</strong>`;
   const arr = arrival(s, data);
+  const note = warningNote(s, data);
+  const warn = note ? `<span class="bajo-warn">${note}</span>` : "";
   if (!isLive(s, data)) {
     let html = `${head} sin dato reciente. ${lastData(s, data)}.`;
-    const text = `Con ese dato, el agua que pasó por ${esc(s.name.replace("Puente ", ""))} ${s.time_local ? atTime(s.time_local) : ""} llegaría a la ciudad ${arr.text} (estimación con el último dato).`;
+    const text = `Con ese dato, el agua que pasó por ${esc(s.name.replace("Puente ", ""))} ${s.time_local ? atTime(s.time_local) : ""} llegaría a la ciudad ${arr.text} (estimación del observatorio con el último dato).`;
     if (arr.moving) html += ` ${isOldAlert(s, data) ? `<strong>${text}</strong>` : text}`;
     else if (arr.passed && !isExpiredAlert(s, data)) html += " Con ese dato, la hora estimada de llegada a la ciudad ya pasó.";
-    return { html, moving: arr.moving, old: true };
+    return { html: html + warn, moving: arr.moving, old: true };
   }
   const trend = s.trend.label ? ` y ${s.trend.label}` : "";
   let html = `${head} ${val(s.value, s.unit)} a las ${hour(s.time_local)}, ${stateOf(s, data).label.toLowerCase()}${trend}.`;
   const since = passedPeak(s);
   // En negrita solo si la estación está en amarillo o más: con el río normal, la hora no es una alerta.
-  const eta = `El agua que pasa ahora por ${esc(s.name.replace("Puente ", ""))} llegaría a la ciudad ${arr.text} (estimación).`;
+  const eta = `El agua que pasa ahora por ${esc(s.name.replace("Puente ", ""))} llegaría a la ciudad ${arr.text} (estimación del observatorio).`;
   if (arr.moving) html += ` ${hasThresholds(s) && LEVEL_RANK[s.status] > 0 ? `<strong>${eta}</strong>` : eta}`;
   else if (arr.passed) html += " La hora estimada de llegada a la ciudad ya pasó.";
-  else if (since !== null) html += ` Pasó una crecida hace ${since} h (máximo de ${val(s.peak_72h.value, s.unit)}): esa agua puede estar en camino a la ciudad.`;
-  return { html, moving: arr.moving };
+  else if (since !== null) html += ` Pasó una crecida hace ${since} h (máximo de ${val(s.peak_72h.value, s.unit)}): esa agua puede estar en camino a la ciudad (estimación del observatorio).`;
+  return { html: html + warn, moving: arr.moving };
 }
 
 function renderBajo(data) {
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
   const city = by[CITY];
+  // Arriba, la respuesta en una oración, la misma idea que el titular de la portada.
+  const sum = $("bajo-sum");
+  if (sum) {
+    sum.innerHTML = `<strong>Hacia el Bajo Piura:</strong> ${esc(bajoSummary(by, data))}`;
+    sum.hidden = false;
+  }
   // Primero, el río en la ciudad: es la última medición antes del Bajo Piura.
   let cityHtml = `<p>Sin dato de Puente Eguiguren en las últimas 72 horas. Consulte el <a href="${safeUrl(data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>.</p>`;
   if (city && city.value !== null && isLive(city, data)) {
@@ -211,7 +229,8 @@ function renderBajo(data) {
     cityHtml = `<p class="bajo-state">${stationPill(city, data)}</p>
       <p>Puente Eguiguren, la última estación antes del Bajo Piura, no tiene dato reciente. ${lastData(city, data)} (${ago(city.time_local)}).${ref ? ` Estaba ${ref.startsWith("sobre") ? "" : "al "}${ref}.` : ""} Consulte el <a href="${safeUrl(data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>.</p>`;
   }
-  $("bajo-city").innerHTML = cityHtml;
+  const cityWarn = city ? warningNote(city, data) : "";
+  $("bajo-city").innerHTML = cityHtml + (cityWarn ? `<p class="bajo-warn">${cityWarn}</p>` : "");
 
   const lines = UPSTREAM.map((c) => by[c]).filter(Boolean).map((s) => upstreamLine(s, data));
   const fromOld = lines.some((l) => l.moving && l.old) ? " Para una estación sin dato reciente, se calcula desde la hora de su último dato." : "";
@@ -220,14 +239,23 @@ function renderBajo(data) {
   renderBajoMap(data);
 }
 
-// Punto de Puente Eguiguren sobre el mapa del Bajo Piura (site/_inc/mapa-bajo.svg), con su proyección.
+// Punto de Puente Eguiguren sobre el mapa del Bajo Piura (site/_inc/mapa-bajo.svg), con su proyección, y la
+// leyenda con solo su estado (como la leyenda de la portada, que lista los estados presentes).
 function renderBajoMap(data) {
   const svg = document.querySelector(".bajo-map");
   const s = data.stations.find((x) => x.code === CITY);
   if (!svg || !s || !$("bajo-station")) return;
   const { lon0, lat0, kx, ky } = svg.dataset;
   const x = ((s.lon - lon0) * kx).toFixed(1), y = ((lat0 - s.lat) * ky).toFixed(1);
-  $("bajo-station").innerHTML = `<g class="m-city"><circle class="ring" cx="${x}" cy="${y}" r="10.5"/><circle class="dot m-${toneOf(s, data)}${isOldAlert(s, data) ? " old" : ""}" cx="${x}" cy="${y}" r="7"/></g>`;
+  const tone = toneOf(s, data), old = isOldAlert(s, data);
+  $("bajo-station").innerHTML = `<g class="m-city"><circle class="ring" cx="${x}" cy="${y}" r="10.5"/><circle class="dot m-${tone}${old ? " old" : ""}" cx="${x}" cy="${y}" r="7"/></g>`;
+  const key = $("bajo-key");
+  if (!key) return;
+  const st = stateOf(s, data);
+  const label = old ? `${capitalize(s.status)} en el último dato (borde punteado): sin dato reciente`
+    : tone !== "none" ? capitalize(tone) : capitalize(st.label.toLowerCase());
+  key.innerHTML = `<span class="dot s-${tone === "none" ? "none" : tone}${old ? " old" : ""}"></span>${label}`;
+  key.hidden = false;
 }
 
 // ---------- Avisos ----------
