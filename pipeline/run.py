@@ -90,6 +90,8 @@ DAILY_HOURS = {4, 5, 6}
 WARNING_LEVEL = {1: "amarillo", 2: "naranja", 3: "rojo"}
 # Una lista de avisos que vuelve vacía se conserva, sin confirmar, si se confirmó hace menos de esto.
 HOLD_WARNINGS = timedelta(hours=6)
+# Series horarias sin ninguna lectura nueva y con el último dato más viejo que esto: la fuente no queda «OK».
+NO_NEW_DATA = timedelta(hours=2)
 # SENAMHI marca "Próximo" o "Emitido" un aviso publicado que todavía no empieza.
 WARNING_STATUS = {"Vigente": "Vigente", "Próximo": "Próximo", "Emitido": "Próximo"}
 
@@ -123,8 +125,12 @@ class SourceTracker:
         self.prev = {s["source"]: s for s in prev.get("sources", [])}
         self.items: dict[str, SourceStatus] = {}
 
-    def record(self, source: str, ok: bool, error: str | None = None, detail: str | None = None) -> None:
-        last_ok = self.now if ok else self.prev.get(source, {}).get("last_success_utc")
+    def record(
+        self, source: str, ok: bool, error: str | None = None, detail: str | None = None, responded: bool = False
+    ) -> None:
+        """responded: la fuente contestó bien aunque se la marque como falla (series sin lecturas nuevas). Su
+        hora queda como última respuesta correcta, para no volver a consultarla antes de MIN_FETCH_INTERVAL."""
+        last_ok = self.now if ok or responded else self.prev.get(source, {}).get("last_success_utc")
         self.items[source] = SourceStatus(
             source=source,
             ok=ok,
@@ -342,7 +348,18 @@ def fetch_stations(
     if client:
         ok = len(failed) < len(cfg.stations)
         detail = f"{len(cfg.stations) - len(failed)}/{len(cfg.stations)} estaciones; {added} lecturas nuevas, {revised} revisadas"
-        tracker.record("senamhi_api_hydrogram", ok, ", ".join(failed) or None, detail)
+        error = ", ".join(failed) or None
+        # SENAMHI puede responder sin publicar horas nuevas: si ninguna estación consultada por hora trae una y su
+        # último dato tiene más de NO_NEW_DATA, la fuente no queda como correcta, aunque haya respondido. Las que
+        # pidieron la serie diaria no cuentan.
+        hourly = [s for s in states if not s.from_cache]
+        newest = max((s.time_local for s in hourly if s.time_local), default=None)
+        stalled = bool(hourly) and added == 0 and (newest is None or now - newest > NO_NEW_DATA)
+        if stalled:
+            last = f"el último dato es del {fmt.day_hour(newest)}" if newest else "no hay datos en 72 horas"
+            error = f"respondió sin lecturas nuevas: {last}" + (f" (fallaron {error})" if error else "")
+            detail = f"Sin lecturas nuevas: {last}. {detail}"
+        tracker.record("senamhi_api_hydrogram", ok and not stalled, error, detail, responded=stalled)
     return states
 
 

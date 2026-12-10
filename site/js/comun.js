@@ -604,8 +604,13 @@ function renderHeader(data, fromCache) {
   more("datos provisionales de SENAMHI", "upd-prov");
   if (fromCache) more("no se pudo actualizar: se muestran los últimos datos guardados en este teléfono");
   // Una fuente caída no merece un recuadro: si eso deja un dato atrasado, lo avisa el recuadro de abajo.
-  const failed = data.sources.filter((s) => !s.ok).length;
-  if (failed) more(`${failed === 1 ? "1 fuente no respondió" : `${failed} fuentes no respondieron`} (<a href="estado.html">ver</a>)`);
+  // Una fuente que respondió sin datos nuevos (las series de SENAMHI, run.py) queda marcada como falla con la
+  // hora de su respuesta: se dice aparte, porque sí respondió.
+  const failed = data.sources.filter((s) => !s.ok);
+  const stalled = failed.filter((s) => s.last_success_utc && s.last_success_utc === s.last_attempt_utc).length;
+  const silent = failed.length - stalled;
+  if (silent) more(`${silent === 1 ? "1 fuente no respondió" : `${silent} fuentes no respondieron`} (<a href="estado.html">ver</a>)`);
+  if (stalled) more(`SENAMHI respondió sin datos nuevos de caudal (<a href="estado.html">ver</a>)`);
   document.querySelectorAll("[data-updated]").forEach((el) => { el.innerHTML = html; });
   renderLive(data, fromCache);
 

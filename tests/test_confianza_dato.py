@@ -304,3 +304,62 @@ def test_rain_over_150_mm_is_archived_but_not_used(tmp_path, monkeypatch):
     ]}})
     rain = {r.code: r for r in run.fetch_rain(client, cfg, NOW, run.SourceTracker(NOW))}
     assert rain[a.code].last_hour_mm is None and rain[b.code].last_hour_mm == 12.5
+
+
+# ---------- Series sin lecturas nuevas ----------
+
+def test_hydrogram_without_new_readings_is_not_ok(tmp_path, monkeypatch):
+    import functools
+    from pathlib import Path
+
+    from pipeline.settings import load_config
+    from pipeline.transform import history
+
+    monkeypatch.setattr(run, "STATUS_PATH", tmp_path / "status.json")
+    monkeypatch.setattr(history, "load_series", functools.partial(history.load_series, root=tmp_path / "h"))
+    monkeypatch.setattr(history, "upsert", functools.partial(history.upsert, root=tmp_path / "h"))
+    cfg = load_config()
+    cfg.stations = [s for s in cfg.stations if s.code == "210503"]
+    payload = json.loads((Path(__file__).parent / "fixtures" / "hydrogram_210503.json").read_text(encoding="utf-8"))
+    client = FakeClient({"/hydrogram": payload, "/hydrology/stations": {"status": True, "data": []}})
+
+    from pipeline.settings import LIMA
+
+    last = datetime.fromisoformat(payload["data"]["hourly"][-1]["time"]).replace(tzinfo=LIMA)
+    first = run.SourceTracker(NOW)
+    run.fetch_stations(client, cfg, last + timedelta(hours=1), {}, first, False, [], [])
+    assert first.items["senamhi_api_hydrogram"].ok  # trajo lecturas nuevas
+
+    # La misma respuesta dos horas después: sin lecturas nuevas y el último dato tiene 3 h.
+    later = (last + timedelta(hours=3)).astimezone(UTC)
+    second = run.SourceTracker(later)
+    run.fetch_stations(client, cfg, later, {}, second, False, [], [])
+    status = second.items["senamhi_api_hydrogram"]
+    assert not status.ok and status.error.startswith("respondió sin lecturas nuevas: el último dato es del 28 nov, 15:00")
+    assert status.detail.startswith("Sin lecturas nuevas") and "0 lecturas nuevas" in status.detail
+    # Respondió: su hora cuenta para no volver a consultar antes de 30 min.
+    assert status.last_success_utc == later
+    assert run.minutes_since_last_fetch({"sources": [status.model_dump(mode="json")]}, later + timedelta(minutes=5)) == 5
+
+
+def test_recent_data_without_new_readings_stays_ok(tmp_path, monkeypatch):
+    import functools
+    from pathlib import Path
+
+    from pipeline.settings import LIMA, load_config
+    from pipeline.transform import history
+
+    monkeypatch.setattr(run, "STATUS_PATH", tmp_path / "status.json")
+    monkeypatch.setattr(history, "load_series", functools.partial(history.load_series, root=tmp_path / "h"))
+    monkeypatch.setattr(history, "upsert", functools.partial(history.upsert, root=tmp_path / "h"))
+    cfg = load_config()
+    cfg.stations = [s for s in cfg.stations if s.code == "210503"]
+    payload = json.loads((Path(__file__).parent / "fixtures" / "hydrogram_210503.json").read_text(encoding="utf-8"))
+    client = FakeClient({"/hydrogram": payload, "/hydrology/stations": {"status": True, "data": []}})
+    last = datetime.fromisoformat(payload["data"]["hourly"][-1]["time"]).replace(tzinfo=LIMA)
+    run.fetch_stations(client, cfg, last + timedelta(hours=1), {}, run.SourceTracker(NOW), False, [], [])
+    # Sin lecturas nuevas, pero el último dato tiene 1 h 50 min: todavía no es falla.
+    tracker = run.SourceTracker(NOW)
+    run.fetch_stations(client, cfg, last + timedelta(hours=1, minutes=50), {}, tracker, False, [], [])
+    assert tracker.items["senamhi_api_hydrogram"].ok
+

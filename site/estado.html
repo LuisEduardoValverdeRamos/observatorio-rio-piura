@@ -52,7 +52,7 @@ document.addEventListener("DOMContentLoaded", () => {
       renderHeader(d, false);
       $("sources").innerHTML =
         '<thead><tr><th scope="col">Fuente</th><th scope="col">Resultado</th><th scope="col">Última respuesta correcta</th><th scope="col">Detalle</th></tr></thead><tbody>' +
-        d.sources.map((s) => `<tr><th scope="row">${esc(SOURCE[s.source] || s.source)}</th><td class="${s.ok ? "ok" : "fail"}">${s.ok ? "Respondió" : "No respondió"}</td><td>${dayHour(s.last_success_utc)}</td><td>${esc(s.detail || s.error || "")}</td></tr>`).join("") +
+        d.sources.map((s) => `<tr><th scope="row">${esc(SOURCE[s.source] || s.source)}</th><td class="${s.ok ? "ok" : "fail"}">${s.ok ? "Respondió" : s.last_success_utc && s.last_success_utc === s.last_attempt_utc ? "Respondió sin datos nuevos" : "No respondió"}</td><td>${dayHour(s.last_success_utc)}</td><td>${esc(s.detail || s.error || "")}</td></tr>`).join("") +
         "</tbody>";
       $("stations").innerHTML =
         '<thead><tr><th scope="col">Estación</th><th scope="col">Código</th><th scope="col">Último dato</th><th scope="col">Dato</th><th scope="col">Umbrales</th></tr></thead><tbody>' +
