@@ -8,23 +8,25 @@
 </head>
 <body class="page">
 <!--@include header.html-->
-
+<div class="wrap">
+  <nav class="breadcrumb" aria-label="Ruta"><a href="./">Mapa</a> <span aria-hidden="true">›</span> Qué hacer y teléfonos</nav>
+</div>
 <main id="contenido">
   <section class="band band-top">
     <div class="wrap">
       <h1>Qué hacer y teléfonos</h1>
-      <div id="actions">
-        <div class="cols">
-          <div>
-            <h2>Recomendaciones oficiales</h2>
-            <p class="inset">La alerta y la orden de evacuar las dan su municipalidad, el COER Piura (Centro de Operaciones de Emergencia Regional) o INDECI. Abajo están las recomendaciones de INDECI, citadas tal cual.</p>
-            <div id="actions-body"><!--ACTIONS--></div>
-          </div>
-          <div id="contacts">
-            <h2>Teléfonos de emergencia</h2>
-            <ul class="phones" id="phones"><!--PHONES--></ul>
-            <p class="small muted" id="phones-sources"><!--PHONES_SOURCES--></p>
-          </div>
+      <p class="inset">La alerta y la orden de evacuar las dan su municipalidad, el COER Piura (Centro de Operaciones de Emergencia Regional) o INDECI, no este observatorio ni el color del río.</p>
+      <div class="cols">
+        <div id="contacts">
+          <h2>Teléfonos de emergencia</h2>
+          <ul class="phones" id="phones"><!--PHONES--></ul>
+          <!--PHONES_MORE-->
+          <p class="small muted" id="phones-sources"><!--PHONES_SOURCES--></p>
+        </div>
+        <div id="actions">
+          <h2>Recomendaciones oficiales</h2>
+          <p class="small muted">Citadas tal cual, con su fuente.</p>
+          <!--ACTIONS-->
         </div>
       </div>
     </div>

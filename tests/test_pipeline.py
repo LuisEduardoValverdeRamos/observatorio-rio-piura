@@ -198,7 +198,7 @@ def test_capacity_table_lives_in_impactos(tmp_path):
     out = build(tmp_path / "sitio")
     impacts = (out / "impactos.html").read_text(encoding="utf-8")
     # «¿Cuánto aguanta el río?» con su tabla y sus fuentes está solo en Qué pasó en cada zona.
-    assert '<section class="prose" id="capacidad">' in impacts and "udep.edu.pe/hoy" in impacts and "Documento 972 del SIGRID" in impacts
+    assert '<section class="prose" id="capacidad">' in impacts and "udep.edu.pe/hoy" in impacts and "puntos críticos del río Piura" in impacts
     river = (out / "rio.html").read_text(encoding="utf-8")
     assert 'href="impactos.html#capacidad"' in river and 'id="capacidad"' in river
     assert '<th scope="col" class="r">Amarillo</th>' not in river and "udep.edu.pe/hoy" not in river

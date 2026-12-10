@@ -155,9 +155,10 @@ td.num { white-space: nowrap; }
 .btn.big { min-height: 48px; }
 .icon-btn { width: 40px; height: 40px; display: inline-grid; place-items: center; flex: none; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); cursor: pointer; padding: 0; text-decoration: none; }
 .icon-btn:hover { border-color: var(--muted); }
-/* Se ven de 40 px, pero se tocan en 44: el área extra no se ve y cae en el espacio entre botones. */
-.icon-btn, .guide-skip { position: relative; }
-.icon-btn::before, .guide-skip::before { content: ""; position: absolute; inset: -2px; }
+/* Se ven de 40 px, pero se tocan en 44: el área extra no se ve y cae en el espacio entre botones. Igual el
+   teléfono («Qué hacer y teléfonos») y «Más» de la barra. */
+.icon-btn, .guide-skip, .call, .menu > summary { position: relative; }
+.icon-btn::before, .guide-skip::before, .call::before, .menu > summary::before { content: ""; position: absolute; inset: -2px; }
 .card { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 
 /* Etiqueta de estado: fondo tenue, texto oscuro, ícono y nombre. */
@@ -213,7 +214,7 @@ th:last-child, td:last-child { padding-right: 0; }
 
 /* Teléfonos: tarjetas con el número grande. */
 .phones { list-style: none; padding: 0; margin: 0 0 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.phone-row { display: flex; align-items: center; gap: 16px; min-height: 56px; height: 100%; padding: 8px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 12px; line-height: 16px; }
+.phone-row { display: flex; align-items: center; gap: 16px; min-height: 56px; height: 100%; padding: 8px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 15px; line-height: 20px; }
 .phone-row:hover { border-color: var(--line-2); color: var(--ink); }
 .phone { font-size: 20px; line-height: 28px; font-weight: 700; color: var(--link); min-width: 2.4em; }
 
@@ -260,7 +261,7 @@ html:not(.js) .guide-btn { display: none; }
 /* Dos grupos: «Ahora» (los datos) y «Para entender». Glosario y Estado del sistema van en el pie. */
 .nav-h { margin: 0; padding: 8px 8px 4px; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .service-nav ul + .nav-h { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
-.service-nav a { display: flex; align-items: center; min-height: 40px; padding: 8px; border-radius: 4px; color: var(--ink); text-decoration: none; }
+.service-nav a { display: flex; align-items: center; min-height: 44px; padding: 8px; border-radius: 4px; color: var(--ink); text-decoration: none; }
 .service-nav a:hover { background: var(--surface-2); }
 .service-nav a[aria-current="page"] { font-weight: 600; box-shadow: inset 3px 0 0 var(--brand); background: var(--surface-2); }
 
@@ -345,9 +346,10 @@ footer a { color: var(--link); }
 footer h2 { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
 footer .foot-call h2 { font-size: 15px; line-height: 24px; letter-spacing: 0; text-transform: none; color: var(--ink); }
 .foot-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 !important; }
-.foot-btn { font-size: 12px; min-height: 40px; }
+.foot-btn { font-size: 12px; min-height: 44px; }
 footer ul { list-style: none; margin: 0; padding: 0; }
-footer li a { display: inline-block; padding: 4px 0; text-decoration: none; }
+/* Enlaces del pie: uno por renglón de 44 px, para tocarlos con el dedo. */
+footer li a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; line-height: 24px; text-decoration: none; }
 footer li a:hover { text-decoration: underline; }
 .foot-bar { border-top: 1px solid var(--line); }
 .foot-bar .wrap { padding-top: 16px; padding-bottom: 16px; color: var(--muted); }
@@ -707,12 +709,14 @@ pre.bulletin { white-space: pre-wrap; word-break: break-word; background: var(--
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
 @media (min-width: 720px) { .wrap { padding: 0 32px; } }
 .band { padding: 32px 0; }
-.band-top { padding-top: 32px; }
+/* La banda de arriba va pegada a la ruta («Mapa › …»), como en las páginas de lectura. */
+.band-top { padding-top: 0; }
 @media (min-width: 720px) {
   .band { padding: 48px 0; }
-  .band-top { padding-top: 40px; }
+  .band-top { padding-top: 0; }
 }
-.page h1 { font-size: 20px; line-height: 28px; font-weight: 700; margin: 0 0 16px; }
+/* El título de cada página es mayor que sus secciones (h2 y términos del glosario, 20 px) también en el celular. */
+.page h1 { font-size: 28px; line-height: 36px; font-weight: 700; letter-spacing: -.01em; margin: 0 0 16px; }
 @media (min-width: 720px) { .page h1 { font-size: 36px; line-height: 40px; font-weight: 700; letter-spacing: -.02em; } }
 h3.spaced, h2.spaced { margin-top: 48px; }
 .updated { color: var(--muted); font-size: 12px; line-height: 16px; margin-bottom: 24px; }
@@ -721,6 +725,8 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 @media (min-width: 880px) { .cols { grid-template-columns: 1fr 1fr; gap: 48px; } }
 .cols h2 { margin-bottom: 16px; }
 .breadcrumb { font-size: 12px; line-height: 16px; padding: 24px 0 8px; color: var(--muted); }
+/* El enlace de la ruta se toca en 44 px de alto sin mover el texto. */
+.breadcrumb a { display: inline-block; padding: 14px 8px; margin: -14px -8px; }
 .more { margin: 24px 0 0; font-weight: 600; }
 .plain-list { list-style: none; margin: 0 0 16px; padding: 0; }
 .plain-list li { margin: 0 0 8px; padding-left: 16px; border-left: 3px solid var(--line-2); }
@@ -960,32 +966,79 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .rain-zone h3 { margin-bottom: 8px; }
 .zone-meaning { color: var(--ink-2); font-size: 12px; line-height: 16px; margin-bottom: 8px; }
 
-/* Qué hacer. */
-details.action { border-bottom: 1px solid var(--line); }
-details.action:first-of-type { border-top: 1px solid var(--line); }
-details.action summary { font-weight: 600; padding: 16px 0; }
-details.action blockquote { margin: 0 0 16px; padding: 0 0 0 16px; border-left: 3px solid var(--line-2); }
+/* Qué hacer: teléfonos primero; el 119, aparte; las recomendaciones a la vista. */
+.phones-more-title { margin: 8px 0 8px; }
+@media (min-width: 880px) { #contacts .phones { grid-template-columns: 1fr 1fr; } #contacts .phones-more { grid-template-columns: 1fr; } }
+.phones-more { grid-template-columns: 1fr; }
+.action { padding: 16px 0 0; border-top: 1px solid var(--line); }
+.action h3 { margin-bottom: 8px; }
+.action blockquote { margin: 0 0 8px; padding: 0 0 0 16px; border-left: 3px solid var(--line-2); }
 
 /* Páginas de lectura (Cómo funciona el río, Qué pasó en cada zona, Glosario, Estado, Acerca, Reportar). */
 main.wrap { padding-bottom: 56px; }
 main.wrap > section { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
-section.zone { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 24px; }
+section.zone { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 24px; scroll-margin-top: 8px; }
+/* Qué pasó en cada zona: índice de zonas, nota de cada zona a 15 px y, por fila, año, tipo y qué pasó a la
+   vista; la medición y las fuentes, plegadas. */
+.toc { margin: 0 0 16px; }
+.toc a { display: inline-flex; align-items: center; min-height: 44px; }
+.zone-note { font-size: 15px; line-height: 24px; color: var(--ink-2); }
+.back-top { margin: 8px 0 0; }
+.back-top a { display: inline-flex; align-items: center; min-height: 44px; }
 table.impacts td { padding: 16px 16px 16px 0; }
 table.impacts td:first-child { white-space: nowrap; width: 4.6rem; font-weight: 600; }
 table.impacts p { margin: 8px 0; }
+table.impacts .imp-head { margin-top: 0; }
 table.impacts .chip { margin-right: 8px; }
+table.impacts .m-unit { display: none; font-weight: 400; color: var(--muted); }
+details.src summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0; font-size: 12px; line-height: 16px; }
+details.src p { margin: 0 0 8px; }
 tr.th-row td { background: var(--surface-2); padding-left: 8px; }
-tr.now-row td { background: var(--n-bg); color: var(--n-ink); padding-left: 8px; }
+/* Fila del caudal de hoy: fondo neutro y borde a la izquierda; el estado lo da su etiqueta, con ícono. */
+tr.now-row td { background: var(--surface-2); padding-left: 8px; }
+tr.now-row td:first-child { box-shadow: inset 4px 0 0 var(--ink); }
+@media (max-width: 599px) {
+  table.impacts thead { position: absolute; left: -999px; }
+  table.impacts, table.impacts tbody, table.impacts tr, table.impacts td { display: block; }
+  table.impacts tr { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  table.impacts td, table.impacts td:first-child { width: auto; padding: 0; border: 0; text-align: left; }
+  table.impacts td.flow { font-size: 20px; line-height: 28px; margin-bottom: 4px; }
+  table.impacts .m-unit { display: inline; font-size: 15px; }
+  table.impacts tr.th-row, table.impacts tr.now-row { padding: 8px; background: var(--surface-2); }
+  table.impacts tr.th-row td, table.impacts tr.now-row td { background: none; }
+  table.impacts tr.th-row td.flow { display: inline-block; margin: 0 8px 0 0; vertical-align: middle; }
+  table.impacts tr.th-row td + td { display: inline; }
+  table.impacts tr.now-row { box-shadow: inset 4px 0 0 var(--ink); padding-left: 16px; }
+  table.impacts tr.now-row td:first-child { box-shadow: none; }
+}
 .inner .wrap { max-width: 820px; }
 .inner footer .wrap { max-width: 1080px; }
 .inner h1 { margin-bottom: 16px; }
-.inner #sources td:last-child { overflow-wrap: anywhere; }
-.inner #sources td:nth-child(3), .inner #stations td:nth-child(3) { white-space: nowrap; }
-.prose > * { max-width: 44em; }
+/* Fuentes y actualización (estado.html): bajo 600 px, un bloque por fila, con el nombre de cada dato. */
+.status-table .m-label { display: none; }
+.status-table .ok .i, .status-table .fail .i { vertical-align: -3px; }
+details.raw { margin-top: 4px; }
+details.raw summary { padding: 14px 0; font-size: 12px; line-height: 16px; }
+details.raw code { display: block; font-size: 12px; line-height: 16px; overflow-wrap: anywhere; color: var(--muted); }
+.gap-list { padding-left: 24px; }
+.gap-list li { margin: 0 0 8px; }
+@media (max-width: 599px) {
+  .status-table thead { position: absolute; left: -999px; }
+  .status-table, .status-table tbody, .status-table tr, .status-table th, .status-table td { display: block; }
+  .status-table tr { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .status-table tr:first-child { border-top: 1px solid var(--line-2); }
+  .status-table th, .status-table td { padding: 0; border: 0; }
+  .status-table td { margin-top: 4px; }
+  .status-table .m-label { display: inline; font-weight: 400; color: var(--muted); }
+}
+.prose > * { max-width: 38em; }
 .prose ol, .prose ul { padding-left: 24px; }
 .prose li { margin: 0 0 8px; }
 .prose dl { margin: 0; }
 .prose dt { font-weight: 600; font-size: 20px; line-height: 28px; margin-top: 24px; }
+/* Glosario: cada término tiene su id (enlaces desde los «i» de la portada); el elegido se marca. */
+.prose dt { scroll-margin-top: 8px; }
+.prose dt:target { box-shadow: inset 4px 0 0 var(--brand); padding-left: 12px; }
 .prose dd { margin: 8px 0 0; }
 .zone-places { display: block; margin-top: 4px; font-size: 15px; font-weight: 400; color: var(--muted); }
 

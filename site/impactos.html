@@ -9,15 +9,14 @@
 <body class="page inner">
 <!--@include header.html-->
 <div class="wrap">
-  <nav class="breadcrumb" aria-label="Ruta"><a href="./">Inicio</a> <span aria-hidden="true">›</span> Qué pasó en cada zona</nav>
-  <h1 id="contenido">Qué pasó en cada zona</h1>
+  <nav class="breadcrumb" aria-label="Ruta"><a href="./">Mapa</a> <span aria-hidden="true">›</span> Qué pasó en cada zona</nav>
 </div>
-<div class="wrap">
-  <div class="banner banner-note"><strong>Borrador en revisión.</strong> Cada fila dice qué pasó en un año, con su fuente. El mismo caudal no causa siempre el mismo daño: el cauce, las defensas y los drenes cambian. Las cifras se midieron en la estación que indica cada fila, que no siempre es la de hoy: no las compare una a una.</div>
-</div>
-<main class="wrap">
-  <p class="small muted" id="intro">Cargando datos…</p>
-  <div id="areas"></div>
+<main class="wrap" id="contenido">
+  <h1>Qué pasó en cada zona</h1>
+  <nav class="toc" id="indice" aria-label="Zonas de esta página"><!--IMPACT_INDEX--><a href="#capacidad">¿Cuánto aguanta el río?</a></nav>
+  <div class="banner banner-note"><strong>Borrador en revisión.</strong> Son referencias: el mismo caudal no siempre causa el mismo daño, porque el cauce, las defensas y los drenes cambian de un año a otro. Cada fila dice dónde se midió su caudal, que no siempre es la estación de hoy.</div>
+  <p class="small muted">Cada tabla ordena de mayor a menor caudal lo que pasó en años anteriores y los umbrales de SENAMHI. Con los datos de la última hora se agrega el caudal de hoy, con su estado.</p>
+  <div id="areas"><!--IMPACT_AREAS--></div>
   <p class="small muted">Los umbrales son los oficiales de SENAMHI. Lo que pasó cada año viene de informes de INDECI, PECHP, CAF, ANA, UDEP y de la prensa, como indica cada fila. Nada de esta página es pronóstico. <a href="https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura/blob/main/docs/impactos-historicos.md">Detalle y vacíos de información</a>.</p>
 
   <section class="prose" id="capacidad">
@@ -25,15 +24,12 @@
     <p>No hay una cifra oficial vigente de la capacidad del cauce. Lo que SENAMHI publica para cada estación son tres umbrales: amarillo, naranja y rojo. En sus avisos describe el rojo como «probable desborde del río».</p>
     <div class="table-wrap"><table>
       <thead><tr><th scope="col">Dónde</th><th scope="col" class="r">Amarillo</th><th scope="col" class="r">Naranja</th><th scope="col" class="r">Rojo</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Río Piura en la ciudad<span class="cell-note">Puente Eguiguren</span></th><td class="r num">900</td><td class="r num">1 290</td><td class="r num">1 900</td></tr>
-        <tr><th scope="row">Río Chira en Amotape<span class="cell-note">Puente Simón Rodríguez</span></th><td class="r num">600</td><td class="r num">1 000</td><td class="r num">1 300</td></tr>
-      </tbody>
+      <tbody><!--CAPACITY_ROWS--></tbody>
     </table></div>
-    <p class="small muted">Caudal en m³/s. Umbrales de SENAMHI al 1 de diciembre de 2026. Los vigentes y los de las demás estaciones están en <a href="rios.html">Gráficos por río</a>.</p>
+    <p class="small muted">Caudal en m³/s. <!--CAPACITY_DATE--> Los de las demás estaciones están en <a href="rios.html">Gráficos por río</a>.</p>
     <p>Para comparar, en la ciudad de Piura:</p>
     <ul>
-      <li><strong>4 424 m³/s</strong> el 12 de marzo de 1998, caudal estimado (CAF). El río no se desbordó en la ciudad; sí aguas abajo, en el Bajo Piura.</li>
+      <li><strong>4 424 m³/s</strong> el 12 de marzo de 1998, caudal estimado (CAF). El río no se desbordó en la ciudad; sí aguas abajo, en el Bajo Piura. CENEPRED da otra cifra para ese año en la misma estación: 3 367 m³/s.</li>
       <li><strong>3 468 m³/s</strong> el 27 de marzo de 2017, medido en la presa Los Ejidos (PECHP). El río se desbordó en la ciudad y en el Bajo Piura.</li>
       <li><strong>Unos 2 000 m³/s</strong>: capacidad aproximada del cauce urbano que estimó el Instituto de Hidráulica de la UDEP en marzo de 2023. Es una estimación técnica, no una cifra oficial.</li>
     </ul>
@@ -44,8 +40,10 @@
       <li>CAF (2000). <a href="https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf" rel="noopener"><cite>Las lecciones de El Niño 1997-1998, vol. V: Perú</cite></a>. Caudal de 1998 y desbordes aguas abajo de la ciudad.</li>
       <li>Reyes Salazar y Terrones Carrillo, UDEP (2020). <a href="https://laccei.org/LACCEI2020-VirtualEdition/full_papers/FP275.pdf" rel="noopener"><cite>Determinación de los caudales máximos ocurridos en el río Piura durante El Niño 2017</cite></a>. Caudal medido en Los Ejidos.</li>
       <li>UDEP Hoy (16 de marzo de 2023). <a href="https://www.udep.edu.pe/hoy/2023/03/jorge-reyes-la-capacidad-aproximada-actual-del-rio-piura-es-de-2000-m3-s/" rel="noopener">La capacidad aproximada actual del río Piura es de 2 000 m³/s</a>.</li>
-      <li>ANA-DEPHM. <a href="https://sigrid.cenepred.gob.pe/sigridv3/documento/972/descargar" rel="noopener">Documento 972 del SIGRID</a>. Diseño del encauzamiento urbano.</li>
+      <li>CENEPRED (agosto de 2015). <a href="https://sigrid.cenepred.gob.pe/sigridv3/documento/2654/descargar" rel="noopener"><cite>Potenciales impactos de inundaciones río Piura</cite></a>, lámina 2. Otra cifra para 1998, sin fecha ni método.</li>
+      <li>Autoridad Nacional del Agua, Dirección de Estudios de Proyectos Hidráulicos Multisectoriales (coord. Tomás Alfaro Abanto) (s. f.). <a href="https://sigrid.cenepred.gob.pe/sigridv3/documento/972/descargar" rel="noopener"><cite>Estudio de identificación de puntos críticos del río Piura</cite></a> (documento 972 del SIGRID), p. 73. Diseño del encauzamiento urbano.</li>
     </ul>
+    <p class="small back-top"><a href="#indice">Volver al índice</a></p>
   </section>
 </main>
 <!--@include footer.html-->

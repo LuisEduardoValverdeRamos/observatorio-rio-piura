@@ -6,7 +6,8 @@ En cada corrida:
    reservorios) y el informe diario del PECHP. Una consulta por estación.
 2. Archiva las lecturas en data/history/AAAA-MM/{código}.csv y el CSV del PECHP en data/pechp/.
 3. Con lo archivado calcula estado, tendencia, picos y tiempos de llegada, y escribe
-   data/latest.json, data/season.json, data/status.json, data/boletin.txt y data/boletin.png.
+   data/latest.json, data/season.json, data/status.json, data/runs.json (registro de corridas),
+   data/boletin.txt y data/boletin.png.
 Si una fuente falla o trae datos raros, queda anotada en status.json y se usa su último dato guardado.
 
 Uso:  python pipeline/run.py [--daily] [--offline] [--force]
@@ -37,7 +38,7 @@ from datetime import UTC, datetime, timedelta
 
 import yaml
 
-from pipeline import files, fmt
+from pipeline import files, fmt, runs
 from pipeline.bulletin.image import render_png
 from pipeline.bulletin.text import is_rain_warning, render_bulletin
 from pipeline.client import Client, FetchError
@@ -113,6 +114,11 @@ def read_json(path: Path) -> dict | list | None:
         return None
 
 
+# Fuentes que se consultan una vez al día (fetch_rain_day): en las demás corridas siguen en status.json y en
+# latest.json con la hora de su última consulta, para que «Fuentes y actualización» no las pierda.
+ONCE_A_DAY = ("senamhi_api_lluvia_diaria",)
+
+
 class SourceTracker:
     """Registra éxito o fallo por fuente y conserva la hora del último éxito entre corridas."""
 
@@ -134,7 +140,15 @@ class SourceTracker:
         )
 
     def all(self) -> list[SourceStatus]:
-        return list(self.items.values())
+        """Las fuentes de esta corrida y, con su última consulta, las de una vez al día que no tocaba consultar."""
+        kept = []
+        for source in ONCE_A_DAY:
+            if source in self.prev and source not in self.items:
+                try:
+                    kept.append(SourceStatus.model_validate(self.prev[source]))
+                except ValueError:  # un status.json dañado no debe impedir la corrida
+                    pass
+        return list(self.items.values()) + kept
 
 
 def record_failure(tracker: SourceTracker, source: str, exc: Exception) -> None:
@@ -767,6 +781,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     write_json(LATEST_PATH, latest.model_dump(mode="json"), compact=True)
     write_json(STATUS_PATH, {"generated_at_utc": now.isoformat(), "sources": [s.model_dump(mode="json") for s in tracker.all()]})
+    runs.record(now, tracker.all(), offline=args.offline)
     write_json(SEASON_PATH, season_overview(cfg, now), compact=True)
     files.write_text(BULLETIN_TXT, render_bulletin(latest))
     try:

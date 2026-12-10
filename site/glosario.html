@@ -3,74 +3,93 @@
 <head>
 <meta charset="utf-8">
 <title>Glosario · Observatorio Río Piura</title>
-<meta name="description" content="Qué quieren decir caudal, m³/s, umbral, estado, crecida, aguas arriba, tendencia y tiempo de llegada.">
+<meta name="description" content="Qué quieren decir caudal, m³/s, umbral, estado, tendencia, tiempo de llegada, aviso de ríos, EN VIVO y los demás términos del sitio.">
 <!--@include head.html-->
 </head>
 <body class="page inner">
 <!--@include header.html-->
 <div class="wrap">
-  <nav class="breadcrumb" aria-label="Ruta"><a href="./">Inicio</a> <span aria-hidden="true">›</span> Glosario</nav>
-  <h1 id="contenido">Glosario</h1>
+  <nav class="breadcrumb" aria-label="Ruta"><a href="./">Mapa</a> <span aria-hidden="true">›</span> Glosario</nav>
 </div>
-<main class="wrap prose">
+<main class="wrap prose" id="contenido">
+  <h1>Glosario</h1>
+  <nav class="toc" id="indice" aria-label="Términos del glosario">
+    <a href="#caudal">Caudal</a> · <a href="#m3s">m³/s</a> · <a href="#nivel">Nivel</a> · <a href="#umbral">Umbral</a> · <a href="#estado">Estado</a> · <a href="#mapa-senamhi">Color del mapa</a> · <a href="#crecida">Crecida</a> · <a href="#tendencia">Tendencia</a> · <a href="#aguas-arriba">Aguas arriba</a> · <a href="#tiempo-de-llegada">Tiempo de llegada</a> · <a href="#estimacion">Estimación</a> · <a href="#aviso-de-rios">Aviso de ríos</a> · <a href="#aviso-meteorologico">Aviso meteorológico</a> · <a href="#lluvia-antes-de-la-ciudad">Lluvia antes de la ciudad</a> · <a href="#sanchez-cerro">Sánchez Cerro</a> · <a href="#en-vivo">EN VIVO</a> · <a href="#sin-dato-reciente">Sin dato reciente</a> · <a href="#sin-dato">Sin dato</a> · <a href="#sin-umbral">Sin umbral</a> · <a href="#mm">mm de lluvia</a> · <a href="#bajo-piura">Bajo Piura</a> · <a href="#poechos">Poechos</a> · <a href="#pechp">PECHP</a> · <a href="#coer">COER Piura</a>
+  </nav>
   <dl>
-    <dt>Caudal</dt>
+    <dt id="caudal">Caudal</dt>
     <dd>Cantidad de agua que pasa por un punto del río en un segundo. Si el caudal sube, el río trae más agua y su nivel sube.</dd>
 
-    <dt>m³/s (metros cúbicos por segundo)</dt>
-    <dd>Unidad del caudal. Un metro cúbico son 1 000 litros: cinco cilindros de 200 litros. Con 1 000 m³/s, el río llenaría una piscina olímpica (2 500 m³) cada dos segundos y medio: 24 piscinas por minuto.</dd>
+    <dt id="m3s">m³/s (metros cúbicos por segundo)</dt>
+    <dd>Unidad del caudal. Un metro cúbico son 1 000 litros: cinco cilindros de 200 litros. Con 1 000 m³/s, el río llenaría una piscina olímpica (2 500 m³) cada dos segundos y medio: 24 piscinas por minuto.</dd>
 
-    <dt>Nivel (m)</dt>
+    <dt id="nivel">Nivel (m)</dt>
     <dd>Altura del agua en una regla o sensor de la estación, en metros. Algunas estaciones de la cuenca alta, como Salitral, miden nivel en vez de caudal. Un nivel no se compara con el de otra estación: cada una tiene su propio cero.</dd>
 
-    <dt>Umbral</dt>
+    <dt id="umbral">Umbral</dt>
     <dd>Valor de caudal o nivel que SENAMHI fija para cada estación. Al superarlo, el río pasa de un estado a otro: normal, amarillo, naranja o rojo. Cada estación tiene los suyos. Este observatorio no fija umbrales propios. <a href="impactos.html#capacidad">¿Cuánto aguanta el río?</a></dd>
 
-    <dt>Estado: normal, amarillo, naranja, rojo</dt>
+    <dt id="estado">Estado: normal, amarillo, naranja, rojo</dt>
     <dd>Color que indica el peligro según el umbral superado. En sus avisos de ríos, SENAMHI describe el rojo así: «Probable desborde del río. Posible inundación en zonas pobladas y agrícolas más bajas». Lea siempre el texto del aviso vigente: describe la situación de cada río.</dd>
 
-    <dt>Crecida</dt>
+    <dt id="mapa-senamhi">Color del sitio y color del mapa de SENAMHI</dt>
+    <dd>El color de cada estación en este sitio sale de comparar su último dato, si es de las últimas 3 horas, con los umbrales de SENAMHI. El mapa del Observatorio SENAMHI a veces muestra otro color para la misma estación y la misma hora, en los dos sentidos, y no se sabe qué regla usa. Cuando no coinciden, el sitio lo dice («Mapa de SENAMHI: naranja») y muestra el aviso de ríos de la estación. En ese caso, guíese por los avisos de SENAMHI.</dd>
+
+    <dt id="crecida">Crecida</dt>
     <dd>Subida fuerte del caudal, por lo general después de lluvias en la sierra.</dd>
 
-    <dt>Tendencia</dt>
-    <dd>Cómo cambió el caudal en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que aumentó al menos un 5 %, o al menos 5 m³/s si el río trae poca agua. «Bajando» es lo mismo hacia abajo. Si no, «estable». La tendencia la calcula el observatorio y no es un pronóstico: describe lo que ya pasó, no lo que pasará.</dd>
+    <dt id="tendencia">Tendencia</dt>
+    <dd>Cómo cambió el caudal en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que aumentó al menos un 5 %, o al menos 5 m³/s si el río trae poca agua. En las estaciones que miden nivel, como Salitral, ese mínimo es de 5 cm. «Bajando» es lo mismo hacia abajo. Si no, «estable». La tendencia la calcula el observatorio y no es un pronóstico: describe lo que ya pasó, no lo que pasará.</dd>
 
-    <dt>Aguas arriba y aguas abajo</dt>
+    <dt id="aguas-arriba">Aguas arriba y aguas abajo</dt>
     <dd>Aguas arriba es hacia donde nace el río, en la sierra; aguas abajo, hacia donde termina. Chulucanas está aguas arriba de la ciudad de Piura; Catacaos, aguas abajo.</dd>
 
-    <dt>Tiempo de llegada (tiempo de tránsito)</dt>
-    <dd>Lo que tarda una crecida en bajar de una estación a otra. De Puente Ñácara (Chulucanas) a la ciudad de Piura no hay una cifra oficial. En las crecidas de 2026, según las series horarias de SENAMHI, el río empezó a subir en la ciudad unas 10 horas después que en Ñácara, y el pico llegó entre 20 y 36 horas después. El tiempo cambia con el tamaño de la crecida y con el agua que entra en el camino; con lluvia en la ciudad, el río puede subir antes. De la ciudad a Catacaos y al resto del Bajo Piura no hay ninguna cifra publicada. «Llegaría entre las … y las …» es una estimación del observatorio, no un pronóstico oficial.</dd>
+    <dt id="tiempo-de-llegada">Tiempo de llegada (tiempo de tránsito)</dt>
+    <dd>Lo que tarda una crecida en bajar de una estación a otra. No hay un tiempo oficial publicado. En 11 crecidas de 2026 (series horarias de SENAMHI), el pico llegó a la ciudad entre 14 y 37 horas después que a Puente Ñácara (Chulucanas); en la mitad, antes de 21 horas. La subida empezó antes: 5, 10 y 24 horas después, en tres crecidas. De Tambogrande a la ciudad, en 5 crecidas: entre 7 y 18 horas; con caudales altos, menos. El tiempo cambia con el tamaño de la crecida y con el agua que entra en el camino; con lluvia en la ciudad, el río puede subir antes. De la ciudad a Catacaos y al resto del Bajo Piura no hay ninguna cifra publicada. «Llegaría entre las … y las …» es una estimación del observatorio, no un pronóstico oficial. <a href="rio.html">Cómo funciona el río</a></dd>
 
-    <dt>Aviso vigente y aviso próximo</dt>
-    <dd>SENAMHI emite avisos meteorológicos con días de anticipación. «Próximo» quiere decir que el aviso ya fue emitido pero todavía no empieza; «vigente», que ya rige. El nivel (moderado, fuerte o extremo) es el más alto del aviso para todo el país: lea el texto del aviso para saber qué dice de Piura.</dd>
+    <dt id="estimacion">Estimación del observatorio</dt>
+    <dd>Cálculo propio de este observatorio con datos de SENAMHI: la tendencia y la hora a la que una crecida llegaría a la ciudad. No es un pronóstico oficial ni lo revisa SENAMHI, y en el sitio se rotula siempre así.</dd>
 
-    <dt>Lluvia en la cuenca alta (la sierra)</dt>
-    <dd>Lo que llueve en Chulucanas, Morropón, Canchaque, Huarmaca o Chalaco baja al río Piura y llega a la ciudad horas después. Por eso el sitio muestra la lluvia de la última hora en esas estaciones: es una señal temprana, no un pronóstico.</dd>
+    <dt id="aviso-de-rios">Aviso de ríos (aviso hidrológico)</dt>
+    <dd>Aviso que SENAMHI emite sobre un río o una estación, por colores: amarillo, naranja o rojo. Su texto dice qué puede pasar; en rojo, por ejemplo, «probable desborde del río». El sitio muestra los vigentes en <a href="avisos.html">Avisos de SENAMHI</a> y, en cada estación, el que le corresponde. No es lo mismo que el aviso meteorológico, que es sobre la lluvia y el tiempo.</dd>
 
-    <dt>Puente Sánchez Cerro y Puente Eguiguren</dt>
+    <dt id="aviso-meteorologico">Aviso meteorológico: vigente y próximo</dt>
+    <dd>SENAMHI emite avisos meteorológicos (de lluvia y del tiempo) con días de anticipación. «Próximo» quiere decir que el aviso ya fue emitido pero todavía no empieza; «vigente», que ya rige. El nivel (moderado, fuerte o extremo) es el más alto del aviso para todo el país: lea el texto del aviso para saber qué dice de Piura.</dd>
+
+    <dt id="lluvia-antes-de-la-ciudad">Lluvia en la parte alta y media del río (antes de la ciudad)</dt>
+    <dd>Lo que llueve en la sierra (Huarmaca, Canchaque, Chalaco, Morropón) y en la cuenca media (Chulucanas, Tambogrande) baja al río Piura y puede subir su caudal aguas abajo, hasta la ciudad, horas después. Por eso el sitio muestra la lluvia de la última hora en esas estaciones: es una señal temprana, no un pronóstico.</dd>
+
+    <dt id="sanchez-cerro">Puente Sánchez Cerro y Puente Eguiguren</dt>
     <dd>Son dos estaciones en el mismo tramo del río en la ciudad. Sánchez Cerro es del PECHP y publica un informe diario con la lectura de las 07:00. Eguiguren es de SENAMHI y publica cada hora. Casi todas las cifras históricas (1983, 1998, 2017, 2023) se midieron en Sánchez Cerro o en la presa Los Ejidos, no en Eguiguren.</dd>
 
-    <dt>Sin dato reciente (dato desactualizado)</dt>
+    <dt id="en-vivo">EN VIVO, DATO GUARDADO y SIN DATO RECIENTE (barra de arriba)</dt>
+    <dd>«EN VIVO» quiere decir que la última actualización del observatorio tiene menos de 3 horas, llegó por internet y al menos una estación principal tiene dato al día. «DATO GUARDADO»: no se pudo descargar la actualización y el sitio muestra la última copia guardada en su teléfono, con su hora. «SIN DATO RECIENTE»: la última actualización tiene más de 3 horas o ninguna estación principal tiene dato al día. Estas dos van en gris. Cuándo se actualizó el sitio está en <a href="estado.html">Fuentes y actualización</a>.</dd>
+
+    <dt id="sin-dato-reciente">Sin dato reciente (dato desactualizado)</dt>
     <dd>El último dato de la estación tiene más de 3 horas. Puede pasar porque la estación dejó de transmitir o porque falló la consulta. El sitio no le pone porcentaje ni tendencia, porque no serían los de ahora: la marca «Sin dato reciente» y muestra el último valor con su fecha y hora. Si el último dato estaba en amarillo, naranja o rojo, se muestra ese color con su hora, con borde punteado, para que no se lea como normal. Ese color dura como máximo 24 horas, o hasta que pase la hora estimada de llegada a la ciudad; después la estación va en gris y el texto dice en qué color estaba. Si el último dato era normal o sin umbral, la estación va en gris.</dd>
 
-    <dt>Sin umbral</dt>
+    <dt id="sin-dato">Sin dato</dt>
+    <dd>El observatorio no tiene ningún dato de la estación en las últimas 72 horas. No se muestra valor ni estado, y la estación va en gris.</dd>
+
+    <dt id="sin-umbral">Sin umbral</dt>
     <dd>SENAMHI no publica umbrales para esa estación. Se muestra su caudal, pero no un estado.</dd>
 
-    <dt>Milímetros de lluvia (mm)</dt>
+    <dt id="mm">Milímetros de lluvia (mm)</dt>
     <dd>1 mm de lluvia es 1 litro de agua en cada metro cuadrado. Si en un día caen 80 mm, sobre un techo de 50 m² caen 4 000 litros: veinte cilindros de 200 litros.</dd>
 
-    <dt>Bajo Piura</dt>
+    <dt id="bajo-piura">Bajo Piura</dt>
     <dd>Distritos del río Piura aguas abajo de la ciudad: Catacaos, Cura Mori, El Tallán, La Arena, La Unión, Bernal, Vice, Bellavista de la Unión, Rinconada Llicuar, Cristo Nos Valga y Sechura. Ahí no hay ninguna estación de medición del río.</dd>
 
-    <dt>Reservorio Poechos</dt>
+    <dt id="poechos">Reservorio Poechos</dt>
     <dd>Represa sobre el río Chira, en la provincia de Sullana. El sitio muestra el porcentaje de llenado que reporta SENAMHI. El agua que sale de Poechos sigue por Sullana hacia el Bajo Chira.</dd>
 
-    <dt>PECHP</dt>
+    <dt id="pechp">PECHP</dt>
     <dd>Proyecto Especial Chira-Piura, del Gobierno Regional Piura. Opera Poechos y publica un informe diario con caudales de los dos ríos.</dd>
 
-    <dt>COER Piura</dt>
+    <dt id="coer">COER Piura</dt>
     <dd>Centro de Operaciones de Emergencia Regional, del Gobierno Regional Piura. Junto con las municipalidades e INDECI, da la alerta y la orden de evacuar.</dd>
   </dl>
+  <p class="small back-top"><a href="#indice">Volver al índice</a></p>
 </main>
 <!--@include footer.html-->
 <script src="js/ui.js" defer></script>

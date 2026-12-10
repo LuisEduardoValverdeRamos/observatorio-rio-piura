@@ -834,11 +834,14 @@ const GLOSS = {
   "tendencia-m": ["la tendencia", `Cómo cambió el nivel en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que subió al menos un 5${NBSP}%, o 5${NBSP}cm si el nivel es bajo; «bajando», lo mismo hacia abajo; si no, «estable». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
 };
 
+// Término del glosario de cada botón «i» (id de su <dt> en glosario.html).
+const GLOSS_ID = { "m3/s": "m3s", m: "nivel", umbral: "umbral", tendencia: "tendencia", "tendencia-m": "tendencia" };
+
 // Botón «i» con su explicación: un <details>, que funciona con el dedo, con el teclado y sin JavaScript. La
 // explicación se abre debajo de la línea, a lo ancho de la tarjeta (style.css).
 function info(key) {
   const [term, text] = GLOSS[key];
-  return `<details class="info"><summary>${icon("info", "s")}<span class="sr-only">Qué es ${term}</span></summary><div class="info-pop">${text} <a href="glosario.html">Ver el glosario</a></div></details>`;
+  return `<details class="info"><summary>${icon("info", "s")}<span class="sr-only">Qué es ${term}</span></summary><div class="info-pop">${text} <a href="glosario.html#${GLOSS_ID[key]}">Ver el glosario</a></div></details>`;
 }
 
 // Un botón «i» abierto a la vez: un toque fuera lo cierra; Escape también, sin cerrar la estación.
