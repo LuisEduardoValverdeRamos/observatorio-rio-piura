@@ -133,7 +133,7 @@ function sourceRows(data) {
     else if (s.ok) result = `<span class="ok">${icon("circle-check", "s")} Respondió</span>`;
     else result = `<span class="fail">${icon("circle-alert", "s")} ${esc(plainError(s.error, data))}</span>`;
     const lastOk = s.ok ? "" : `<span class="cell-note">Última respuesta correcta: ${s.last_success_utc ? whenAgo(s.last_success_utc) : "ninguna registrada"}</span>`;
-    const detail = [s.detail ? esc(capitalize(plainDetail(s.detail))) : "", !s.ok && s.error ? `<details class="raw"><summary>Texto completo del error</summary><code>${esc(s.error)}</code></details>` : ""].filter(Boolean).join("");
+    const detail = [s.detail ? esc(capitalize(plainDetail(s.detail))) : "", !s.ok && s.error ? `<details class="raw"><summary><span>Texto completo del error</span></summary><code>${esc(s.error)}</code></details>` : ""].filter(Boolean).join("");
     return `<tr><th scope="row">${esc(SOURCE_NAME[s.source] || s.source)}</th>
       <td><span class="m-label">Resultado: </span>${result}</td>
       <td><span class="m-label">Última consulta: </span>${s.last_attempt_utc ? whenAgo(s.last_attempt_utc) : "sin dato"}${lastOk}</td>
