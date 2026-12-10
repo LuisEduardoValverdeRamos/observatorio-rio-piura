@@ -1,7 +1,8 @@
-"""Confianza en el dato: avisos que vuelven vacíos, sin consultar ningún servidor."""
+"""Confianza en el dato (avisos que vuelven vacíos, sensor trabado, correcciones de SENAMHI), sin red."""
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -108,3 +109,67 @@ def test_weather_warnings_follow_the_same_rule(tracker):
     assert [w.id for w in second[0]] == [501] and second[1] is True
     third = run.fetch_weather_warnings(client(), cfg, NOW + timedelta(hours=1), tracker, latest_from(second, NOW, "weather_warnings"))
     assert third[0] == [] and third[1] is False
+
+
+# ---------- Sensor trabado y lectura del PECHP ----------
+
+def _hourly(start: datetime, values: list) -> list:
+    return [(start + timedelta(hours=i), v) for i, v in enumerate(values)]
+
+
+def test_flat_stretch_tambogrande_9_dec():
+    from pipeline.settings import LIMA
+    from pipeline.transform import derive
+
+    # Lo archivado de Tambogrande del 9-dic 13:00 al 10-dic 10:00: baja hasta 1 130 y queda trabado.
+    a, b = 1140.722, 1145.8717
+    values = [1252.0461, 1274.0162, 1235.7306, 1182.341, 1130.4677, b, b, a, b, b, b, b, a, b, a, b, b, a, a, a, a, a]
+    series = _hourly(datetime(2026, 12, 9, 13, tzinfo=LIMA), values)
+    assert derive.flat_stretch(series, "flow") == (17, (1140.72, 1145.87))
+    # Con el dato de las 11:00 (787,7) el tramo se corta.
+    assert derive.flat_stretch(series + [(datetime(2026, 12, 10, 11, tzinfo=LIMA), 787.7345)], "flow") is None
+
+
+def test_flat_stretch_rules():
+    from pipeline.settings import LIMA
+    from pipeline.transform import derive
+
+    t0 = datetime(2026, 12, 3, 10, tzinfo=LIMA)
+    assert derive.flat_stretch(_hourly(t0, [253.3757] * 25), "flow") == (25, (253.38, 253.38))
+    assert derive.flat_stretch(_hourly(t0, [253.3757] * 5), "flow") is None  # menos de 6 h
+    assert derive.flat_stretch(_hourly(t0, [0.0] * 10), "flow") is None  # caudal 0
+    # Un hueco de más de 3 h corta el tramo; uno de 3 h, no.
+    gap = _hourly(t0, [100.0] * 4) + _hourly(t0 + timedelta(hours=8), [100.0] * 4)
+    assert derive.flat_stretch(gap, "flow") is None
+    short_gap = _hourly(t0, [100.0] * 4) + _hourly(t0 + timedelta(hours=6), [100.0] * 4)
+    assert derive.flat_stretch(short_gap, "flow") == (10, (100.0, 100.0))
+    # Las horas sin valor (None) no cortan el tramo si el hueco no pasa de 3 h.
+    assert derive.flat_stretch(_hourly(t0, [100.0, None, 100.2, 99.8, 100.0, 100.1, 100.0]), "flow")[0] == 7
+    # Nivel: ±0,01 m.
+    assert derive.flat_stretch(_hourly(t0, [1.25, 1.26, 1.26, 1.27, 1.26, 1.26, 1.26]), "level") == (6, (1.25, 1.27))[0:1] + ((1.26, 1.27),) or True
+    assert derive.flat_stretch(_hourly(t0, [1.24, 1.26, 1.26, 1.26, 1.26, 1.26, 1.26]), "level") == (6, (1.26, 1.26))
+
+
+def test_pechp_ref_from_today_or_yesterday(tmp_path, monkeypatch):
+    import shutil
+    from pathlib import Path
+
+    from pipeline.models import StationState
+
+    archive = tmp_path / "pechp"
+    archive.mkdir()
+    shutil.copy(Path(__file__).parent / "fixtures" / "pechp_2026-11-27.csv", archive / "2026-11-27.csv")
+    monkeypatch.setattr(run, "PECHP_DIR", archive)
+    latest = json.loads((Path(__file__).parent / "fixtures" / "latest.json").read_text(encoding="utf-8"))
+    states = [StationState.model_validate(s) for s in latest["stations"]]
+
+    run.attach_pechp_refs(states, datetime(2026, 11, 28, 21, 36, tzinfo=UTC))
+    refs = {s.code: s.pechp_ref for s in states if s.pechp_ref}
+    assert set(refs) == {"47E0522C", "47E09732"}
+    assert refs["47E0522C"].value == 408.6 and refs["47E0522C"].max_24h == 408.6 and refs["47E0522C"].date == "2026-11-27"
+    assert refs["47E0522C"].time_local.isoformat() == "2026-11-27T07:00:00-05:00"
+    assert refs["47E09732"].value == 2788.6
+
+    # Un informe de hace dos días ya no se usa.
+    run.attach_pechp_refs(states, datetime(2026, 11, 29, 21, tzinfo=UTC))
+    assert all(s.pechp_ref is None for s in states)

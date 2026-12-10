@@ -155,6 +155,15 @@ class TransitLink(BaseModel):
     eta_to_local: datetime | None = None
 
 
+class PechpRef(BaseModel):
+    """Lectura del PECHP en la misma estación, del informe del día o del anterior, para comparar."""
+
+    value: float
+    time_local: datetime
+    max_24h: float | None = None
+    date: str
+
+
 class StationState(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -192,6 +201,10 @@ class StationState(BaseModel):
     season_peaks: list[SeasonPeak] = []
     historical_peaks: list[HistoricalPeak] = []
     downstream: list[TransitLink] = []
+    # Confianza en el dato: no cambian el estado ni el color, que son de SENAMHI.
+    flat_hours: int | None = Field(None, description="Horas seguidas, hasta el último dato, casi sin cambio.")
+    flat_range: tuple[float, float] | None = None
+    pechp_ref: PechpRef | None = None
     source: str
     source_url: str
     fetched_at_utc: datetime | None

@@ -47,6 +47,7 @@ from pipeline.models import (
     HydroWarning,
     Latest,
     PechpReport,
+    PechpRow,
     RainDay,
     RainDayStation,
     RainNow,
@@ -240,6 +241,7 @@ def build_state(
     ]
 
     nxt, pct = derive.next_threshold(value, thresholds)
+    flat = derive.flat_stretch(series, st.variable)
     return StationState(
         code=st.code,
         name=st.name,
@@ -273,6 +275,8 @@ def build_state(
         season_peaks=season_peaks,
         historical_peaks=derive.historical_peaks(st.code, peaks_catalog),
         downstream=derive.downstream(st.code, transit_links, time_local if quality == "ok" else None),
+        flat_hours=flat[0] if flat else None,
+        flat_range=flat[1] if flat else None,
         source=senamhi_api.SOURCE,
         source_url=SENAMHI_OBSERVATORY_URL,
         fetched_at_utc=fetched_at,
@@ -557,6 +561,25 @@ def fetch_pechp(client: Client | None, now: datetime, tracker: SourceTracker) ->
     )
 
 
+def attach_pechp_refs(states: list[StationState], now: datetime) -> None:
+    """Lectura de las 07:00 del PECHP en Tambogrande y La Ardilla (pechp_ref), del informe del día o, si ese
+    no la tiene, del día anterior. Sirve para comparar cuando el dato de SENAMHI parece trabado."""
+    today = now.astimezone(LIMA).date()
+    reports = []
+    for day in (today, today - timedelta(days=1)):
+        path = PECHP_DIR / f"{day.isoformat()}.csv"
+        try:
+            text = path.read_text(encoding="utf-8")
+            if pechp.is_valid(text):
+                reports.append((pechp.report_date(text) or day.isoformat(), [PechpRow.model_validate(r) for r in pechp.parse(text)]))
+        except (OSError, ValueError):
+            continue
+    for s in states:
+        label = pechp.SAME_STATION.get(s.code)
+        if label:
+            s.pechp_ref = next((ref for date, rows in reports if (ref := derive.pechp_ref(rows, label, date))), None)
+
+
 def complete_with_national(client: Client, known: dict[int, WeatherWarning]) -> dict[int, WeatherWarning]:
     """Corrige el estado de los avisos con la lista nacional y agrega los de lluvia próximos para Piura.
 
@@ -778,6 +801,7 @@ def main(argv: list[str] | None = None) -> int:
     hydro, hydro_unconfirmed, hydro_confirmed = safely(tracker, "senamhi_wfs_avisos", hydro_kept, fetch_hydro_warnings, client, now, tracker, previous_latest)
     reservoirs = safely(tracker, "senamhi_wfs_reservorios", cached(Reservoir, prev_res), fetch_reservoirs, client, cfg, now, tracker, prev_res)
     pechp_report = safely(tracker, "pechp_csv", None, fetch_pechp, client, now, tracker)
+    attach_pechp_refs(states, now)
     rain_now = safely(tracker, "senamhi_api_lluvia", [], fetch_rain, client, cfg, now, tracker)
     rain_day = safely(tracker, "senamhi_api_lluvia_diaria", None, fetch_rain_day, client, now, tracker)
     weather, weather_unconfirmed, weather_confirmed = safely(
