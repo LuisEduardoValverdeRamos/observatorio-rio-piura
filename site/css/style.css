@@ -1008,7 +1008,7 @@ tr.now-row td:first-child { box-shadow: inset 4px 0 0 var(--ink); }
 .status-table .m-label { display: none; }
 .status-table .ok .i, .status-table .fail .i { vertical-align: -3px; }
 details.raw { margin-top: 4px; }
-details.raw summary { padding: 4px 0; font-size: 12px; line-height: 16px; }
+details.raw summary { padding: 14px 0; font-size: 12px; line-height: 16px; }
 details.raw code { display: block; font-size: 12px; line-height: 16px; overflow-wrap: anywhere; color: var(--muted); }
 .gap-list { padding-left: 24px; }
 .gap-list li { margin: 0 0 8px; }
