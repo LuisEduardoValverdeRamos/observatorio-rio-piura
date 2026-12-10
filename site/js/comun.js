@@ -437,7 +437,8 @@ function arrival(s, data) {
 // «Está al 60 % del umbral amarillo, 900 m³/s.» o «Está sobre el umbral rojo, 1 900 m³/s.»
 function thresholdText(s) {
   if (s.status === "rojo" && s.thresholds.red !== null) return `sobre el umbral rojo, ${val(s.thresholds.red, s.unit)}`;
-  if (s.next_threshold && s.pct_next !== null) return `${num(s.pct_next)}${NBSP}% del umbral ${TH_NAME[s.next_threshold]}, ${val(s.thresholds[s.next_threshold], s.unit)}`;
+  // Hacia abajo: 899 de 900 es 99 %, no «100 %» de un umbral que todavía no pasó.
+  if (s.next_threshold && s.pct_next !== null) return `${num(Math.floor(s.pct_next))}${NBSP}% del umbral ${TH_NAME[s.next_threshold]}, ${val(s.thresholds[s.next_threshold], s.unit)}`;
   return "";
 }
 

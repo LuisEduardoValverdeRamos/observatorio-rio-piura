@@ -50,3 +50,9 @@ test("la copia de latest.json de las pruebas se lee sin errores", () => {
   const tonos = c.with({ data }, "data.stations.map((s) => toneOf(s, data))");
   assert.equal(tonos.length, data.stations.length);
 });
+
+test("899 de 900 se lee 99 % del umbral, no 100 %", () => {
+  const c = cargar({ ahora: "2026-12-10T16:00:00Z" });
+  const s = estacion({ value: 898.4, status: "normal", next_threshold: "yellow", pct_next: 99.8 });
+  assert.match(c.with({ s }, "thresholdText(s)"), /^99 % del umbral amarillo/);
+});
