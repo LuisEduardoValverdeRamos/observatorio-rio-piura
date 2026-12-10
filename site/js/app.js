@@ -627,7 +627,8 @@ function stationRow(s, data) {
   const warn = warningFor(s, data);
   const past = pastCrossing(s, data);
   const official = (officialDiffers(s, data) ? `<span class="cell-note">Mapa de SENAMHI: ${STATUS[s.status_official].label.toLowerCase()}</span>` : "")
-    + (warn ? `<span class="cell-note"><a href="avisos.html">Aviso SENAMHI N.° ${esc(warn.number)}: ${esc(warn.level)}</a></span>` : "");
+    + (warn ? `<span class="cell-note"><a href="avisos.html">Aviso SENAMHI N.° ${esc(warn.number)}: ${esc(warn.level)}</a></span>` : "")
+    + (flatNote(s) ? `<span class="cell-note">${flatNote(s)}</span>` : "");
   return `<tr data-code="${esc(s.code)}"${live ? "" : ' class="old"'}>
     <th scope="row" class="c-name"><button class="name-btn" type="button" data-code="${esc(s.code)}" aria-expanded="false" aria-controls="hydro">${esc(s.name)}</button><span class="cell-note">${esc(s.place)}</span></th>
     <td class="c-state">${stationPill(s, data)}<span class="cell-note${live ? "" : " strong"}">${stateNote(s, data)}</span>${past ? `<span class="cell-note past">${esc(crossingText(past, s.unit, live))}.</span>` : ""}${official}</td>
@@ -788,7 +789,8 @@ function renderDetailSide(station) {
   const now = live ? station.status : isOldAlert(station, state.data) ? station.status : null;
   const mark = (key) => (now !== key ? "" : live ? "" : `<span class="cell-note">último dato, ${atTime(station.time_local)}</span>`);
   const cls = (key) => (now !== key ? "" : live ? ' class="current"' : ' class="last"');
-  $("chart-legend").innerHTML = `<h4>Umbrales de SENAMHI</h4>` + (rows.length
+  // Dato que casi no cambia y correcciones de SENAMHI, como en la ficha de la portada.
+  $("chart-legend").innerHTML = dataNotesHtml(station, state.data) + `<h4>Umbrales de SENAMHI</h4>` + (rows.length
     ? `<table class="levels"><tbody>${rows.map(([key, name, v]) => `<tr${cls(key)}><td>${icon(STATUS[key].icon, `s lv-${key}`)}${name}${mark(key)}</td><td class="r num">desde ${val(v, station.unit)}</td></tr>`).join("")}
       <tr${cls("normal")}><td>${icon(STATUS.normal.icon, "s lv-normal")}Normal</td><td class="r num">menos de ${val(rows[rows.length - 1][2], station.unit)}</td></tr></tbody></table>`
     : `<p class="small muted">SENAMHI no publica umbrales para esta estación.</p>`);
