@@ -324,6 +324,11 @@ class RainNow(BaseModel):
     sum_24h_mm: float | None
     hours_24h: int
     quality: Quality
+    # Los latest.json anteriores al 10-dic-2026 no lo tienen: el sitio dibuja el gráfico solo si viene.
+    series_24h: list[tuple[str, float | None]] = Field(
+        default_factory=list,
+        description="Pares [hora local, mm] de las 24 horas que terminan en la hora en punto de la corrida; mm es null si la hora falta en el archivo.",
+    )
 
 
 class RainDayStation(BaseModel):

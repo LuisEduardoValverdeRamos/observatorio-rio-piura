@@ -151,6 +151,44 @@ def test_rain_keeps_archive_when_rows_are_odd(tracker, history_root):
     assert not tracker.items["senamhi_api_lluvia"].ok
 
 
+def test_rain_now_carries_the_last_24_hours_with_gaps(tracker, history_root):
+    cfg = load_config()
+    st = cfg.rain_stations[0]
+    end = NOW.astimezone(LIMA).replace(minute=0, second=0, microsecond=0)  # 10:00 de Lima
+
+    def reading(hours_before: int, value: float | None) -> Reading:
+        t = end - timedelta(hours=hours_before)
+        return Reading(
+            source="SENAMHI", station_code=st.code, station_name=st.name, river="", basin=st.basin,
+            lat=st.lat, lon=st.lon, variable="rain", unit="mm", time_local=t, time_utc=t.astimezone(UTC),
+            value=value, fetched_at_utc=NOW, quality="ok" if value is not None else "missing",
+        )
+
+    # 30 horas antes queda fuera; 23 horas antes es la primera; sin lecturas de 20 a 5 horas antes (la noche).
+    history.upsert([reading(30, 9.0), reading(23, 0.4), reading(22, 1.3), reading(21, None),
+                    reading(4, 0.0), reading(1, 2.3), reading(0, 0.1)])
+
+    rain = {r.code: r for r in run.fetch_rain(None, cfg, NOW, tracker)}
+
+    series = rain[st.code].series_24h
+    assert len(series) == 24
+    assert series[0] == ("2026-12-03T11:00", 0.4) and series[1] == ("2026-12-03T12:00", 1.3)
+    assert series[-1] == ("2026-12-04T10:00", 0.1) and series[-2] == ("2026-12-04T09:00", 2.3)
+    # Hora sin valor y horas que no están en el archivo: None, para mostrar el hueco.
+    assert series[2] == ("2026-12-03T13:00", None)
+    assert [v for _, v in series[3:19]] == [None] * 16
+    assert series[19] == ("2026-12-04T06:00", 0.0)
+    # El acumulado sigue sumando las mismas horas con dato.
+    assert rain[st.code].sum_24h_mm == 4.1 and rain[st.code].hours_24h == 5
+    # Una estación sin nada archivado: 24 horas vacías.
+    other = rain[cfg.rain_stations[1].code]
+    assert len(other.series_24h) == 24 and all(v is None for _, v in other.series_24h)
+    # Un latest.json viejo, sin el campo, se sigue leyendo.
+    old = rain[st.code].model_dump(mode="json")
+    del old["series_24h"]
+    assert run.RainNow.model_validate(old).series_24h == []
+
+
 def test_rain_day_keeps_cache_when_values_are_odd(tmp_path, monkeypatch, tracker):
     monkeypatch.setattr(run, "CACHE_DIR", tmp_path)
     saved = RainDay(

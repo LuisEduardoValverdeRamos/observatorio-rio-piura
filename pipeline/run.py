@@ -486,8 +486,18 @@ def fetch_reservoirs(client: Client | None, cfg, now: datetime, tracker: SourceT
     return result
 
 
+def last_24_hours(series: list[tuple], now_local: datetime) -> list[tuple[str, float | None]]:
+    """Las 24 horas que terminan en la hora en punto de now_local, de la más vieja a la más nueva, como
+    [hora local, mm]. Una hora que no está en el archivo, o sin valor, va con None: el sitio muestra el hueco."""
+    end = now_local.replace(minute=0, second=0, microsecond=0)
+    by_hour = {t: v for t, v in series}
+    hours = [end - timedelta(hours=h) for h in range(23, -1, -1)]
+    return [(h.strftime("%Y-%m-%dT%H:%M"), None if by_hour.get(h) is None else round(by_hour[h], 2)) for h in hours]
+
+
 def fetch_rain(client: Client | None, cfg, now: datetime, tracker: SourceTracker) -> list[RainNow]:
-    """Lluvia de la última hora en la cuenca alta (una consulta nacional) y acumulado de 24 h del archivo."""
+    """Lluvia de la última hora en la cuenca alta (una consulta nacional) y, del archivo, el acumulado de 24 h y
+    cada una de esas 24 horas (series_24h)."""
     if client and cfg.rain_stations:
         try:
             rows = {r["stationId"]: r for r in senamhi_api.rain_last_hour(client)}
@@ -527,6 +537,7 @@ def fetch_rain(client: Client | None, cfg, now: datetime, tracker: SourceTracker
                 sum_24h_mm=round(sum(v for _, v in valid), 1) if valid else None,
                 hours_24h=len(valid),
                 quality="missing" if not last else ("stale" if now - last[0] > STALE_AFTER else "ok"),
+                series_24h=last_24_hours(series, now_local),
             )
         )
     return result
