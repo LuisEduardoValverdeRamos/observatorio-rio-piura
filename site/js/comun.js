@@ -496,10 +496,14 @@ function renderHeader(data, fromCache) {
   let html = `<span class="nw upd-long">Actualizado ${ago(gen)} · ${dayHour(gen)}, hora de Perú</span>`
     + `<span class="nw upd-short">${today ? hour(gen) : dayHour(gen)}, hora de Perú · actualizado ${ago(gen)}</span>`;
   // Cada parte lleva su separador adentro, para poder ocultarla sin dejar un «·» suelto.
-  const more = (text, cls = "") => { html += `<span class="${cls}">${NBSP}· <span class="nw">${text}</span></span>`; };
+  // Una parte más ancha que un celular de 360 px no va en un bloque (nw): se parte como el resto del texto.
+  const more = (text, cls = "", nw = true) => { html += `<span class="${cls}">${NBSP}· <span${nw ? ' class="nw"' : ""}>${text}</span></span>`; };
   more("datos provisionales de SENAMHI", "upd-prov");
   // Con la copia guardada: mientras se descarga, que se buscan datos nuevos; que falló, solo si falló.
-  if (fromCache) more(state.searching ? "buscando datos nuevos…" : "no se pudo actualizar: se muestran los últimos datos guardados en este teléfono");
+  if (fromCache) {
+    if (state.searching) more("buscando datos nuevos…");
+    else more("no se pudo actualizar: se muestran los últimos datos guardados en este teléfono", "", false);
+  }
   // Una fuente caída no merece un recuadro: si eso deja un dato atrasado, lo avisa el recuadro de abajo.
   const failed = (data.sources || []).filter((s) => !s.ok).length;
   if (failed) more(`${failed === 1 ? "1 fuente no respondió" : `${failed} fuentes no respondieron`} (<a href="estado.html">ver</a>)`);
