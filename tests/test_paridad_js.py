@@ -1,0 +1,166 @@
+"""Paridad entre el boletín (pipeline/bulletin/text.py) y el sitio (site/js/comun.js).
+
+Las dos copias de la regla del dato viejo (D49) tienen que dar el mismo estado para cada estación: dato al día
+(3 horas), color de un último dato sobre un umbral, plazo de 24 horas o fin de la ventana de llegada, ventana de
+llegada y tendencia con el último dato (pisos de D09). El boletín se arma en la corrida horaria, con el estado
+`quality` que marca el pipeline a esa hora; el sitio lo decide con el reloj del teléfono. Se prueba la copia de
+tests/fixtures/latest.json, con algunas estaciones en color, a varias horas: la de la copia, 2,5, 5, 12, 20, 25 y 30
+horas después. Con cada hora, el sitio recibe dos versiones: la que armaría el pipeline a esa hora y la copia sin
+tocar (la página abierta con un latest.json viejo). El sitio corre en node (tests/js/paridad.mjs).
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from copy import deepcopy
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+
+from pipeline.bulletin import text
+from pipeline.models import Latest
+
+ROOT = Path(__file__).resolve().parent.parent
+FIXTURE = ROOT / "tests" / "fixtures" / "latest.json"
+NODE = shutil.which("node")
+pytestmark = pytest.mark.skipif(NODE is None, reason="node no está instalado")
+
+HOURS = [0, 2.5, 5, 12, 20, 25, 30]
+STALE_AFTER = timedelta(hours=3)
+# Tramos hacia la ciudad de pipeline/config/transit.yml (use_for_eta); la copia de pruebas es anterior a ellos.
+TRANSIT = {"47E0415A": (10, 36), "47E0522C": (7, 18)}
+EMPTY_TREND = {"delta_1h": None, "delta_3h": None, "delta_6h": None, "label": None}
+
+
+def _iso(t: datetime) -> str:
+    return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _flat(station: dict, value: float, status: str) -> None:
+    station["value"], station["status"] = value, status
+    station["series_72h"] = [[t, value] for t, _ in station["series_72h"]]
+
+
+def _rising(station: dict, start: float, end: float) -> None:
+    """Serie que sube de start a end en las últimas 6 horas."""
+    series = station["series_72h"]
+    for i, point in enumerate(series):
+        k = i - (len(series) - 7)
+        point[1] = start if k <= 0 else round(start + (end - start) * k / 6, 2)
+    station["value"] = end
+
+
+def variants() -> dict[str, dict]:
+    base = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    for s in base["stations"]:
+        if s["code"] in TRANSIT:
+            low, high = TRANSIT[s["code"]]
+            t = datetime.fromisoformat(s["time_local"])
+            s["downstream"] = [{
+                "to_code": "210503", "to_name": "Puente Eguiguren (ciudad de Piura)", "hours_min": low, "hours_max": high,
+                "source": "transit.yml", "status": "estimate",
+                "eta_from_local": (t + timedelta(hours=low)).isoformat(), "eta_to_local": (t + timedelta(hours=high)).isoformat(),
+            }]
+    colored = deepcopy(base)
+    by = {s["code"]: s for s in colored["stations"]}
+    _flat(by["47E0415A"], 900.0, "naranja")  # Ñácara
+    _flat(by["47E0522C"], 800.0, "amarillo")  # Tambogrande
+    _flat(by["210503"], 1950.0, "rojo")  # Eguiguren
+    _flat(by["47E067B6"], 3.6, "amarillo")  # Salitral (nivel, en metros)
+    rising = deepcopy(base)
+    by = {s["code"]: s for s in rising["stations"]}
+    _rising(by["47E0415A"], 300.0, 400.0)
+    _flat(by["47E0522C"], 400.0, "normal")
+    return {"copia": base, "en color": colored, "subiendo": rising}
+
+
+def pipeline_at(raw: dict, now: datetime) -> dict:
+    """latest.json como lo escribiría el pipeline a la hora `now`, con los mismos datos (run.build_state)."""
+    data = deepcopy(raw)
+    data["generated_at_utc"] = _iso(now)
+    data["generated_at_local"] = now.astimezone(timezone(timedelta(hours=-5))).isoformat()
+    for s in data["stations"]:
+        if s["value"] is None:
+            s["quality"] = "missing"
+            continue
+        stale = now - datetime.fromisoformat(s["time_local"]) > STALE_AFTER
+        s["quality"] = "stale" if stale else "ok"
+        if stale:
+            s["trend"] = dict(EMPTY_TREND)
+            for link in s["downstream"]:
+                link["eta_from_local"] = link["eta_to_local"] = None
+    return data
+
+
+def bulletin_view(data: dict) -> dict[str, dict]:
+    latest = Latest.model_validate(data)
+    now = latest.generated_at_utc
+    ms = lambda t: int(t.timestamp() * 1000)  # noqa: E731
+    out = {}
+    for s in latest.stations:
+        window = text.travel_window(s)
+        out[s.code] = {
+            "label": text.status_label(s, now),
+            "tone": text.shown_status(s, now) or "none",
+            "old": text.is_old_alert(s, now),
+            "expired": text.is_expired_alert(s, now),
+            "window": [ms(window[0]), ms(window[1])] if window else None,
+            "trend": text.last_trend(s),
+            "arrival": bool(text.old_arrival(s, now)),
+        }
+    return out
+
+
+def site_view(cases: list[tuple[dict, datetime]], trends: list[dict] | None = None) -> dict:
+    payload = {"casos": [{"data": d, "ahora": int(now.timestamp() * 1000)} for d, now in cases], "tendencias": trends or []}
+    run = subprocess.run(
+        [NODE, str(ROOT / "tests" / "js" / "paridad.mjs")],
+        input=json.dumps(payload), capture_output=True, text=True, encoding="utf-8", check=True, timeout=60,
+    )
+    return json.loads(run.stdout)
+
+
+def test_boletin_y_sitio_dan_el_mismo_estado_por_estacion():
+    cases, expected, names = [], [], []
+    for name, raw in variants().items():
+        generated = datetime.fromisoformat(raw["generated_at_utc"].replace("Z", "+00:00"))
+        for hours in HOURS:
+            now = generated + timedelta(hours=hours)
+            marked = pipeline_at(raw, now)
+            want = bulletin_view(marked)
+            # La versión del pipeline a esa hora y la copia sin tocar, vista con el reloj de esa hora.
+            for kind, data in (("pipeline", marked), ("copia sin tocar", raw)):
+                cases.append((data, now))
+                expected.append(want)
+                names.append(f"{name}, {hours} h, {kind}")
+    got = site_view(cases)["casos"]
+    differences = []
+    for name, want, stations in zip(names, expected, got):
+        for s in stations:
+            for key, value in s.items():
+                if key != "code" and want[s["code"]][key] != value:
+                    differences.append(f"{name}, {s['code']}, {key}: boletín {want[s['code']][key]!r}, sitio {value!r}")
+    assert not differences, "\n".join(differences)
+
+
+def test_los_casos_cubren_las_reglas():
+    """Que la prueba de arriba no pase por no tocar ninguna regla: hay colores viejos vigentes y vencidos (por
+    24 horas y por fin de la ventana), llegadas con el último dato y una tendencia que subía."""
+    seen = {"old": set(), "expired": set(), "arrival": set(), "rising": set()}
+    for name, raw in variants().items():
+        generated = datetime.fromisoformat(raw["generated_at_utc"].replace("Z", "+00:00"))
+        for hours in HOURS:
+            for code, v in bulletin_view(pipeline_at(raw, generated + timedelta(hours=hours))).items():
+                for key in ("old", "expired", "arrival"):
+                    if v[key]:
+                        seen[key].add((code, hours))
+                if v["trend"] == "subiendo":
+                    seen["rising"].add(code)
+    assert ("47E0522C", 12) in seen["old"] and ("47E0522C", 20) in seen["expired"], "Tambogrande: vence la ventana a las 18 h"
+    assert ("47E0415A", 20) in seen["old"] and ("47E0415A", 25) in seen["expired"], "Ñácara: vence el plazo de 24 h"
+    assert ("210503", 5) in seen["old"]
+    assert any(code == "47E0415A" for code, _ in seen["arrival"]) and "47E0415A" in seen["rising"]
+
