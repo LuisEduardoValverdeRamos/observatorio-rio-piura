@@ -138,3 +138,18 @@ def test_hard_spaces_only_touch_text():
 
 def test_runs_file_is_published():
     assert "runs.json" in build_site.PUBLIC_DATA
+
+
+def test_river_page_gives_the_sample_and_the_sea(site):
+    page = read(site, "rio.html")
+    # Tiempos con su muestra (transit.yml, docs/tiempos-transito.md) y rotulados como estimación del observatorio.
+    assert "En 11 crecidas de 2026" in page and "entre 14 y 37 horas" in page and "entre 7 y 18 horas" in page
+    assert "unas 10 horas" not in page and "Ninguna institución ha publicado" not in page
+    assert "(estimación)" not in page and "estimación del observatorio" in page
+    assert re.search(r'aria-label="[^"]*Estimación del observatorio[^"]*"', page)
+    # El esquema sigue al mar por Virrilá, como el mapa del Bajo Piura, y lleva el tramo desde Tambogrande.
+    assert "Estuario de Virrilá" in page and "solo en crecidas grandes" not in page and "de Tambogrande" in page
+    # Poechos 2023: la cifra con fuente leída (INDECI, Informe 2186) y la cita de 2017 de D49.
+    assert "2\u00a0945\u00a0m³/s" in page and "3\u00a0200" not in page and "N.%C2%BA-2186" in page and "2028" not in page
+    assert "201708091706381.pdf" in page and "Pte. Simón" not in page
+
