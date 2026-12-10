@@ -377,7 +377,9 @@ def render_bulletin(latest: Latest) -> str:
         if latest.rain_day and latest.rain_day.stations:
             top = latest.rain_day.stations[0]
             place = top.name.title() if top.name.title() == top.district.title() else f"{top.name.title()} ({top.district.title()})"
-            warnings.append(f"• Mayor lluvia del {fmt.short_date(latest.rain_day.date)}: {fmt.num(top.value_mm, 1)} mm en {place}")
+            # Con la calificación de SENAMHI, que dice si fue mucho para esa estación (Nota Técnica 001-2014).
+            rated = f", {top.extreme.lower()} para esa estación según SENAMHI" if top.extreme else ""
+            warnings.append(f"• Mayor lluvia del {fmt.short_date(latest.rain_day.date)}: {fmt.num(top.value_mm, 1)} mm en {place}{rated}")
     ordered = sorted_hydro_warnings(latest)
     hydro = ordered[:3]
     if hydro and held_line(latest, "ríos"):
