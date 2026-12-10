@@ -241,6 +241,8 @@ function warningNote(s, data) {
   const parts = [];
   if (w) parts.push(`<a href="avisos.html">Aviso SENAMHI N.° ${esc(w.number)}: ${esc(w.level)}${w.status === "Próximo" ? " (próximo)" : ""}</a>`);
   if (overWithoutWarning(s, data)) parts.push(noWarningHtml(s, data));
+  // Con la lista de avisos sin confirmar, el aviso se da con la consulta de la que viene (noWarningHtml ya lo dice).
+  else if (w && heldSince(data, "hydro")) parts.push(esc(heldText(data, "hydro", true)));
   return parts.join(" ");
 }
 
@@ -249,7 +251,9 @@ function upstreamLine(s, data) {
   const head = `<strong>${esc(where(s))}:</strong>`;
   const arr = arrival(s, data);
   const note = warningNote(s, data);
-  const warn = note ? `<span class="bajo-warn">${note}</span>` : "";
+  // El dato que casi no cambia va junto a la estación que da la hora de llegada (como en la portada).
+  const flat = flatNote(s);
+  const warn = (flat ? ` <span class="bajo-warn">${flat}</span>` : "") + (note ? `<span class="bajo-warn">${note}</span>` : "");
   if (!isLive(s, data)) {
     let html = `${head} sin dato reciente. ${lastData(s, data)}.`;
     const text = `Con ese dato, el agua que pasó por ${esc(s.name.replace("Puente ", ""))} ${s.time_local ? atTime(s.time_local) : ""} llegaría a la ciudad ${arr.text} (estimación del observatorio con el último dato).`;
