@@ -354,8 +354,8 @@ def test_suspect_readings_are_archived_but_not_used(tmp_path):
     assert reading_quality(None, TH) == "missing"
     assert reading_quality(-1.0, TH) == "suspect"
     assert reading_quality(float("nan"), TH) == "suspect"
-    assert reading_quality(19_000.0, TH) == "ok"
-    assert reading_quality(19_000.1, TH) == "suspect"  # más de 10 veces el umbral rojo
+    assert reading_quality(5_700.0, TH) == "ok"
+    assert reading_quality(5_700.1, TH) == "suspect"  # más de 3 veces el umbral rojo (sin máximo histórico)
     payload = json.loads((FIXTURES / "hydrogram_210503.json").read_text(encoding="utf-8"))["data"]
     reading = readings_from_hydrogram(payload, STATION, TH, datetime(2026, 11, 28, 21, tzinfo=UTC))[-1]
     odd = reading.model_copy(update={"value": -5.0, "quality": "suspect"})

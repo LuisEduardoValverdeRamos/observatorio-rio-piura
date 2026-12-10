@@ -82,7 +82,7 @@ from pipeline.settings import (
 )
 from pipeline.sources import pechp, reportes, senamhi_api, senamhi_wfs
 from pipeline.transform import derive, history
-from pipeline.transform.normalize import readings_from_hydrogram, thresholds_from_api
+from pipeline.transform.normalize import reading_quality, readings_from_hydrogram, thresholds_from_api
 
 log = logging.getLogger("pipeline")
 
@@ -326,7 +326,8 @@ def fetch_stations(
                     if daily:
                         write_json(daily_cache_path(st.code), daily.model_dump(mode="json"))
                 else:
-                    a, r = history.upsert(readings_from_hydrogram(payload, st, thresholds, now))
+                    peak = derive.historical_max(st.code, peaks_catalog)
+                    a, r = history.upsert(readings_from_hydrogram(payload, st, thresholds, now, peak))
                     added, revised = added + a, revised + r
                     fetched_at, from_cache = now, False
             except Exception as exc:  # una estación con datos raros no debe frenar a las demás
@@ -465,7 +466,7 @@ def fetch_rain(client: Client | None, cfg, now: datetime, tracker: SourceTracker
                         source=senamhi_api.SOURCE, station_code=st.code, station_name=st.name, river="",
                         basin=st.basin, lat=st.lat, lon=st.lon, variable="rain", unit="mm",
                         time_local=t, time_utc=t.astimezone(UTC), value=value, fetched_at_utc=now,
-                        quality="ok" if value is not None else "missing",
+                        quality=reading_quality(value, Thresholds(), "rain"),
                     )
                 )
             history.upsert(readings)

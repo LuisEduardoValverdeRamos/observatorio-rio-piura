@@ -19,12 +19,34 @@ def thresholds_from_api(payload: dict) -> Thresholds:
     return Thresholds(yellow=values[0], orange=values[1], red=values[2])
 
 
-def reading_quality(value: float | None, thresholds: Thresholds) -> Quality:
+# Topes de valores imposibles. Un valor sobre el tope se archiva marcado "suspect" y no se usa (no cuenta para
+# el estado, la tendencia ni los gráficos). Caudal: el mayor entre 3 veces el umbral rojo y 1,5 veces el máximo
+# histórico de la estación (historical_peaks.yml); antes era 10 veces el rojo, que en Eguiguren dejaba pasar
+# 19 000 m³/s. Lluvia: 150 mm en una hora. Nivel: 10 veces el umbral rojo, como antes.
+SUSPECT_RED = {"flow": 3.0, "level": 10.0}
+SUSPECT_PEAK = 1.5
+SUSPECT_RAIN_MM = 150.0
+
+
+def suspect_limit(variable: str, thresholds: Thresholds, peak: float | None = None) -> float | None:
+    """Valor desde el que una lectura es imposible, o None si no hay con qué fijarlo."""
+    if variable == "rain":
+        return SUSPECT_RAIN_MM
+    options = []
+    if thresholds.red is not None and variable in SUSPECT_RED:
+        options.append(SUSPECT_RED[variable] * thresholds.red)
+    if peak is not None and variable == "flow":
+        options.append(SUSPECT_PEAK * peak)
+    return max(options) if options else None
+
+
+def reading_quality(value: float | None, thresholds: Thresholds, variable: str = "flow", peak: float | None = None) -> Quality:
     if value is None:
         return "missing"
     if not math.isfinite(value) or value < 0:
         return "suspect"
-    if thresholds.red is not None and value > 10 * thresholds.red:
+    limit = suspect_limit(variable, thresholds, peak)
+    if limit is not None and value > limit:
         return "suspect"
     return "ok"
 
@@ -34,7 +56,9 @@ def readings_from_hydrogram(
     station: StationConfig,
     thresholds: Thresholds,
     fetched_at: datetime,
+    peak: float | None = None,
 ) -> list[Reading]:
+    """Lecturas horarias del hidrograma. peak: máximo histórico de la estación, para el tope de valores imposibles."""
     readings = []
     for row in payload.get("hourly") or []:
         time_local = parse_local(row["time"])
@@ -58,7 +82,7 @@ def readings_from_hydrogram(
                 threshold_orange=thresholds.orange,
                 threshold_red=thresholds.red,
                 fetched_at_utc=fetched_at,
-                quality=reading_quality(value, thresholds),
+                quality=reading_quality(value, thresholds, station.variable, peak),
             )
         )
     return readings

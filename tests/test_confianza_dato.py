@@ -228,3 +228,79 @@ def test_build_state_counts_revisions_of_the_last_72_hours(tmp_path, monkeypatch
     assert state.revised_72h.count == 1 and state.revised_72h.max_pct == 30.0
     assert state.revised_72h.status_changes[0].before == "normal" and state.revised_72h.status_changes[0].after == "amarillo"
     assert state.status == "amarillo"  # el estado sale del valor corregido, como antes
+
+
+# ---------- Topes de valores imposibles ----------
+
+def test_suspect_limits_for_flow_rain_and_level():
+    from pipeline.models import Thresholds
+    from pipeline.transform.normalize import reading_quality, suspect_limit
+
+    th = Thresholds(yellow=900, orange=1290, red=1900)
+    # Caudal: el mayor entre 3 veces el rojo y 1,5 veces el máximo histórico.
+    assert suspect_limit("flow", th) == 5700
+    assert suspect_limit("flow", th, 4424) == 6636
+    assert suspect_limit("flow", th, 1000) == 5700
+    assert suspect_limit("flow", Thresholds(), 2000) == 3000  # sin umbral rojo, solo el máximo histórico
+    assert suspect_limit("flow", Thresholds()) is None
+    assert reading_quality(6636.0, th, "flow", 4424) == "ok"
+    assert reading_quality(6636.1, th, "flow", 4424) == "suspect"
+    # Lluvia: 150 mm en una hora.
+    assert reading_quality(150.0, Thresholds(), "rain") == "ok"
+    assert reading_quality(150.1, Thresholds(), "rain") == "suspect"
+    # Nivel: 10 veces el rojo, como antes.
+    assert reading_quality(45.0, Thresholds(red=4.5), "level") == "ok"
+    assert reading_quality(45.1, Thresholds(red=4.5), "level") == "suspect"
+
+
+def test_historical_max_uses_station_code_and_show_at():
+    from pipeline.settings import load_yaml_list
+    from pipeline.transform import derive
+
+    catalog = load_yaml_list("historical_peaks.yml")
+    assert derive.historical_max("210503", catalog) == 4424
+    assert derive.historical_max("47E0B1DE", catalog) == 2045.69
+    assert derive.historical_max("XXXX", catalog) is None
+
+
+def test_red_reading_is_used_at_once_and_impossible_one_is_not(tmp_path):
+    import json
+    from pathlib import Path
+
+    from pipeline.models import StationConfig, Thresholds
+    from pipeline.transform import history
+    from pipeline.transform.normalize import readings_from_hydrogram
+
+    st = StationConfig(
+        code="210503", name="Puente Eguiguren", place="Ciudad de Piura", river="Piura", river_id="piura",
+        basin="Piura", segment="Ciudad", lat=-5.18792, lon=-80.625, variable="flow", order=6,
+    )
+    payload = json.loads((Path(__file__).parent / "fixtures" / "hydrogram_210503.json").read_text(encoding="utf-8"))["data"]
+    th = Thresholds(yellow=900, orange=1290, red=1900)
+    payload["hourly"][-2]["value"] = 4500.0  # rojo de verdad, sobre el máximo de 1998: se usa en la misma corrida
+    payload["hourly"][-1]["value"] = 7000.0  # sobre 1,5 veces el máximo histórico: no se usa
+    readings = readings_from_hydrogram(payload, st, th, datetime(2026, 11, 28, 21, tzinfo=UTC), 4424)
+    assert [r.quality for r in readings[-2:]] == ["ok", "suspect"]
+    history.upsert(readings, tmp_path)
+    t0, t1 = readings[-2].time_local, readings[-1].time_local
+    assert history.load_series("210503", t0, t1, tmp_path) == [(t0, 4500.0), (t1, None)]
+
+
+def test_rain_over_150_mm_is_archived_but_not_used(tmp_path, monkeypatch):
+    import functools
+
+    from pipeline.settings import LIMA, load_config
+    from pipeline.transform import history
+
+    monkeypatch.setattr(run, "STATUS_PATH", tmp_path / "status.json")
+    monkeypatch.setattr(history, "load_series", functools.partial(history.load_series, root=tmp_path))
+    monkeypatch.setattr(history, "upsert", functools.partial(history.upsert, root=tmp_path))
+    cfg = load_config()
+    a, b = cfg.rain_stations[:2]
+    t = NOW.astimezone(LIMA).replace(minute=0, second=0).isoformat(timespec="seconds")[:19]
+    client = FakeClient({"/station/variables/LLUVIA/stations": {"status": True, "data": [
+        {"stationId": a.code, "lastValidAt": t, "value": 480.0},
+        {"stationId": b.code, "lastValidAt": t, "value": 12.5},
+    ]}})
+    rain = {r.code: r for r in run.fetch_rain(client, cfg, NOW, run.SourceTracker(NOW))}
+    assert rain[a.code].last_hour_mm is None and rain[b.code].last_hour_mm == 12.5

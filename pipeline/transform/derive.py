@@ -227,6 +227,18 @@ def historical_peaks(code: str, catalog: list[dict]) -> list[HistoricalPeak]:
     return sorted(peaks, key=lambda p: p.date)
 
 
+def historical_max(code: str, catalog: list[dict]) -> float | None:
+    """Mayor caudal de historical_peaks.yml para esta estación: las entradas con su código (station_code) o
+    que se muestran en ella (show_at). None si no tiene."""
+    values = [
+        float(item["value"])
+        for item in catalog
+        if item.get("value") not in (None, "") and item.get("unit", "m3/s") == "m3/s"
+        and (str(item.get("station_code")) == code or code in [str(c) for c in item.get("show_at") or []])
+    ]
+    return max(values) if values else None
+
+
 def downstream(code: str, links: list[dict], time_local: datetime | None) -> list[TransitLink]:
     """Tiempos de tránsito con fuente desde esta estación hacia aguas abajo.
 
