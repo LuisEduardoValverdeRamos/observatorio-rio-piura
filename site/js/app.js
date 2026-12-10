@@ -631,7 +631,7 @@ function stationRow(s, data) {
   const warn = warningFor(s, data);
   const past = pastCrossing(s, data);
   const official = (officialDiffers(s, data) ? `<span class="cell-note">Mapa de SENAMHI: ${STATUS[s.status_official].label.toLowerCase()}</span>` : "")
-    + (warn ? `<span class="cell-note"><a href="avisos.html">Aviso SENAMHI N.° ${esc(warn.number)}: ${esc(warn.level)}</a></span>` : "")
+    + (warn ? `<span class="cell-note"><a href="avisos.html">Aviso SENAMHI N.° ${esc(warn.number)}: ${esc(warn.level)}</a>${heldSince(data, "hydro") ? " (sin confirmar: la última consulta no trajo avisos de ríos)" : ""}</span>` : "")
     + (flatNote(s) ? `<span class="cell-note">${flatNote(s)}</span>` : "");
   return `<tr data-code="${esc(s.code)}"${live ? "" : ' class="old"'}>
     <th scope="row" class="c-name"><button class="name-btn" type="button" data-code="${esc(s.code)}" aria-expanded="false" aria-controls="hydro">${esc(s.name)}</button><span class="cell-note">${esc(s.place)}</span></th>
