@@ -798,27 +798,6 @@ function rainText(data) {
   return `En la última hora llovió en ${wet.length === 1 ? "1 estación" : `${wet.length} estaciones`} de la parte alta de los ríos. La mayor lluvia fue de ${mm(top.last_hour_mm)} en ${where}.`;
 }
 
-// Avisos de SENAMHI en dos líneas: ríos y lluvia (vigentes y próximos). HTML; el nivel 3 o más va en negrita,
-// como el aviso de lluvias que antes iba aparte en el panel.
-function avisosLines(data) {
-  const hydro = data.hydro_warnings.filter((w) => w.level);
-  const rivers = hydro.length
-    ? `Ríos: ${hydro.length === 1 ? "1 aviso vigente" : `${hydro.length} avisos vigentes`} (${esc(hydro.map((w) => `${riverOf(w) || stationLabel(w.station)}, ${w.level}`).join("; "))}).`
-    : "Ríos: sin avisos vigentes en la última consulta.";
-  const rain = data.weather_warnings.filter((w) => isRain(w.title)).sort((a, b) => (b.level_code || 0) - (a.level_code || 0));
-  const span = (w) => (w.status === "Próximo" ? `del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}` : `vigente hasta el ${senamhiDate(w.end)}`);
-  const level = (w) => `nivel ${warningLevel(w.level)}`;
-  let lluvia = "Lluvia: sin avisos en la última consulta.";
-  if (rain.length === 1) lluvia = `Lluvia: aviso de ${level(rain[0])}, ${span(rain[0])}.`;
-  else if (rain.length) {
-    const same = rain.every((w) => level(w) === level(rain[0]));
-    const parts = rain.map((w, i) => `${i ? "otro" : "uno"}${same ? "" : ` de ${level(w)}`} ${span(w)}`);
-    lluvia = `Lluvia: ${COUNT_WORD[rain.length] || rain.length} avisos${same ? ` de ${level(rain[0])}` : ""}, ${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}.`;
-  }
-  const strong = rain.some((w) => (w.level_code || 0) >= 3);
-  return [rivers, strong ? `<strong>${lluvia}</strong>` : lluvia];
-}
-
 // Resumen de las estaciones en una línea. Cuentan las estaciones al día y las que se cortaron en color (D49);
 // las que no tienen dato reciente se dicen aparte, y «ninguna sobre un umbral» solo vale si todas las que
 // tienen umbral están al día.

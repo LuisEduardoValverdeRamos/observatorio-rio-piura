@@ -89,6 +89,8 @@ DAILY_HOURS = {4, 5, 6}
 WARNING_LEVEL = {1: "amarillo", 2: "naranja", 3: "rojo"}
 # SENAMHI marca "Próximo" o "Emitido" un aviso publicado que todavía no empieza.
 WARNING_STATUS = {"Vigente": "Vigente", "Próximo": "Próximo", "Emitido": "Próximo"}
+# Hasta esta hora de Lima se vuelve a pedir la lluvia diaria de ayer en cada corrida (fetch_rain_day).
+RAIN_DAY_RECHECK_UNTIL_HOUR = 12
 
 FIXED_NOTES = [
     "Los umbrales y avisos son los oficiales de SENAMHI. La tendencia y los tiempos de "
@@ -441,11 +443,19 @@ def fetch_rain(client: Client | None, cfg, now: datetime, tracker: SourceTracker
 
 
 def fetch_rain_day(client: Client | None, now: datetime, tracker: SourceTracker) -> RainDay | None:
-    """Lluvia diaria de ayer en Piura. Se consulta una vez por día; el resto de corridas usa la caché."""
+    """Lluvia diaria de ayer en Piura: una sola petición por corrida, a la lista del departamento.
+
+    La lista de la mañana puede traer muchas menos estaciones que la de otros días (la del 9-dic, consultada
+    el 10-dic a las 07:34, traía 13; las demás de la temporada, entre 9 y 50). Regla: si la caché no es de
+    ayer, se consulta; si ya es de ayer, se vuelve a consultar en cada corrida hasta las 12:00 de Lima y se
+    queda la lista con más estaciones (a igual número, la más nueva). Desde las 12:00 se usa la caché.
+    """
     cache = CACHE_DIR / "rain_day.json"
     saved = read_json(cache)
-    day = (now.astimezone(LIMA) - timedelta(days=1)).strftime("%Y-%m-%d")
-    if client and (not saved or saved.get("date") != day):
+    local = now.astimezone(LIMA)
+    day = (local - timedelta(days=1)).strftime("%Y-%m-%d")
+    same_day = bool(saved) and saved.get("date") == day
+    if client and (not same_day or local.hour < RAIN_DAY_RECHECK_UNTIL_HOUR):
         try:
             data = senamhi_api.rain_daily(client, day)
             stations = [
@@ -460,16 +470,19 @@ def fetch_rain_day(client: Client | None, now: datetime, tracker: SourceTracker)
                 for s in data.get("stations") or []
                 if s.get("value") is not None
             ]
-            if stations:
+            before = len(saved.get("stations") or []) if same_day else 0
+            if stations and len(stations) >= before:
                 report = RainDay(
                     date=data.get("date", day),
                     stations=sorted(stations, key=lambda s: -s.value_mm),
                     reporting=len(stations),
                     source="SENAMHI, observaciones diarias de precipitación",
+                    fetched_at_utc=now,
                 )
                 saved = report.model_dump(mode="json")
                 write_json(cache, saved)
-            tracker.record("senamhi_api_lluvia_diaria", True, detail=f"{len(stations)} estaciones el {day}")
+            kept = f"; se conserva la consulta anterior, con {before}" if stations and len(stations) < before else ""
+            tracker.record("senamhi_api_lluvia_diaria", True, detail=f"{len(stations)} estaciones el {day}{kept}")
         except Exception as exc:  # con datos raros se sigue con la caché (D31)
             record_failure(tracker, "senamhi_api_lluvia_diaria", exc)
     return RainDay.model_validate(saved) if saved else None

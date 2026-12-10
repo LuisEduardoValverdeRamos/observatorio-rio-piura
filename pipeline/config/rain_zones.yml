@@ -32,6 +32,14 @@ zones:
     title: Ciudad de Piura y Bajo Piura
     meaning: Cae directo en calles, drenes y chacras. Puede inundar aunque el río esté normal, como pasó en la ciudad del 26 al 28 de noviembre.
     districts: [Piura, Castilla, Veintiséis de Octubre, Catacaos, Cura Mori, El Tallán, La Arena, La Unión, Bellavista de la Unión, Bernal, Rinconada Llicuar, Cristo Nos Valga, Vice, Sechura]
+    # Por código, aunque SENAMHI cambie el distrito: el 27-nov publicó Miraflores con el distrito
+    # «MIRAFLORES» (otros días, «CASTILLA») y la página la mandaba a «Otras estaciones». Códigos y
+    # distritos tomados de rain_day en el historial de data/latest.json (27-nov a 9-dic de 2026).
+    stations:
+      - "P-5.1753_-80.6165"  # Miraflores (Castilla), la estación de la ciudad
+      - "105063"             # San Miguel (Catacaos)
+      - "105012"             # Bernal (Bernal)
+      - "105105"             # Chusis (Sechura)
 
   - id: chira-alto
     title: Parte alta del río Chira
