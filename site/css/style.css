@@ -824,7 +824,7 @@ table.stations .c-spark { width: 130px; }
 table.stations tr.selected th, table.stations tr.selected td { background: var(--surface-2); }
 table.stations .spark { width: 120px; height: 28px; }
 table.stations .spark .series { stroke-width: 1.5; }
-tr.old .spark .series { stroke: var(--muted); stroke-dasharray: 3 2; }
+tr.old .spark .series { stroke: var(--muted); }
 .gap-row th, .gap-row td { background: var(--surface-2); color: var(--ink-2); }
 .gap-row th { padding-left: 16px; }
 .note-diff { border-left: 4px solid var(--line-2); padding: 0 0 0 16px; margin: 8px 0 0; color: var(--ink-2); }
@@ -857,12 +857,13 @@ tr.old .spark .series { stroke: var(--muted); stroke-dasharray: 3 2; }
   table.stations tr.gap-row th, table.stations tr.gap-row td { grid-column: 1 / -1; padding: 0; }
   table.stations tr.selected { background: var(--surface-2); }
 }
+/* Gráficos pequeños, uno por estación del cauce, con el mismo eje de tiempo. */
+.minis { margin: 8px 0; }
+.minis .chart { margin: 0 0 8px; }
+.chart-title { font-size: 12px; font-weight: 600; fill: var(--ink); }
+.chart-name { font-size: 12px; line-height: 16px; font-weight: 600; margin: 0 0 8px; }
 .chart-sub { color: var(--muted); font-size: 12px; line-height: 16px; margin-bottom: 8px; }
-.legend { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 8px; font-size: 12px; line-height: 16px; }
-.legend-item { display: inline-flex; align-items: center; gap: 8px; }
 .sw { display: inline-block; width: 16px; height: 3px; background: var(--c3); }
-.sw.c1 { background: var(--c1); }
-.sw.c2 { background: var(--c2); }
 .chart { position: relative; margin: 8px 0; }
 .chart svg { width: 100%; display: block; touch-action: pan-y; overflow: visible; font-family: var(--font); }
 .chart .tip { position: absolute; top: 0; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow); padding: 8px 16px; font-size: 12px; line-height: 16px; white-space: nowrap; transform: translateX(-50%); }
@@ -872,25 +873,18 @@ tr.old .spark .series { stroke: var(--muted); stroke-dasharray: 3 2; }
 .axis text { fill: var(--muted); font-size: 12px; }
 .axis text.unit { font-size: 12px; }
 .grid line { stroke: var(--line); stroke-width: 1; }
-.axis line.tick { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.axis line.tick { stroke: var(--line); stroke-width: 1; }
 .axis line.base { stroke: var(--line-2); stroke-width: 1; }
 .series { fill: none; stroke: var(--c3); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.series.c1 { stroke: var(--c1); }
-.series.c2 { stroke: var(--c2); }
 .area { fill: var(--c3); fill-opacity: .12; stroke: none; }
+.dot-pt { fill: var(--c3); }
 .end { fill: var(--c3); stroke: var(--surface); stroke-width: 2; }
-.end.c1 { fill: var(--c1); }
-.end.c2 { fill: var(--c2); }
-.endlabel text { font-size: 12px; fill: var(--ink-2); }
-.endlabel text.v { font-weight: 700; fill: var(--ink); }
-.endlabel text.v.old { font-weight: 400; fill: var(--muted); }
-/* Sin dato reciente: línea cortada y punto hueco, para que el último valor no se lea como actual. */
-.series.old { stroke-dasharray: 5 4; }
+/* Sin dato reciente: la línea sigue continua hasta su último dato (punto hueco) y, desde ahí hasta «ahora»,
+   una franja gris rayada con la hora del último dato. La línea cortada se confundía con la de un umbral. */
 .end.old { fill: var(--surface); stroke: var(--muted); stroke-width: 2; }
-.sw.old { opacity: .5; }
-.swatch { fill: var(--c3); }
-.swatch.c1 { fill: var(--c1); }
-.swatch.c2 { fill: var(--c2); }
+.nodata { fill: var(--muted); fill-opacity: .08; }
+.nodata-hatch line { stroke: var(--muted); stroke-opacity: .45; stroke-width: 1.5; }
+.nodata-label { font-size: 12px; fill: var(--ink-2); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 rect.zone { stroke: none; }
 .zone-yellow { fill: var(--s-amarillo); fill-opacity: .22; }
 .zone-orange { fill: var(--s-naranja); fill-opacity: .20; }

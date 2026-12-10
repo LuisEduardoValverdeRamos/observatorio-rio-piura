@@ -4,11 +4,10 @@
 // Las reglas del dato (al día, viejo, plazo de 24 h, avisos, llegada a la ciudad) y el formato están en
 // comun.js, que se carga antes. Todo viene de data/latest.json; aquí no hay valores ni umbrales fijos.
 
-// Estaciones del cauce de cada río que van juntas en un gráfico, de aguas arriba hacia el mar, con su
-// clase de color. El color va con la estación, no con su orden: si una falta, las otras no cambian.
+// Estaciones del cauce de cada río con gráfico propio en Gráficos por río, de aguas arriba hacia el mar.
 const REACH = {
-  piura: [["47E0415A", "c1"], ["47E0522C", "c2"], ["210503", "c3"]],
-  chira: [["47E9177A", "c1"], ["47E09732", "c2"], ["47E0B1DE", "c3"]],
+  piura: ["47E0415A", "47E0522C", "210503"],
+  chira: ["47E9177A", "47E09732", "47E0B1DE"],
 };
 const SMOOTH = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 
@@ -37,19 +36,26 @@ function textWidth(text, bold) {
   return measureCtx.measureText(text).width;
 }
 
+let chartCount = 0;
+
 // Dibuja una o varias series con umbrales. Opciones:
 //   series: [{name, cls, pts: [[t, v]], old (sin dato reciente)}], unit, th (umbrales), tMin, tMax,
-//   mode: "hours" | "days", area, now, endLabels, label.
-// Devuelve los umbrales que quedaron fuera de la escala.
+//   mode: "hours" | "days", area, now, label (para lectores de pantalla), height,
+//   title (nombre escrito arriba del gráfico), xLabels (rótulos de los días; por defecto, sí),
+//   nowLabel (rótulo «ahora»; por defecto, sí), sync (objeto compartido por varios gráficos con el mismo
+//   eje de tiempo: el cursor de uno se ve en todos).
+// La escala va de 0 al mayor entre el máximo de la serie y el umbral siguiente, más un 12 %, como en el
+// hidrograma de la portada (yTop en principal.js). Devuelve los umbrales que quedaron fuera de la escala.
 function lineChart(box, o) {
   const W = Math.max(240, box.clientWidth || 600);
   const H = o.height || 300;
-  const m = { l: 48, r: o.endLabels ? 124 : 14, t: 24, b: 30 };
+  const xLabels = o.xLabels !== false;
+  const m = { l: 48, r: 14, t: 24, b: xLabels ? 30 : 10 };
   const maxGap = o.mode === "days" ? 1.5 * DAY_MS : 3 * HOUR_MS;
   const series = o.series.map((s) => ({ ...s, pts: s.pts.filter(([t, v]) => v !== null && t >= o.tMin && t <= o.tMax) }));
   const values = series.flatMap((s) => s.pts.map(([, v]) => v));
   if (values.length < 2) {
-    box.innerHTML = `<p class="muted small">Sin datos suficientes para el gráfico.</p>`;
+    box.innerHTML = `${o.title ? `<p class="chart-name">${esc(o.title)}</p>` : ""}<p class="muted small">Sin datos suficientes para el gráfico.</p>`;
     return [];
   }
   const th = o.th || {};
@@ -60,38 +66,84 @@ function lineChart(box, o) {
   if (next !== undefined && (vmax <= 0 || next <= vmax * 3)) hi = next;
   if (!(hi > 0)) hi = 1;
   hi *= 1.12;
-  const step = niceStep(hi, 5);
-  hi = Math.ceil(hi / step) * step;
+  const plotH = H - m.t - m.b;
+  const step = niceStep(hi, Math.max(2, Math.min(5, Math.round(plotH / 32))));
   const x = (t) => m.l + (t - o.tMin) / (o.tMax - o.tMin) * (W - m.l - m.r);
-  const y = (v) => H - m.b - v / hi * (H - m.t - m.b);
+  const y = (v) => H - m.b - v / hi * plotH;
   const x0 = m.l, x1 = W - m.r, yBase = y(0);
+  const id = ++chartCount;
 
-  // Franjas y líneas de umbral.
+  // Rótulos ya puestos (cajas): un rótulo nuevo no puede pisarlos.
+  const boxes = [];
+  const overlaps = (b) => boxes.some((p) => b.x0 < p.x1 && b.x1 > p.x0 && b.y0 < p.y1 && b.y1 > p.y0);
+  // Distancia vertical entre la curva y una caja, en la franja horizontal de la caja.
+  const room = (b) => {
+    const d = series.flatMap((s) => s.pts.filter(([t]) => x(t) >= b.x0 - 4 && x(t) <= b.x1 + 4).map(([, v]) => Math.max(0, b.y0 - y(v), y(v) - b.y1)));
+    return d.length ? Math.min(...d) : 999;
+  };
+
+  // Nombre de la estación, escrito en el gráfico (múltiplos pequeños).
+  let title = "";
+  if (o.title) {
+    title = `<text class="chart-title" x="${x0}" y="14">${esc(o.title)}</text>`;
+    boxes.push({ x0, x1: x0 + textWidth(o.title, true), y0: 0, y1: 18 });
+  }
+  let nowLine = "";
+  if (o.now) {
+    const nx = x(o.now);
+    const label = o.nowLabel !== false && !overlaps({ x0: nx - 4 - textWidth("ahora", true), x1: nx, y0: 0, y1: 18 });
+    nowLine = `<g class="now"><line x1="${nx.toFixed(1)}" x2="${nx.toFixed(1)}" y1="${m.t - 6}" y2="${yBase}"/>${label ? `<text x="${(nx - 4).toFixed(1)}" y="${m.t - 9}" text-anchor="end">ahora</text>` : ""}</g>`;
+  }
+
+  // Sin dato reciente: la línea sigue continua hasta su último dato y, desde ahí hasta «ahora», va una franja
+  // gris rayada con la hora del último dato (la línea cortada se confundía con la de un umbral).
+  let noData = "", noDataText = "";
+  const lone = series.length === 1 ? series[0] : null;
+  const lastPt = lone && lone.pts[lone.pts.length - 1];
+  if (o.now && lone && lone.old && lastPt && x(o.now) - x(lastPt[0]) > 2) {
+    const xa = x(lastPt[0]), xb = Math.min(x1, x(o.now)), w = xb - xa;
+    const lines = [`sin dato desde ${dayHour(lastPt[0])}`];
+    if (textWidth(lines[0]) > w - 8) lines.splice(0, 1, "sin dato desde", dayHour(lastPt[0]));
+    const tw = Math.max(...lines.map((l) => textWidth(l)));
+    const tx = xb - 4;
+    noData = `<defs><pattern id="nodata-${id}" class="nodata-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6"/></pattern></defs>`
+      + `<rect class="nodata" x="${xa.toFixed(1)}" y="${m.t}" width="${w.toFixed(1)}" height="${(yBase - m.t).toFixed(1)}"/>`
+      + `<rect x="${xa.toFixed(1)}" y="${m.t}" width="${w.toFixed(1)}" height="${(yBase - m.t).toFixed(1)}" fill="url(#nodata-${id})"/>`;
+    noDataText = `<text class="nodata-label" text-anchor="end">${lines.map((l, i) => `<tspan x="${tx.toFixed(1)}" y="${m.t + 14 + i * 14}">${esc(l)}</tspan>`).join("")}</text>`;
+    boxes.push({ x0: tx - tw - 2, x1: xb, y0: m.t, y1: m.t + 4 + lines.length * 14 });
+  }
+
+  // Franjas y líneas de umbral. Rótulos como en la portada («Naranja · 1 290»), en el primer lugar libre:
+  // arriba o abajo de la línea, a la izquierda o a la derecha, sin pisar otro rótulo y lejos de la curva.
   let zones = "", lines = "", thLabels = "";
   const hidden = [];
-  limits.forEach((k, i) => {
-    if (th[k] > hi) { hidden.push(`${TH_NAME[k]} ${val(th[k], o.unit)}`); return; }
-    const top = limits[i + 1] !== undefined && th[limits[i + 1]] < hi ? th[limits[i + 1]] : hi;
+  const shownKeys = limits.filter((k) => th[k] <= hi);
+  limits.forEach((k) => { if (th[k] > hi) hidden.push(`${TH_NAME[k]} desde ${val(th[k], o.unit)}`); });
+  shownKeys.forEach((k, i) => {
+    const top = shownKeys[i + 1] !== undefined ? th[shownKeys[i + 1]] : hi;
     zones += `<rect class="zone zone-${k}" x="${x0}" y="${y(top).toFixed(1)}" width="${x1 - x0}" height="${(y(th[k]) - y(top)).toFixed(1)}"/>`;
-    const text = `Umbral ${TH_NAME[k]} · ${val(th[k], o.unit)}`;
-    // Se prueban cuatro lugares (arriba o abajo de la línea, a la izquierda o a la derecha) y se elige
-    // el primero que deja la curva a 12 px o más del texto; si ninguno, el que más se aleja.
+    lines += `<g class="th th-${k}"><line x1="${x0}" x2="${x1}" y1="${y(th[k]).toFixed(1)}" y2="${y(th[k]).toFixed(1)}"/></g>`;
+  });
+  // De arriba hacia abajo: el umbral más alto elige primero.
+  shownKeys.slice().reverse().forEach((k) => {
+    const text = `${capitalize(TH_NAME[k])} · ${num(th[k], decimals(o.unit))}`;
     const ly = y(th[k]);
-    const tw = text.length * 6.4;
-    const spots = [[false, -5], [true, -5], [false, 14], [true, 14]].filter(([, dy]) => ly + dy > m.t - 4 && ly + dy < yBase - 2);
-    const room = ([right, dy]) => {
-      const xa = right ? x1 - 5 - tw : x0 + 5, xb = xa + tw, mid = ly + dy - 4;
-      const d = series.flatMap((s) => s.pts.filter(([t]) => x(t) >= xa - 4 && x(t) <= xb + 4).map(([, v]) => Math.abs(y(v) - mid)));
-      return d.length ? Math.min(...d) : 999;
-    };
-    const best = spots.find((sp) => room(sp) >= 12) || spots.slice().sort((a, b) => room(b) - room(a))[0] || [false, -5];
-    const [atRight, dy] = best;
+    const tw = textWidth(text, true);
+    const xs = { left: x0 + 5, right: x1 - 5 - tw, center: (x0 + x1 - tw) / 2 };
+    const spots = [["left", -5], ["right", -5], ["left", 14], ["right", 14], ["center", -5], ["center", 14]].map(([at, dy]) => {
+      const xa = xs[at];
+      return { at, xa, dy, b: { x0: xa - 2, x1: xa + tw + 2, y0: ly + dy - 11, y1: ly + dy + 3 } };
+    }).filter((sp) => sp.b.y0 >= m.t - 2 && sp.b.y1 <= yBase - 1);
+    // Sin un lugar libre y lejos de la curva, el libre más lejos de ella; si ninguno está libre, el primero.
+    const free = spots.filter((sp) => !overlaps(sp.b));
+    const best = free.find((sp) => room(sp.b) >= 4) || free.sort((a, b) => room(b.b) - room(a.b))[0] || spots[0];
+    if (!best) return;
+    boxes.push(best.b);
     // Si la curva pasa de todos modos por el rótulo, el rótulo lleva fondo para leerse sobre ella.
-    const bg = room(best) < 12
-      ? `<rect class="th-bg" x="${(atRight ? x1 - 8 - tw : x0 + 2).toFixed(1)}" y="${(ly + dy - 11).toFixed(1)}" width="${(tw + 6).toFixed(1)}" height="15"/>`
-      : "";
-    lines += `<g class="th th-${k}"><line x1="${x0}" x2="${x1}" y1="${ly.toFixed(1)}" y2="${ly.toFixed(1)}"/></g>`;
-    thLabels += `<g class="th th-${k}">${bg}<text x="${atRight ? x1 - 5 : x0 + 5}" y="${(ly + dy).toFixed(1)}"${atRight ? ' text-anchor="end"' : ""}>${text}</text></g>`;
+    const bg = room(best.b) < 4 ? `<rect class="th-bg" x="${best.b.x0.toFixed(1)}" y="${best.b.y0.toFixed(1)}" width="${(best.b.x1 - best.b.x0).toFixed(1)}" height="15"/>` : "";
+    // El texto se ancla por el lado que da al borde (o al centro): si la letra real mide algo distinto, no se sale.
+    const anchor = { left: [x0 + 5, ""], right: [x1 - 5, ' text-anchor="end"'], center: [(x0 + x1) / 2, ' text-anchor="middle"'] }[best.at];
+    thLabels += `<g class="th th-${k}">${bg}<text x="${anchor[0].toFixed(1)}" y="${(ly + best.dy).toFixed(1)}"${anchor[1]}>${text}</text></g>`;
   });
 
   // Ejes.
@@ -99,14 +151,14 @@ function lineChart(box, o) {
   for (let v = 0; v <= hi + 1e-9; v += step) {
     grid += `<line x1="${x0}" x2="${x1}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${x0 - 7}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${num(v, step < 1 ? 1 : 0)}</text>`;
   }
-  grid += `<text class="unit" x="0" y="11">${unitLabel(o.unit)}</text>`;
+  grid += `<text class="unit" x="0" y="${o.title ? 14 : 11}">${unitLabel(o.unit)}</text>`;
   let xAxis = `<line class="base" x1="${x0}" x2="${x1}" y1="${yBase}" y2="${yBase}"/>`;
   if (o.mode === "days") {
     let lastMonth = "";
     for (const [t] of series[0].pts) {
       const month = monthFmt.format(t).replace(".", "");
       if (month !== lastMonth && lastMonth) {
-        xAxis += `<line class="tick" x1="${x(t).toFixed(1)}" x2="${x(t).toFixed(1)}" y1="${m.t}" y2="${yBase}"/><text x="${(x(t) + 4).toFixed(1)}" y="${H - 9}">${month}</text>`;
+        xAxis += `<line class="tick" x1="${x(t).toFixed(1)}" x2="${x(t).toFixed(1)}" y1="${m.t}" y2="${yBase}"/>${xLabels ? `<text x="${(x(t) + 4).toFixed(1)}" y="${H - 9}">${month}</text>` : ""}`;
       }
       lastMonth = month;
     }
@@ -116,13 +168,12 @@ function lineChart(box, o) {
       if (t < o.tMin) continue;
       const label = day(t);
       xAxis += `<line class="tick" x1="${x(t).toFixed(1)}" x2="${x(t).toFixed(1)}" y1="${m.t}" y2="${yBase}"/>`;
-      if (x1 - x(t) >= textWidth(label) + 6) xAxis += `<text x="${(x(t) + 4).toFixed(1)}" y="${H - 9}">${label}</text>`;
+      if (xLabels && x1 - x(t) >= textWidth(label) + 6) xAxis += `<text x="${(x(t) + 4).toFixed(1)}" y="${H - 9}">${label}</text>`;
     }
   }
 
   // Series: tramos continuos; la línea y el área se cortan donde falta un dato.
   let paths = "", ends = "";
-  const labels = [];
   series.forEach((s, i) => {
     const runs = [];
     let run = null, prev = null;
@@ -137,45 +188,44 @@ function lineChart(box, o) {
     }
     const cls = `${s.cls || ""}${s.old ? " old" : ""}`;
     paths += `<path class="series ${cls}" d="${d}"/>`;
+    // Un dato suelto (sin vecinos a menos de 3 horas, como en las estaciones que miden cada 4 horas) va como
+    // un punto: una línea de un solo punto no se ve.
+    paths += runs.filter((r) => r.length === 1).map((r) => `<circle class="dot-pt ${s.cls || ""}" cx="${r[0][0]}" cy="${r[0][1]}" r="2.5"/>`).join("");
     const last = s.pts[s.pts.length - 1];
-    if (last) {
-      ends += `<circle class="end ${cls}" cx="${x(last[0]).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="4"/>`;
-      labels.push({ y: y(last[1]), cls: s.cls || "", name: s.name, value: last[1], old: s.old });
-    }
+    if (last) ends += `<circle class="end ${cls}" cx="${x(last[0]).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="4"/>`;
   });
-  let endText = "";
-  if (o.endLabels) {
-    labels.sort((a, b) => a.y - b.y);
-    labels.forEach((l, i) => { if (i && l.y - labels[i - 1].y < 34) l.y = labels[i - 1].y + 34; });
-    const over = labels.length ? labels[labels.length - 1].y - (yBase - 16) : 0;
-    if (over > 0) labels.forEach((l) => { l.y -= over; });
-    endText = labels.map((l) => `<g class="endlabel"><rect class="swatch ${l.cls}" x="${x1 + 12}" y="${(l.y + 0.5).toFixed(1)}" width="10" height="3"/><text x="${x1 + 27}" y="${(l.y + 6).toFixed(1)}">${esc(l.name)}</text><text class="v${l.old ? " old" : ""}" x="${x1 + 27}" y="${(l.y + 21).toFixed(1)}">${l.old ? "sin dato reciente" : val(l.value, o.unit)}</text></g>`).join("");
-  }
-  const nowLine = o.now ? `<g class="now"><line x1="${x(o.now).toFixed(1)}" x2="${x(o.now).toFixed(1)}" y1="${m.t - 6}" y2="${yBase}"/><text x="${(x(o.now) - 4).toFixed(1)}" y="${m.t - 9}" text-anchor="end">ahora</text></g>` : "";
 
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(o.label || "Gráfico")}">
-      ${zones}<g class="grid axis">${grid}</g><g class="axis">${xAxis}</g>${lines}${paths}${thLabels}${nowLine}${ends}${endText}
+      ${zones}${noData}<g class="grid axis">${grid}</g><g class="axis">${xAxis}</g>${lines}${paths}${noDataText}${thLabels}${title}${nowLine}${ends}
       <line class="cross" y1="${m.t}" y2="${yBase}" visibility="hidden"/><rect class="hit" x="${x0}" y="0" width="${x1 - x0}" height="${H}" fill="transparent"/>
     </svg><div class="tip" hidden></div>`;
 
-  // Cursor: muestra la hora y el valor de cada serie en el punto más cercano.
+  // Cursor: muestra la hora y el valor de cada serie en el punto más cercano. Con sync, la línea del cursor
+  // se ve también en los otros gráficos, a la misma hora.
   const svg = box.querySelector("svg"), hit = box.querySelector(".hit"), cross = box.querySelector(".cross"), tip = box.querySelector(".tip");
   const times = [...new Set(series.flatMap((s) => s.pts.map(([t]) => t)))].sort((a, b) => a - b);
   const maps = series.map((s) => new Map(s.pts));
+  const showCross = (t) => {
+    if (t === null || t < o.tMin || t > o.tMax) { cross.setAttribute("visibility", "hidden"); return; }
+    cross.setAttribute("x1", x(t)); cross.setAttribute("x2", x(t)); cross.setAttribute("visibility", "visible");
+  };
+  const others = (t) => { if (o.sync) o.sync.charts.forEach((c) => { if (c.box !== box) c.show(t); }); };
+  if (o.sync) o.sync.charts = o.sync.charts.filter((c) => c.box !== box && c.box.isConnected).concat({ box, show: showCross });
   const move = (ev) => {
     const rect = svg.getBoundingClientRect();
     const t = o.tMin + ((ev.clientX - rect.left) * (W / rect.width) - m.l) / (W - m.l - m.r) * (o.tMax - o.tMin);
     let best = times[0];
     for (const p of times) if (Math.abs(p - t) < Math.abs(best - t)) best = p;
+    showCross(best);
+    others(best);
     const cx = x(best);
-    cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
     const when = o.mode === "days" ? day(best) : dayHour(best);
     const rows = series.map((s, i) => (maps[i].has(best) ? `${series.length > 1 ? `<span class="sw ${s.cls || ""}"></span>${esc(s.name)}: ` : ""}<strong>${val(maps[i].get(best), o.unit)}</strong>` : "")).filter(Boolean);
     tip.hidden = false;
     tip.innerHTML = `<span class="tip-time">${when}</span>${rows.map((r) => `<span class="tip-row">${r}</span>`).join("")}`;
     tip.style.left = `${Math.min(Math.max(cx * rect.width / W, 80), rect.width - 80)}px`;
   };
-  const leave = () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); };
+  const leave = () => { tip.hidden = true; showCross(null); others(null); };
   hit.addEventListener("pointermove", move);
   hit.addEventListener("pointerdown", move);
   hit.addEventListener("pointerleave", leave);
@@ -358,21 +408,46 @@ function diffNote(list, data) {
 
 function reachOf(rid, data) {
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
-  return (REACH[rid] || []).filter(([code]) => by[code]).map(([code, cls]) => ({ s: by[code], cls }));
+  return (REACH[rid] || []).map((code) => by[code]).filter(Boolean);
 }
 
-// Un gráfico por río con las estaciones de su cauce. Una estación sin dato reciente va en línea
-// cortada y su rótulo lo dice, para que su último valor no se lea como el de ahora.
+// Texto del gráfico para lectores de pantalla, como el del hidrograma de la portada (drawHydro).
+function chartLabel(s, pts, days) {
+  const vs = pts.map(([, v]) => v).filter((v) => v !== null);
+  if (!vs.length) return `${s.name}: sin datos para el gráfico.`;
+  const last = pts.filter(([, v]) => v !== null).pop();
+  const th = s.thresholds || {};
+  const limits = TH_KEYS.filter((k) => th[k] !== null && th[k] !== undefined);
+  return `${s.name}: ${days ? "máximo de cada día de la temporada" : "últimas 72 horas"}, entre ${val(Math.min(...vs), s.unit)} y ${val(Math.max(...vs), s.unit)}; último dato ${val(last[1], s.unit)} (${days ? day(last[0]) : dayHour(last[0])}).`
+    + (limits.length ? ` Umbrales de SENAMHI: ${limits.map((k) => `${TH_NAME[k]} ${val(th[k], s.unit)}`).join(", ")}.` : "")
+    + " Los datos están en la tabla de abajo.";
+}
+
+// Múltiplos pequeños: un gráfico por estación del cauce, de la sierra al mar, con el mismo eje de tiempo, la
+// escala de cada estación y sus umbrales de SENAMHI en franjas. El nombre va escrito en cada gráfico (antes
+// iban las tres en un gráfico y, en el celular, solo el color decía cuál era cuál). El cursor se ve en todos.
 function renderFlow(data) {
   for (const rid of Object.keys(REACH)) {
-    const box = $(`flow-${rid}`);
-    if (!box) continue;
-    const series = reachOf(rid, data).map(({ s, cls }) => ({ name: s.name.replace("Puente ", ""), cls, pts: seriesOf(s), old: !isLive(s, data), s }));
-    const ends = (box.clientWidth || 600) >= 560;
-    $(`legend-${rid}`).innerHTML = series.map((x) => `<span class="legend-item"><span class="sw ${x.cls}${x.old ? " old" : ""}"></span>${esc(x.name)}${
-      x.old ? ` <span class="muted">· sin dato desde el ${dayHour(x.s.time_local)}</span>` : ends ? "" : ` <strong class="num">${val(x.s.value, x.s.unit)}</strong>`}</span>`).join("");
-    lineChart(box, { series, unit: "m3/s", ...window72(), now: Date.now(), endLabels: ends, height: 320, label: `Caudal de las últimas 72 horas en ${listJoin(series.map((x) => x.name))}` });
+    const wrap = $(`flow-${rid}`);
+    if (!wrap) continue;
+    const list = reachOf(rid, data);
+    const win = window72();
+    const sync = { charts: [] };
+    const hidden = [];
+    wrap.innerHTML = list.map((s) => `<div class="chart mini" data-code="${esc(s.code)}"></div>`).join("");
+    list.forEach((s, i) => {
+      const pts = seriesOf(s).filter(([t]) => t >= win.tMin && t <= win.tMax);
+      const last = i === list.length - 1;
+      const out = lineChart(wrap.children[i], {
+        series: [{ name: s.name, cls: "c3", pts, old: !isLive(s, data) }], unit: s.unit, th: s.thresholds, ...win,
+        now: Date.now(), area: true, height: last ? 150 : 128, title: s.name, xLabels: last, nowLabel: i === 0, sync,
+        label: chartLabel(s, pts),
+      });
+      if (out.length) hidden.push(`${listJoin(out)} en ${s.name}`);
+    });
+    $(`flownote-${rid}`).textContent = hidden.length ? `Fuera de la escala: ${hidden.join("; ")}.` : "";
 
+    const series = list.map((s) => ({ name: s.name.replace("Puente ", ""), pts: seriesOf(s).filter(([t]) => t >= win.tMin) }));
     const times = [...new Set(series.flatMap((x) => x.pts.map(([t]) => t)))].sort((a, b) => b - a);
     const maps = series.map((x) => new Map(x.pts));
     $(`flowtab-${rid}`).innerHTML = `<table><thead><tr><th scope="col">Hora (Perú)</th>${series.map((x) => `<th scope="col" class="r">${esc(x.name)}</th>`).join("")}</tr></thead><tbody>${
@@ -441,10 +516,10 @@ function renderStations(data) {
     html += `<section class="river-sec" id="g-${g.id}" aria-labelledby="h-${g.id}">
       <h2 class="spaced" id="h-${g.id}">${esc(g.title)}</h2>
       ${g.context ? `<p class="chart-sub">Solo de referencia: el ${esc(g.title.replace(/^Río/, "río"))} no pasa por Piura.</p>` : ""}
-      ${reach.length ? `<p class="chart-sub">Caudal de las últimas 72 horas en ${listJoin(reach.map(({ s }) => esc(where(s))))}, en metros cúbicos por segundo (m³/s).</p>
-        <div class="legend" id="legend-${g.rid}"></div>
-        <div class="chart" id="flow-${g.rid}"></div>
-        <details class="table"><summary><span>Ver los datos del gráfico en tabla</span></summary><div class="table-scroll" id="flowtab-${g.rid}"></div></details>
+      ${reach.length ? `<p class="chart-sub">Caudal de las últimas 72 horas, en m³/s, de la sierra al mar. Cada estación tiene su escala y sus umbrales de SENAMHI (las franjas de color).</p>
+        <div class="minis" id="flow-${g.rid}"></div>
+        <p class="legend-note" id="flownote-${g.rid}"></p>
+        <details class="table" id="tabla-${g.rid}"><summary><span>Ver los datos de los gráficos en tabla</span></summary><div class="table-scroll" id="flowtab-${g.rid}"></div></details>
         <h3 class="group-title">Estaciones, de la sierra al mar</h3>` : ""}
       ${stationTable(g.list, data, g.id === "piura" ? gap : "")}${diffNote(g.list, data)}
       ${tributaries ? fold(tributaries) : ""}
@@ -494,26 +569,28 @@ function renderDetail() {
       box.innerHTML = `<p class="muted small">Todavía no hay datos guardados de la temporada para esta estación.</p>`;
     } else {
       const pts = item.daily_max.map(([d, v]) => [new Date(d + "T12:00:00-05:00").getTime(), v]);
-      hidden = lineChart(box, { series: [{ name: station.name, cls: "c3", pts }], unit: station.unit, th: station.thresholds, tMin: pts[0][0], tMax: pts[pts.length - 1][0], mode: "days", area: true, label: `${station.name}: máximo diario` });
+      hidden = lineChart(box, { series: [{ name: station.name, cls: "c3", pts }], unit: station.unit, th: station.thresholds, tMin: pts[0][0], tMax: pts[pts.length - 1][0], mode: "days", area: true, label: chartLabel(station, pts, true) });
     }
     $("chart-table").innerHTML = item ? `<table><thead><tr><th scope="col">Día</th><th scope="col" class="r">Máximo (${unitLabel(station.unit)})</th></tr></thead><tbody>${
       item.daily_max.slice().reverse().map(([d, v]) => `<tr><td>${dateLabel(d)} ${d.slice(0, 4)}</td><td class="r num">${num(v, decimals(station.unit))}</td></tr>`).join("")
     }</tbody></table>` : "";
   } else {
     $("chart-title").textContent = `${station.name}: ${what} de las últimas 72 horas`;
+    const win = window72();
     const pts = seriesOf(station);
-    hidden = lineChart(box, { series: [{ name: station.name, cls: "c3", pts }], unit: station.unit, th: station.thresholds, ...window72(), now: Date.now(), area: true, label: `${station.name}: ${what} de las últimas 72 horas` });
+    hidden = lineChart(box, { series: [{ name: station.name, cls: "c3", pts, old: !isLive(station, data) }], unit: station.unit, th: station.thresholds, ...win, now: Date.now(), area: true, label: chartLabel(station, pts.filter(([t]) => t >= win.tMin)) });
     $("chart-table").innerHTML = `<table><thead><tr><th scope="col">Hora (Perú)</th><th scope="col" class="r">${unitLabel(station.unit)}</th></tr></thead><tbody>${
       pts.slice().reverse().map(([t, v]) => `<tr><td>${dayHour(t)}</td><td class="r num">${num(v, decimals(station.unit))}</td></tr>`).join("")
     }</tbody></table>`;
   }
 
+  // Las mismas notas que bajo el hidrograma de la portada.
   const notes = [];
   if (!isLive(station, data)) notes.push(station.time_local ? `Sin dato reciente: el último es del ${dayHour(station.time_local)} (${ago(station.time_local)}).` : "Sin dato en las últimas 72 horas.");
-  if (hidden.length) notes.push(`Fuera de la escala: umbral ${hidden.join(", umbral ")}.`);
+  if (hidden.length) notes.push(`Fuera de la escala: ${listJoin(hidden)}.`);
   if (state.mode === "season") notes.push("Los cortes en la línea son días sin dato guardado.");
   if (station.thresholds_source === "config") notes.push("Umbrales de SENAMHI, según la copia que guarda el observatorio.");
-  notes.push(`Fuente: ${station.source}.`);
+  notes.push(`Umbrales y datos: ${station.source}.`);
   $("chart-note").textContent = notes.join(" ");
   renderDetailSide(station);
 }
