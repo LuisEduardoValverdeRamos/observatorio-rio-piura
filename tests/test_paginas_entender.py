@@ -1,0 +1,139 @@
+"""Páginas para entender y lo común del armado: vista previa del enlace, ruta y título, «Qué hacer»,
+«Qué pasó en cada zona» escrita en el armado y espacio duro en los miles."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from pipeline import build_site
+
+FIXTURES = Path(__file__).parent / "fixtures"
+INNER = ["avisos.html", "bajo-piura.html", "lluvia.html", "rios.html", "que-hacer.html", "rio.html", "impactos.html",
+         "glosario.html", "estado.html", "acerca.html", "reportar.html"]
+URL = "https://ejemplo.org/observatorio/"
+
+
+@pytest.fixture
+def site(tmp_path, monkeypatch):
+    # Umbrales y caudales de una copia fija de latest.json (28-nov-2026), no de data/.
+    monkeypatch.setattr(build_site, "LATEST_PATH", FIXTURES / "latest.json")
+    monkeypatch.setattr(build_site, "PUBLIC_URL", URL)
+    return build_site.build(tmp_path / "sitio")
+
+
+def read(out: Path, name: str) -> str:
+    return (out / name).read_text(encoding="utf-8")
+
+
+def test_every_page_has_its_link_preview_and_canonical(site):
+    index = read(site, "index.html")
+    image = re.search(r'<meta property="og:image" content="([^"]+)">', index).group(1)
+    assert f'<link rel="canonical" href="{URL}">' in index
+    for page in sorted(site.glob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        if page.name == "poechos.html":
+            # Redirige a Gráficos por río: conserva su canonical y no lleva otro.
+            assert text.count('rel="canonical"') == 1
+            continue
+        assert text.count('rel="canonical"') == 1, page.name
+        if page.name == "index.html":
+            continue
+        title = re.search(r"<title>(.*?)</title>", text).group(1)
+        desc = re.search(r'<meta name="description" content="([^"]*)">', text).group(1)
+        assert f'<meta property="og:title" content="{title}">' in text, page.name
+        assert f'<meta property="og:description" content="{desc}">' in text, page.name
+        assert f'<meta property="og:url" content="{URL}{page.name}">' in text, page.name
+        assert f'<meta property="og:image" content="{image}">' in text, page.name
+        assert f'<link rel="canonical" href="{URL}{page.name}">' in text, page.name
+
+
+def test_without_public_url_no_absolute_addresses(tmp_path, monkeypatch):
+    monkeypatch.setattr(build_site, "PUBLIC_URL", "")
+    out = build_site.build(tmp_path / "sitio")
+    assert 'rel="canonical"' not in read(out, "glosario.html")
+    assert "og:title" not in read(out, "impactos.html")
+
+
+def test_inner_pages_share_route_and_title_inside_main(site):
+    for name in INNER:
+        text = read(site, name)
+        crumb = re.search(r'<nav class="breadcrumb" aria-label="Ruta"><a href="./">([^<]+)</a> <span aria-hidden="true">›</span> ([^<]+)</nav>', text)
+        assert crumb and crumb.group(1) == "Mapa", name
+        main = text[text.index('<main') : text.index("</main>")]
+        assert 'id="contenido"' in main[: main.index(">")], name
+        assert "<h1" in main and text.count("<h1") == 1, name
+        # La ruta usa el mismo nombre que el menú o el pie.
+        nav = re.findall(rf'<a href="{re.escape(name)}"(?: aria-current="page")?>([^<]+)</a>', text)
+        if name != "reportar.html":  # Reportar va en el menú solo cuando está abierta (D50).
+            assert crumb.group(2) in nav, (name, crumb.group(2), nav)
+    estado = read(site, "estado.html")
+    assert "<title>Fuentes y actualización ·" in estado and "<h1>Fuentes y actualización</h1>" in estado
+    assert "Estado del sistema" not in estado
+
+
+def test_que_hacer_puts_phones_first_and_quotes_in_view(site):
+    page = read(site, "que-hacer.html")
+    main = re.search(r'<ul class="phones" id="phones">(.*?)</ul>', page).group(1)
+    assert re.findall(r'href="tel:(\d+)"', main) == ["115", "116", "106", "105"]
+    more = page[page.index("Para dejar o escuchar mensajes de su familia") :]
+    assert re.findall(r'href="tel:(\d+)"', more[: more.index("</ul>")]) == ["119"]
+    assert page.index('id="phones"') < page.index('id="actions"')
+    assert "<details" not in page[page.index('id="actions"') : page.index("</main>")]
+    assert page.count('<div class="action">') == 4
+    assert "no este observatorio ni el color del río" in page
+    assert "verificados el 28 de noviembre de 2026" in page
+
+
+def test_impacts_are_written_in_the_build(site):
+    page = read(site, "impactos.html")
+    data = json.loads((FIXTURES / "latest.json").read_text(encoding="utf-8"))
+    city = next(s for s in data["stations"] if s["code"] == "210503")
+    assert "Cargando datos" not in page and not re.search(r"<!--(IMPACT|CAPACITY)_", page)
+    # Índice de zonas bajo el título y «Volver al índice» al final de cada zona.
+    toc = re.search(r'<nav class="toc" id="indice"[^>]*>(.*?)</nav>', page).group(1)
+    assert re.findall(r'href="#([\w-]+)"', toc) == ["bajo-piura", "ciudad", "medio-piura", "bajo-chira", "capacidad"]
+    assert page.count('href="#indice">Volver al índice</a>') == 5
+    for area in ("bajo-piura", "ciudad", "medio-piura", "bajo-chira"):
+        section = re.search(rf'<section class="zone" id="{area}".*?</section>', page, re.S).group(0)
+        flows = [float(f) for f in re.findall(r'data-flow="([\d.]+)"', section)]
+        assert flows == sorted(flows, reverse=True), area
+        assert section.count('<details class="src">') == section.count("<tr data-flow"), area
+    # Umbrales de latest.json, no escritos a mano, y su fecha.
+    ciudad = re.search(r'<section class="zone" id="ciudad".*?</section>', page, re.S).group(0)
+    for k in ("yellow", "orange", "red"):
+        assert f'data-flow="{city["thresholds"][k]}"' in ciudad
+    capacity = page[page.index('id="capacidad"') :]
+    cells = re.findall(r'<td class="r num">([^<]+)</td>', capacity[: capacity.index("</table>")])
+    assert cells[:3] == [build_site.fmt.num(city["thresholds"][k]) for k in ("yellow", "orange", "red")]
+    assert "Umbrales de SENAMHI según la consulta del 28 de noviembre de 2026" in capacity
+    # 1998 es una estimación (CAF) y se dice la otra cifra.
+    assert "MÁXIMO ESTIMADO" in page and "3 367" in page
+    assert "Compendio Estadístico 2017, p. 28 (hora" not in page and "201708091706381.pdf" in page
+    assert "a la misma hora que la ciudad" not in page and "varios puntos a la vez" not in page
+    # Espacio duro en los miles: «2 300 evacuados» no se parte.
+    assert "2 300 evacuados" in page and "2 300" not in page
+
+
+def test_archived_series_link_to_the_site_copy(site):
+    page = read(site, "impactos.html")
+    if (build_site.DATA_DIR / "history" / "2023-03" / "47E0522C.csv").exists():
+        assert 'href="data/history/2023-03/47E0522C.csv"' in page
+        impacts = json.loads(read(site, "data/impactos.json"))
+        urls = [s["url"] for a in impacts["areas"] for r in a["rows"] for s in r["sources"]]
+        assert f"{URL}data/history/2023-03/47E0522C.csv" in urls
+    assert "servicios.senamhi.gob.pe/api/hydrology/stations/47E0522C/hydrogram" not in page
+
+
+def test_hard_spaces_only_touch_text():
+    html = '<svg><polygon points="158,258 167,253"/></svg><p>2 300 evacuados en 2017 3 468 m³/s, p. 61-62 y 163</p><script>var a = "1 000";</script>'
+    out = build_site.hard_spaces_html(html)
+    assert 'points="158,258 167,253"' in out and 'var a = "1 000"' in out
+    assert "2 300 evacuados en 2017 3 468 m³/s, p. 61-62 y 163" in out
+
+
+def test_runs_file_is_published():
+    assert "runs.json" in build_site.PUBLIC_DATA

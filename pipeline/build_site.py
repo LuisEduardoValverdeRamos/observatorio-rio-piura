@@ -57,6 +57,37 @@ def open_graph(bulletin: str, version: str) -> str:
     )
 
 
+def page_meta(out: Path, version: str) -> None:
+    """Vista previa del enlace y dirección canónica en las demás páginas: og:title (el <title>), og:description
+    (la descripción de la página), og:url, la misma imagen que la portada (el boletín) y canonical. La portada
+    arma su vista previa con open_graph y aquí recibe solo canonical. Sin PUBLIC_URL no hay direcciones
+    absolutas y no se agrega nada; una página que ya tiene canonical (poechos.html, que redirige) se deja."""
+    if not PUBLIC_URL:
+        return
+    base = PUBLIC_URL.rstrip("/") + "/"
+    attr = lambda text: html.escape(text, quote=True)
+    for page in sorted(out.glob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        if 'rel="canonical"' in text or "</head>" not in text:
+            continue
+        url = base if page.name == "index.html" else base + page.name
+        tags = [f'<link rel="canonical" href="{attr(url)}">']
+        if page.name != "index.html":
+            title = re.search(r"<title>(.*?)</title>", text, re.S)
+            desc = re.search(r'<meta name="description" content="([^"]*)">', text)
+            tags += [
+                '<meta property="og:type" content="website">',
+                f'<meta property="og:title" content="{attr(html.unescape(title.group(1).strip())) if title else "Observatorio Río Piura"}">',
+                f'<meta property="og:description" content="{desc.group(1)}">' if desc else "",
+                f'<meta property="og:url" content="{attr(url)}">',
+                f'<meta property="og:image" content="{attr(base)}data/boletin.png?v={version}">',
+                '<meta property="og:image:width" content="1080">',
+                '<meta property="og:image:height" content="1350">',
+            ]
+        text = text.replace("</head>", "\n".join(tag for tag in tags if tag) + "\n</head>", 1)
+        page.write_text(text, encoding="utf-8", newline="\n")
+
+
 def expand_includes(out: Path) -> None:
     """Piezas compartidas: cada <!--@include x--> se reemplaza por site/_inc/x (cabecera de <head>, barra
     superior con su sprite de íconos, pie y mapas). Una pieza puede incluir otra.
@@ -476,11 +507,11 @@ def build(out: Path) -> Path:
         # Los dos botones de WhatsApp de la portada (bajo el titular y al final) llevan el boletín sin JavaScript.
         page = page.replace('data-share="wa" href="data/boletin.txt"', f'data-share="wa" href="{wa}"')
         if PUBLIC_URL:
-            version = LATEST_PATH.stat().st_mtime_ns if LATEST_PATH.exists() else 0
-            page = page.replace(OG_MARKER, open_graph(bulletin, str(version)))
+            page = page.replace(OG_MARKER, open_graph(bulletin, version))
         else:
             page = page.replace(OG_MARKER, "")
         index.write_text(page, encoding="utf-8", newline="\n")
+    page_meta(out, version)
     (out / ".nojekyll").touch()
     return out
 
