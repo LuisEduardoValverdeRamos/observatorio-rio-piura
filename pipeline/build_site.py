@@ -27,8 +27,9 @@ from datetime import date, datetime
 
 import yaml
 
+from pipeline import fmt
 from pipeline.bulletin.text import headlines
-from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, LATEST_PATH, PUBLIC_URL, ROOT
+from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, LATEST_PATH, LIMA, PUBLIC_URL, ROOT, load_config
 from pipeline.sources import reportes
 
 PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "status.json", "runs.json", "schema.md", "avisos", "history", "pechp", "reportes"]
@@ -149,6 +150,148 @@ def write_rain_zones(out: Path) -> None:
     text = page.read_text(encoding="utf-8")
     text = text.replace("<!--RAIN_ZONES-->", f'<script type="application/json" id="rain-zones">{data}</script>')
     page.write_text(text, encoding="utf-8", newline="\n")
+
+
+# ---------- Qué pasó en cada zona (impactos.html) ----------
+NBSP = "\u00a0"
+THOUSANDS = re.compile(r"(?<![\d,.])(\d{1,3})((?: \d{3})+)(?!\d)")
+KIND_LABEL = {"record": "MÁXIMO REGISTRADO", "impact": "QUÉ PASÓ", "nodamage": "SIN DESBORDE", "reference": "REFERENCIA"}
+CONFIDENCE = {"documented": "documentado", "press": "versión de prensa", "testimony": "testimonio o crónica", "estimate": "estimación"}
+THRESHOLD_ROWS = [("red", "UMBRAL ROJO", "s-r", "octagon-alert"), ("orange", "UMBRAL NARANJA", "s-o", "triangle-alert"), ("yellow", "UMBRAL AMARILLO", "s-a", "circle-alert")]
+# Tabla «¿Cuánto aguanta el río?»: los umbrales de la estación de referencia de cada río.
+CAPACITY_STATIONS = [("210503", "Río Piura en la ciudad"), ("47E0B1DE", "Río Chira en Amotape")]
+SENAMHI_SERIES = re.compile(r"^https://servicios\.senamhi\.gob\.pe/api/hydrology/stations/(\w+)/hydrogram\?.*\bdate=(\d{4})-(\d{2})")
+
+
+def hard_spaces(text: str) -> str:
+    """Espacio duro en los miles («2 300 evacuados»), para que la cifra no se parta entre dos renglones."""
+    return THOUSANDS.sub(lambda m: m.group(1) + m.group(2).replace(" ", NBSP), text)
+
+
+def hard_spaces_html(page: str) -> str:
+    """hard_spaces en el texto de una página, fuera de las etiquetas, los scripts y los estilos."""
+    parts = re.split(r"(<script\b.*?</script>|<style\b.*?</style>|<[^>]+>)", page, flags=re.S)
+    return "".join(part if part.startswith("<") else hard_spaces(part) for part in parts)
+
+
+def series_copy(url: str) -> str | None:
+    """La copia del sitio (data/history/AAAA-MM/código.csv) de una serie horaria de la API de SENAMHI, si existe."""
+    m = SENAMHI_SERIES.match(str(url or ""))
+    if not m:
+        return None
+    path = f"history/{m.group(2)}-{m.group(3)}/{m.group(1)}.csv"
+    return f"data/{path}" if (DATA_DIR / path).exists() else None
+
+
+def impact_sources(sources: list[dict], absolute: bool) -> list[dict]:
+    """Las series de SENAMHI apuntan a la copia del sitio. impactos.json la lleva con la dirección completa
+    (los enlaces de la portada solo aceptan https); sin PUBLIC_URL queda la de la API."""
+    result = []
+    for s in sources or []:
+        local = series_copy(s.get("url"))
+        if local and absolute:
+            s = {**s, "url": PUBLIC_URL.rstrip("/") + "/" + local} if PUBLIC_URL else s
+        elif local:
+            s = {**s, "url": local}
+        result.append(s)
+    return result
+
+
+def impact_row(r: dict) -> str:
+    esc = lambda t: html.escape(hard_spaces(str(t)), quote=True)
+    kind = "MÁXIMO ESTIMADO" if r.get("kind") == "record" and r.get("estimated") else KIND_LABEL.get(r.get("kind"), "QUÉ PASÓ")
+    link = lambda s: f'<a href="{esc(s["url"]) if re.match(r"(?i)^(https:|data/)", str(s.get("url") or "")) else "#"}" rel="noopener">{esc(s["label"])}</a>' if s.get("url") else esc(s["label"])
+    sources = "; ".join(link(s) for s in impact_sources(r.get("sources"), absolute=False))
+    flow = ("~" if r.get("flow_approx") else "") + fmt.num(r["flow"])
+    return (
+        f'<tr data-flow="{r["flow"]}"><td class="r num flow">{flow}<span class="m-unit">{NBSP}m³/s</span></td><td>'
+        f'<p class="imp-head"><span class="chip s-x">{kind}</span> <strong>{esc(r["year"])}</strong></p>'
+        f'<p>{esc(r["text"])}</p>'
+        f'<details class="src"><summary><span>Fuente y detalle</span></summary><p class="small">Medición: {esc(r["reference"])}.</p>'
+        f'<p class="small">Fuente: {sources}. Confianza: {CONFIDENCE.get(r.get("confidence"), esc(r.get("confidence", "")))}.</p></details>'
+        "</td></tr>"
+    )
+
+
+def threshold_row(flow: float, label: str, cls: str, icon: str, station: str) -> str:
+    return (
+        f'<tr class="th-row" data-flow="{flow}"><td class="r num flow"><strong>{fmt.num(flow)}</strong><span class="m-unit">{NBSP}m³/s</span></td>'
+        f'<td><span class="chip {cls}"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-{icon}"/></svg>{label}</span> '
+        f'<span class="small muted">SENAMHI, {html.escape(station)}</span></td></tr>'
+    )
+
+
+def read_latest() -> dict:
+    try:
+        return json.loads(LATEST_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def write_impacts(out: Path) -> None:
+    """«Qué pasó en cada zona» se escribe en el armado con impacts.yml y los umbrales de latest.json: se lee sin
+    JavaScript y si falla la descarga. impactos.js solo agrega la fila del caudal de hoy."""
+    impacts = yaml.safe_load((CONFIG_DIR / "impacts.yml").read_text(encoding="utf-8")) or {}
+    latest = read_latest()
+    stations = {s["code"]: s for s in latest.get("stations") or []}
+    backup = {s.code: s for s in load_config().stations}
+    esc = lambda t: html.escape(hard_spaces(str(t)), quote=True)
+
+    def thresholds(code: str) -> tuple[dict, str]:
+        """Umbrales de la estación según latest.json; sin él, la copia de stations.yml."""
+        if code in stations and any(v is not None for v in (stations[code].get("thresholds") or {}).values()):
+            return stations[code]["thresholds"], stations[code].get("thresholds_source") or "api"
+        cfg = backup.get(code)
+        return (cfg.thresholds.model_dump() if cfg and cfg.thresholds else {}), "config"
+
+    index, areas = [], []
+    for area in impacts.get("areas") or []:
+        code = area["station_code"]
+        name = (stations.get(code) or {}).get("name") or (backup[code].name if code in backup else code)
+        rows = [(r["flow"], impact_row(r)) for r in area.get("rows") or []]
+        th, _ = thresholds(code)
+        rows += [(th[k], threshold_row(th[k], label, cls, icon, name)) for k, label, cls, icon in THRESHOLD_ROWS if th.get(k) is not None]
+        rows.sort(key=lambda r: -r[0])
+        title = re.match(r"^(.*?)\s*(?:\((.*)\))?$", area["title"])
+        places = f'<span class="zone-places">{esc(title.group(2))}</span>' if title.group(2) else ""
+        index.append(f'<a href="#{esc(area["id"])}">{esc(area.get("short") or title.group(1))}</a>')
+        gaps = f'<p class="small muted">Sin dato verificado: {esc(area["gaps"])}</p>' if area.get("gaps") else ""
+        areas.append(
+            f'<section class="zone" id="{esc(area["id"])}" aria-labelledby="h-{esc(area["id"])}">'
+            f'<h2 id="h-{esc(area["id"])}">{esc(title.group(1))}{places}</h2>'
+            f'<p class="zone-note">{esc(area["note"])}</p>'
+            f'<div class="table-wrap"><table class="impacts" data-station="{esc(code)}"><thead><tr><th scope="col" class="r">m³/s</th>'
+            f'<th scope="col">Qué pasó</th></tr></thead><tbody>{"".join(r for _, r in rows)}</tbody></table></div>'
+            f'{gaps}<p class="small back-top"><a href="#indice">Volver al índice</a></p></section>'
+        )
+
+    capacity = []
+    sources = set()
+    for code, label in CAPACITY_STATIONS:
+        th, source = thresholds(code)
+        sources.add(source)
+        name = (stations.get(code) or {}).get("name") or (backup[code].name if code in backup else code)
+        cells = "".join(f'<td class="r num">{fmt.num(th.get(k)) if th.get(k) is not None else "—"}</td>' for k in ("yellow", "orange", "red"))
+        capacity.append(f'<tr><th scope="row">{html.escape(label)}<span class="cell-note">{html.escape(name)}</span></th>{cells}</tr>')
+    when = latest.get("generated_at_utc")
+    try:
+        moment = datetime.fromisoformat(when.replace("Z", "+00:00")).astimezone(LIMA) if when else None
+        stamp = f"{long_date(moment.date())}, {moment:%H:%M}" if moment else ""
+    except ValueError:
+        stamp = ""
+    if stamp and sources == {"api"}:
+        date_note = f"Umbrales de SENAMHI según la consulta del {stamp} (hora de Perú)."
+    elif stamp:
+        date_note = f"Umbrales de SENAMHI; para alguna estación, la copia guardada por el observatorio, porque la consulta del {stamp} no los trajo."
+    else:
+        date_note = "Umbrales de SENAMHI de la copia guardada por el observatorio."
+
+    page = out / "impactos.html"
+    text = page.read_text(encoding="utf-8")
+    text = text.replace("<!--IMPACT_INDEX-->", " · ".join(index) + (" · " if index else ""))
+    text = text.replace("<!--IMPACT_AREAS-->", "".join(areas))
+    text = text.replace("<!--CAPACITY_ROWS-->", "".join(capacity)).replace("<!--CAPACITY_DATE-->", date_note)
+    page.write_text(hard_spaces_html(text), encoding="utf-8", newline="\n")
 
 
 # ---------- Reportar (D50) ----------
@@ -301,6 +444,10 @@ def build(out: Path) -> Path:
     write_what_to_do(out)
     write_rain_zones(out)
     write_report_page(out)
+    write_impacts(out)
+    for name in ("rio.html", "glosario.html", "acerca.html"):
+        page = out / name
+        page.write_text(hard_spaces_html(page.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
     (out / "data").mkdir(exist_ok=True)
     for name in PUBLIC_DATA:
         src = DATA_DIR / name
@@ -311,8 +458,13 @@ def build(out: Path) -> Path:
             shutil.copy2(src, out / "data" / name)
 
     impacts = yaml.safe_load((CONFIG_DIR / "impacts.yml").read_text(encoding="utf-8"))
+    for area in impacts.get("areas") or []:
+        for row in area.get("rows") or []:
+            row["sources"] = impact_sources(row.get("sources"), absolute=True)
     (out / "data" / "impactos.json").write_text(json.dumps(impacts, ensure_ascii=False), encoding="utf-8")
 
+    # La imagen de la vista previa cambia cada hora: la versión hace que WhatsApp y las redes pidan la nueva.
+    version = str(LATEST_PATH.stat().st_mtime_ns if LATEST_PATH.exists() else 0)
     index = out / "index.html"
     page = index.read_text(encoding="utf-8")
     if BULLETIN_TXT.exists():

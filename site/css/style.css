@@ -967,13 +967,40 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 /* Páginas de lectura (Cómo funciona el río, Qué pasó en cada zona, Glosario, Estado, Acerca, Reportar). */
 main.wrap { padding-bottom: 56px; }
 main.wrap > section { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
-section.zone { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 24px; }
+section.zone { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 24px; scroll-margin-top: 8px; }
+/* Qué pasó en cada zona: índice de zonas, nota de cada zona a 15 px y, por fila, año, tipo y qué pasó a la
+   vista; la medición y las fuentes, plegadas. */
+.toc { margin: 0 0 16px; }
+.toc a { display: inline-flex; align-items: center; min-height: 44px; }
+.zone-note { font-size: 15px; line-height: 24px; color: var(--ink-2); }
+.back-top { margin: 8px 0 0; }
+.back-top a { display: inline-flex; align-items: center; min-height: 44px; }
 table.impacts td { padding: 16px 16px 16px 0; }
 table.impacts td:first-child { white-space: nowrap; width: 4.6rem; font-weight: 600; }
 table.impacts p { margin: 8px 0; }
+table.impacts .imp-head { margin-top: 0; }
 table.impacts .chip { margin-right: 8px; }
+table.impacts .m-unit { display: none; font-weight: 400; color: var(--muted); }
+details.src summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0; font-size: 12px; line-height: 16px; }
+details.src p { margin: 0 0 8px; }
 tr.th-row td { background: var(--surface-2); padding-left: 8px; }
-tr.now-row td { background: var(--n-bg); color: var(--n-ink); padding-left: 8px; }
+/* Fila del caudal de hoy: fondo neutro y borde a la izquierda; el estado lo da su etiqueta, con ícono. */
+tr.now-row td { background: var(--surface-2); padding-left: 8px; }
+tr.now-row td:first-child { box-shadow: inset 4px 0 0 var(--ink); }
+@media (max-width: 599px) {
+  table.impacts thead { position: absolute; left: -999px; }
+  table.impacts, table.impacts tbody, table.impacts tr, table.impacts td { display: block; }
+  table.impacts tr { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  table.impacts td, table.impacts td:first-child { width: auto; padding: 0; border: 0; text-align: left; }
+  table.impacts td.flow { font-size: 20px; line-height: 28px; margin-bottom: 4px; }
+  table.impacts .m-unit { display: inline; font-size: 15px; }
+  table.impacts tr.th-row, table.impacts tr.now-row { padding: 8px; background: var(--surface-2); }
+  table.impacts tr.th-row td, table.impacts tr.now-row td { background: none; }
+  table.impacts tr.th-row td.flow { display: inline-block; margin: 0 8px 0 0; vertical-align: middle; }
+  table.impacts tr.th-row td + td { display: inline; }
+  table.impacts tr.now-row { box-shadow: inset 4px 0 0 var(--ink); padding-left: 16px; }
+  table.impacts tr.now-row td:first-child { box-shadow: none; }
+}
 .inner .wrap { max-width: 820px; }
 .inner footer .wrap { max-width: 1080px; }
 .inner h1 { margin-bottom: 16px; }
