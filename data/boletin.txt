@@ -10,6 +10,7 @@
 🔴 *Río Chira en Amotape: ROJO*
 • 1 371 m³/s, subiendo (dato de las 14:00)
 • Sobre el umbral rojo (1 300 m³/s)
+• Pasó el umbral rojo de SENAMHI; el aviso vigente de SENAMHI para esta estación es naranja (N.° 1901, emitido el 10 dic a las 04:00)
 • Poechos descargaba 2 000 m³/s al Chira a las 07:00 del 10 dic (PECHP)
 
 *Avisos de SENAMHI*
@@ -23,4 +24,4 @@ Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 S
 Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial.
 Fuente: SENAMHI y PECHP. Datos provisionales.
 Más: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
-Se actualiza cada hora.
+Consulta de las 14:20 del 10 dic, hora de Perú. Si tiene más de 3 horas, consulte SENAMHI.
