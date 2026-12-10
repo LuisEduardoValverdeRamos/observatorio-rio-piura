@@ -904,11 +904,10 @@ function riverCard(s, river, where, data, lines, notes = []) {
   </article>`;
 }
 
-// Notas del dato (flatNote, revisedNote) en la tarjeta del río. De su estación: el dato que casi no cambia y,
-// si alguna corrección de SENAMHI cambió el estado de una hora, las correcciones. De la estación que manda el
-// estado o la llegada, solo el dato que casi no cambia, con su nombre: en el Piura, Ñácara o Tambogrande sobre
-// un umbral o con agua en camino a la ciudad (las de bajoSummary, en el titular); en el Chira, la estación de su
-// peor color (la del titular). El resto queda en la ficha de cada estación.
+// Dato que casi no cambia (flatNote) en la tarjeta del río: el de su estación y, con su nombre, el de la estación
+// que manda el estado o la llegada: en el Piura, Ñácara o Tambogrande sobre un umbral o con agua en camino a la
+// ciudad (las de bajoSummary, en el titular); en el Chira, la estación de su peor color (la del titular). Las
+// correcciones de SENAMHI van solo en la ficha de la estación, para no cargar la tarjeta.
 function cardDataNotes(s, data) {
   let drivers = [];
   if (s.code === CITY) {
@@ -918,8 +917,7 @@ function cardDataNotes(s, data) {
     if (top) drivers = [top];
   }
   const line = (text) => `<p class="t12 river-line river-datanote">${icon("circle-alert", "s")} ${text}</p>`;
-  const changed = s.revised_72h && (s.revised_72h.status_changes || []).length;
-  const own = [flatNote(s), changed ? revisedNote(s) : ""].filter(Boolean).join(" ");
+  const own = flatNote(s);
   return (own ? line(own) : "") + drivers.filter((x) => x.code !== s.code).map((x) => {
     const text = flatNote(x);
     return text ? line(`${esc(x.name)}: ${text.charAt(0).toLowerCase()}${text.slice(1)}`) : "";
