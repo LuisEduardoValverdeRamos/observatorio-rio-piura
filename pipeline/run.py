@@ -368,7 +368,7 @@ def fetch_stations(
         )
     if client:
         ok = len(failed) < len(cfg.stations)
-        detail = f"{len(cfg.stations) - len(failed)}/{len(cfg.stations)} estaciones; {added} lecturas nuevas, {revised} revisadas"
+        detail = f"{len(cfg.stations) - len(failed)}/{len(cfg.stations)} estaciones; {fmt.num(added)} lecturas nuevas, {fmt.num(revised)} revisadas"
         error = ", ".join(failed) or None
         # SENAMHI puede responder sin publicar horas nuevas: si ninguna estación consultada por hora trae una y su
         # último dato tiene más de NO_NEW_DATA, la fuente no queda como correcta, aunque haya respondido. Las que
@@ -447,7 +447,7 @@ def fetch_hydro_warnings(
     if result[1]:
         tracker.record("senamhi_wfs_avisos", True, detail=held_detail(len(kept), result[2]))
         return result
-    tracker.record("senamhi_wfs_avisos", True, detail=f"{len(warnings)} avisos vigentes en la DZ01")
+    tracker.record("senamhi_wfs_avisos", True, detail=f"{len(warnings)} {'aviso vigente' if len(warnings) == 1 else 'avisos vigentes'} en la DZ01")
     write_json(AVISOS_DIR / "hidrologicos.json", [w.model_dump(mode="json") for w in warnings])
     return result
 
