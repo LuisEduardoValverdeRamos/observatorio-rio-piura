@@ -802,8 +802,10 @@ function rainText(data) {
 // como el aviso de lluvias que antes iba aparte en el panel.
 function avisosLines(data) {
   const hydro = data.hydro_warnings.filter((w) => w.level);
+  // Con la lista sin confirmar (la última consulta volvió vacía) no se dice «vigentes»: se dice qué trajo cada consulta.
+  const held = heldText(data, "hydro", hydro.length === 1);
   const rivers = hydro.length
-    ? `Ríos: ${hydro.length === 1 ? "1 aviso vigente" : `${hydro.length} avisos vigentes`} (${esc(hydro.map((w) => `${riverOf(w) || stationLabel(w.station)}, ${w.level}`).join("; "))}).`
+    ? `Ríos: ${hydro.length === 1 ? "1 aviso" : `${hydro.length} avisos`}${held ? "" : hydro.length === 1 ? " vigente" : " vigentes"} (${esc(hydro.map((w) => `${riverOf(w) || stationLabel(w.station)}, ${w.level}`).join("; "))}).${held ? ` ${held}` : ""}`
     : "Ríos: sin avisos vigentes en la última consulta.";
   const rain = data.weather_warnings.filter((w) => isRain(w.title)).sort((a, b) => (b.level_code || 0) - (a.level_code || 0));
   const span = (w) => (w.status === "Próximo" ? `del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}` : `vigente hasta el ${senamhiDate(w.end)}`);
@@ -815,6 +817,7 @@ function avisosLines(data) {
     const parts = rain.map((w, i) => `${i ? "otro" : "uno"}${same ? "" : ` de ${level(w)}`} ${span(w)}`);
     lluvia = `Lluvia: ${COUNT_WORD[rain.length] || rain.length} avisos${same ? ` de ${level(rain[0])}` : ""}, ${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}.`;
   }
+  if (rain.length && heldSince(data, "weather")) lluvia += ` ${heldText(data, "weather")}`;
   const strong = rain.some((w) => (w.level_code || 0) >= 3);
   return [rivers, strong ? `<strong>${lluvia}</strong>` : lluvia];
 }
@@ -893,7 +896,7 @@ function riverCard(s, river, where, data, lines, notes = []) {
       <span class="t12 muted river-where">${where} · ${esc(s.name)}</span><span class="t12 river-where">${when}</span></div>${sparkline(s)}</div>
     <div class="river-trend t12"><span>${trend}${info(s.unit === "m" ? "tendencia-m" : "tendencia")}</span>${th ? `<span class="muted river-th">${capitalize(th)}</span>` : ""}</div>
     <div class="t12 muted river-line">${thresholdsLine(s)}${hasThresholds(s) ? info("umbral") : ""}</div>
-    ${warn && warn.danger ? `<p class="t12 river-line river-warn">${icon("triangle-alert", "s")} Aviso de SENAMHI N.° ${esc(warn.number)} (${esc(warn.level)}${warn.status === "Próximo" ? ", próximo" : ""}): ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}.</p>` : ""}
+    ${warn && warn.danger ? `<p class="t12 river-line river-warn">${icon("triangle-alert", "s")} Aviso de SENAMHI N.° ${esc(warn.number)} (${esc(warn.level)}${warn.status === "Próximo" ? ", próximo" : ""}): ${esc(warn.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}.${heldSince(data, "hydro") ? ` ${heldText(data, "hydro", true)}` : ""}</p>` : ""}
     ${overWithoutWarning(s, data) ? `<p class="t12 river-line river-nowarn">${icon("circle-alert", "s")} ${noWarningHtml(s, data)}</p>` : ""}
     ${lines.filter(Boolean).map((t) => `<p class="t12 muted river-line">${t}</p>`).join("")}
     ${notes.map((t) => `<p class="t12 muted">${t}</p>`).join("")}
@@ -1181,7 +1184,7 @@ function stationHtml(s, data) {
           <span class="t12 muted">${stNote}</span>
         </div>
       </div>
-      ${warn ? `<div class="warn l-${esc(warn.level)}">${icon("triangle-alert")}<div><p class="b">Aviso de SENAMHI N.° ${esc(warn.number)} · ${esc(warn.level)}${warn.status === "Próximo" ? " · próximo" : ""}</p><p>«${esc(warn.danger)}» <a href="avisos.html">Ver el aviso</a></p></div></div>` : ""}
+      ${warn ? `<div class="warn l-${esc(warn.level)}">${icon("triangle-alert")}<div><p class="b">Aviso de SENAMHI N.° ${esc(warn.number)} · ${esc(warn.level)}${warn.status === "Próximo" ? " · próximo" : ""}</p><p>«${esc(warn.danger)}» <a href="avisos.html">Ver el aviso</a></p>${heldSince(data, "hydro") ? `<p class="t12">${heldText(data, "hydro", true)}</p>` : ""}</div></div>` : ""}
       ${overWithoutWarning(s, data) ? `<div class="note nowarn">${icon("circle-alert", "s")}<p>${noWarningHtml(s, data)}</p></div>` : ""}
       ${official}
       ${arrivalNote(s, data)}

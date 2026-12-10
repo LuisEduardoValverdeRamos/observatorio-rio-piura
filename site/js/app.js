@@ -241,16 +241,24 @@ function weatherCard(w) {
     </div>`;
 }
 
-// Estaciones con dato al día sobre un umbral de SENAMHI y sin aviso hidrológico vigente de SENAMHI para ellas
-// (overWithoutWarning). Devuelve HTML o "".
+// Estaciones con dato al día sobre un umbral de SENAMHI y sin aviso hidrológico vigente de SENAMHI para ellas, o
+// con uno de nivel menor (overWithoutWarning). Con la lista de avisos sin confirmar, dice qué trajo cada
+// consulta. Devuelve HTML o "".
 function unwarnedBlock(data) {
   const list = data.stations.filter((s) => overWithoutWarning(s, data));
   if (!list.length) return "";
   const key = (s) => TH_KEYS.find((k) => TH_NAME[k] === s.status);
-  const item = (s) => `<li>${stationPill(s, data)} <strong>${esc(where(s))}</strong>, río ${esc(s.river)}: ${val(s.value, s.unit)} a las ${hour(s.time_local)}. Pasó el umbral ${esc(s.status)} de SENAMHI, ${val(s.thresholds[key(s)], s.unit)}.${sameRiverWarnings(s, data)}</li>`;
+  const lower = (s) => lowerWarning(s, data);
+  const item = (s) => `<li>${stationPill(s, data)} <strong>${esc(where(s))}</strong>, río ${esc(s.river)}: ${val(s.value, s.unit)} a las ${hour(s.time_local)}. Pasó el umbral ${esc(s.status)} de SENAMHI, ${val(s.thresholds[key(s)], s.unit)}${
+    lower(s) ? `; el aviso vigente de SENAMHI para esta estación es ${esc(lower(s).level)} (N.° ${esc(lower(s).number)}).` : `.${sameRiverWarnings(s, data)}`}</li>`;
+  const level = list.some(lower) ? " del nivel de su dato" : "";
+  const since = heldSince(data, "hydro");
+  const said = since
+    ? `La consulta del observatorio ${ofTime(warningsCheckedAt(data))} no trajo avisos de ríos; en la ${ofTime(since)}, SENAMHI no tenía un aviso hidrológico vigente${level}`
+    : `En la última consulta del observatorio (${dayHour(warningsCheckedAt(data))}), SENAMHI no tenía un aviso hidrológico vigente${level}`;
   return `<section class="unwarned" aria-labelledby="unwarned-h">
-      <h3 id="unwarned-h">Estaciones sobre un umbral sin aviso de SENAMHI</h3>
-      <p class="small">En la última consulta del observatorio (${dayHour(warningsCheckedAt(data))}), SENAMHI no tenía un aviso hidrológico vigente para ${list.length === 1 ? "esta estación" : "estas estaciones"}. El estado sale de comparar su último dato, de las últimas 3 horas, con los umbrales de SENAMHI. <a href="${SENAMHI_HYDRO_URL}" rel="noopener">Ver avisos en senamhi.gob.pe</a></p>
+      <h3 id="unwarned-h">Estaciones sobre un umbral sin ${level ? "un aviso de SENAMHI de ese nivel" : "aviso de SENAMHI"}</h3>
+      <p class="small">${said} para ${list.length === 1 ? "esta estación" : "estas estaciones"}. El estado sale de comparar su último dato, de las últimas 3 horas, con los umbrales de SENAMHI. <a href="${SENAMHI_HYDRO_URL}" rel="noopener">Ver avisos en senamhi.gob.pe</a></p>
       <ul>${list.map(item).join("")}</ul>
     </section>`;
 }
