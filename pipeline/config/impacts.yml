@@ -115,8 +115,8 @@ areas:
     station_code: "210503"
     note: >-
       Se compara con Puente Eguiguren, la estación de SENAMHI en la ciudad. Las cifras históricas se
-      midieron en Puente Sánchez Cerro o en la presa Los Ejidos (PECHP): son otros puntos del mismo río y
-      sus cifras no se comparan una a una con las de Eguiguren.
+      midieron en Puente Sánchez Cerro o en la presa Los Ejidos (PECHP): son otros puntos del mismo río, no
+      la misma medición que Eguiguren. Sirven de referencia.
     gaps: impactos de 1983 por distrito; caudal de 2023 en Eguiguren.
     rows:
       - kind: record
