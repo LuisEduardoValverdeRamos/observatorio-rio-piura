@@ -1006,7 +1006,7 @@ function ladderHtml(s, data, area) {
     v: r.flow,
     approx: r.flow_approx,
     node: r.flow_approx || r.confidence === "estimate" ? "dash" : "",
-    html: `<p class="b">${esc(title || `${r.year} · ${KIND[r.kind] || "Qué pasó"}`)}</p>
+    html: `<p class="b">${esc(title || `${r.year} · ${r.kind === "record" && r.estimated ? "Máximo estimado" : KIND[r.kind] || "Qué pasó"}`)}</p>
       <p class="t12 muted">${esc(r.reference)}${extra || ""}. ${esc(r.text)}</p>
       <p class="t12 muted">${sourcesHtml(r, area)}</p>`,
   });
