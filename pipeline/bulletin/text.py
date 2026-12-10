@@ -225,6 +225,22 @@ def held_line(latest: Latest, what: str) -> str:
     return f"la consulta {checked} no trajo avisos de {what}; se repiten los de la consulta {_of_time(since, now)} hasta confirmarlo"
 
 
+# Orden de los avisos de ríos, como sortedHydroWarnings en site/js/comun.js: río Piura, Chira, otros ríos y,
+# al final, el Tumbes (de referencia); en cada río, de la sierra al mar y, en la misma estación, el de mayor nivel.
+WARNING_RIVER_RANK = {"piura": 0, "chira": 1, "tumbes": 3}
+
+
+def sorted_hydro_warnings(latest: Latest) -> list[HydroWarning]:
+    def key(w: HydroWarning):
+        s = next((s for s in latest.stations if warning_for(s, [w]) is w), None)
+        river = s.river_id if s else _river_of(w).lower()
+        context = any(r.river_id == river and r.context_only for r in latest.summary)
+        rank = 4 if context else WARNING_RIVER_RANK.get(river, 2)
+        issued = w.issued_utc.timestamp() if w.issued_utc else 0
+        return (rank, s.order if s else 99, -derive.LEVEL_ORDER.index(w.level), -issued)
+    return sorted((w for w in latest.hydro_warnings if w.level), key=key)
+
+
 def warning_note(s: StationState, latest: Latest) -> str:
     """Estación con dato al día sobre un umbral sin aviso de SENAMHI, o con uno de nivel menor (la regla de
     overWithoutWarning y noWarningHtml en site/js/comun.js). Vacío si no corresponde."""
@@ -282,7 +298,11 @@ def _river_block(title: str, s: StationState, now, latest: Latest | None = None)
     hint = _threshold_hint(s)
     if hint:
         lines.append(f"• {hint}")
-    notes = [flat_note(s, now), warning_note(s, latest) if latest else ""]
+    note = warning_note(s, latest) if latest else ""
+    # El aviso de SENAMHI para la estación, si lo hay y la nota de arriba no lo nombra ya.
+    w = warning_for(s, latest.hydro_warnings) if latest and not note else None
+    own = f"Aviso de SENAMHI para esta estación: N.° {w.number} ({w.level})" if w else ""
+    notes = [flat_note(s, now), note, own]
     return lines + [f"• {n}" for n in notes if n]
 
 
@@ -358,7 +378,8 @@ def render_bulletin(latest: Latest) -> str:
             top = latest.rain_day.stations[0]
             place = top.name.title() if top.name.title() == top.district.title() else f"{top.name.title()} ({top.district.title()})"
             warnings.append(f"• Mayor lluvia del {fmt.short_date(latest.rain_day.date)}: {fmt.num(top.value_mm, 1)} mm en {place}")
-    hydro = [w for w in latest.hydro_warnings if w.level][:3]
+    ordered = sorted_hydro_warnings(latest)
+    hydro = ordered[:3]
     if hydro and held_line(latest, "ríos"):
         warnings.append(f"• Ríos: {held_line(latest, 'ríos')}")
     for w in hydro:
@@ -368,6 +389,9 @@ def render_bulletin(latest: Latest) -> str:
         river = re.search(r"R[IÍ]O\s+([A-ZÁÉÍÓÚÑ]+)", w.title.upper())
         where = f"río {river.group(1).title()}, estación {station}" if river else f"estación {station}"
         warnings.append(f"• Ríos: aviso N.° {w.number} ({w.level}), {where}: {danger}")
+    if len(ordered) > len(hydro):
+        more = len(ordered) - len(hydro)
+        warnings.append(f"• Ríos: {'otro aviso' if more == 1 else f'{more} avisos más'} en la página Avisos del sitio")
     if warnings:
         blocks.append(["*Avisos de SENAMHI*", *warnings])
 
