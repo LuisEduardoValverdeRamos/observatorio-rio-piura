@@ -446,3 +446,77 @@ def test_daily_query_alone_does_not_mark_the_series_as_stalled(one_station):
     tracker = run.SourceTracker(now)
     run.fetch_stations(TypeClient(hourly, "2026-12-10"), cfg, now, _prev(now - timedelta(hours=1)), tracker, False, [], [])
     assert tracker.items["senamhi_api_hydrogram"].ok
+
+
+# ---------- Boletín ----------
+
+def _latest_fixture(changes: dict | None = None, **top) -> "Latest":
+    from pathlib import Path
+
+    from pipeline.models import Latest
+
+    data = json.loads((Path(__file__).parent / "fixtures" / "latest.json").read_text(encoding="utf-8"))
+    for s in data["stations"]:
+        s.update((changes or {}).get(s["code"], {}))
+    data.update(top)
+    return Latest.model_validate(data)
+
+
+def _bulletin(latest) -> str:
+    from pipeline.bulletin.text import render_bulletin
+
+    return render_bulletin(latest).replace("\xa0", " ")
+
+
+def test_bulletin_closing_line_gives_the_hour_instead_of_promising_updates():
+    text = _bulletin(_latest_fixture())
+    assert "Se actualiza cada hora" not in text
+    assert text.rstrip().endswith("Consulta de las 16:36 del 28 nov, hora de Perú. Si tiene más de 3 horas, consulte SENAMHI.")
+    # Sin los campos nuevos no hay notas nuevas.
+    assert "no trajo avisos" not in text and "casi no cambia" not in text and "aviso vigente de SENAMHI para esta estación" not in text
+
+
+def test_bulletin_says_when_the_warning_list_is_unconfirmed():
+    latest = _latest_fixture(hydro_warnings_unconfirmed=True, hydro_warnings_confirmed_utc="2026-11-28T20:36:00Z")
+    text = _bulletin(latest)
+    assert "• Ríos: la consulta de las 16:25 no trajo avisos de ríos; se repiten los de la consulta de las 15:36 hasta confirmarlo" in text
+    assert text.index("no trajo avisos de ríos") < text.index("aviso N.° 1754")
+
+
+def test_bulletin_names_a_lower_warning_and_a_missing_one():
+    # Simón Rodríguez en rojo con el aviso 1754 rebajado a naranja.
+    data = json.loads(_latest_fixture().model_dump_json())
+    data["hydro_warnings"][0]["level"] = "naranja"
+    from pipeline.models import Latest
+
+    text = _bulletin(Latest.model_validate(data))
+    assert "• Pasó el umbral rojo de SENAMHI; el aviso vigente de SENAMHI para esta estación es naranja (N.° 1754, emitido el 28 nov a las 14:00)" in text
+    # Sin ningún aviso: lo dice con la hora de la consulta.
+    data["hydro_warnings"] = []
+    text = _bulletin(Latest.model_validate(data))
+    assert "• Pasó el umbral rojo de SENAMHI y en la consulta de las 16:25 SENAMHI no tenía un aviso de ríos vigente para esta estación" in text
+
+
+def test_bulletin_flags_a_stuck_upstream_station_with_the_pechp_reading():
+    stuck = {
+        "value": 1140.722, "status": "naranja", "time_local": "2026-11-28T16:00:00-05:00",
+        "trend": {"delta_1h": 0.0, "delta_3h": 0.0, "delta_6h": -5.1, "label": "estable"},
+        "flat_hours": 17, "flat_range": [1140.72, 1145.87],
+        "pechp_ref": {"value": 528.6, "time_local": "2026-11-28T07:00:00-05:00", "max_24h": 781.2, "date": "2026-11-28"},
+    }
+    text = _bulletin(_latest_fixture({"47E0522C": stuck}))
+    assert ("• Tambogrande: el dato de SENAMHI casi no cambia desde las 00:00 (17 h, entre 1 140,7 y 1 145,9 m³/s); "
+            "puede ser una falla del sensor. El PECHP midió 528,6 m³/s a las 07:00 del 28 nov") in text
+    # Si la estación no manda la llegada (normal y sin subir), su nota queda en la ficha, no en el boletín.
+    calm = {**stuck, "value": 351.0, "status": "normal", "flat_range": [350.0, 351.0]}
+    assert "casi no cambia" not in _bulletin(_latest_fixture({"47E0522C": calm}))
+
+
+def test_warning_for_matches_names_like_the_site():
+    from pipeline.bulletin.text import warning_for
+
+    latest = _latest_fixture()
+    simon = next(s for s in latest.stations if s.code == "47E0B1DE")
+    assert warning_for(simon, latest.hydro_warnings).number == 1754
+    tambo = next(s for s in latest.stations if s.code == "47E0522C")
+    assert warning_for(tambo, latest.hydro_warnings) is None
