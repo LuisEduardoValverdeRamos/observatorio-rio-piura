@@ -547,7 +547,7 @@ function stationRow(s, data) {
   const official = (officialDiffers(s, data) ? `<span class="cell-note">Mapa de SENAMHI: ${STATUS[s.status_official].label.toLowerCase()}</span>` : "")
     + (warn ? `<span class="cell-note"><a href="avisos.html">Aviso SENAMHI N.° ${esc(warn.number)}: ${esc(warn.level)}</a></span>` : "");
   return `<tr data-code="${esc(s.code)}"${live ? "" : ' class="old"'}>
-    <th scope="row" class="c-name"><button class="name-btn" type="button" data-code="${esc(s.code)}">${esc(s.name)}</button><span class="cell-note">${esc(s.place)}</span></th>
+    <th scope="row" class="c-name"><button class="name-btn" type="button" data-code="${esc(s.code)}" aria-expanded="false" aria-controls="hydro">${esc(s.name)}</button><span class="cell-note">${esc(s.place)}</span></th>
     <td class="c-state">${stationPill(s, data)}<span class="cell-note${live ? "" : " strong"}">${stateNote(s, data)}</span>${past ? `<span class="cell-note past">${esc(crossingText(past, s.unit, live))}.</span>` : ""}${official}</td>
     <td class="c-value r num">${live ? `<span class="strong">${val(s.value, s.unit)}</span><span class="cell-note">a las ${hour(s.time_local)}</span>` : `<span class="muted">—</span>`}</td>
     <td class="c-trend">${live ? trendCell(s.trend, s.unit) : `<span class="muted">—</span>`}</td>
@@ -570,10 +570,17 @@ function renderStations(data) {
       <p>${chip(sum.state, sum.state.old ? " chip-old" : "")} ${sum.text}</p></li>`;
   }).join("");
 
+  // Con cada dato nuevo se rehace la lista: el detalle abierto vuelve a su lugar de espera (setupDetail lo
+  // devuelve a su fila, con el foco donde estaba) y los desplegables abiertos siguen abiertos.
+  const hydro = $("hydro");
+  state.detailFocus = hydro.contains(document.activeElement) ? document.activeElement : null;
+  $("detail-home").appendChild(hydro);
+  const opened = new Set([...$("cards").querySelectorAll("details[id]")].filter((d) => d.open).map((d) => d.id));
+
   const gap = `<tr class="gap-row"><th scope="row" class="c-name">Bajo Piura<span class="cell-note">Catacaos, Cura Mori, El Tallán, La Arena, La Unión, Sechura</span></th><td colspan="4">Sin estación de medición. <a href="bajo-piura.html">Ver el mapa del Bajo Piura</a></td></tr>`;
   // Los afluentes van plegados, salvo que alguno esté sobre un umbral o que se llegue a ellos por enlace.
   const fold = (g) => {
-    const open = g.list.some((s) => toneOf(s, data) !== "none" && s.status !== "normal") || location.hash === `#g-${g.id}`;
+    const open = g.list.some((s) => toneOf(s, data) !== "none" && s.status !== "normal") || location.hash === `#g-${g.id}` || opened.has(`g-${g.id}`);
     return `<details class="fold" id="g-${g.id}"${open ? " open" : ""}><summary><span>${esc(g.title)} (${g.list.length})</span></summary>${stationTable(g.list, data)}${diffNote(g.list, data)}</details>`;
   };
   // Poechos va en la sección del Chira, después de sus estaciones (antes era la página poechos.html).
@@ -603,13 +610,14 @@ function renderStations(data) {
     </section>`;
   }
   $("cards").innerHTML = html;
+  for (const id of opened) { const d = $(id); if (d && d.tagName === "DETAILS") d.open = true; }
   $("cards").querySelectorAll(".name-btn").forEach((el) =>
     el.addEventListener("click", () => {
-      select(el.dataset.code);
-      $("hydro").scrollIntoView({ behavior: SMOOTH, block: "start" });
-      $("chart-title").focus({ preventScroll: true });
+      if (state.selected === el.dataset.code) closeDetail(true);
+      else openDetail(el.dataset.code, { scroll: true });
     })
   );
+  markLinked();
   // Un enlace del resumen a un grupo plegado lo abre antes de bajar hasta él.
   $("river-summary").querySelectorAll("a.sum-name").forEach((a) =>
     a.addEventListener("click", () => {
@@ -627,7 +635,8 @@ function seasonOf(code) {
 
 function renderDetail() {
   const data = state.data;
-  const station = data.stations.find((s) => s.code === state.selected) || data.stations[0];
+  const station = data.stations.find((s) => s.code === state.selected);
+  if (!station) return;
   const what = station.variable === "level" ? "nivel" : "caudal";
   const box = $("chart");
   let hidden = [];
@@ -680,7 +689,7 @@ function renderDetailSide(station) {
   const now = live ? station.status : isOldAlert(station, state.data) ? station.status : null;
   const mark = (key) => (now !== key ? "" : live ? "" : `<span class="cell-note">último dato, ${atTime(station.time_local)}</span>`);
   const cls = (key) => (now !== key ? "" : live ? ' class="current"' : ' class="last"');
-  $("chart-legend").innerHTML = `<h3>Umbrales de SENAMHI</h3>` + (rows.length
+  $("chart-legend").innerHTML = `<h4>Umbrales de SENAMHI</h4>` + (rows.length
     ? `<table class="levels"><tbody>${rows.map(([key, name, v]) => `<tr${cls(key)}><td>${icon(STATUS[key].icon, `s lv-${key}`)}${name}${mark(key)}</td><td class="r num">desde ${val(v, station.unit)}</td></tr>`).join("")}
       <tr${cls("normal")}><td>${icon(STATUS.normal.icon, "s lv-normal")}Normal</td><td class="r num">menos de ${val(rows[rows.length - 1][2], station.unit)}</td></tr></tbody></table>`
     : `<p class="small muted">SENAMHI no publica umbrales para esta estación.</p>`);
@@ -695,7 +704,7 @@ function renderDetailSide(station) {
     refs.push([h.event, h.value, same(h.reference_station) ? `${dateLabel(h.date)} ${h.date.slice(0, 4)}` : `${h.reference_station} (otra estación)`]);
   }
   $("chart-refs").innerHTML = refs.length
-    ? `<h3>Para comparar</h3><table class="refs"><tbody>${refs.map(([label, v, detail]) => `<tr><th scope="row">${esc(label)}<span class="cell-note">${esc(detail)}</span></th><td class="r num">${val(v, station.unit)}</td></tr>`).join("")}</tbody></table>`
+    ? `<h4>Para comparar</h4><table class="refs"><tbody>${refs.map(([label, v, detail]) => `<tr><th scope="row">${esc(label)}<span class="cell-note">${esc(detail)}</span></th><td class="r num">${val(v, station.unit)}</td></tr>`).join("")}</tbody></table>`
     : "";
 
   const csv = $("chart-csv");
@@ -704,15 +713,6 @@ function renderDetailSide(station) {
     const month = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit" }).format(new Date(station.time_local)).slice(0, 7);
     csv.href = `data/history/${month}/${encodeURIComponent(station.code)}.csv`;
   }
-}
-
-function select(code) {
-  const data = state.data;
-  const station = data.stations.find((s) => s.code === code) || data.stations.find((s) => s.code === CITY) || data.stations[0];
-  state.selected = station.code;
-  $("chart-station").value = station.code;
-  document.querySelectorAll("tr[data-code]").forEach((el) => el.classList.toggle("selected", el.dataset.code === station.code));
-  renderDetail();
 }
 
 async function setMode(mode) {
@@ -733,16 +733,85 @@ async function setMode(mode) {
   renderDetail();
 }
 
-function setupDetail(data) {
-  const sel = $("chart-station");
-  sel.innerHTML = data.stations.map((s) => `<option value="${esc(s.code)}">${esc(s.name)} · ${esc(RIVER_NAME[s.river_id] || s.river)}</option>`).join("");
-  sel.onchange = () => select(sel.value);
-  $("tab-72").onclick = () => setMode("72");
-  $("tab-season").onclick = () => setMode("season");
-  select(state.selected || hashStation() || CITY);
-  if (hashStation() && !state.jumped) {
+const rowOf = (code) => [...document.querySelectorAll("#cards tr[data-code]")].find((r) => r.dataset.code === code) || null;
+
+// El detalle se abre debajo de la fila tocada, en una fila de la misma tabla (antes estaba al final de la
+// página y tocar un nombre bajaba 2 000 a 4 000 px sin camino de vuelta). El foco queda en el nombre, que
+// dice si el detalle está abierto; «Cerrar», Escape o volver a tocar el nombre lo cierran.
+function openDetail(code, { scroll } = {}) {
+  const row = rowOf(code);
+  if (!row) return false;
+  const hydro = $("hydro");
+  const prev = hydro.closest("tr.detail-row");
+  if (prev) prev.remove();
+  document.querySelectorAll("#cards tr.selected").forEach((r) => r.classList.remove("selected"));
+  document.querySelectorAll("#cards .name-btn[aria-expanded='true']").forEach((b) => b.setAttribute("aria-expanded", "false"));
+  state.selected = code;
+  const fold = row.closest("details");
+  if (fold) fold.open = true;
+  const tr = document.createElement("tr");
+  tr.className = "detail-row";
+  tr.innerHTML = `<td colspan="5"></td>`;
+  row.after(tr);
+  tr.firstElementChild.appendChild(hydro);
+  hydro.hidden = false;
+  row.classList.add("selected");
+  row.querySelector(".name-btn").setAttribute("aria-expanded", "true");
+  renderDetail();
+  // Si la fila quedó abajo en la pantalla, sube hasta arriba para que se vea el gráfico; si no, nada se mueve.
+  if (scroll && row.getBoundingClientRect().top > innerHeight * 0.45) row.scrollIntoView({ behavior: SMOOTH, block: "start" });
+  return true;
+}
+
+function closeDetail(focus) {
+  const hydro = $("hydro");
+  const code = state.selected;
+  const tr = hydro.closest("tr.detail-row");
+  state.selected = null;
+  hydro.hidden = true;
+  $("detail-home").appendChild(hydro);
+  if (tr) tr.remove();
+  const row = code ? rowOf(code) : null;
+  if (!row) return;
+  row.classList.remove("selected");
+  const btn = row.querySelector(".name-btn");
+  btn.setAttribute("aria-expanded", "false");
+  if (focus) {
+    btn.focus({ preventScroll: true });
+    if (row.getBoundingClientRect().top < 0) row.scrollIntoView({ behavior: SMOOTH, block: "start" });
+  }
+}
+
+// rios.html?estacion=CÓDIGO#g-chira (el enlace de la ficha de la portada): se llega al río y la fila de la
+// estación va resaltada.
+function linkedStation() {
+  try { return new URLSearchParams(location.search).get("estacion"); } catch (_) { return null; }
+}
+
+function markLinked() {
+  const row = linkedStation() ? rowOf(linkedStation()) : null;
+  if (!row) return;
+  row.classList.add("linked");
+  const fold = row.closest("details");
+  if (fold) fold.open = true;
+}
+
+function setupDetail() {
+  if (!state.detailReady) {
+    state.detailReady = true;
+    $("tab-72").onclick = () => setMode("72");
+    $("tab-season").onclick = () => setMode("season");
+    $("detail-close").onclick = () => closeDetail(true);
+    $("hydro").addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); closeDetail(true); } });
+  }
+  // Después de rehacer la lista con datos nuevos, el detalle abierto vuelve debajo de su fila.
+  if (state.selected && !openDetail(state.selected, { scroll: false })) state.selected = null;
+  if (state.detailFocus && $("hydro").contains(state.detailFocus)) state.detailFocus.focus({ preventScroll: true });
+  state.detailFocus = null;
+  // Enlaces viejos rios.html#e-CÓDIGO: se abre el detalle de esa estación y se baja hasta su fila.
+  if (!state.jumped && hashStation() && openDetail(hashStation(), { scroll: false })) {
     state.jumped = true;
-    $("hydro").scrollIntoView({ block: "start" });
+    jumpTo(() => rowOf(hashStation()));
   }
 }
 
@@ -759,11 +828,28 @@ function jumpToHash() {
   if (state.jumped) return;
   state.jumped = true;
   if (location.hash.length < 2) return;
-  let target = null;
-  try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (_) { target = null; }
-  if (!target) return;
-  if (target.tagName === "DETAILS") target.open = true;
-  target.scrollIntoView({ block: "start" });
+  jumpTo(() => { try { return document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (_) { return null; } });
+}
+
+// Baja hasta el elemento que da find(). El primer dibujo puede salir de la copia guardada en el teléfono,
+// antes de que termine de cargar la página: con los datos de la red, con la letra del sitio y al terminar la
+// carga se vuelve a bajar hasta él, salvo que la persona ya se haya movido (rejump).
+function jumpTo(find) {
+  const el = find();
+  if (!el) return;
+  if (el.tagName === "DETAILS") el.open = true;
+  el.scrollIntoView({ block: "start" });
+  state.jumpFind = find;
+  state.jumpY = scrollY;
+  if (document.fonts) document.fonts.ready.then(rejump);
+  if (document.readyState !== "complete") addEventListener("load", rejump, { once: true });
+}
+
+function rejump() {
+  const el = state.jumpFind && scrollY === state.jumpY ? state.jumpFind() : null;
+  if (!el) return;
+  el.scrollIntoView({ block: "start" });
+  state.jumpY = scrollY;
 }
 
 // ---------- Lluvia, reservorios y PECHP ----------
@@ -931,16 +1017,42 @@ function drawCharts() {
   if ($("chart")) renderDetail();
 }
 
+// Al rehacer Gráficos por río con datos nuevos (o la copia guardada y después los de la red), lo que se ve
+// arriba en la pantalla queda en su lugar: el elemento reconocible más cerca del borde de arriba y su
+// distancia a él. Sin esto, la página se corría cientos de píxeles al rehacer la lista.
+function screenAnchor() {
+  const key = (el) => (el.id ? `#${el.id}` : `${el.tagName === "TR" ? "tr" : "mini"}:${el.dataset.code}`);
+  let best = null;
+  for (const el of document.querySelectorAll("#cards [id], #cards tr[data-code], #cards .mini[data-code]")) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom <= 0 || r.top >= innerHeight || !r.height) continue;
+    if (!best || Math.abs(r.top) < Math.abs(best.top)) best = { key: key(el), top: r.top };
+  }
+  return best;
+}
+
+function keepAnchor(a) {
+  const [kind, code] = a.key.split(":");
+  const el = a.key.startsWith("#") ? $(a.key.slice(1)) : kind === "tr" ? rowOf(code) : [...document.querySelectorAll("#cards .mini[data-code]")].find((x) => x.dataset.code === code);
+  if (el) scrollBy(0, el.getBoundingClientRect().top - a.top);
+}
+
 function render(data, fromCache) {
+  const atJump = !!state.jumpFind && scrollY === state.jumpY;
+  const anchor = !atJump && $("cards") && $("cards").childElementCount ? screenAnchor() : null;
   // Las secciones se muestran antes de dibujar los gráficos, que necesitan su ancho real.
   for (const id of ["bajo", "bajo-more", "warnings", "rivers"]) if ($(id)) $(id).hidden = false;
   renderHeader(data, fromCache);
   if ($("rain-notice")) $("rain-notice").innerHTML = rainNoticeHtml(data);
   if ($("bajo-city")) renderBajo(data);
   if ($("hydro-warnings")) renderWarnings(data);
-  if ($("cards")) { renderStations(data); renderFlow(data); setupDetail(data); }
+  if ($("cards")) { renderStations(data); renderFlow(data); }
   if ($("rain-body")) renderRain(data);
   if ($("res-body")) renderReservoirs(data);
+  // Se baja a un ancla solo con todo dibujado, también la tarjeta de Poechos: si no, el destino se corría.
+  if ($("cards")) setupDetail();
+  if (anchor) keepAnchor(anchor);
+  if (atJump) { state.jumpY = scrollY; rejump(); }
   jumpToHash();
 }
 
@@ -961,9 +1073,8 @@ window.addEventListener("resize", () => {
   resizeTimer = setTimeout(() => state.data && drawCharts(), 200);
 });
 window.addEventListener("hashchange", () => {
-  if (state.data && $("cards") && hashStation()) {
-    select(hashStation());
-    $("hydro").scrollIntoView({ block: "start" });
+  if (state.data && $("cards") && hashStation() && openDetail(hashStation(), { scroll: false })) {
+    rowOf(hashStation()).scrollIntoView({ block: "start" });
   }
 });
 // Mientras llega el primer dato, la línea de la hora de la barra superior lo dice.

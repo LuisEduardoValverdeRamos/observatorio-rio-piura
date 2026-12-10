@@ -19,18 +19,20 @@
       <div id="rivers" hidden>
         <h2>Cómo están los ríos</h2>
         <ul class="river-summary" id="river-summary"></ul>
-        <p class="small muted">Estado según los umbrales de SENAMHI, con el último dato de cada estación (de las últimas 3 horas; si no lo hay, se dice). Toque el nombre de un río para ver sus estaciones.</p>
+        <p class="small muted">Estado según los umbrales de SENAMHI, con el último dato de cada estación (de las últimas 3 horas; si no lo hay, se dice). Toque el nombre de un río para ver sus estaciones, y el de una estación para abrir su gráfico debajo.</p>
 
         <div id="cards"></div>
 
-        <div id="hydro">
-          <h2 class="spaced" id="chart-title" tabindex="-1">Detalle de una estación</h2>
-          <div class="chart-controls">
-            <p><label for="chart-station">Estación</label><select id="chart-station"></select></p>
-            <div class="tabs" role="group" aria-label="Periodo">
-              <button type="button" class="tab" id="tab-72" aria-pressed="true">72 horas</button>
-              <button type="button" class="tab" id="tab-season" aria-pressed="false">Temporada</button>
-            </div>
+        <!-- Detalle de una estación: app.js lo abre debajo de la fila tocada y lo devuelve aquí al cerrarlo. -->
+        <div id="detail-home">
+        <div class="detail" id="hydro" role="region" aria-labelledby="chart-title" hidden>
+          <div class="detail-head">
+            <h3 id="chart-title">Detalle de una estación</h3>
+            <button type="button" class="btn detail-close" id="detail-close"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-x"/></svg>Cerrar</button>
+          </div>
+          <div class="tabs" role="group" aria-label="Periodo">
+            <button type="button" class="tab" id="tab-72" aria-pressed="true">72 h</button>
+            <button type="button" class="tab" id="tab-season" aria-pressed="false">Temporada</button>
           </div>
           <div class="chart" id="chart"></div>
           <p class="legend-note" id="chart-note"></p>
@@ -43,6 +45,7 @@
             <div class="table-scroll" id="chart-table"></div>
           </details>
           <p class="chart-links"><a class="download" id="chart-csv" href="#" download hidden>Descargar los datos del mes (CSV)</a></p>
+        </div>
         </div>
       </div>
     </div>
