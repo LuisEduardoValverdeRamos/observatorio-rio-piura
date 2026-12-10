@@ -956,6 +956,13 @@ function seasonPeakNow(s) {
   return (s.season_peaks || [])[0] || null;
 }
 
+// Enlace a la estación en Gráficos por río: la sección de su río (o el plegable de sus afluentes), con la fila
+// de la estación resaltada (markLinked en app.js).
+function riosHref(s) {
+  const group = s.key ? s.river_id : ({ piura: "afluentes", chira: "afluentes-chira" }[s.river_id] || s.river_id);
+  return `rios.html?estacion=${encodeURIComponent(s.code)}#g-${encodeURIComponent(group)}`;
+}
+
 function longDate(iso) {
   const d = new Date(iso);
   const f = new Intl.DateTimeFormat("es-PE", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
@@ -1233,7 +1240,7 @@ function stationHtml(s, data) {
         ${areas.map((a) => `<a class="lk" href="impactos.html#${esc(a.id)}">${icon("history")}<span>Qué pasó en ${esc(shortArea(a))} en crecidas anteriores</span>${icon("chevron-right", "s")}</a>`).join("")}
         <a class="lk" href="rio.html">${icon("book-open")}<span>Cómo funciona el río</span>${icon("chevron-right", "s")}</a>
         ${csvMonth ? `<a class="lk" href="data/history/${csvMonth}/${encodeURIComponent(s.code)}.csv" download>${icon("download")}<span>Descargar los datos del mes (CSV)</span>${icon("chevron-right", "s")}</a>` : ""}
-        <a class="lk" href="rios.html#e-${encodeURIComponent(s.code)}">${icon("list")}<span>Ver en Gráficos por río</span>${icon("chevron-right", "s")}</a>
+        <a class="lk" href="${riosHref(s)}">${icon("list")}<span>Ver en Gráficos por río</span>${icon("chevron-right", "s")}</a>
         <a class="lk" href="${safeUrl(s.source_url || data.project.senamhi_url || SENAMHI_URL)}" rel="noopener">${icon("external-link")}<span>Ver en el Observatorio SENAMHI</span>${icon("chevron-right", "s")}</a>
       </div>
     </section>
@@ -1561,7 +1568,8 @@ async function drawHydro(animate) {
         stroke: c("--muted"), font: AXIS_FONT, size: 32, gap: 6, space: narrow ? 64 : 80,
         grid: { stroke: c("--line"), width: 1, dash: [2, 4] }, ticks: { show: false },
         splits: days ? undefined : limaMidnights,
-        values: (u, sp) => sp.map((v) => (days ? day(v * 1000) : weekdayFmt.format(v * 1000).replace(".", "").replace(",", ""))),
+        // «8 dic»: «mar 8» se leía como «8 mar» (marzo). Igual que en Gráficos por río.
+        values: (u, sp) => sp.map((v) => day(v * 1000)),
       },
       {
         stroke: c("--muted"), font: AXIS_FONT, gap: 6, space: 28,
