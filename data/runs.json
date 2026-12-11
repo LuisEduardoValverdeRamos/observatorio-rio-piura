@@ -135,5 +135,6 @@
 {"t":"2026-12-11T00:20:07Z","ok":{"senamhi_api_stations":true,"senamhi_api_hydrogram":true,"senamhi_wfs_avisos":true,"senamhi_wfs_reservorios":true,"pechp_csv":true,"senamhi_api_lluvia":true,"senamhi_api_avisos_meteo":true}},
 {"t":"2026-12-11T17:27:28Z","ok":{"senamhi_api_stations":true,"senamhi_api_hydrogram":true,"senamhi_wfs_avisos":true,"senamhi_wfs_reservorios":true,"pechp_csv":true,"senamhi_api_lluvia":true,"senamhi_api_lluvia_diaria":true,"senamhi_api_avisos_meteo":true}},
 {"t":"2026-12-11T18:20:26Z","ok":{"senamhi_api_stations":true,"senamhi_api_hydrogram":true,"senamhi_wfs_avisos":true,"senamhi_wfs_reservorios":true,"pechp_csv":true,"senamhi_api_lluvia":true,"senamhi_api_avisos_meteo":true}},
-{"t":"2026-12-11T19:20:11Z","ok":{"senamhi_api_stations":true,"senamhi_api_hydrogram":true,"senamhi_wfs_avisos":true,"senamhi_wfs_reservorios":true,"pechp_csv":true,"senamhi_api_lluvia":true,"senamhi_api_avisos_meteo":true}}
+{"t":"2026-12-11T19:20:11Z","ok":{"senamhi_api_stations":true,"senamhi_api_hydrogram":true,"senamhi_wfs_avisos":true,"senamhi_wfs_reservorios":true,"pechp_csv":true,"senamhi_api_lluvia":true,"senamhi_api_avisos_meteo":true}},
+{"t":"2026-12-11T20:20:08Z","ok":{"senamhi_api_stations":true,"senamhi_api_hydrogram":true,"senamhi_wfs_avisos":true,"senamhi_wfs_reservorios":true,"pechp_csv":true,"senamhi_api_lluvia":true,"senamhi_api_avisos_meteo":true}}
 ]
