@@ -1,5 +1,7 @@
 # Observatorio Río Piura
 
+[![On GitHub's Eye View](https://img.shields.io/badge/on-GitHub's_Eye_View-39d0ff)](https://johnnythetank.github.io/githubs-eye-view/#layers=peru-river-flows)
+
 Caudal de los ríos Piura y Chira en tiempo casi real, con los umbrales oficiales de SENAMHI. El sitio dice qué significan esos números para el Bajo Piura (Catacaos, Cura Mori, El Tallán, La Arena, La Unión, Sechura) y para el Bajo Chira.
 
 **No es una fuente de alerta oficial.** Los umbrales y los avisos son los de SENAMHI. Las tendencias y los tiempos de llegada son estimaciones del observatorio y no son pronóstico oficial. En una emergencia, siga a Defensa Civil y al COER Piura.
