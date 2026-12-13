@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import tempfile
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -204,10 +205,13 @@ def test_pisos_de_tendencia_iguales_en_el_borde():
 
 def site_headlines(cases: list[tuple[dict, datetime]] = ()) -> dict:
     payload = {"casos": [{"data": d, "ahora": int(now.timestamp() * 1000)} for d, now in cases]}
-    run = subprocess.run(
-        [NODE, str(ROOT / "tests" / "js" / "titular.mjs")],
-        input=json.dumps(payload), capture_output=True, text=True, encoding="utf-8", check=True, timeout=120,
-    )
+    # Los casos van en un archivo, no por la entrada estándar (ver tests/js/titular.mjs).
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "casos.json"
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        run = subprocess.run([NODE, str(ROOT / "tests" / "js" / "titular.mjs"), str(path)],
+                             capture_output=True, text=True, encoding="utf-8", timeout=120)
+    assert run.returncode == 0, f"node terminó con {run.returncode}: {run.stderr}"
     return json.loads(run.stdout)
 
 
