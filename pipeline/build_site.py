@@ -42,8 +42,9 @@ SW_VERSION = "__VERSION__"
 
 def open_graph(bulletin: str, version: str) -> str:
     """Vista previa al compartir el enlace (WhatsApp, redes): imagen del boletín y estado de cada río."""
-    lines = bulletin.splitlines()
-    stamp = lines[1].replace(" (hora de Perú)", "") + ". " if len(lines) > 1 else ""
+    # Del encabezado del boletín, la fecha y la hora del dato: «dom 13 dic · dato de las 11:00».
+    head = bulletin.splitlines()[0].split(" · ", 1) if bulletin else []
+    stamp = head[1] + ". " if len(head) > 1 else ""
     description = html.escape(stamp + ". ".join(headlines(bulletin)) + ".", quote=True)
     base = html.escape(PUBLIC_URL.rstrip("/") + "/", quote=True)
     return "\n".join(

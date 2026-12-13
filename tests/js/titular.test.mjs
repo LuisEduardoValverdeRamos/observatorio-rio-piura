@@ -1,6 +1,6 @@
-// Titular de la portada (13-dic): con todo normal, una sola oración, la misma que dará el boletín de WhatsApp; la
-// llegada lleva la base de la estimación de transit.yml (arrivalBasis); upstreamQuiet es el último caso de
-// bajoSummary.
+// Titular de la portada y boletín de WhatsApp (13-dic): con todo normal, una sola oración; la llegada lleva la base
+// de la estimación de transit.yml (arrivalBasis); upstreamQuiet es el último caso de bajoSummary. El veredicto del
+// boletín se compara con este titular en tests/test_paridad_js.py.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cargar } from "./cargar.mjs";

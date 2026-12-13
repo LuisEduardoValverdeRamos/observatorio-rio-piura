@@ -724,6 +724,7 @@ function worstStation(list, data) {
 // Piura (bajoSummary, con sus tiempos rotulados como estimación del observatorio), el estado de los ríos
 // Piura y Chira en su cauce principal y la hora de la actualización. Un dato viejo se dice como viejo. Con todo
 // normal (aguas arriba sin nada que decir y el cauce principal al día y bajo los umbrales), una sola oración.
+// El boletín de WhatsApp lo arma con las mismas reglas (text.headline en pipeline/bulletin/text.py).
 // Devuelve texto plano: { bajo, river, time }; bajo puede ir vacío.
 function headline(data) {
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
