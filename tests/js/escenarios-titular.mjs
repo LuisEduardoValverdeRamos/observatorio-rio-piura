@@ -5,8 +5,12 @@ import { fixture } from "./cargar.mjs";
 const H = 3600e3;
 const NBSP = " ";
 const lima = (ms) => new Date(ms - 5 * H).toISOString().slice(0, 19) + "-05:00";
-// Tiempos de tránsito a la ciudad de pipeline/config/transit.yml (use_for_eta).
+// Tiempos de tránsito a la ciudad y base de la estimación, de pipeline/config/transit.yml (use_for_eta).
 const TRAMO = { "47E0415A": [10, 36], "47E0522C": [7, 18] };
+export const BASE_LLEGADA = {
+  "47E0415A": "en 11 crecidas de 2026, el pico tardó de 14 a 37 horas; la subida puede empezar antes",
+  "47E0522C": "en 5 crecidas de 2026 tardó de 7 a 18 horas; con mucha agua, puede llegar antes",
+};
 
 // ---------- Titular de la portada (D52) ----------
 // Los 13 escenarios con que se revisó el titular el 5-dic (más los datos de la copia de pruebas), armados sobre
@@ -21,7 +25,7 @@ function base() {
     const [a, b] = TRAMO[s.code];
     const t = Date.parse(s.time_local);
     s.downstream = [{ to_code: "210503", to_name: "Puente Eguiguren (ciudad de Piura)", hours_min: a, hours_max: b, source: "transit.yml",
-      status: "estimate", eta_from_local: lima(t + a * H), eta_to_local: lima(t + b * H) }];
+      status: "estimate", eta_from_local: lima(t + a * H), eta_to_local: lima(t + b * H), basis: BASE_LLEGADA[s.code] }];
   }
   return d;
 }
@@ -55,7 +59,7 @@ export const ESCENARIOS = [
     river: "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI." }],
   // Ñácara ya va con su color en la oración del Bajo Piura: no se repite.
   ["2. Aguas arriba en amarillo (Ñácara), ciudad normal", () => { const d = normal(base()); poner(st(d, "47E0415A"), { value: 700, status: "amarillo", trend: "subiendo" }); return d; }, {
-    bajo: "Hacia el Bajo Piura: Puente Ñácara en amarillo. Esa agua llegaría a la ciudad entre el 29 nov a las 01:00 y el 30 nov a las 03:00 (estimación del observatorio).",
+    bajo: "Hacia el Bajo Piura: Puente Ñácara en amarillo. Esa agua llegaría a la ciudad entre el 29 nov a las 01:00 y el 30 nov a las 03:00 (estimación del observatorio: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas; la subida puede empezar antes).",
     river: "" }],
   ["3a. Eguiguren cortado hace 6 h en rojo; el resto al día", () => { const d = normal(base()); poner(st(d, "210503"), { value: 1950, status: "rojo", hace: 6 }); return d; }, {
     bajo: "Hacia el Bajo Piura: aguas arriba (Ñácara y Tambogrande), caudal normal y sin subir.",
@@ -97,13 +101,13 @@ export const ESCENARIOS = [
   ["10. Ñácara en naranja y la ciudad en amarillo", () => {
     const d = normal(base()); poner(st(d, "47E0415A"), { value: 1000, status: "naranja", trend: "subiendo" }); poner(st(d, "210503"), { value: 950, status: "amarillo" }); return d;
   }, {
-    bajo: "Hacia el Bajo Piura: Puente Ñácara en naranja. Esa agua llegaría a la ciudad entre el 29 nov a las 01:00 y el 30 nov a las 03:00 (estimación del observatorio).",
+    bajo: "Hacia el Bajo Piura: Puente Ñácara en naranja. Esa agua llegaría a la ciudad entre el 29 nov a las 01:00 y el 30 nov a las 03:00 (estimación del observatorio: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas; la subida puede empezar antes).",
     river: "Río Piura en la ciudad: amarillo en Puente Eguiguren." }],
   ["11. Solo Alamor (afluente del Chira) en amarillo", () => { const d = normal(base()); poner(st(d, "47E0D438"), { value: 250, status: "amarillo" }); return d; }, {
     river: "Ríos Piura y Chira: ninguna estación del cauce principal sobre un umbral de SENAMHI. Afluente del Chira: amarillo en Alamor (río Alamor, Lancones)." }],
   ["12. Tambogrande en rojo sin dato reciente y la ciudad en amarillo", () => {
     const d = normal(base()); poner(st(d, "47E0522C"), { value: 1500, status: "rojo", hace: 6 }); poner(st(d, "210503"), { value: 950, status: "amarillo" }); return d;
   }, {
-    bajo: "Hacia el Bajo Piura: Tambogrande en rojo (último dato a las 10:00; sin dato desde entonces). Esa agua llegaría a la ciudad entre el 28 nov a las 17:00 y el 29 nov a las 04:00 (estimación del observatorio con el último dato).",
+    bajo: "Hacia el Bajo Piura: Tambogrande en rojo (último dato a las 10:00; sin dato desde entonces). Esa agua llegaría a la ciudad entre el 28 nov a las 17:00 y el 29 nov a las 04:00 (estimación del observatorio con el último dato: en 5 crecidas de 2026 tardó de 7 a 18 horas; con mucha agua, puede llegar antes).",
     river: "Río Piura en la ciudad: amarillo en Puente Eguiguren." }],
 ];

@@ -767,10 +767,12 @@ function headline(data) {
   return { bajo, river, time };
 }
 
-// Titular en el h1 del panel (id="contenido", destino de «Ir al contenido»). Solo se reescribe si cambió.
+// Titular en el h1 del panel (id="contenido", destino de «Ir al contenido»). Solo se reescribe si cambió. El
+// paréntesis de la llegada («(estimación del observatorio: …)») va sin negrita: es la base, no la noticia.
 function renderHeadline(data) {
   const h = headline(data);
-  const html = `<span class="hl-main">${[h.bajo, h.river].filter(Boolean).map(esc).join(" ")}</span> <span class="hl-time">${esc(h.time)}</span>`;
+  const main = [h.bajo, h.river].filter(Boolean).map(esc).join(" ").replace(/\(estimación del observatorio[^)]*\)/g, '<span class="hl-note">$&</span>');
+  const html = `<span class="hl-main">${main}</span> <span class="hl-time">${esc(h.time)}</span>`;
   if (state.headline === html) return;
   state.headline = html;
   $("contenido").innerHTML = html;

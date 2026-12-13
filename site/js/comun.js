@@ -568,11 +568,12 @@ function bajoSummary(by, data) {
   const level = (s) => `${s.name} en ${STATUS[s.status].label.toLowerCase()}${isLive(s, data) ? "" : since(s)}`;
   const what = high.length ? listJoin(high.map(level))
     : [rising.length ? `el caudal sube en ${names(rising)}` : "", ...risingOld.map((s) => `el caudal subía en ${s.name}${since(s)}`)].filter(Boolean).join("; ");
-  const moving = up.map((s) => arrival(s, data)).filter((a) => a.moving);
+  const movingUp = up.filter((s) => arrival(s, data).moving);
+  const moving = movingUp.map((s) => arrival(s, data));
   if (moving.length) {
     const first = Math.min(...moving.map((a) => a.from));
     const last = Math.max(...moving.map((a) => a.to));
-    return `${what}. Esa agua llegaría a la ciudad ${windowText(first, last)} (estimación del observatorio${moving.some((a) => a.old) ? " con el último dato" : ""}).`;
+    return `${what}. Esa agua llegaría a la ciudad ${windowText(first, last)} (estimación del observatorio${moving.some((a) => a.old) ? " con el último dato" : ""}${arrivalBasis(movingUp)}).`;
   }
   if (high.length || rising.length || risingOld.length) return `${what}.`;
   const onTheWay = ok.filter((s) => passedPeak(s) !== null);
@@ -589,6 +590,15 @@ function upstreamQuiet(by, data) {
   const up = UPSTREAM.map((c) => by[c]).filter(Boolean);
   return up.length > 0 && up.every((s) => isLive(s, data) && !(toneOf(s, data) !== "none" && s.status !== "normal")
     && s.trend.label !== "subiendo" && passedPeak(s) === null);
+}
+
+// Base de la hora de llegada, para el paréntesis «(estimación del observatorio: …)»: la frase corta de cada tramo
+// hacia la ciudad (basis en transit.yml, que llega en latest.json). Con dos estaciones, una frase por estación.
+// "" si el latest.json no la trae (los anteriores al 13-dic-2026).
+function arrivalBasis(list) {
+  const parts = list.map((s) => [s.name, ((s.downstream || []).find((l) => isCity(l) && l.basis) || {}).basis]).filter(([, b]) => b);
+  if (parts.length === 1) return `: ${parts[0][1]}`;
+  return parts.map(([name, b]) => `. Desde ${name}: ${b}`).join("");
 }
 
 function windowText(fromIso, toIso) {

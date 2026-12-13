@@ -537,6 +537,8 @@ html:not(.js) .skeleton { display: none; }
 .headline { display: flex; flex-direction: column; gap: 16px; }
 .hl-main { display: block; }
 .hl-time { display: block; margin-top: 8px; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--muted); }
+/* Base de la hora de llegada, entre paréntesis: sin negrita. */
+.hl-note { font-weight: 400; }
 .hl-share .share-btns { flex-wrap: nowrap; }
 .hl-share .share-btns .wa { flex: 1 1 auto; }
 .hl-share p { margin: 0; }
