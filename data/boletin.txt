@@ -1,23 +1,22 @@
 *🌊 OBSERVATORIO RÍO PIURA*
-12 dic, 21:20 (hora de Perú)
+13 dic, 08:33 (hora de Perú)
 
 🟢 *Río Piura en la ciudad: NORMAL*
-• 308 m³/s, bajando (dato de las 21:00)
+• 412 m³/s, subiendo (dato de las 08:00)
 • Pasa a amarillo desde 900 m³/s
-• Aguas arriba, Puente Ñácara: 344 m³/s, NORMAL, subiendo. De ahí a la ciudad tarda entre 10 y 36 h (estimación del observatorio)
+• Aguas arriba: Puente Ñácara 221 m³/s y Tambogrande 585 m³/s, en NORMAL y bajando
 • Bajo Piura: no tiene estación. El último punto medido es la ciudad (Puente Eguiguren)
 
 🟡 *Río Chira en Amotape: AMARILLO*
-• 921 m³/s, bajando (dato de las 21:00)
+• 606 m³/s, bajando (dato de las 08:00)
 • Pasa a naranja desde 1 000 m³/s
-• Aviso de SENAMHI para esta estación: N.° 1918 (naranja)
+• Pasó el umbral amarillo de SENAMHI y en la consulta de las 08:33 SENAMHI no tenía un aviso de ríos vigente para esta estación
 • Poechos descargaba 2 000 m³/s al Chira a las 07:00 del 10 dic (PECHP)
 
 *Avisos de SENAMHI*
 • Lluvia: aviso N.° 510, nivel extremo, vigente hasta el 14 dic
 • Lluvia: aviso N.° 515, nivel extremo, del 15 dic al 17 dic
-• Mayor lluvia del 11 dic: 22,9 mm en El Ciruelo (Suyo)
-• Ríos: aviso N.° 1918 (naranja), río Chira, estación Puente Simón Rodríguez: probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río
+• Mayor lluvia del 12 dic: 33,1 mm en Chulucanas, día extremadamente lluvioso para esa estación según SENAMHI
 
 La alerta y la orden de evacuar las dan su municipalidad o el COER Piura.
 Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 SAMU (urgencias médicas)
@@ -25,4 +24,4 @@ Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 S
 Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial.
 Fuente: SENAMHI y PECHP. Datos provisionales.
 Más: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
-Consulta de las 21:20 del 12 dic, hora de Perú. Si tiene más de 3 horas, consulte SENAMHI.
+Consulta de las 08:33 del 13 dic, hora de Perú. Si tiene más de 3 horas, consulte SENAMHI.
