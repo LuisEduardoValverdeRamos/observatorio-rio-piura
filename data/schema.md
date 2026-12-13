@@ -48,7 +48,7 @@ Lo que lee el sitio. Un solo archivo por carga (≈65 KB, ≈14 KB comprimido; 4
   - `daily`: contexto diario de SENAMHI (`date`, valor del día `current`, mismo día del año hidrológico anterior `previous_year`, `historical_average`, máximo de la temporada `season_max` y su fecha `season_max_date`, `fetched_at_utc`);
   - `season_peaks[]`: máximo archivado por el observatorio en el año hidrológico actual y en el anterior (`season`, `value`, `time_local` y `data_from`, la primera hora con dato en el archivo);
   - `historical_peaks[]`: máximos históricos con fuente (`pipeline/config/historical_peaks.yml`);
-  - `downstream[]`: tiempos de tránsito con fuente hacia aguas abajo y hora estimada de llegada (`pipeline/config/transit.yml`) — estimación del observatorio;
+  - `downstream[]`: tiempos de tránsito con fuente hacia aguas abajo y hora estimada de llegada (`pipeline/config/transit.yml`) — estimación del observatorio; `basis`, en los tramos que dan la llegada a la ciudad, es la base de la estimación en una frase corta (desde el 13-dic-2026);
   - `source`, `source_url` y `fetched_at_utc` (hora de la última consulta que trajo la serie de la estación);
   - `from_cache`: `true` si en esta corrida falló la consulta y se usa lo archivado.
 - `reservoirs[]`: porcentaje de llenado de Poechos y San Lorenzo (SENAMHI PHISIS), con `from_cache` como en las estaciones.
