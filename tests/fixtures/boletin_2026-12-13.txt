@@ -14,5 +14,5 @@
 • Ayer (12 dic), 33,1 mm en Chulucanas: un día extremadamente lluvioso para esa estación, según SENAMHI
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
-Datos de SENAMHI y PECHP, provisionales. Tendencias: estimación del observatorio.
+Datos de SENAMHI, provisionales. Tendencias: estimación del observatorio.
 Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/

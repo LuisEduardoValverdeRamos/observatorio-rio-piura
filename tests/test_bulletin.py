@@ -117,8 +117,8 @@ def test_veredicto_con_las_reglas_del_titular_y_el_aviso_de_lluvias():
     # Con una llegada, el paréntesis lleva la base de transit.yml.
     yellow = render_bulletin(_today({"47E0522C": TAMBO_YELLOW})).splitlines()[1]
     assert yellow.startswith("*Hacia el Bajo Piura: Tambogrande en amarillo. Esa agua llegaría a la ciudad entre el 13 dic a las 17:00 y el "
-                             "14 dic a las 04:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; con mucha agua, "
-                             "puede llegar antes). Rige un aviso")
+                             "14 dic a las 04:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, "
+                             "el tiempo puede ser otro). Rige un aviso")
 
 
 def test_veredicto_solo_con_un_aviso_de_lluvias_vigente_de_nivel_fuerte_o_mas():
@@ -191,17 +191,19 @@ def test_aguas_arriba_con_la_hora_solo_si_no_es_la_del_encabezado():
 
 def test_aguas_arriba_en_amarillo_da_la_llegada_con_su_base_y_el_pie_lo_dice():
     text = render_bulletin(_today({"47E0522C": TAMBO_YELLOW}))
+    # La llegada con su base va en el veredicto (segunda línea) y no se repite en la viñeta de aguas arriba.
+    assert ("Esa agua llegaría a la ciudad entre el 13 dic a las 17:00 y el 14 dic a las 04:00 (estimación del observatorio: en 5 "
+            "crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro)") in text.splitlines()[1]
     assert ("• Aguas arriba: Puente Ñácara (Chulucanas), 223 m³/s, y Tambogrande, 800 m³/s, a las 10:00. Puente Ñácara en normal y "
-            "con menos agua que hace 6 horas. Tambogrande en amarillo y con más agua que hace 6 horas. Esa agua llegaría a la ciudad "
-            "entre el 13 dic a las 17:00 y el 14 dic a las 04:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 "
-            "horas; con mucha agua, puede llegar antes)\n") in text
+            "con menos agua que hace 6 horas. Tambogrande en amarillo y con más agua que hace 6 horas\n") in text
+    assert text.count("Esa agua llegaría") == 1
     # Sobre un umbral sin aviso de SENAMHI para la estación (D53).
     assert ("• Tambogrande: pasó el umbral amarillo de SENAMHI y en la consulta de las 11:20 SENAMHI no tenía un aviso de ríos "
             "vigente para esta estación\n") in text
-    assert "Datos de SENAMHI y PECHP, provisionales. Tendencias y llegadas: estimación del observatorio.\n" in text
+    assert "Datos de SENAMHI, provisionales. Tendencias y llegadas: estimación del observatorio.\n" in text
     # Un latest.json anterior a la base de la estimación: el paréntesis queda como antes.
     old = render_bulletin(_today({"47E0522C": {**TAMBO_YELLOW, "downstream": _today_station("47E0522C")["downstream"]}}))
-    assert "04:00 (estimación del observatorio)\n" in old
+    assert "04:00 (estimación del observatorio)." in old.splitlines()[1]
 
 
 def test_bajo_piura_con_la_estacion_mas_cercana():
@@ -314,7 +316,7 @@ def test_pie_en_tres_lineas():
     assert footer == [
         "☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · "
         "105 Policía · 106 SAMU",
-        "Datos de SENAMHI y PECHP, provisionales. Tendencias: estimación del observatorio.",
+        "Datos de SENAMHI, provisionales. Tendencias: estimación del observatorio.",
         "Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/",
     ]
     # La vista previa del enlace toma la fecha del encabezado y el titular de cada río.
@@ -364,8 +366,9 @@ def test_upstream_cut_while_rising_gets_arrival_from_its_last_reading():
     latest = _latest({"47E0415A": {"quality": "stale", "value": 400.0, "status": "normal", "time_local": "2026-11-28T12:00:00-05:00",
                                    "trend": STALE_TREND, "series_72h": series, "downstream": [{**TO_CITY, "hours_min": 10.0, "hours_max": 36.0}]}})
     text = render_bulletin(latest)
-    assert ("• Aguas arriba, Puente Ñácara (Chulucanas): sin dato reciente (último: 400 m³/s, 28 nov, 12:00), subía. Esa agua llegaría a "
-            "la ciudad entre el 28 nov a las 22:00 y el 30 nov a las 00:00 (estimación del observatorio con el último dato)\n") in text
+    # La llegada con el último dato la da el veredicto; la viñeta de aguas arriba no la repite.
+    assert "• Aguas arriba, Puente Ñácara (Chulucanas): sin dato reciente (último: 400 m³/s, 28 nov, 12:00), subía\n" in text
+    assert text.count("Esa agua llegaría") == 1
     assert "Tendencias y llegadas: estimación del observatorio." in text
 
 

@@ -10,7 +10,7 @@ const lima = (ms) => new Date(ms - 5 * H).toISOString().slice(0, 19) + "-05:00";
 const TRAMO = { "47E0415A": [10, 36], "47E0522C": [7, 18] };
 export const BASE_LLEGADA = {
   "47E0415A": "en 11 crecidas de 2026, el pico tardó de 14 a 37 horas; la subida puede empezar antes",
-  "47E0522C": "en 5 crecidas de 2026 tardó de 7 a 18 horas; con mucha agua, puede llegar antes",
+  "47E0522C": "en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro",
 };
 
 // ---------- Titular de la portada (D52) ----------
@@ -109,6 +109,6 @@ export const ESCENARIOS = [
   ["12. Tambogrande en rojo sin dato reciente y la ciudad en amarillo", () => {
     const d = normal(base()); poner(st(d, "47E0522C"), { value: 1500, status: "rojo", hace: 6 }); poner(st(d, "210503"), { value: 950, status: "amarillo" }); return d;
   }, {
-    bajo: "Hacia el Bajo Piura: Tambogrande en rojo (último dato a las 10:00; sin dato desde entonces). Esa agua llegaría a la ciudad entre el 28 nov a las 17:00 y el 29 nov a las 04:00 (estimación del observatorio con el último dato: en 5 crecidas de 2026 tardó de 7 a 18 horas; con mucha agua, puede llegar antes).",
+    bajo: "Hacia el Bajo Piura: Tambogrande en rojo (último dato a las 10:00; sin dato desde entonces). Esa agua llegaría a la ciudad entre el 28 nov a las 17:00 y el 29 nov a las 04:00 (estimación del observatorio con el último dato: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro).",
     river: "Río Piura en la ciudad: amarillo en Puente Eguiguren." }],
 ];

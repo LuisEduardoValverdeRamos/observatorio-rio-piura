@@ -125,7 +125,7 @@
   url: "https://servicios.senamhi.gob.pe/api/hydrology/stations/47E0522C/hydrogram?type=HOURLY&variable=FLOW&date=2026-03-15T12:00"
   status: "estimate"
   use_for_eta: true
-  basis: "en 5 crecidas de 2026 tardó de 7 a 18 horas; con mucha agua, puede llegar antes"
+  basis: "en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro"
   note: "En 5 crecidas de 2026, de 7 a 18 h entre picos; dos de ellas en 7 h (docs/tiempos-transito.md). Dos de ellas: Tambogrande 1 177 m3/s (14-mar-2026, 07:00) -> Eguiguren 997 m3/s (14-mar, 21:00): 14 h. Tambogrande 626 m3/s (27-nov-2026, 17:00) -> Eguiguren 539 m3/s (28-nov, 11:00): 18 h; tomando toda la meseta, 12-21 h. Distancia por el eje ANA 2014: ~69 km (cálculo del observatorio)."
 
 - from_code: "47E0415A"

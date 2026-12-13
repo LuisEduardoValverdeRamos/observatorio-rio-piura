@@ -699,7 +699,7 @@ def _state_words(s: StationState, now: datetime) -> str:
     return f"en {level}" if level else "sin umbral"
 
 
-def _upstream_lines(by: dict[str, StationState], latest: Latest, now: datetime, header_time: datetime | None) -> list[str]:
+def _upstream_lines(by: dict[str, StationState], latest: Latest, now: datetime, header_time: datetime | None, said: str = "") -> list[str]:
     """Aguas arriba de la ciudad: valores con dato al día y cómo están; una estación sin dato reciente va en su
     propia viñeta con su último dato (D49), sin sumarse a los de ahora. Si alguna está sobre un umbral o sube,
     la hora de llegada a la ciudad con la base de la estimación, como en el veredicto."""
@@ -724,8 +724,9 @@ def _upstream_lines(by: dict[str, StationState], latest: Latest, now: datetime, 
         if not is_live(s, now):
             rising = ", subía" if not is_old_alert(s, now) and not old_expired(s, now) and last_trend(s) == "subiendo" else ""
             entries.append(([s], f"Aguas arriba, {where(s)}: {last_reading(s, now)}{rising}"))
-    # La hora de llegada va al final de la última viñeta con una estación que la da.
-    coming = arrival_sentence(up, now)
+    # La hora de llegada va al final de la última viñeta con una estación que la da, salvo que el veredicto de
+    # arriba (said) ya la diga: no se repite la misma frase dos veces en el mensaje.
+    coming = "" if "llegaría" in said else arrival_sentence(up, now)
     if coming:
         i = max(i for i, (group, _) in enumerate(entries) if any(arrival(s, now) for s in group))
         entries[i] = (entries[i][0], f"{entries[i][1]}. {coming.removesuffix('.')}")
@@ -776,7 +777,7 @@ def render_bulletin(latest: Latest) -> str:
     # Las dos primeras líneas se entienden solas (vista previa de WhatsApp).
     blocks = [[_header(city, now), f"*{verdict(latest, now)}*"]]
     if city:
-        middle = _upstream_lines(by, latest, now, header_time) + [_bajo_line(city, now)]
+        middle = _upstream_lines(by, latest, now, header_time, verdict(latest, now)) + [_bajo_line(city, now)]
         blocks.append(_river_block(f"Río Piura en la ciudad ({city.name})", city, latest, now, header_time, middle))
     chira = by.get(AMOTAPE)
     if chira:
@@ -789,7 +790,8 @@ def render_bulletin(latest: Latest) -> str:
     phones = [c for c in latest.contacts if c.number in PHONES]
     if phones:
         closing += " Emergencias: " + " · ".join(f"{c.number} {short_label(c.label)}" for c in phones)
-    sources = "SENAMHI y PECHP" if latest.pechp else "SENAMHI"
+    # El PECHP se nombra solo si el mensaje da su dato (la línea de Poechos, con un informe de menos de 24 horas).
+    sources = "SENAMHI y PECHP" if poechos_line(latest, now) else "SENAMHI"
     estimates = "Tendencias y llegadas" if any(arrival(by[c], now) for c in UPSTREAM if c in by) else "Tendencias"
     url = latest.project.get("public_url") or latest.project.get("repo_url", "")
     blocks.append([
