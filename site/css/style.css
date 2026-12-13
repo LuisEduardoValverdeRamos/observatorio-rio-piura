@@ -975,52 +975,83 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .bar { display: block; height: 16px; background: var(--chart); min-width: 2px; border-radius: 2px; }
 .bar.flag { background: var(--ink); }
 .bar.key-bar { display: inline-block; width: 16px; height: 8px; margin-right: 8px; vertical-align: 0; }
-/* Lluvia (lluvia.js): resumen arriba y mapa de puntos por estación con su ficha y su lista. Un solo tamaño de punto;
-   el color es la calificación de SENAMHI (día) o la intensidad de AEMET (hora), y siempre va escrito en la ficha, la
-   lista y la leyenda. */
+/* Lluvia (lluvia.js): la red de estaciones, el mapa con un ícono por estación, su ficha y su lista. El ícono (nube con
+   gotas, «0» o raya) dice la calificación de SENAMHI (día) o la intensidad de AEMET (hora); el color, la escala azul,
+   solo refuerza, y siempre va escrito en la ficha, la lista y la leyenda. */
 .rain-summary { margin: 8px 0 16px; }
 .rain-summary p { font-size: 17px; line-height: 26px; margin: 0 0 8px; max-width: 44rem; }
+.rnet { margin-top: 32px; }
+.rnet h2 { margin-bottom: 8px; }
+.rnet-cols { display: grid; gap: 8px; }
+.rnet-text p { margin: 0; max-width: 34rem; }
+.rnet-map { max-width: 300px; }
+@media (min-width: 640px) { .rnet-cols { grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: center; } }
+/* En el celular, primero el texto y debajo el mapa chico. */
+@media (max-width: 639px) { .rnet-map { order: 2; max-width: 260px; } }
+.rn-sq, .rn-ci { position: absolute; display: block; transform: translate(-50%, -50%); }
+.rn-sq { width: 9px; height: 9px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--map-land); }
+.rn-ci { width: 7px; height: 7px; border-radius: 50%; background: var(--chart); box-shadow: 0 0 0 1.5px var(--map-land); }
+.rnet-text .rn-sq, .rnet-text .rn-ci { position: static; display: inline-block; transform: none; vertical-align: 0; }
+.rn-t { position: absolute; z-index: 1; font-size: 12px; line-height: 16px; color: var(--map-label); white-space: nowrap; pointer-events: none;
+  text-shadow: 0 0 2px var(--map-land), 0 0 2px var(--map-land), 0 0 3px var(--map-land); }
+.rn-start { transform: translate(6px, -50%); }
+.rn-end { transform: translate(calc(-100% - 6px), -50%); }
+.rn-above { transform: translate(-50%, calc(-100% - 6px)); }
 .rmap { margin-top: 32px; }
 .rmap h2 { margin-bottom: 8px; }
 .rm-seg { display: flex; width: 100%; max-width: 30rem; }
 .rm-seg button { flex: 1 1 0; min-width: 0; height: auto; min-height: 48px; padding: 4px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 15px; line-height: 20px; }
 .rm-seg-n { font-size: 12px; line-height: 16px; font-weight: 400; }
 .rm-seg button[disabled] { color: var(--muted); cursor: default; }
+.rm-narrow { display: none; }
+@media (max-width: 419px) { .rm-wide { display: none; } .rm-narrow { display: inline; } }
 .rm-line { margin: 8px 0 16px; color: var(--ink-2); }
 .rm-cols { display: grid; gap: 16px; }
 .rm-main, .rm-side { min-width: 0; }
 @media (min-width: 900px) { .rm-cols { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; } }
-.rm-map { position: relative; width: 100%; aspect-ratio: 6 / 5; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--map-sea); }
+/* Botones de zona: acercan el mapa; no se arrastra. */
+.rm-zones { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.rm-zones button { min-height: 44px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 22px; background: var(--surface); font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.rm-zones button:hover { background: var(--surface-2); }
+.rm-zones button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.rm-map { position: relative; width: 100%; aspect-ratio: 6 / 5; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--map-sea); --ri: 24px; }
 /* Navegadores sin aspect-ratio (Android viejos): el alto sale del relleno, con la forma que pone lluvia.js. */
 @supports not (aspect-ratio: 1 / 1) { .rm-map::before { content: ""; display: block; padding-top: var(--rm-pad, 83.33%); } }
 /* El rayado y el tramo punteado del Bajo Piura son de la portada (sin estación de caudal): aquí, río normal. */
 .rm-map .mb-band { display: none; }
 .rm-map .mb-gap { stroke-dasharray: none; stroke-width: 2.6px; }
 .rm-over { position: absolute; inset: 0; }
+/* Ícono de una estación (símbolos de lluvia.js): nube con 1 a 3 gotas, «0» si no llovió, raya sin dato reciente. */
+.ri { display: block; flex: none; width: 24px; height: 24px; overflow: visible; }
 .rp { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; cursor: pointer; }
+.rp .ri { width: var(--ri); height: var(--ri); position: relative; }
 .rp:focus-visible { outline-offset: -4px; }
-.rv { position: absolute; left: 0; top: 0; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 2px var(--map-land), 0 0 2px var(--map-land), 0 0 3px var(--map-land); }
-/* Punto de una estación: lleno del color de su paso; anillo gris si no llovió; anillo punteado sin dato reciente. */
-.rdot { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; }
-.rdot.rc0 { background: var(--rc0); } .rdot.rc1 { background: var(--rc1); } .rdot.rc2 { background: var(--rc2); } .rdot.rc3 { background: var(--rc3); }
-.rdot.zero { border: 2px solid var(--s-none-edge); }
-.rdot.none { border: 2px dashed var(--s-none-edge); }
-.rp .rdot { width: 14px; height: 14px; box-shadow: 0 0 0 2px var(--map-land); }
-.rp .rdot.rc0 { box-shadow: inset 0 0 0 1px var(--rc1), 0 0 0 2px var(--map-land); }
-.rp .rdot.zero { width: 10px; height: 10px; background: var(--map-land); }
-.rp .rdot.none { width: 12px; height: 12px; box-shadow: none; }
 .rp.sel { z-index: 1000 !important; }
-.rp.sel .rdot { box-shadow: 0 0 0 2px var(--map-land), 0 0 0 4px var(--ink); }
+/* La estación elegida: un disco del color del mapa con un anillo, debajo del ícono. */
+.rp.sel::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--ri) + 12px); height: calc(var(--ri) + 12px); transform: translate(-50%, -50%); border-radius: 50%; background: var(--map-land); box-shadow: 0 0 0 2.5px var(--ink); }
+/* Zona sin estaciones en el periodo: una nota sobre el mapa. */
+.rm-zone-note { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 1002; margin: 0; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; font-size: 15px; line-height: 20px; color: var(--ink); }
+/* Los números van encima de los íconos: uno que debe ir puede tapar en parte otro ícono. */
+.rv { position: absolute; left: 0; top: 0; z-index: 1001; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 2px var(--map-land), 0 0 2px var(--map-land), 0 0 3px var(--map-land); }
+/* Los pueblos de siempre van encima de los íconos (con el borde del color del mapa de .lb), debajo de los números. */
+.rm-over .lb { pointer-events: none; }
+.rm-over .lb-fix { z-index: 999; }
+/* Durante el acercamiento solo se mueven los íconos; los números y los pueblos vuelven al final. */
+.rm-over.moving .rv, .rm-over.moving .lb { visibility: hidden; }
 .rm-key { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
-.rm-key li { display: inline-flex; align-items: center; gap: 8px; }
+.rm-key li { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
+.rm-key .ri { width: 28px; height: 28px; }
+/* En el celular, la leyenda en dos columnas. */
+@media (max-width: 599px) { .rm-key { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; } }
 .rm-key-note { font-size: 12px; line-height: 16px; color: var(--muted); margin: 4px 0 0; }
 .rm-how { margin-top: 8px; }
 .rm-how > summary { min-height: 44px; display: flex; align-items: center; }
 .rm-how h3 { margin: 16px 0 4px; }
 .rm-how p { max-width: 44rem; }
 .rm-how-list { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; max-width: 44rem; }
-.rm-how-list li { display: flex; gap: 8px; align-items: baseline; }
+.rm-how-list li { display: flex; gap: 8px; align-items: flex-start; }
+.rm-how-list .ri { width: 28px; height: 28px; margin-top: -2px; }
 .rm-card { padding: 16px; }
 .rm-card p { margin: 0 0 8px; }
 .rm-card > :last-child { margin-bottom: 0; }
@@ -1029,6 +1060,7 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .rm-card-head .icon-btn { width: 44px; height: 44px; margin: -8px -8px 0 0; border-color: transparent; }
 .rm-where { font-size: 12px; line-height: 16px; color: var(--muted); }
 .rm-big { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 8px 0; }
+.rm-big .ri { width: 28px; height: 28px; }
 .rm-big strong { font-size: 20px; line-height: 28px; }
 .rm-big span:last-child { color: var(--ink-2); }
 .rm-zone { border-top: 1px solid var(--line); padding-top: 8px; color: var(--ink-2); }
@@ -1047,10 +1079,10 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .rm-list-h { margin: 24px 0 8px; }
 .rm-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
 .rm-list li { border-bottom: 1px solid var(--line); }
-.rm-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 8px; align-items: baseline; width: 100%; min-height: 44px; padding: 8px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.rm-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 8px; align-items: baseline; width: 100%; min-height: 44px; padding: 8px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
 .rm-row:hover { background: var(--surface-2); }
 .rm-row[aria-pressed="true"] { background: var(--n-bg); box-shadow: inset 3px 0 0 var(--link); }
-.rm-row .rdot { align-self: start; margin-top: 6px; }
+.rm-row .ri { align-self: start; margin-top: 0; }
 .rm-name { font-weight: 600; min-width: 0; }
 .rm-val { font-weight: 600; white-space: nowrap; text-align: right; }
 .rm-word { grid-column: 2 / 4; font-size: 12px; line-height: 16px; color: var(--ink-2); }

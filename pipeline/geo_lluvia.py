@@ -53,8 +53,11 @@ def main() -> int:
             "alt": pick(r, "altitude", "alt"),
             "type": pick(r, "type", "stationType", "category"),
         }
+    # Las estaciones de la temporada («daily», de pipeline/temporada_lluvia.py) se conservan.
+    old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
     doc = {
         "source": f"SENAMHI, catálogo de estaciones activas ({SENAMHI_API}/station/stations/actives)",
+        **({"daily": old["daily"]} if old.get("daily") else {}),
         "stations": dict(sorted(stations.items())),
     }
     OUT.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")

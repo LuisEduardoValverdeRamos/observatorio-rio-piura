@@ -287,3 +287,5 @@ Queda: la decisión de Luis sobre la tarea de Windows y la energía del laptop; 
 Misma tarde: la página de Lluvia se reordenó (D54). Luis no veía si 23 mm era mucho; ahora cada estación lleva la calificación de SENAMHI (lluvioso, muy lluvioso, extremadamente lluvioso, por percentiles de esa misma estación) explicada en días de cada 100, la lluvia por hora lleva la intensidad de AEMET y arriba va un resumen del día y de la última hora.
 
 Al final de la tarde: la lluvia pasó a un mapa de puntos por estación (D55), al estilo del BoM australiano, después de revisar MeteoSwiss, KMI, KNMI, DWD, Yr, Met Office y SMHI. Las coordenadas de las estaciones salieron de una sola consulta al catálogo de SENAMHI.
+
+Noche: Luis pidió nubes en vez de puntos y explicar primero dónde se mide. Tras una revisión de servicios y estudios (D56), la página de Lluvia abre con la red de estaciones y sigue con un mapa de nubes con gotas, encuadre fijo del departamento y botones por zona.

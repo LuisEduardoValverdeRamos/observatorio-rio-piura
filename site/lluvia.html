@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Lluvia · Observatorio Río Piura</title>
-<meta name="description" content="Cuánto llueve ahora en la sierra de Piura y dónde llovió más en el último día con datos, según las estaciones de SENAMHI, y qué implica esa lluvia en cada zona.">
+<meta name="description" content="Dónde mide SENAMHI la lluvia en Piura, cuánto llovió en el último día con datos y en la última hora en cada estación, y qué implica esa lluvia en cada zona.">
 <!--@include head.html-->
 <script>window.obsLatest = fetch("data/latest.json", { cache: "no-cache" }).catch(function () { return null; });</script>
 </head>
@@ -16,22 +16,32 @@
   <section class="band band-top">
     <div class="wrap">
       <h1>Lluvia</h1>
+      <p class="lead">Lluvia medida por SENAMHI en Piura: el total del día y la última hora.</p>
       <div class="banner" id="stale" role="alert" hidden></div>
       <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
       <div id="rain-notice"></div>
-      <!-- Mapa de lluvia: lo llena lluvia.js; sin JavaScript queda oculto y vale el aviso de arriba. -->
+      <!-- La red de estaciones y el mapa de lluvia: los llena lluvia.js; sin JavaScript quedan ocultos y vale el aviso de arriba. -->
+      <section class="rnet" id="rain-net-sec" aria-labelledby="h-rnet" hidden>
+        <h2 id="h-rnet">¿Dónde se mide la lluvia?</h2>
+        <div class="rnet-cols">
+          <div class="rm-map rnet-map" id="rnet-map" role="img"><div class="rm-over" id="rnet-over"></div></div>
+          <div class="rnet-text" id="rnet-text"></div>
+        </div>
+      </section>
       <section class="rmap" id="rain-body" aria-labelledby="h-rmap" hidden>
         <h2 id="h-rmap">Mapa de lluvia</h2>
         <div class="seg rm-seg" role="group" aria-label="Periodo del mapa">
-          <button type="button" data-mode="day" aria-pressed="true">Ayer</button>
+          <button type="button" data-mode="day" aria-pressed="true">Total del día</button>
           <button type="button" data-mode="hour" aria-pressed="false">Última hora</button>
         </div>
         <p class="rm-line" id="rm-line"></p>
         <div class="rm-cols">
           <div class="rm-main">
+            <div class="rm-zones" id="rm-zones" role="group" aria-label="Acercar el mapa a una zona"></div>
             <div class="rm-map" id="rm-map">
 <!--@include mapa-base.html-->
               <div class="rm-over" id="rm-over"></div>
+              <p class="rm-zone-note" id="rm-zone-note" role="status" hidden></p>
             </div>
             <div id="rm-key"></div>
             <details class="fold rm-how"><summary><span>¿Cómo se lee?</span></summary><div id="rm-how-body"></div></details>
