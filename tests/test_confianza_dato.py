@@ -392,10 +392,11 @@ def _bulletin(latest) -> str:
     return render_bulletin(latest).replace("\xa0", " ")
 
 
-def test_bulletin_closing_line_gives_the_hour_instead_of_promising_updates():
+def test_bulletin_gives_the_hour_of_the_data_instead_of_promising_updates():
     text = _bulletin(_latest_fixture())
     assert "Se actualiza cada hora" not in text
-    assert text.rstrip().endswith("Consulta de las 16:36 del 28 nov, hora de Perú. Si tiene más de 3 horas, consulte SENAMHI.")
+    assert text.splitlines()[0] == "*🌊 Observatorio Río Piura* · sáb 28 nov · dato de las 16:00"
+    assert text.rstrip().endswith("Si lo recibe horas después, vea el dato actual: https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura")
     # Sin los campos nuevos no hay notas nuevas.
     assert "no trajo avisos" not in text and "casi no cambia" not in text and "aviso vigente de SENAMHI para esta estación" not in text
 
@@ -403,8 +404,9 @@ def test_bulletin_closing_line_gives_the_hour_instead_of_promising_updates():
 def test_bulletin_says_when_the_warning_list_is_unconfirmed():
     latest = _latest_fixture(hydro_warnings_unconfirmed=True, hydro_warnings_confirmed_utc="2026-11-28T20:36:00Z")
     text = _bulletin(latest)
-    assert "• Ríos: la consulta de las 16:25 no trajo avisos de ríos; se repiten los de la consulta de las 15:36 hasta confirmarlo" in text
-    assert text.index("no trajo avisos de ríos") < text.index("aviso N.° 1754")
+    # La nota va en el bloque del río que nombra el aviso, después del aviso.
+    assert "• La consulta de las 16:25 no trajo avisos de ríos; se repiten los de la consulta de las 15:36 hasta confirmarlo" in text
+    assert text.index("• SENAMHI tiene un aviso rojo para esta estación (N.° 1754)") < text.index("no trajo avisos de ríos")
 
 
 def test_bulletin_names_a_lower_warning_and_a_missing_one():
@@ -429,7 +431,7 @@ def test_bulletin_flags_a_stuck_upstream_station_with_the_pechp_reading():
         "pechp_ref": {"value": 528.6, "time_local": "2026-11-28T07:00:00-05:00", "max_24h": 781.2, "date": "2026-11-28"},
     }
     text = _bulletin(_latest_fixture({"47E0522C": stuck}))
-    assert ("• Tambogrande: el dato de SENAMHI casi no cambia desde las 00:00 (17 h, entre 1 140,7 y 1 145,9 m³/s). "
+    assert ("• Tambogrande: el dato de SENAMHI casi no cambia desde las 00:00 (17 horas, entre 1 140,7 y 1 145,9 m³/s). "
             "Puede ser una falla del sensor o un caudal que de verdad se mantiene: compárelo con las estaciones vecinas. "
             "El PECHP midió 528,6 m³/s a las 07:00 del 28 nov") in text
     # Si la estación no manda la llegada (normal y sin subir), su nota queda en la ficha, no en el boletín.
@@ -441,7 +443,7 @@ def test_bulletin_flat_note_only_over_a_threshold_and_poechos_below_the_dam():
     # Simón Rodríguez (Bajo Chira) en rojo con el caudal quieto: la otra explicación es la descarga de Poechos.
     simon = {"flat_hours": 6, "flat_range": [1765.0, 1769.71]}
     text = _bulletin(_latest_fixture({"47E0B1DE": simon}))
-    assert ("• El dato de SENAMHI casi no cambia desde las 11:00 (6 h, entre 1 765,0 y 1 769,7 m³/s). "
+    assert ("• El dato de SENAMHI casi no cambia desde las 11:00 (6 horas, entre 1 765,0 y 1 769,7 m³/s). "
             "Puede ser una falla del sensor o una descarga constante de Poechos") in text
     # La ciudad en normal con el caudal quieto: el dato está en latest.json, pero el boletín no lo dice.
     city = {"flat_hours": 9, "flat_range": [522.0, 523.0]}

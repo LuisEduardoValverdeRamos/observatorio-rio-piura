@@ -1,0 +1,93 @@
+// Titular de la portada y boletín de WhatsApp (13-dic): con todo normal, una sola oración; la llegada lleva la base
+// de la estimación de transit.yml (arrivalBasis); upstreamQuiet es el último caso de bajoSummary. El veredicto del
+// boletín se compara con este titular en tests/test_paridad_js.py.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cargar } from "./cargar.mjs";
+import { cargarPortada } from "./dom-juguete.mjs";
+import { BASE_LLEGADA, ESCENARIOS, T } from "./escenarios-titular.mjs";
+
+const H = 3600e3;
+const AHORA = Date.parse("2026-12-13T11:20:00-05:00");
+const lima = (ms) => new Date(ms - 5 * H).toISOString().slice(0, 19) + "-05:00";
+const datos = () => ({ generated_at_utc: new Date(AHORA).toISOString(), stale_after_minutes: 180, stations: [], hydro_warnings: [] });
+
+function estacion(code, name, tramo, { value = 300, status = "normal", hace = 1, trend = "estable", basis = BASE_LLEGADA[code] } = {}) {
+  const t = AHORA - hace * H;
+  return {
+    code, name, value, status, quality: "ok", unit: "m3/s", river: "Piura", basin: "Piura",
+    thresholds: { yellow: 700, orange: 1000, red: 1500 }, time_local: lima(t), trend: { label: trend, delta_6h: 0 },
+    series_72h: Array.from({ length: 72 }, (_, i) => [lima(t - (71 - i) * H).slice(0, 16), value]), peak_72h: null,
+    downstream: [{ to_code: "210503", to_name: "Puente Eguiguren (ciudad de Piura)", hours_min: tramo[0], hours_max: tramo[1],
+      eta_from_local: lima(t + tramo[0] * H), eta_to_local: lima(t + tramo[1] * H), ...(basis ? { basis } : {}) }],
+  };
+}
+const nacara = (o) => estacion("47E0415A", "Puente Ñácara", [10, 36], o);
+const tambo = (o) => estacion("47E0522C", "Tambogrande", [7, 18], o);
+const by = (...list) => Object.fromEntries(list.map((s) => [s.code, s]));
+
+test("arrivalBasis: la base de cada tramo; con dos estaciones, una frase por estación; sin ella, nada", () => {
+  const c = cargar({ ahora: AHORA });
+  const basis = (...list) => c.with({ list }, "arrivalBasis(list)");
+  assert.equal(basis(tambo()), `: ${BASE_LLEGADA["47E0522C"]}`);
+  assert.equal(basis(nacara(), tambo()), `. Desde Puente Ñácara: ${BASE_LLEGADA["47E0415A"]}. Desde Tambogrande: ${BASE_LLEGADA["47E0522C"]}`);
+  // Un latest.json anterior al 13-dic no trae la base.
+  assert.equal(basis(tambo({ basis: null })), "");
+});
+
+test("bajoSummary: la llegada lleva la base de la estimación entre paréntesis", () => {
+  const c = cargar({ ahora: AHORA });
+  const bajo = (...list) => c.with({ b: by(...list), data: datos() }, "bajoSummary(b, data)");
+  assert.equal(bajo(nacara(), tambo({ value: 800, status: "amarillo", trend: "subiendo" })),
+    "Tambogrande en amarillo. Esa agua llegaría a la ciudad entre el 13 dic a las 17:20 y el 14 dic a las 04:20 "
+    + `(estimación del observatorio: ${BASE_LLEGADA["47E0522C"]}).`);
+  assert.equal(bajo(nacara({ trend: "subiendo" }), tambo({ trend: "subiendo" })),
+    "el caudal sube en Puente Ñácara y Tambogrande. Esa agua llegaría a la ciudad entre el 13 dic a las 17:20 y el 14 dic a las 22:20 "
+    + `(estimación del observatorio. Desde Puente Ñácara: ${BASE_LLEGADA["47E0415A"]}. Desde Tambogrande: ${BASE_LLEGADA["47E0522C"]}).`);
+  assert.match(bajo(nacara(), tambo({ value: 800, status: "amarillo", basis: null })), /\(estimación del observatorio\)\.$/);
+});
+
+test("upstreamQuiet: es el último caso de bajoSummary (aguas arriba normal y sin subir)", () => {
+  const c = cargar({ ahora: AHORA });
+  const casos = [
+    [nacara(), tambo()],
+    [nacara({ trend: "bajando" }), tambo({ trend: "subiendo" })],
+    [nacara({ value: 800, status: "amarillo" }), tambo()],
+    [nacara({ hace: 5 }), tambo()],
+    [nacara({ value: 800, status: "amarillo", hace: 5 }), tambo()],
+    [{ ...nacara(), peak_72h: { value: 600, time_local: lima(AHORA - 20 * H) } }, tambo()],
+  ];
+  const vistos = new Set();
+  for (const list of casos) {
+    const [quiet, summary] = c.with({ b: by(...list), data: datos() }, "[upstreamQuiet(b, data), bajoSummary(b, data)]");
+    assert.equal(quiet, summary.endsWith("caudal normal y sin subir."), summary);
+    vistos.add(quiet);
+  }
+  assert.deepEqual([...vistos].sort(), [false, true]);
+  for (const [nombre, armar, , horas] of ESCENARIOS) {
+    const data = armar();
+    const p = cargarPortada({ ahora: horas ? Date.parse(data.generated_at_utc) + horas * H : T });
+    const [quiet, summary] = p.with({ data }, "(() => { const b = Object.fromEntries(data.stations.map((s) => [s.code, s])); return [upstreamQuiet(b, data), bajoSummary(b, data)]; })()");
+    assert.equal(quiet, summary.endsWith("caudal normal y sin subir."), nombre);
+  }
+});
+
+test("titular: con todo normal, una sola oración y sin espacio de más en el HTML", () => {
+  const [nombre, armar] = ESCENARIOS.find(([n]) => n.startsWith("1. "));
+  const data = armar();
+  const c = cargarPortada({ ahora: T });
+  assert.deepEqual({ ...c.with({ data }, "headline(data)") },
+    { bajo: "", river: "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.", time: "Actualizado a las 16:36, hora de Perú." }, nombre);
+  c.with({ data }, "renderHeadline(data)");
+  assert.equal(c.run("state.headline"),
+    '<span class="hl-main">Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.</span> <span class="hl-time">Actualizado a las 16:36, hora de Perú.</span>');
+});
+
+test("titular: la base de la llegada va entre paréntesis y sin negrita", () => {
+  const [nombre, armar] = ESCENARIOS.find(([n]) => n.startsWith("2. "));
+  const data = armar();
+  const c = cargarPortada({ ahora: T });
+  c.with({ data }, "renderHeadline(data)");
+  const html = c.run("state.headline");
+  assert.ok(html.includes(`a las 03:00 <span class="hl-note">(estimación del observatorio: ${BASE_LLEGADA["47E0415A"]})</span>.</span>`), nombre);
+});

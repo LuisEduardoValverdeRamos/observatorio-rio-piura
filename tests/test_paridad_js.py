@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+import yaml
 
 from pipeline.bulletin import text
 from pipeline.models import Latest, StationState
@@ -109,7 +110,7 @@ def bulletin_view(data: dict) -> dict[str, dict]:
             "expired": text.is_expired_alert(s, now),
             "window": [ms(window[0]), ms(window[1])] if window else None,
             "trend": text.last_trend(s),
-            "arrival": bool(text.old_arrival(s, now)),
+            "arrival": not text.is_live(s, now) and text.arrival(s, now) is not None,
         }
     return out
 
@@ -193,3 +194,75 @@ def test_pisos_de_tendencia_iguales_en_el_borde():
     got = site_view([], stations)["tendencias"]
     differences = [f"{s['unit']}: {s['series_72h'][0][1]} → {s['value']}: boletín {w}, sitio {g}" for s, w, g in zip(stations, want, got) if w != g]
     assert not differences, f"{len(differences)} de {len(stations)}:\n" + "\n".join(differences[:20])
+
+
+# ---------- Veredicto del boletín y titular de la portada ----------
+# El veredicto (segunda línea del boletín) es el titular de la portada sin la hora (headline en site/js/principal.js),
+# con las mismas reglas portadas a Python (text.headline). Se prueba con los escenarios de los tests del titular
+# (tests/js/escenarios-titular.mjs: los 13 con que se revisó el 5-dic y la copia de pruebas) y con las variantes de
+# arriba a varias horas.
+
+def site_headlines(cases: list[tuple[dict, datetime]] = ()) -> dict:
+    payload = {"casos": [{"data": d, "ahora": int(now.timestamp() * 1000)} for d, now in cases]}
+    run = subprocess.run(
+        [NODE, str(ROOT / "tests" / "js" / "titular.mjs")],
+        input=json.dumps(payload), capture_output=True, text=True, encoding="utf-8", check=True, timeout=120,
+    )
+    return json.loads(run.stdout)
+
+
+def _joined(parts) -> str:
+    return " ".join(p for p in parts if p)
+
+
+def test_veredicto_del_boletin_igual_al_titular_en_los_escenarios_del_titular():
+    out = site_headlines()
+    assert len(out["escenarios"]) == 14
+    differences = []
+    for case in out["escenarios"]:
+        latest = Latest.model_validate(case["data"])
+        now = datetime.fromtimestamp(case["ahora"] / 1000, tz=timezone.utc)
+        want = _joined((case["titular"]["bajo"], case["titular"]["river"]))
+        got = _joined(text.headline(latest, now))
+        if got != want:
+            differences.append(f"{case['nombre']}:\n  sitio:   {want}\n  boletín: {got}")
+    assert not differences, "\n".join(differences)
+    # Los escenarios usan la base de la estimación de transit.yml, que llega al paréntesis de la llegada.
+    links = yaml.safe_load((ROOT / "pipeline" / "config" / "transit.yml").read_text(encoding="utf-8"))
+    basis = {l["from_code"]: l["basis"] for l in links if l.get("use_for_eta") and l.get("to_code") == "210503"}
+    assert out["base"] == basis
+    assert any(basis["47E0522C"] in _joined(c["titular"].values()) for c in out["escenarios"])
+
+
+def test_veredicto_del_boletin_igual_al_titular_en_las_variantes_y_a_varias_horas():
+    links = yaml.safe_load((ROOT / "pipeline" / "config" / "transit.yml").read_text(encoding="utf-8"))
+    basis = {l["from_code"]: l["basis"] for l in links if l.get("use_for_eta") and l.get("to_code") == "210503"}
+    raws = variants()
+    # Las dos estaciones de aguas arriba suben: la llegada nombra la base de cada una.
+    both = deepcopy(raws["subiendo"])
+    by = {s["code"]: s for s in both["stations"]}
+    _rising(by["47E0522C"], 400.0, 600.0)
+    raws["las dos suben"] = both
+    cases, names = [], []
+    for name, raw in raws.items():
+        for s in raw["stations"]:
+            for link in s["downstream"]:
+                link["basis"] = basis.get(s["code"])
+        generated = datetime.fromisoformat(raw["generated_at_utc"].replace("Z", "+00:00"))
+        for hours in HOURS:
+            now = generated + timedelta(hours=hours)
+            for kind, data in (("pipeline", pipeline_at(raw, now)), ("copia sin tocar", raw)):
+                cases.append((data, now))
+                names.append(f"{name}, {hours} h, {kind}")
+    got_site = site_headlines(cases)["casos"]
+    differences, seen = [], set()
+    for name, (data, now), site in zip(names, cases, got_site):
+        want = _joined((site["bajo"], site["river"]))
+        got = _joined(text.headline(Latest.model_validate(data), now))
+        seen.add(want)
+        if got != want:
+            differences.append(f"{name}:\n  sitio:   {want}\n  boletín: {got}")
+    assert not differences, "\n".join(differences)
+    # Que la prueba toque la llegada con una y con dos estaciones y el caso de todo normal.
+    assert any("Desde Puente Ñácara: " in h and "Desde Tambogrande: " in h for h in seen)
+    assert any("con el último dato: " in h for h in seen)

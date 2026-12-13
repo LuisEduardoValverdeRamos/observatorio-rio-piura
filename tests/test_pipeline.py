@@ -117,13 +117,12 @@ def test_latest_fixture_validates_and_renders_bulletin():
     data = json.loads((FIXTURES / "latest.json").read_text(encoding="utf-8"))
     latest = Latest.model_validate(data)
     text = render_bulletin(latest)
-    assert text.startswith("*🌊 OBSERVATORIO RÍO PIURA")
-    assert "Consulta de las 16:36 del 28 nov, hora de Perú. Si tiene más de 3 horas, consulte SENAMHI." in text
-    assert "Puente Eguiguren" in text and "Fuente: SENAMHI" in text
+    assert text.startswith("*🌊 Observatorio Río Piura* · sáb 28 nov · dato de las 16:00")
+    assert "Puente Eguiguren" in text and "Datos de SENAMHI, provisionales." in text
     assert len(text) < 2000
     # Bloques cortos con viñetas, y un titular por río que también sirve para la vista previa del enlace.
     assert "\n• " in text and "\n\n" in text
-    assert headlines(text) == ["Río Piura en la ciudad: NORMAL", "Río Chira en Amotape: ROJO"]
+    assert headlines(text) == ["Río Piura en la ciudad (Puente Eguiguren): NORMAL", "Río Chira en Amotape (Pte. Simón Rodríguez): ROJO"]
 
 
 def test_site_build_expands_shared_parts(tmp_path):

@@ -289,3 +289,7 @@ Misma tarde: la página de Lluvia se reordenó (D54). Luis no veía si 23 mm era
 Al final de la tarde: la lluvia pasó a un mapa de puntos por estación (D55), al estilo del BoM australiano, después de revisar MeteoSwiss, KMI, KNMI, DWD, Yr, Met Office y SMHI. Las coordenadas de las estaciones salieron de una sola consulta al catálogo de SENAMHI.
 
 Noche: Luis pidió nubes en vez de puntos y explicar primero dónde se mide. Tras una revisión de servicios y estudios (D56), la página de Lluvia abre con la red de estaciones y sigue con un mapa de nubes con gotas, encuadre fijo del departamento y botones por zona.
+
+## 2026-12-13 (domingo) — boletín de WhatsApp, rama `boletin`
+
+Se publicó la página de Lluvia con nubes (D56) después de que Luis la revisara en local. Luego se rehízo el boletín de WhatsApp, línea por línea con Luis (D57): el veredicto en la segunda línea con las mismas reglas que el titular del sitio, cada cifra con su unidad, «casi en amarillo», la base de cada hora de llegada, Poechos solo con un informe del día y un pie de tres líneas.
