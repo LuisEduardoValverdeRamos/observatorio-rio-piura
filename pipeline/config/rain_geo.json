@@ -3,7 +3,7 @@
  "daily": {
   "note": "Estaciones de la lluvia diaria de SENAMHI (rain_day) vistas en el historial de data/latest.json; las escribe pipeline/temporada_lluvia.py.",
   "since": "2026-11-27",
-  "until": "2026-12-09",
+  "until": "2026-12-12",
   "codes": [
    "100105",
    "100131",
