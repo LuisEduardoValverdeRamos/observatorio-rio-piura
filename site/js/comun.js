@@ -582,6 +582,15 @@ function bajoSummary(by, data) {
   return `aguas arriba (${names(up).replace(/Puente /g, "")}), caudal normal y sin subir.`;
 }
 
+// Aguas arriba sin nada que decir, el último caso de bajoSummary: Ñácara y Tambogrande con dato al día, sin
+// color, sin subir y sin una crecida reciente que pueda estar en camino. Con esto y el cauce principal bajo los
+// umbrales, el titular de la portada dice solo que los ríos están por debajo de los umbrales.
+function upstreamQuiet(by, data) {
+  const up = UPSTREAM.map((c) => by[c]).filter(Boolean);
+  return up.length > 0 && up.every((s) => isLive(s, data) && !(toneOf(s, data) !== "none" && s.status !== "normal")
+    && s.trend.label !== "subiendo" && passedPeak(s) === null);
+}
+
 function windowText(fromIso, toIso) {
   if (day(fromIso) === day(toIso)) return `el ${day(fromIso)}, entre las ${hour(fromIso)} y las ${hour(toIso)}`;
   return `entre el ${day(fromIso)} a las ${hour(fromIso)} y el ${day(toIso)} a las ${hour(toIso)}`;

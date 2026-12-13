@@ -722,11 +722,12 @@ function worstStation(list, data) {
 
 // Titular del panel, armado solo con reglas que ya usa el sitio: una oración sobre lo que viene hacia el Bajo
 // Piura (bajoSummary, con sus tiempos rotulados como estimación del observatorio), el estado de los ríos
-// Piura y Chira en su cauce principal y la hora de la actualización. Un dato viejo se dice como viejo.
-// Devuelve texto plano: { bajo, river, time }.
+// Piura y Chira en su cauce principal y la hora de la actualización. Un dato viejo se dice como viejo. Con todo
+// normal (aguas arriba sin nada que decir y el cauce principal al día y bajo los umbrales), una sola oración.
+// Devuelve texto plano: { bajo, river, time }; bajo puede ir vacío.
 function headline(data) {
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
-  const bajo = `Hacia el Bajo Piura: ${bajoSummary(by, data)}`;
+  let bajo = `Hacia el Bajo Piura: ${bajoSummary(by, data)}`;
   const all = riverGroups(data).filter((g) => g.rid === "piura" || g.rid === "chira").flatMap((g) => g.list);
   const main = all.filter((s) => s.key);
   const rank = (s) => (s ? LEVEL_RANK[toneOf(s, data)] || 0 : 0);
@@ -747,8 +748,10 @@ function headline(data) {
   else if (upstream) river = "";
   else if (!all.some((s) => isLive(s, data))) river = "Ríos Piura y Chira: sin dato reciente de SENAMHI.";
   else if (trib) river = `Ríos Piura y Chira: ninguna estación del cauce principal sobre un umbral de SENAMHI.${tribText}`;
-  else if (all.filter(hasThresholds).every((s) => isLive(s, data))) river = "Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI.";
-  else {
+  else if (all.filter(hasThresholds).every((s) => isLive(s, data))) {
+    river = "Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI.";
+    if (upstreamQuiet(by, data)) [bajo, river] = ["", "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI."];
+  } else {
     const n = all.filter((s) => hasThresholds(s) && !isLive(s, data)).length;
     river = `Ríos Piura y Chira: ninguna estación con dato reciente sobre un umbral de SENAMHI; ${n} sin dato reciente.`;
   }
@@ -767,7 +770,7 @@ function headline(data) {
 // Titular en el h1 del panel (id="contenido", destino de «Ir al contenido»). Solo se reescribe si cambió.
 function renderHeadline(data) {
   const h = headline(data);
-  const html = `<span class="hl-main">${esc(h.bajo)}${h.river ? ` ${esc(h.river)}` : ""}</span> <span class="hl-time">${esc(h.time)}</span>`;
+  const html = `<span class="hl-main">${[h.bajo, h.river].filter(Boolean).map(esc).join(" ")}</span> <span class="hl-time">${esc(h.time)}</span>`;
   if (state.headline === html) return;
   state.headline = html;
   $("contenido").innerHTML = html;
