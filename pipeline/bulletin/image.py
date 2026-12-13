@@ -8,7 +8,19 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 from pipeline import fmt
-from pipeline.bulletin.text import is_expired_alert, is_old_alert, is_rain_warning, shown_status, status_label
+from pipeline.bulletin.text import (
+    NEAR_PCT,
+    PHONES,
+    is_expired_alert,
+    is_live,
+    is_old_alert,
+    poechos_line,
+    rain_warning_text,
+    rain_warnings,
+    short_label,
+    shown_status,
+    status_label,
+)
 from pipeline.models import Latest, StationState
 
 W, H = 1080, 1350
@@ -55,7 +67,9 @@ def band_lines(s: StationState | None, now: datetime) -> tuple[str, str]:
         return "SIN DATO", "Sin dato en las últimas 72 horas"
     if s.quality == "ok":
         trend = s.trend.label or "sin dato de tendencia"
-        return f"{_status_label(s, now)} · {fmt.value(s.value, s.unit)}", f"Dato de las {fmt.hour(s.time_local)} · {trend}"
+        # «casi en amarillo», como el título del río en el boletín de texto; el color sigue siendo el de SENAMHI.
+        near = f" · casi en {fmt.THRESHOLD_LABEL[s.next_threshold]}" if is_live(s, now) and s.next_threshold and (s.pct_next or 0) >= NEAR_PCT else ""
+        return f"{_status_label(s, now)} · {fmt.value(s.value, s.unit)}", f"Dato de las {fmt.hour(s.time_local)} · {trend}{near}"
     if is_old_alert(s, now):
         return f"{_status_label(s, now)} · {fmt.value(s.value, s.unit)} · SIN DATO RECIENTE", f"Último dato: {_since(s)} · sin dato desde entonces"
     if is_expired_alert(s, now):
@@ -82,10 +96,11 @@ def _band(draw: ImageDraw.ImageDraw, y: int, title: str, s: StationState | None,
 
 
 def _wrapped(draw: ImageDraw.ImageDraw, y: int, text: str, size: int, bold: bool = False, fill=INK) -> int:
-    """Escribe el texto en líneas que caben en el ancho útil y devuelve la y siguiente."""
+    """Escribe el texto en líneas que caben en el ancho útil y devuelve la y siguiente. Solo corta en los espacios
+    comunes: el espacio duro de miles y entre número y unidad («2 000 m³/s») no se corta."""
     font = _font(size, bold)
     line = ""
-    for word in text.split():
+    for word in text.split(" "):
         candidate = f"{line} {word}".strip()
         if line and draw.textlength(candidate, font=font) > W - 2 * MARGIN:
             draw.text((MARGIN, y), line, font=font, fill=fill)
@@ -130,12 +145,11 @@ def render_png(latest: Latest, path: Path) -> None:
         fill=MUTED,
     )
     y = 162
-    rain = [w for w in latest.weather_warnings if is_rain_warning(w.title) and (w.level_code or 0) >= 3]
+    # Los avisos de lluvia como en el boletín de texto: en lenguaje llano y sin número de aviso.
+    rain = rain_warnings(latest)
     if rain:
-        w = rain[0]
-        when = f"del {fmt.short_from_text(w.start)} al {fmt.short_from_text(w.end)}" if w.status == "Próximo" else f"vigente hasta el {fmt.short_from_text(w.end)}"
-        more = f" (y {len(rain) - 1} más)" if len(rain) > 1 else ""
-        y = _wrapped(draw, y, f"Lluvia: aviso N.° {w.number} de SENAMHI{more}, nivel {fmt.warning_level(w.level)}, {when}.", 28, True) + 12
+        text = rain_warning_text(rain)
+        y = _wrapped(draw, y, f"Lluvia: {text[:1].lower()}{text[1:]}.", 28, True) + 12
 
     now = latest.generated_at_utc
     y = _band(draw, y, "Río Piura en la ciudad (Puente Eguiguren)", st.get("210503"), now)
@@ -150,14 +164,17 @@ def render_png(latest: Latest, path: Path) -> None:
     y += 6
     y = _band(draw, y, "Río Chira en Amotape (Puente Simón Rodríguez)", st.get("47E0B1DE"), now)
     text = "El Chira pasa por Sullana y Amotape, no por el Bajo Piura."
-    outflow = next((r for r in (latest.pechp.rows if latest.pechp else []) if r.label == "Poechos: descarga total al Chira"), None)
-    if outflow and outflow.at_07h is not None:
-        text += f" Poechos descargaba {fmt.value(outflow.at_07h, outflow.unit)} al Chira (07:00 del {fmt.short_date(latest.pechp.date)}, PECHP)."
+    # La descarga de Poechos, como en el boletín de texto: solo si la lectura de las 07:00 tiene menos de 24 horas.
+    poechos = poechos_line(latest, now)
+    if poechos:
+        text += f" {poechos}."
     y = _wrapped(draw, y - 8, text, 26) + 24
 
-    phones = [c for c in latest.contacts if c.number in ("115", "116", "105", "106")]
+    phones = [c for c in latest.contacts if c.number in PHONES]
     if phones:
-        y = _wrapped(draw, y, "Emergencias: " + " · ".join(f"{c.number} {c.label}" for c in phones) + ".", 30, True)
+        # Cada teléfono con su nombre en una sola línea («106 SAMU» no se corta).
+        entries = [f"{c.number} {short_label(c.label)}".replace(" ", fmt.NBSP) for c in phones]
+        y = _wrapped(draw, y, "Emergencias: " + " · ".join(entries) + ".", 30, True)
         _wrapped(draw, y + 4, "La alerta y la orden de evacuar las dan su municipalidad o el COER Piura.", 28, True)
 
     sources = "SENAMHI y PECHP" if latest.pechp else "SENAMHI"

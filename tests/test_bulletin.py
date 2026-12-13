@@ -9,8 +9,10 @@ from datetime import datetime
 from pathlib import Path
 
 import yaml
+from PIL import ImageDraw
 
 from pipeline.build_site import open_graph
+from pipeline.bulletin import image
 from pipeline.bulletin.image import band_lines, render_png
 from pipeline.bulletin.text import headline, headlines
 from pipeline.bulletin.text import render_bulletin as _render
@@ -421,3 +423,36 @@ def test_image_renders_with_stale_stations(tmp_path):
     out = tmp_path / "boletin.png"
     render_png(latest, out)
     assert out.stat().st_size > 10_000
+
+
+def _drawn(monkeypatch, latest: Latest, tmp_path) -> list[tuple[float, float, str, float]]:
+    """Textos que dibuja la imagen: (x, y, texto, ancho)."""
+    calls = []
+    original = ImageDraw.ImageDraw.text
+
+    def text(self, xy, txt, *args, font=None, **kwargs):
+        calls.append((xy[0], xy[1], txt, self.textlength(txt, font=font)))
+        return original(self, xy, txt, *args, font=font, **kwargs)
+
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", text)
+    render_png(latest, tmp_path / "boletin.png")
+    return calls
+
+
+def test_image_text_fits_and_matches_the_bulletin(monkeypatch, tmp_path):
+    """Ningún texto de la imagen se sale del ancho ni de la altura, y dice lo mismo que el boletín de texto (avisos de
+    lluvia sin número, «casi en amarillo», teléfonos cortos y Poechos solo con la lectura del día)."""
+    data = json.loads(TODAY.read_text(encoding="utf-8"))
+    data["pechp"]["date"] = "2026-12-13"
+    for latest in (_today(), Latest.model_validate(data), _today({"47E0522C": TAMBO_YELLOW, "47E0B1DE": {"value": 1400.0, "status": "rojo"}})):
+        calls = _drawn(monkeypatch, latest, tmp_path)
+        over = [(x, w, t) for x, y, t, w in calls if x + w > image.W - image.MARGIN + 1 or y > image.H - 30]
+        assert not over, over
+        # El contenido termina antes de las tres líneas del pie.
+        assert max(y for _, y, _, _ in calls[:-3]) + 40 <= calls[-3][1]
+    texts = [t.replace("\xa0", " ") for _, _, t, _ in _drawn(monkeypatch, _today(), tmp_path)]
+    joined = " ".join(texts)
+    assert "Lluvia: aviso de SENAMHI de nivel extremo hasta el 14 dic, y otro del 15" in joined and "N.° 510" not in joined
+    assert "Dato de las 11:00 · bajando · casi en amarillo" in texts
+    assert "105 Policía · 106 SAMU." in joined and "Poechos" not in joined
+    assert "2 000 m³/s al Chira a las 07:00 del 13 dic" in " ".join(t.replace("\xa0", " ") for _, _, t, _ in _drawn(monkeypatch, Latest.model_validate(data), tmp_path))
