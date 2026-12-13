@@ -88,8 +88,8 @@ def test_la_base_de_la_llegada_va_de_transit_yml_a_latest_json():
 def test_el_boletin_del_13_dic_es_el_acordado():
     raw = _render(_today())
     assert raw.replace("\xa0", " ") == (FIXTURES / "boletin_2026-12-13.txt").read_text(encoding="utf-8")
-    # 14 líneas con texto en 18; espacio duro entre número y unidad y en los miles.
-    assert len(raw.rstrip("\n").split("\n")) == 18 and sum(1 for ln in raw.splitlines() if ln.strip()) == 14
+    # 14 líneas con texto en 20 (el pie va en tres párrafos); espacio duro entre número y unidad y en los miles.
+    assert len(raw.rstrip("\n").split("\n")) == 20 and sum(1 for ln in raw.splitlines() if ln.strip()) == 14
     assert "397\xa0m³/s" in raw and "900\xa0m³/s" in raw and "33,1\xa0mm" in raw
 
 
@@ -312,7 +312,8 @@ def test_lluvia_con_la_lista_de_avisos_sin_confirmar():
 # ---------- Pie ----------
 
 def test_pie_en_tres_lineas():
-    footer = render_bulletin(_today()).rstrip("\n").split("\n\n")[-1].splitlines()
+    # Tres párrafos separados por una línea en blanco.
+    footer = render_bulletin(_today()).rstrip("\n").split("\n\n")[-3:]
     assert footer == [
         "☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · "
         "105 Policía · 106 SAMU",

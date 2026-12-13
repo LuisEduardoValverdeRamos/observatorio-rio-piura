@@ -794,9 +794,10 @@ def render_bulletin(latest: Latest) -> str:
     sources = "SENAMHI y PECHP" if poechos_line(latest, now) else "SENAMHI"
     estimates = "Tendencias y llegadas" if any(arrival(by[c], now) for c in UPSTREAM if c in by) else "Tendencias"
     url = latest.project.get("public_url") or latest.project.get("repo_url", "")
-    blocks.append([
-        closing,
-        f"Datos de {sources}, provisionales. {estimates}: estimación del observatorio.",
-        f"Si lo recibe horas después, vea el dato actual: {url}",
-    ])
+    # El pie va en tres párrafos separados por una línea en blanco, para que se lean aparte en WhatsApp.
+    blocks += [
+        [closing],
+        [f"Datos de {sources}, provisionales. {estimates}: estimación del observatorio."],
+        [f"Si lo recibe horas después, vea el dato actual: {url}"],
+    ]
     return "\n\n".join("\n".join(block) for block in blocks) + "\n"
