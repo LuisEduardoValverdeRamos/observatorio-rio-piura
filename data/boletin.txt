@@ -1,26 +1,18 @@
-*🌊 OBSERVATORIO RÍO PIURA*
-13 dic, 12:20 (hora de Perú)
+*🌊 Observatorio Río Piura* · dom 13 dic · dato de las 12:00
+*Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel extremo hasta el 14 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
-🟢 *Río Piura en la ciudad: NORMAL*
-• 418 m³/s, subiendo (dato de las 12:00)
-• Pasa a amarillo desde 900 m³/s
-• Aguas arriba: Puente Ñácara 223 m³/s y Tambogrande 511 m³/s
-• Bajo Piura: no tiene estación. El último punto medido es la ciudad (Puente Eguiguren)
+🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
+• 418 m³/s. Subió 28 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 223 m³/s, y Tambogrande, 511 m³/s, a las 11:00. Puente Ñácara en normal y casi igual que hace 6 horas. Tambogrande en normal y con menos agua que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 418 m³/s
 
-🟢 *Río Chira en Amotape: NORMAL*
-• 591 m³/s, bajando (dato de las 11:00)
-• Pasa a amarillo desde 600 m³/s
-• Poechos descargaba 2 000 m³/s al Chira a las 07:00 del 10 dic (PECHP)
+🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL, casi en amarillo*
+• 591 m³/s, a las 11:00. Bajó 152 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
 
-*Avisos de SENAMHI*
-• Lluvia: aviso N.° 510, nivel extremo, vigente hasta el 14 dic
-• Lluvia: aviso N.° 515, nivel extremo, del 15 dic al 17 dic
-• Mayor lluvia del 12 dic: 33,1 mm en Chulucanas, día extremadamente lluvioso para esa estación según SENAMHI
+🌧️ *Lluvia*
+• Aviso de SENAMHI de nivel extremo hasta el 14 dic, y otro del 15 al 17 dic
+• Ayer (12 dic), 33,1 mm en Chulucanas: un día extremadamente lluvioso para esa estación, según SENAMHI
 
-La alerta y la orden de evacuar las dan su municipalidad o el COER Piura.
-Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 SAMU (urgencias médicas)
-
-Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial.
-Fuente: SENAMHI y PECHP. Datos provisionales.
-Más: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
-Consulta de las 12:20 del 13 dic, hora de Perú. Si tiene más de 3 horas, consulte SENAMHI.
+☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
+Datos de SENAMHI, provisionales. Tendencias: estimación del observatorio.
+Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
