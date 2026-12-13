@@ -417,6 +417,25 @@ Aviso real (copia en Weatherzone): "The Warrego River at Fords Bridge Bywash is 
 - **SISMATE (Perú).** SENAMHI lo usó el 9-ene-2026 para un aviso de lluvias (https://larepublica.pe/sociedad/2026/01/09/por-que-sono-la-alarma-de-sismate-hoy-en-peru-todo-sobre-la-alerta-meteorologica-de-senamhi-atmp-231534). El 20-may-2026 el MTC confirmó "acceso no autorizado y emisión de mensajes falsos del Sismate" (titular en https://elcomercio.pe/noticias/sismate).
 - **Cell broadcast.** "does not require users to subscribe, download apps or have Internet access" (https://wmo.int/resources/wmo-bulletin/wmo-bulletin-vol-74-2-2025/leveraging-common-alerting-protocol-and-cell-broadcast-technology-advancing-early-warnings-all).
 
+## 21. Alertas FEN · Lluvias y quebradas en el norte (Perú, dic-2026)
+
+**Qué es.** Tablero público de los avisos de lluvia y de activación de quebradas de SENAMHI para ciudades de Tumbes a Áncash: https://inberninzon.github.io/alertas-fen/ (código: https://github.com/inberninzon/alertas-fen, creado el 6-dic-2026; el repositorio no dice quién está detrás). Revisado el 13-dic-2026. Es el proyecto más parecido a este, pero no mide ríos: trabaja con avisos y pronósticos por ciudad.
+
+**Cómo funciona** (README y `scripts/actualizar.py`):
+- Corre en GitHub Actions dos veces al día (05:40 y 17:40 de Lima), con corridas de respaldo a las 07:13 y 19:13 «por si GitHub retrasa u omite alguna».
+- Lee la lista de avisos de la web de SENAMHI; si no responde («bloquea IPs de fuera del Perú, como las de GitHub», según su autor), recorre los números de aviso en el GeoServer público `idesep.senamhi.gob.pe` (capa `g_aviso:view_aviso`, con `viewparams=qry:{nro}_{dia}_{anio}`), que sí responde desde GitHub con paciencia: `descargar(url, intentos=3, timeout=90)` y hasta 120 s en las capas grandes. El 13-dic su `alertas.json` venía en `"modo": "geoserver"` y sin errores.
+- Cruza los polígonos de cada día con las ciudades y toma el nivel más alto (verde, amarillo, naranja, rojo).
+- **Activación de quebradas** para las próximas 24 horas: capa `g_acti_quebrada:view_av_activ_qdra` del mismo GeoServer, filtrada por departamento (`cql_filter=nombdep IN (...)`); cada polígono trae `nivel`, `fecha`, `descripcion`, `recomendacion`, `nombprov` y `nombdist`. A cada ciudad le asigna el nivel más alto entre las quebradas a 10 km o menos y cuenta las quebradas con aviso en su provincia. Página oficial: https://www.senamhi.gob.pe/?p=aviso-activacion-quebrada .
+- Suma el pronóstico de lluvia del día de Open-Meteo, marcado como referencial.
+- Correo de alerta (SMTP de Gmail con secretos de Actions) solo si alguna ciudad pasa a naranja o rojo; copia diaria en `data/historico/`; si SENAMHI no responde, termina con error y la página conserva la última versión buena.
+
+**Qué aprender o integrar aquí:**
+1. **Activación de quebradas de SENAMHI** en Avisos y en Bajo Piura (en Piura las quebradas también inundan; la capa trae distrito y recomendación).
+2. **Avisos desde GitHub Actions por el GeoServer**, con tiempos de espera de 90-120 s y reintentos: así los avisos seguirían al día aunque el equipo que sube los datos esté apagado. Los caudales no: salen de `servicios.senamhi.gob.pe`, que no responde desde GitHub (D43).
+3. **Corridas de respaldo** desfasadas en los workflows programados (ya lo hace a su modo `vigilancia.yml`).
+4. **Historial diario** de lo que se publicó (aquí: la lluvia diaria por estación, que hoy solo guarda el último día; D55).
+5. **Correo o canal de alerta** cuando algo pasa a naranja o rojo, con opción de suscripción (hoy solo hay la alerta técnica de sitio desactualizado).
+
 ---
 
 ## Síntesis: qué adopta el observatorio
