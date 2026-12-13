@@ -153,6 +153,9 @@ class TransitLink(BaseModel):
     status: str
     eta_from_local: datetime | None = None
     eta_to_local: datetime | None = None
+    # Base de la estimación en una frase corta (transit.yml), para «(estimación del observatorio: …)». Los
+    # latest.json anteriores al 13-dic-2026 no la traen.
+    basis: str | None = None
 
 
 class PechpRef(BaseModel):

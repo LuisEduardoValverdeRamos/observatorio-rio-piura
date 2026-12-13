@@ -3,14 +3,23 @@
 from __future__ import annotations
 
 import json
+import re
+from datetime import datetime
 from pathlib import Path
+
+import yaml
 
 from pipeline.bulletin.image import band_lines, render_png
 from pipeline.bulletin.text import headlines
 from pipeline.bulletin.text import render_bulletin as _render
 from pipeline.models import Latest
+from pipeline.settings import LIMA, load_yaml_list
+from pipeline.transform import derive
 
 FIXTURES = Path(__file__).parent / "fixtures"
+ROOT = Path(__file__).resolve().parent.parent
+BASIS = {l["from_code"]: l["basis"] for l in yaml.safe_load((ROOT / "pipeline" / "config" / "transit.yml").read_text(encoding="utf-8"))
+         if l.get("use_for_eta") and l.get("to_code") == "210503"}
 
 
 def _latest(changes: dict[str, dict]) -> Latest:
@@ -148,3 +157,14 @@ def test_rain_of_the_day_says_how_senamhi_rates_it():
     ]}
     text = render_bulletin(Latest.model_validate(data))
     assert "Mayor lluvia del 9 dic: 28,9 mm en Chulucanas, día extremadamente lluvioso para esa estación según SENAMHI" in text
+
+
+def test_la_base_de_la_llegada_va_de_transit_yml_a_latest_json():
+    links = load_yaml_list("transit.yml")
+    t = datetime(2026, 12, 13, 10, tzinfo=LIMA)
+    for code in ("47E0415A", "47E0522C"):
+        [link] = derive.downstream(code, links, t)
+        assert link.basis == BASIS[code] and link.model_dump(mode="json")["basis"] == BASIS[code]
+    # Solo los tramos que se usan para la hora de llegada llevan base, sin abreviaturas.
+    assert all(("basis" in link) == bool(link.get("use_for_eta")) for link in links)
+    assert not any(re.search(r"\d h\b", b) for b in BASIS.values())

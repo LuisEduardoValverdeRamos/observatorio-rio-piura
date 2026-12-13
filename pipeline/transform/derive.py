@@ -252,6 +252,7 @@ def downstream(code: str, links: list[dict], time_local: datetime | None) -> lis
                 status=link.get("status", "estimate"),
                 eta_from_local=eta_from,
                 eta_to_local=eta_to,
+                basis=link.get("basis"),
             )
         )
     return result
