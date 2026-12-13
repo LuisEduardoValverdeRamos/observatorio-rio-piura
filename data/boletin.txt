@@ -1,16 +1,16 @@
 *🌊 OBSERVATORIO RÍO PIURA*
-13 dic, 09:20 (hora de Perú)
+13 dic, 10:20 (hora de Perú)
 
 🟢 *Río Piura en la ciudad: NORMAL*
-• 405 m³/s, subiendo (dato de las 09:00)
+• 410 m³/s, subiendo (dato de las 10:00)
 • Pasa a amarillo desde 900 m³/s
-• Aguas arriba: Puente Ñácara 221 m³/s y Tambogrande 585 m³/s, en NORMAL y bajando
+• Aguas arriba: Puente Ñácara 221 m³/s y Tambogrande 546 m³/s, en NORMAL y bajando
 • Bajo Piura: no tiene estación. El último punto medido es la ciudad (Puente Eguiguren)
 
 🟡 *Río Chira en Amotape: AMARILLO*
-• 601 m³/s, bajando (dato de las 09:00)
+• 612 m³/s, bajando (dato de las 10:00)
 • Pasa a naranja desde 1 000 m³/s
-• Pasó el umbral amarillo de SENAMHI y en la consulta de las 09:20 SENAMHI no tenía un aviso de ríos vigente para esta estación
+• Pasó el umbral amarillo de SENAMHI y en la consulta de las 10:20 SENAMHI no tenía un aviso de ríos vigente para esta estación
 • Poechos descargaba 2 000 m³/s al Chira a las 07:00 del 10 dic (PECHP)
 
 *Avisos de SENAMHI*
@@ -24,4 +24,4 @@ Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía Nacional · 106 S
 Tendencias y tiempos de llegada: estimaciones del observatorio, no pronóstico oficial.
 Fuente: SENAMHI y PECHP. Datos provisionales.
 Más: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
-Consulta de las 09:20 del 13 dic, hora de Perú. Si tiene más de 3 horas, consulte SENAMHI.
+Consulta de las 10:20 del 13 dic, hora de Perú. Si tiene más de 3 horas, consulte SENAMHI.
