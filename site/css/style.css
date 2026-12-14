@@ -228,7 +228,8 @@ th:last-child, td:last-child { padding-right: 0; }
 /* ---------- Barra superior (todas las páginas) ---------- */
 /* Dos filas: la barra (marca, «EN VIVO», «Qué hacer y teléfonos», modo y «Más») y, en las páginas con datos,
    la línea de la hora (data-updated, renderHeader en comun.js), la única explicación de la hora en cada página. */
-.topbar { position: relative; z-index: 40; background: var(--surface); border-bottom: 1px solid var(--line); }
+/* La línea de abajo va en el azul de la marca, como el pie: separa la barra del contenido. */
+.topbar { position: relative; z-index: 40; background: var(--surface); border-bottom: 2px solid var(--brand); }
 .topbar-row { display: flex; align-items: center; gap: 24px; height: 64px; padding: 0 24px; }
 .brand { display: flex; align-items: center; gap: 16px; text-decoration: none; color: var(--ink); min-width: 0; }
 .brand:hover { color: var(--ink); }
