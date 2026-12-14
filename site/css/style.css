@@ -339,7 +339,12 @@ html:not(.js) .guide-btn { display: none; }
 @media (max-width: 479px) { .guide-box { padding: 8px 16px 16px; } }
 
 /* ---------- Pie ---------- */
-footer { container-type: inline-size; background: var(--surface-2); border-top: 1px solid var(--line); color: var(--ink-2); font-size: 12px; line-height: 16px; }
+/* Pie en el azul de la marca, para separarlo del contenido de cada página. Los tokens se redefinen dentro del
+   pie y los usan sus textos, enlaces y botones; contraste de 7,2 a 12,8 con el fondo, en claro y en oscuro. */
+footer { --ink: #f1f5f8; --ink-2: #d3dee7; --muted: #a9bccb; --link: #b6dafa; --focus: #b6dafa; --line: #2a4a63; --line-2: #4a6a85; --surface: #15384f;
+  container-type: inline-size; background: #0f2e44; color: var(--ink-2); font-size: 12px; line-height: 16px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) footer { --surface: #173149; --line: #27425a; --line-2: #3d5c77; background: #10283a; } }
+:root[data-theme="dark"] footer { --surface: #173149; --line: #27425a; --line-2: #3d5c77; background: #10283a; }
 footer .wrap { padding-top: 16px; padding-bottom: 16px; }
 footer p { margin: 0 0 8px; }
 footer a { color: var(--link); }
@@ -1269,6 +1274,8 @@ main.wrap > #revisados, main.wrap > #datos { margin-top: 48px; padding-top: 24px
 
 @media print {
   .topbar .live, .topbar .theme-btn, .topbar .menu, .share, .skip, .tabs, .foot-cols, .foot-bar { display: none; }
+  /* Al imprimir no sale el fondo azul: el aviso del pie va en tinta oscura sobre el papel. */
+  footer { --ink: #12202b; --ink-2: #3a4955; --link: #0f5fa6; --line: #cdd5dc; background: none; }
 }
 
 /* Sin animaciones si el sistema lo pide: sin pulso, sin halo, sin brillo, sin entradas. */
