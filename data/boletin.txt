@@ -1,18 +1,17 @@
-*🌊 Observatorio Río Piura* · lun 14 dic · dato de las 07:00
-*Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel extremo hasta el 14 dic: la lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · lun 14 dic · dato de las 14:00
+*Hacia el Bajo Piura: aguas arriba (Ñácara y Tambogrande), caudal normal y sin subir. Río Chira: naranja en Puente Simón Rodríguez (Amotape). Rige un aviso de lluvias de nivel extremo hasta el 14 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 214 m³/s. Bajó 49 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 196 m³/s, y Tambogrande, 358 m³/s. Puente Ñácara en normal y casi igual que hace 6 horas. Tambogrande en normal y con menos agua que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 214 m³/s
+• 178 m³/s. Bajó 41 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 194 m³/s, y Tambogrande, 351 m³/s, a las 13:00. Los dos en normal y casi igual que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 178 m³/s
 
-🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL, casi en amarillo*
-• 586 m³/s. Bajó 86 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
-• SENAMHI tiene un aviso amarillo para esta estación (N.° 1923)
+🟠 *Río Chira en Amotape (Puente Simón Rodríguez): NARANJA, casi en rojo*
+• 1 214 m³/s. Subió 629 m³/s en las últimas 6 horas. El rojo empieza en 1 300 m³/s
+• SENAMHI tiene un aviso naranja para esta estación (N.° 1926)
 
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel extremo hasta el 14 dic, y otro del 15 al 17 dic
-• Última hora (07:00): lluvia débil en la sierra; la mayor, 1,1 mm en Canchaque
 • Ayer (13 dic), 6,1 mm en Puente Ñacara (Chulucanas): la mayor del día
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
