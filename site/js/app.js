@@ -263,7 +263,7 @@ function upstreamCard(s, data, withTime) {
   const tone = toneOf(s, data), old = isOldAlert(s, data), badge = alertBadge(s, data);
   let line;
   if (isLive(s, data)) {
-    const trend = s.trend && s.trend.label ? ` · <span class="trend">${s.trend.label}${icon(TREND_ICON[s.trend.label], "s")}</span>` : "";
+    const trend = s.trend && s.trend.label ? `<span class="bp-sep"> · </span><span class="trend">${s.trend.label}${icon(TREND_ICON[s.trend.label], "s")}</span>` : "";
     line = `${val(s.value, s.unit)}${badge ? "" : ` · ${stateOf(s, data).label.toLowerCase()}`}${trend}`;
   } else if (s.value !== null && s.time_local) {
     line = `sin dato reciente, último ${val(s.value, s.unit)} ${atTime(s.time_local)}`;
@@ -271,7 +271,7 @@ function upstreamCard(s, data, withTime) {
     line = "sin dato en 72 horas";
   }
   // La hora va junto al nombre, como en el encabezado: una línea más por tarjeta tapaba pueblos del mapa.
-  const time = withTime && isLive(s, data) ? ` <span class="bp-chip-t">· dato ${ofTime(s.time_local)}</span>` : "";
+  const time = withTime && isLive(s, data) ? `<span class="bp-sep"> · </span><span class="bp-chip-t">dato ${ofTime(s.time_local)}</span>` : "";
   return `<p class="bp-chip${badge ? " alert" : ""}${old ? " old" : ""}" data-tone="${tone}"><span><strong>${esc(s.name)}</strong>${time}</span>${badge}<span class="bp-chip-v">${line}</span></p>`;
 }
 
@@ -313,7 +313,7 @@ function renderUpstream(by, data) {
   const list = UPSTREAM.map((c) => by[c]).filter(Boolean);
   const times = new Set(list.map((s) => (isLive(s, data) ? new Date(s.time_local).getTime() : NaN)));
   const shared = list.length > 0 && list.every((s) => isLive(s, data)) && times.size === 1 ? list[0].time_local : null;
-  $("h-up").innerHTML = `Viene de aguas arriba${shared ? ` · <span class="bp-up-t">dato ${ofTime(shared)}</span>` : ""}`;
+  $("h-up").innerHTML = `Viene de aguas arriba${shared ? `<span class="bp-sep"> · </span><span class="bp-up-t">dato ${ofTime(shared)}</span>` : ""}`;
   $("bajo-up").innerHTML = list.map((s) => upstreamCard(s, data, !shared)).join("");
 
   const notes = list.map((s) => {

@@ -906,6 +906,10 @@ h3.spaced, h2.spaced { margin-top: 48px; }
   .bp-up .bp-up-h { width: calc(100% * 160 / var(--cards)); margin-bottom: 3px; }
   .bp-up .bp-chip { margin-bottom: 3px; padding: 2px 6px; }
   .bp-up .bp-badge.chip { padding: 0 4px; line-height: 1.25; }
+  /* En las tarjetas angostas, la hora del encabezado y la tendencia van en su propia línea: así ninguna línea
+     termina en «·». */
+  .bp-up .bp-sep { display: none; }
+  .bp-up .bp-up-t, .bp-up .bp-chip-t, .bp-up .trend { display: flex; }
   .bp-tip-m { display: none !important; }
 }
 /* Con 1440 px o más: riel de 400 y nombres de pueblos y puntos 15 % más grandes. El mapa tiene el mismo alto que con

@@ -51,16 +51,16 @@ test("aguas arriba: «dato de las HH:MM» en el encabezado si es la misma hora, 
   c.global.document.getElementById = (id) => ids[id] || null;
   const run = (data) => c.with({ data }, "renderUpstream(Object.fromEntries(data.stations.map((s) => [s.code, s])), data)");
   run(datos());
-  assert.equal(ids["h-up"].innerHTML, 'Viene de aguas arriba · <span class="bp-up-t">dato de las 10:00</span>');
+  assert.equal(ids["h-up"].innerHTML, 'Viene de aguas arriba<span class="bp-sep"> · </span><span class="bp-up-t">dato de las 10:00</span>');
   assert.doesNotMatch(ids["bajo-up"].innerHTML, /bp-chip-t/);
   run(datos({ tambo: { hace: 2 } }));
   assert.equal(ids["h-up"].innerHTML, "Viene de aguas arriba");
-  assert.match(ids["bajo-up"].innerHTML, /<strong>Puente Ñácara<\/strong> <span class="bp-chip-t">· dato de las 10:00<\/span>/);
-  assert.match(ids["bajo-up"].innerHTML, /<strong>Tambogrande<\/strong> <span class="bp-chip-t">· dato de las 09:00<\/span>/);
+  assert.match(ids["bajo-up"].innerHTML, /<strong>Puente Ñácara<\/strong><span class="bp-sep"> · <\/span><span class="bp-chip-t">dato de las 10:00<\/span>/);
+  assert.match(ids["bajo-up"].innerHTML, /<strong>Tambogrande<\/strong><span class="bp-sep"> · <\/span><span class="bp-chip-t">dato de las 09:00<\/span>/);
   // Una sin dato reciente: el encabezado sin hora, la otra con la suya y la vieja con la hora en su línea.
   run(datos({ tambo: { hace: 12 } }));
   assert.equal(ids["h-up"].innerHTML, "Viene de aguas arriba");
-  assert.match(ids["bajo-up"].innerHTML, /<strong>Puente Ñácara<\/strong> <span class="bp-chip-t">· dato de las 10:00<\/span>/);
+  assert.match(ids["bajo-up"].innerHTML, /<strong>Puente Ñácara<\/strong><span class="bp-sep"> · <\/span><span class="bp-chip-t">dato de las 10:00<\/span>/);
   assert.match(ids["bajo-up"].innerHTML, /<strong>Tambogrande<\/strong><\/span><span class="bp-chip-v">sin dato reciente/);
 });
 
@@ -73,12 +73,12 @@ test("aguas arriba: en amarillo, naranja o rojo, todo el borde y la etiqueta con
   };
   const normal = card({});
   assert.match(normal, /^<p class="bp-chip" data-tone="normal">/);
-  assert.match(normal, new RegExp(`300${NB}m³/s · normal · <span class="trend">estable`));
+  assert.match(normal, new RegExp(`300${NB}m³/s · normal<span class="bp-sep"> · </span><span class="trend">estable`));
   assert.doesNotMatch(normal, /bp-badge/);
   const naranja = card({ value: 905, status: "naranja", trend: "subiendo" });
   assert.match(naranja, /^<p class="bp-chip alert" data-tone="naranja">/);
   assert.match(naranja, /<span class="chip s-o bp-badge"><svg [^>]*><use href="#i-triangle-alert"\/><\/svg>NARANJA<\/span>/);
-  assert.match(naranja, new RegExp(`<span class="bp-chip-v">905${NB}m³/s · <span class="trend">subiendo`));
+  assert.match(naranja, new RegExp(`<span class="bp-chip-v">905${NB}m³/s<span class="bp-sep"> · </span><span class="trend">subiendo`));
   assert.doesNotMatch(naranja, / · naranja/);
   assert.match(card({ value: 1200, status: "rojo" }), /<span class="chip s-r bp-badge">.*ROJO<\/span>/);
   // Último dato en color sin dato reciente: borde y etiqueta punteados, la hora del último dato en la línea.
