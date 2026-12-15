@@ -70,6 +70,72 @@ class RainStationConfig(BaseModel):
     lon: float
 
 
+class PlaceRainStation(BaseModel):
+    """Estación de lluvia de un lugar de «Mi zona». scope: «distrito» si está en el distrito; «zona», si es de su zona
+    de rain_zones.yml. km: distancia en línea recta al punto del lugar (cálculo propio)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: str
+    name: str
+    network: Literal["horaria", "diaria"]
+    scope: Literal["distrito", "zona"]
+    km: float
+    senamhi_district: str | None = None
+    same_as: str | None = Field(None, description="Código de otra estación del mismo sitio: no contar dos veces su lluvia.")
+
+
+class PlaceRavine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    fact: str
+    source: str
+
+
+class PlaceINEI(BaseModel):
+    """Registro de INEI del lugar: la capital del distrito o el centro poblado (capa ig_centropoblado)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    code: str = Field(pattern=r"^\d{10}$")
+
+
+class Place(BaseModel):
+    """Un lugar de «Mi zona» (pipeline/config/places.json, D61). sources: la fuente de cada campo."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    name: str
+    kind: Literal["distrito", "centro poblado"]
+    district: str
+    province: str
+    ubigeo: str = Field(pattern=r"^20\d{4}$", description="Ubigeo de INEI del distrito (el del lugar o el que lo contiene).")
+    aliases: list[str] = []
+    inei: PlaceINEI
+    rain_zone: str | None
+    river_station: str | None
+    upstream: list[str] = []
+    reservoir: str | None = None
+    pechp: list[str] = []
+    rain_stations: list[PlaceRainStation] = []
+    ravines: list[PlaceRavine] = []
+    impacts_anchor: str | None = None
+    bajo_piura_card: bool = False
+    lat: float = Field(ge=-6.4, le=-4.0)
+    lon: float = Field(ge=-81.4, le=-79.1)
+    sources: dict[str, str]
+
+
+class PlacesConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    note: str
+    places: list[Place]
+
+
 class Config(BaseModel):
     rivers: list[RiverConfig]
     stations: list[StationConfig]

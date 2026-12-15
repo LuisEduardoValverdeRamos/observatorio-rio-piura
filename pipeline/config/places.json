@@ -1,0 +1,2764 @@
+{
+ "note": "Lugares de «Mi zona» (D61): distritos y centros poblados que la persona puede buscar, con su distrito (ubigeo de INEI), su zona de lluvia (rain_zones.yml), su río de referencia (stations.yml) y su punto. Cada campo lleva su fuente en sources. «Cálculo propio» y «elección del observatorio» se dicen así. Lo valida tests/test_places.py con PlacesConfig (pipeline/models.py).",
+ "places": [
+  {
+   "id": "piura",
+   "name": "Piura",
+   "kind": "distrito",
+   "district": "Piura",
+   "province": "Piura",
+   "ubigeo": "200101",
+   "aliases": [],
+   "inei": {
+    "name": "PIURA",
+    "code": "2001010001"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "P-5.1753_-80.6165",
+     "name": "Miraflores",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 2.7,
+     "senamhi_district": "CASTILLA"
+    },
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 8.4,
+     "senamhi_district": "CATACAOS"
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 8.4,
+     "senamhi_district": "CATACAOS",
+     "same_as": "105063"
+    },
+    {
+     "code": "105012",
+     "name": "Bernal",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 31.2,
+     "senamhi_district": "BERNAL"
+    },
+    {
+     "code": "105105",
+     "name": "Chusis",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 42.0,
+     "senamhi_district": "SECHURA"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#ciudad",
+   "bajo_piura_card": false,
+   "lat": -5.1971,
+   "lon": -80.6267,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «PIURA»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "La ciudad tiene su estación: Puente Eguiguren (stations.yml, segmento «Ciudad»). Aguas arriba, las estaciones clave del mismo río en orden de flujo (stations.yml, order) y con tiempos de tránsito en transit.yml: Tambogrande y Puente Ñácara.",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «ciudad» (título: Ciudad de Piura, Castilla y Veintiséis de Octubre); nombrado en el título de la zona",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Piura»"
+   }
+  },
+  {
+   "id": "castilla",
+   "name": "Castilla",
+   "kind": "distrito",
+   "district": "Castilla",
+   "province": "Piura",
+   "ubigeo": "200104",
+   "aliases": [],
+   "inei": {
+    "name": "CASTILLA",
+    "code": "2001040001"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "P-5.1753_-80.6165",
+     "name": "Miraflores",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 3.0
+    }
+   ],
+   "ravines": [
+    {
+     "name": "El Gallo (Tacalá)",
+     "fact": "2017: flujos que inundaron viviendas en Tacalá (INGEMMET A6787, p. 116-117); faja marginal ANA R.D. 2620-2015",
+     "source": "VERIFICADO en docs/quebradas.md §2.1 y §3.3"
+    },
+    {
+     "name": "Alto El Gallo",
+     "fact": "faja marginal ANA R.D. 1080-2022",
+     "source": "VERIFICADO en docs/quebradas.md §2.1"
+    },
+    {
+     "name": "Terela",
+     "fact": "2017: flujo de lodo que interceptó la carretera (INGEMMET A6787, p. 115); 2023: «Se activó la quebrada natural de Terela» (INDECI IE 763, p. 29)",
+     "source": "VERIFICADO en docs/quebradas.md §3.3 y §3.4"
+    },
+    {
+     "name": "Chapayra",
+     "fact": "2017: flujo de lodo y agua que cruzó la carretera (INGEMMET A6787, p. 116)",
+     "source": "VERIFICADO en docs/quebradas.md §3.3"
+    },
+    {
+     "name": "San Rafael y La Obrilla (torrentera)",
+     "fact": "2017: flujos de lodo y arena por una torrentera seca (INGEMMET A6787, p. 115)",
+     "source": "VERIFICADO en docs/quebradas.md §3.3"
+    }
+   ],
+   "impacts_anchor": "impactos.html#ciudad",
+   "bajo_piura_card": false,
+   "lat": -5.2015,
+   "lon": -80.6228,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «CASTILLA»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "La ciudad tiene su estación: Puente Eguiguren (stations.yml, segmento «Ciudad»). Aguas arriba, las estaciones clave del mismo río en orden de flujo (stations.yml, order) y con tiempos de tránsito en transit.yml: Tambogrande y Puente Ñácara.",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "ravines": "docs/quebradas.md (ver marca de cada hecho)",
+    "impacts_anchor": "impacts.yml, zona «ciudad» (título: Ciudad de Piura, Castilla y Veintiséis de Octubre); nombrado en el título de la zona",
+    "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: capital CASTILLA (2001040001)"
+   }
+  },
+  {
+   "id": "veintiseis-de-octubre",
+   "name": "Veintiséis de Octubre",
+   "kind": "distrito",
+   "district": "Veintiséis de Octubre",
+   "province": "Piura",
+   "ubigeo": "200115",
+   "aliases": [
+    "San Martín"
+   ],
+   "inei": {
+    "name": "SAN MARTIN",
+    "code": "2001150001"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "P-5.1753_-80.6165",
+     "name": "Miraflores",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 6.9,
+     "senamhi_district": "CASTILLA"
+    },
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 7.4,
+     "senamhi_district": "CATACAOS"
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 7.4,
+     "senamhi_district": "CATACAOS",
+     "same_as": "105063"
+    },
+    {
+     "code": "105012",
+     "name": "Bernal",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 31.3,
+     "senamhi_district": "BERNAL"
+    },
+    {
+     "code": "105105",
+     "name": "Chusis",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 41.3,
+     "senamhi_district": "SECHURA"
+    }
+   ],
+   "ravines": [
+    {
+     "name": "Pajaritos",
+     "fact": "faja marginal ANA R.D. 2369-2018, 1432-2021 y 0667-2022; punto crítico «De Pajarito» (ANA, 2025, peligro alto)",
+     "source": "VERIFICADO en docs/quebradas.md §2.1"
+    }
+   ],
+   "impacts_anchor": "impactos.html#ciudad",
+   "bajo_piura_card": false,
+   "lat": -5.1793,
+   "lon": -80.6782,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «VEINTISEIS DE OCTUBRE»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI ig_centropoblado (nombre de la capital) y analysis/mapa/build_map.py (rótulos del Bajo Piura); elección del observatorio para la búsqueda",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "La ciudad tiene su estación: Puente Eguiguren (stations.yml, segmento «Ciudad»). Aguas arriba, las estaciones clave del mismo río en orden de flujo (stations.yml, order) y con tiempos de tránsito en transit.yml: Tambogrande y Puente Ñácara.",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "ravines": "docs/quebradas.md (ver marca de cada hecho)",
+    "impacts_anchor": "impacts.yml, zona «ciudad» (título: Ciudad de Piura, Castilla y Veintiséis de Octubre); nombrado en el título de la zona",
+    "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: capital SAN MARTIN (2001150001)"
+   }
+  },
+  {
+   "id": "catacaos",
+   "name": "Catacaos",
+   "kind": "distrito",
+   "district": "Catacaos",
+   "province": "Piura",
+   "ubigeo": "200105",
+   "aliases": [],
+   "inei": {
+    "name": "CATACAOS",
+    "code": "2001050001"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 2.3
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 2.3,
+     "same_as": "105063"
+    }
+   ],
+   "ravines": [
+    {
+     "name": "Quebradas secas de Cumbibirá y Buenos Aires",
+     "fact": "2017: las lluvias «reactivaron quebradas secas» y cortaron el tránsito entre poblados (INGEMMET A6787, p. 114)",
+     "source": "VERIFICADO en docs/quebradas.md §3.3"
+    }
+   ],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": true,
+   "lat": -5.2655,
+   "lon": -80.6761,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «CATACAOS»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "ravines": "docs/quebradas.md (ver marca de cada hecho)",
+    "impacts_anchor": "impacts.yml, zona «bajo-piura»; nombrado en el título de la zona y en las filas de 2002, 2017 y 2023",
+    "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Catacaos»"
+   }
+  },
+  {
+   "id": "cura-mori",
+   "name": "Cura Mori",
+   "kind": "distrito",
+   "district": "Cura Mori",
+   "province": "Piura",
+   "ubigeo": "200107",
+   "aliases": [
+    "Cucungará"
+   ],
+   "inei": {
+    "name": "CUCUNGARA",
+    "code": "2001070001"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 8.5,
+     "senamhi_district": "CATACAOS"
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 8.5,
+     "senamhi_district": "CATACAOS",
+     "same_as": "105063"
+    },
+    {
+     "code": "P-5.1753_-80.6165",
+     "name": "Miraflores",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 16.9,
+     "senamhi_district": "CASTILLA"
+    },
+    {
+     "code": "105012",
+     "name": "Bernal",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 17.2,
+     "senamhi_district": "BERNAL"
+    },
+    {
+     "code": "105105",
+     "name": "Chusis",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 28.2,
+     "senamhi_district": "SECHURA"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": true,
+   "lat": -5.3203,
+   "lon": -80.6637,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «CURA MORI»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI ig_centropoblado (nombre de la capital) y analysis/mapa/build_map.py (rótulos del Bajo Piura); elección del observatorio para la búsqueda",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-piura»; nombrado en el título y en las filas de 1998, 2002 y 2017 (Cucungará)",
+    "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Cucungará»"
+   }
+  },
+  {
+   "id": "el-tallan",
+   "name": "El Tallán",
+   "kind": "distrito",
+   "district": "El Tallán",
+   "province": "Piura",
+   "ubigeo": "200108",
+   "aliases": [
+    "Sinchao"
+   ],
+   "inei": {
+    "name": "SINCHAO",
+    "code": "2001080001"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105012",
+     "name": "Bernal",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 8.4,
+     "senamhi_district": "BERNAL"
+    },
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 18.0,
+     "senamhi_district": "CATACAOS"
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 18.0,
+     "senamhi_district": "CATACAOS",
+     "same_as": "105063"
+    },
+    {
+     "code": "105105",
+     "name": "Chusis",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 19.6,
+     "senamhi_district": "SECHURA"
+    },
+    {
+     "code": "P-5.1753_-80.6165",
+     "name": "Miraflores",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 26.8,
+     "senamhi_district": "CASTILLA"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": true,
+   "lat": -5.4092,
+   "lon": -80.6814,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «EL TALLAN»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI ig_centropoblado (nombre de la capital) y analysis/mapa/build_map.py (rótulos del Bajo Piura); elección del observatorio para la búsqueda",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-piura»; nombrado en el título y en las filas de 1998, 2002 y 2017",
+    "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Sinchao»"
+   }
+  },
+  {
+   "id": "la-arena",
+   "name": "La Arena",
+   "kind": "distrito",
+   "district": "La Arena",
+   "province": "Piura",
+   "ubigeo": "200109",
+   "aliases": [],
+   "inei": {
+    "name": "LA ARENA",
+    "code": "2001090001"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 11.5,
+     "senamhi_district": "CATACAOS"
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 11.5,
+     "senamhi_district": "CATACAOS",
+     "same_as": "105063"
+    },
+    {
+     "code": "105012",
+     "name": "Bernal",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 12.4,
+     "senamhi_district": "BERNAL"
+    },
+    {
+     "code": "P-5.1753_-80.6165",
+     "name": "Miraflores",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 21.6,
+     "senamhi_district": "CASTILLA"
+    },
+    {
+     "code": "105105",
+     "name": "Chusis",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 23.0,
+     "senamhi_district": "SECHURA"
+    }
+   ],
+   "ravines": [
+    {
+     "name": "Quebrada de Santa Rosa de Chochoya",
+     "fact": "2017: quebrada seca reactivada con flujos de lodo (INGEMMET A6787, p. 114)",
+     "source": "VERIFICADO en docs/quebradas.md §3.3"
+    }
+   ],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": false,
+   "lat": -5.3466,
+   "lon": -80.7109,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «LA ARENA»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "ravines": "docs/quebradas.md (ver marca de cada hecho)",
+    "impacts_anchor": "impacts.yml, zona «bajo-piura»; nombrado en el título y en la fila de 1998",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «La Arena»"
+   }
+  },
+  {
+   "id": "la-union",
+   "name": "La Unión",
+   "kind": "distrito",
+   "district": "La Unión",
+   "province": "Piura",
+   "ubigeo": "200110",
+   "aliases": [],
+   "inei": {
+    "name": "LA UNION",
+    "code": "2001100001"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105012",
+     "name": "Bernal",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 5.5,
+     "senamhi_district": "BERNAL"
+    },
+    {
+     "code": "105105",
+     "name": "Chusis",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 15.6,
+     "senamhi_district": "SECHURA"
+    },
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 18.7,
+     "senamhi_district": "CATACAOS"
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 18.7,
+     "senamhi_district": "CATACAOS",
+     "same_as": "105063"
+    },
+    {
+     "code": "P-5.1753_-80.6165",
+     "name": "Miraflores",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 29.0,
+     "senamhi_district": "CASTILLA"
+    }
+   ],
+   "ravines": [
+    {
+     "name": "Torrenteras de Yapato-Tablazo; quebradas El Parque, Elías Fernández, Yapato 1 y Yapato 2",
+     "fact": "2017: dos torrenteras atraviesan el poblado (INGEMMET A6787, p. 115); puntos críticos de ANA (2018)",
+     "source": "VERIFICADO en docs/quebradas.md §2.1 y §3.3"
+    }
+   ],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": false,
+   "lat": -5.4044,
+   "lon": -80.7439,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «LA UNION»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "ravines": "docs/quebradas.md (ver marca de cada hecho)",
+    "impacts_anchor": "impacts.yml, zona «bajo-piura»; nombrado en el título de la zona",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «La Unión»"
+   }
+  },
+  {
+   "id": "las-lomas",
+   "name": "Las Lomas",
+   "kind": "distrito",
+   "district": "Las Lomas",
+   "province": "Piura",
+   "ubigeo": "200111",
+   "aliases": [],
+   "inei": {
+    "name": "LAS LOMAS",
+    "code": "2001110001"
+   },
+   "rain_zone": "chira-alto",
+   "river_station": "47E0F2D4",
+   "upstream": [],
+   "reservoir": "San Lorenzo",
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "104084",
+     "name": "Partidor",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 10.1
+    },
+    {
+     "code": "47E0E1A2",
+     "name": "Bocatoma Chipillico",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 15.2
+    },
+    {
+     "code": "47E0F2D4",
+     "name": "Lagartera",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 20.7
+    },
+    {
+     "code": "P-4.7285_-80.0696",
+     "name": "Lagartera",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 20.7,
+     "same_as": "47E0F2D4"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "bajo_piura_card": false,
+   "lat": -4.6499,
+   "lon": -80.2393,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «LAS LOMAS»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Las Lomas es de la provincia de Piura, pero su zona de lluvia es Alto Chira (rain_zones.yml). La estación de SENAMHI que stations.yml ubica en Las Lomas es Lagartera (río Chipillico, sin umbral oficial). No se verificó si el pueblo queda aguas abajo de Lagartera.",
+    "reservoir": "stations.yml (reservoirs: SAN LORENZO, cuenca Chira); CLAUDE.md §3 (subcuenca Chipillico, reservorio San Lorenzo); nombre como en stations.yml (reservoirs[].label) y en latest.json (reservoirs[].name)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: capital LAS LOMAS (2001110001)"
+   }
+  },
+  {
+   "id": "tambogrande",
+   "name": "Tambogrande",
+   "kind": "distrito",
+   "district": "Tambogrande",
+   "province": "Piura",
+   "ubigeo": "200114",
+   "aliases": [
+    "Tambo Grande"
+   ],
+   "inei": {
+    "name": "TAMBO GRANDE",
+    "code": "2001140001"
+   },
+   "rain_zone": "piura-alto",
+   "river_station": "47E0522C",
+   "upstream": [
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Tambogrande"
+   ],
+   "rain_stations": [
+    {
+     "code": "47E0522C",
+     "name": "Tambogrande",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.6
+    }
+   ],
+   "ravines": [
+    {
+     "name": "Carneros (Malingas)",
+     "fact": "2023: «la activación de la quebrada Carneros obligó a la población local a utilizar botes» (Mongabay, 23-mar-2023)",
+     "source": "VERIFICADO (prensa) en docs/quebradas.md §3.4"
+    }
+   ],
+   "impacts_anchor": "impactos.html#medio-piura",
+   "bajo_piura_card": false,
+   "lat": -4.9353,
+   "lon": -80.3424,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «TAMBO GRANDE»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI ig_centropoblado (nombre de la capital) y analysis/mapa/build_map.py (rótulos del Bajo Piura); elección del observatorio para la búsqueda",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Tiene su estación: Tambogrande (stations.yml). Aguas arriba, la estación clave Puente Ñácara (transit.yml: Ñácara → Tambogrande).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "ravines": "docs/quebradas.md (ver marca de cada hecho)",
+    "impacts_anchor": "impacts.yml, zona «medio-piura» (Tambogrande y Medio Piura); nombrado en el título de la zona",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Tambogrande»"
+   }
+  },
+  {
+   "id": "chulucanas",
+   "name": "Chulucanas",
+   "kind": "distrito",
+   "district": "Chulucanas",
+   "province": "Morropón",
+   "ubigeo": "200401",
+   "aliases": [],
+   "inei": {
+    "name": "CHULUCANAS",
+    "code": "2004010001"
+   },
+   "rain_zone": "piura-alto",
+   "river_station": "47E0415A",
+   "upstream": [
+    "47E08444",
+    "47E074C0",
+    "47E067B6"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Ñácara"
+   ],
+   "rain_stations": [
+    {
+     "code": "472F6540",
+     "name": "Chulucanas",
+     "network": "horaria",
+     "scope": "distrito",
+     "km": 1.6
+    },
+    {
+     "code": "105070",
+     "name": "Chulucanas",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 1.6
+    },
+    {
+     "code": "472F6540",
+     "name": "Chulucanas",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 1.6,
+     "same_as": "105070"
+    },
+    {
+     "code": "P-5.1084_-80.1695",
+     "name": "Chulucanas",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 1.6,
+     "same_as": "105070"
+    },
+    {
+     "code": "47E0415A",
+     "name": "Puente Ñácara",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 2.2
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "bajo_piura_card": false,
+   "lat": -5.0965,
+   "lon": -80.1609,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «CHULUCANAS»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Puente Ñácara está en Chulucanas (stations.yml, place). Aguas arriba no hay estación clave: van las tres del mismo río con order menor en stations.yml (San Pedro, Hacienda Barrios, Salitral), ninguna con umbral salvo Salitral (nivel).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Chulucanas»"
+   }
+  },
+  {
+   "id": "morropon",
+   "name": "Morropón",
+   "kind": "distrito",
+   "district": "Morropón",
+   "province": "Morropón",
+   "ubigeo": "200405",
+   "aliases": [],
+   "inei": {
+    "name": "MORROPON",
+    "code": "2004050001"
+   },
+   "rain_zone": "piura-alto",
+   "river_station": "47E067B6",
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "472F7636",
+     "name": "Morropón",
+     "network": "horaria",
+     "scope": "distrito",
+     "km": 1.1
+    },
+    {
+     "code": "105106",
+     "name": "Morropón",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 1.1
+    },
+    {
+     "code": "P-5.1947_-79.9711",
+     "name": "Morropón",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 1.2,
+     "same_as": "105106"
+    },
+    {
+     "code": "47E08444",
+     "name": "San Pedro",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 12.6
+    },
+    {
+     "code": "P-5.0795_-80.0162",
+     "name": "San Pedro",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 12.6,
+     "same_as": "47E08444"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "bajo_piura_card": false,
+   "lat": -5.1843,
+   "lon": -79.9717,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «MORROPON»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Salitral (47E067B6), por decisión de Luis del 15-dic-2026 (D61). Morropón no tiene estación sobre el río Piura en su distrito: la de San Pedro (47E08444) está en el distrito según SENAMHI, pero en el río Charanal y sin umbral. Salitral es la estación del río Piura aguas arriba (stations.yml, order 1; nivel, con umbral de respaldo). El pueblo está a unos 5 km del eje del río en OpenStreetMap (cálculo propio). Aguas abajo está Puente Ñácara.",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Morropón»"
+   }
+  },
+  {
+   "id": "sullana",
+   "name": "Sullana",
+   "kind": "distrito",
+   "district": "Sullana",
+   "province": "Sullana",
+   "ubigeo": "200601",
+   "aliases": [],
+   "inei": {
+    "name": "SULLANA",
+    "code": "2006010001"
+   },
+   "rain_zone": "bajo-chira",
+   "river_station": "47E0B1DE",
+   "upstream": [
+    "47E09732",
+    "47E9177A"
+   ],
+   "reservoir": "Poechos",
+   "pechp": [
+    "Poechos: descarga total al Chira",
+    "Río Chira en la presa Sullana"
+   ],
+   "rain_stations": [
+    {
+     "code": "104079",
+     "name": "Mallares",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 6.6,
+     "senamhi_district": "MARCAVELICA"
+    },
+    {
+     "code": "47E0B1DE",
+     "name": "Puente Simón Rodríguez",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 36.9,
+     "senamhi_district": "AMOTAPE"
+    },
+    {
+     "code": "104090",
+     "name": "La Esperanza",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 41.4,
+     "senamhi_district": "COLAN"
+    },
+    {
+     "code": "104014",
+     "name": "Pananga",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 41.8,
+     "senamhi_district": "MARCAVELICA"
+    }
+   ],
+   "ravines": [
+    {
+     "name": "Cieneguilla y Cola del Alacrán",
+     "fact": "10-11 dic 2026: crecida en la ciudad de Sullana (El Peruano, 11-dic-2026, citando al COEN)",
+     "source": "VERIFICADO en docs/quebradas.md §3.5"
+    },
+    {
+     "name": "Bella Vista, Cieneguillo, Cola de Alacrán",
+     "fact": "inundación por activación de quebradas, sin año (SENAMHI, Inventario de eventos de inundaciones, p. 32)",
+     "source": "VERIFICADO en docs/quebradas.md §3.6"
+    }
+   ],
+   "impacts_anchor": "impactos.html#bajo-chira",
+   "bajo_piura_card": false,
+   "lat": -4.8901,
+   "lon": -80.6874,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «SULLANA»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Referencia del Chira: Puente Simón Rodríguez (stations.yml, reference_station del Chira; impacts.yml, zona bajo-chira). Ojo: el distrito está aguas arriba de la estación (impacts.yml: «allí el agua pasó antes de llegar a ella»); lo que viene: La Ardilla (entrada a Poechos), El Ciruelo y la descarga de Poechos (PECHP).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "reservoir": "stations.yml (reservoirs); impacts.yml: «El Chira está regulado por Poechos»; nombre como en stations.yml (reservoirs[].label) y en latest.json (reservoirs[].name)",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "ravines": "docs/quebradas.md (ver marca de cada hecho)",
+    "impacts_anchor": "impacts.yml, zona «bajo-chira»; nombrado en el título y en las filas de 1983 y 1998",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Sullana»"
+   }
+  },
+  {
+   "id": "bellavista",
+   "name": "Bellavista",
+   "kind": "distrito",
+   "district": "Bellavista",
+   "province": "Sullana",
+   "ubigeo": "200602",
+   "aliases": [],
+   "inei": {
+    "name": "BELLAVISTA",
+    "code": "2006020001"
+   },
+   "rain_zone": "bajo-chira",
+   "river_station": "47E0B1DE",
+   "upstream": [
+    "47E09732",
+    "47E9177A"
+   ],
+   "reservoir": "Poechos",
+   "pechp": [
+    "Poechos: descarga total al Chira",
+    "Río Chira en la presa Sullana"
+   ],
+   "rain_stations": [
+    {
+     "code": "104079",
+     "name": "Mallares",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 7.2,
+     "senamhi_district": "MARCAVELICA"
+    },
+    {
+     "code": "47E0B1DE",
+     "name": "Puente Simón Rodríguez",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 37.7,
+     "senamhi_district": "AMOTAPE"
+    },
+    {
+     "code": "104014",
+     "name": "Pananga",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 41.9,
+     "senamhi_district": "MARCAVELICA"
+    },
+    {
+     "code": "104090",
+     "name": "La Esperanza",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 42.2,
+     "senamhi_district": "COLAN"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-chira",
+   "bajo_piura_card": false,
+   "lat": -4.8901,
+   "lon": -80.6802,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «BELLAVISTA»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, zona bajo-chira, agregada por decisión de Luis del 15-dic-2026 (D61): Bellavista es un enclave del distrito de Sullana (en los límites de INEI, un hueco del polígono de Sullana)",
+    "river_station": "Referencia del Chira: Puente Simón Rodríguez (stations.yml, reference_station del Chira; impacts.yml, zona bajo-chira). Ojo: el distrito está aguas arriba de la estación (impacts.yml: «allí el agua pasó antes de llegar a ella»); lo que viene: La Ardilla (entrada a Poechos), El Ciruelo y la descarga de Poechos (PECHP).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "reservoir": "stations.yml (reservoirs); impacts.yml: «El Chira está regulado por Poechos»; nombre como en stations.yml (reservoirs[].label) y en latest.json (reservoirs[].name)",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-chira»; elección del observatorio: sin hecho propio; enclave de la ciudad de Sullana",
+    "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: capital BELLAVISTA (2006020001)"
+   }
+  },
+  {
+   "id": "ignacio-escudero",
+   "name": "Ignacio Escudero",
+   "kind": "distrito",
+   "district": "Ignacio Escudero",
+   "province": "Sullana",
+   "ubigeo": "200603",
+   "aliases": [
+    "San Jacinto"
+   ],
+   "inei": {
+    "name": "SAN JACINTO",
+    "code": "2006030001"
+   },
+   "rain_zone": "bajo-chira",
+   "river_station": "47E0B1DE",
+   "upstream": [
+    "47E09732",
+    "47E9177A"
+   ],
+   "reservoir": "Poechos",
+   "pechp": [
+    "Poechos: descarga total al Chira",
+    "Río Chira en la presa Sullana"
+   ],
+   "rain_stations": [
+    {
+     "code": "104079",
+     "name": "Mallares",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 15.3,
+     "senamhi_district": "MARCAVELICA"
+    },
+    {
+     "code": "47E0B1DE",
+     "name": "Puente Simón Rodríguez",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 16.8,
+     "senamhi_district": "AMOTAPE"
+    },
+    {
+     "code": "104090",
+     "name": "La Esperanza",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 22.3,
+     "senamhi_district": "COLAN"
+    },
+    {
+     "code": "104014",
+     "name": "Pananga",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 39.4,
+     "senamhi_district": "MARCAVELICA"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-chira",
+   "bajo_piura_card": false,
+   "lat": -4.846,
+   "lon": -80.873,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «IGNACIO ESCUDERO»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI ig_centropoblado (nombre de la capital) y analysis/mapa/build_map.py (rótulos del Bajo Piura); elección del observatorio para la búsqueda",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Referencia del Chira: Puente Simón Rodríguez (stations.yml, reference_station del Chira; impacts.yml, zona bajo-chira). Ojo: el distrito está aguas arriba de la estación (impacts.yml: «allí el agua pasó antes de llegar a ella»); lo que viene: La Ardilla (entrada a Poechos), El Ciruelo y la descarga de Poechos (PECHP).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "reservoir": "stations.yml (reservoirs); impacts.yml: «El Chira está regulado por Poechos»; nombre como en stations.yml (reservoirs[].label) y en latest.json (reservoirs[].name)",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-chira»; fila de 1983",
+    "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: capital SAN JACINTO (2006030001)"
+   }
+  },
+  {
+   "id": "marcavelica",
+   "name": "Marcavelica",
+   "kind": "distrito",
+   "district": "Marcavelica",
+   "province": "Sullana",
+   "ubigeo": "200605",
+   "aliases": [],
+   "inei": {
+    "name": "MARCAVELICA",
+    "code": "2006050001"
+   },
+   "rain_zone": "bajo-chira",
+   "river_station": "47E0B1DE",
+   "upstream": [
+    "47E09732",
+    "47E9177A"
+   ],
+   "reservoir": "Poechos",
+   "pechp": [
+    "Poechos: descarga total al Chira",
+    "Río Chira en la presa Sullana"
+   ],
+   "rain_stations": [
+    {
+     "code": "104079",
+     "name": "Mallares",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 4.6
+    },
+    {
+     "code": "104014",
+     "name": "Pananga",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 40.7
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-chira",
+   "bajo_piura_card": false,
+   "lat": -4.8817,
+   "lon": -80.7036,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «MARCAVELICA»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Referencia del Chira: Puente Simón Rodríguez (stations.yml, reference_station del Chira; impacts.yml, zona bajo-chira). Ojo: el distrito está aguas arriba de la estación (impacts.yml: «allí el agua pasó antes de llegar a ella»); lo que viene: La Ardilla (entrada a Poechos), El Ciruelo y la descarga de Poechos (PECHP).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "reservoir": "stations.yml (reservoirs); impacts.yml: «El Chira está regulado por Poechos»; nombre como en stations.yml (reservoirs[].label) y en latest.json (reservoirs[].name)",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-chira»; título y filas de 1983 y 2023",
+    "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: capital MARCAVELICA (2006050001)"
+   }
+  },
+  {
+   "id": "miguel-checa",
+   "name": "Miguel Checa",
+   "kind": "distrito",
+   "district": "Miguel Checa",
+   "province": "Sullana",
+   "ubigeo": "200606",
+   "aliases": [
+    "Sojo"
+   ],
+   "inei": {
+    "name": "SOJO",
+    "code": "2006060001"
+   },
+   "rain_zone": "bajo-chira",
+   "river_station": "47E0B1DE",
+   "upstream": [
+    "47E09732",
+    "47E9177A"
+   ],
+   "reservoir": "Poechos",
+   "pechp": [
+    "Poechos: descarga total al Chira",
+    "Río Chira en la presa Sullana"
+   ],
+   "rain_stations": [
+    {
+     "code": "104079",
+     "name": "Mallares",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 10.1,
+     "senamhi_district": "MARCAVELICA"
+    },
+    {
+     "code": "47E0B1DE",
+     "name": "Puente Simón Rodríguez",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 22.9,
+     "senamhi_district": "AMOTAPE"
+    },
+    {
+     "code": "104090",
+     "name": "La Esperanza",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 27.3,
+     "senamhi_district": "COLAN"
+    },
+    {
+     "code": "104014",
+     "name": "Pananga",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 43.4,
+     "senamhi_district": "MARCAVELICA"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-chira",
+   "bajo_piura_card": false,
+   "lat": -4.9003,
+   "lon": -80.8147,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «MIGUEL CHECA»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI ig_centropoblado (nombre de la capital) y analysis/mapa/build_map.py (rótulos del Bajo Piura); elección del observatorio para la búsqueda",
+    "rain_zone": "rain_zones.yml, zona bajo-chira, agregada por decisión de Luis del 15-dic-2026 (D61): impacts.yml (zona bajo-chira, fila de 2023) nombra a Miguel Checa entre los distritos con desborde del Chira",
+    "river_station": "Referencia del Chira: Puente Simón Rodríguez (stations.yml, reference_station del Chira; impacts.yml, zona bajo-chira). Ojo: el distrito está aguas arriba de la estación (impacts.yml: «allí el agua pasó antes de llegar a ella»); lo que viene: La Ardilla (entrada a Poechos), El Ciruelo y la descarga de Poechos (PECHP).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "reservoir": "stations.yml (reservoirs); impacts.yml: «El Chira está regulado por Poechos»; nombre como en stations.yml (reservoirs[].label) y en latest.json (reservoirs[].name)",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-chira»; fila de 2023",
+    "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: capital SOJO (2006060001)"
+   }
+  },
+  {
+   "id": "querecotillo",
+   "name": "Querecotillo",
+   "kind": "distrito",
+   "district": "Querecotillo",
+   "province": "Sullana",
+   "ubigeo": "200607",
+   "aliases": [],
+   "inei": {
+    "name": "QUERECOTILLO",
+    "code": "2006070001"
+   },
+   "rain_zone": "bajo-chira",
+   "river_station": "47E0B1DE",
+   "upstream": [
+    "47E09732",
+    "47E9177A"
+   ],
+   "reservoir": "Poechos",
+   "pechp": [
+    "Poechos: descarga total al Chira",
+    "Río Chira en la presa Sullana"
+   ],
+   "rain_stations": [
+    {
+     "code": "104079",
+     "name": "Mallares",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 9.8,
+     "senamhi_district": "MARCAVELICA"
+    },
+    {
+     "code": "104014",
+     "name": "Pananga",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 37.3,
+     "senamhi_district": "MARCAVELICA"
+    },
+    {
+     "code": "47E0B1DE",
+     "name": "Puente Simón Rodríguez",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 41.4,
+     "senamhi_district": "AMOTAPE"
+    },
+    {
+     "code": "104090",
+     "name": "La Esperanza",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 46.4,
+     "senamhi_district": "COLAN"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-chira",
+   "bajo_piura_card": false,
+   "lat": -4.84,
+   "lon": -80.649,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «QUERECOTILLO»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Referencia del Chira: Puente Simón Rodríguez (stations.yml, reference_station del Chira; impacts.yml, zona bajo-chira). Ojo: el distrito está aguas arriba de la estación (impacts.yml: «allí el agua pasó antes de llegar a ella»); lo que viene: La Ardilla (entrada a Poechos), El Ciruelo y la descarga de Poechos (PECHP).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "reservoir": "stations.yml (reservoirs); impacts.yml: «El Chira está regulado por Poechos»; nombre como en stations.yml (reservoirs[].label) y en latest.json (reservoirs[].name)",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-chira»; título y filas de 1983 y 2023",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Querecotillo»"
+   }
+  },
+  {
+   "id": "salitral-sullana",
+   "name": "Salitral",
+   "kind": "distrito",
+   "district": "Salitral",
+   "province": "Sullana",
+   "ubigeo": "200608",
+   "aliases": [],
+   "inei": {
+    "name": "SALITRAL",
+    "code": "2006080001"
+   },
+   "rain_zone": "bajo-chira",
+   "river_station": "47E0B1DE",
+   "upstream": [
+    "47E09732",
+    "47E9177A"
+   ],
+   "reservoir": "Poechos",
+   "pechp": [
+    "Poechos: descarga total al Chira",
+    "Río Chira en la presa Sullana"
+   ],
+   "rain_stations": [
+    {
+     "code": "104079",
+     "name": "Mallares",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 6.1,
+     "senamhi_district": "MARCAVELICA"
+    },
+    {
+     "code": "47E0B1DE",
+     "name": "Puente Simón Rodríguez",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 37.8,
+     "senamhi_district": "AMOTAPE"
+    },
+    {
+     "code": "104014",
+     "name": "Pananga",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 38.3,
+     "senamhi_district": "MARCAVELICA"
+    },
+    {
+     "code": "104090",
+     "name": "La Esperanza",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 42.6,
+     "senamhi_district": "COLAN"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-chira",
+   "bajo_piura_card": false,
+   "lat": -4.8569,
+   "lon": -80.6808,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «SALITRAL»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, zona bajo-chira, agregada por decisión de Luis del 15-dic-2026 (D61): CLAUDE.md §3 e impacts.yml (filas de 1983 y 2023) ponen a Salitral en el Bajo Chira",
+    "river_station": "Referencia del Chira: Puente Simón Rodríguez (stations.yml, reference_station del Chira; impacts.yml, zona bajo-chira). Ojo: el distrito está aguas arriba de la estación (impacts.yml: «allí el agua pasó antes de llegar a ella»); lo que viene: La Ardilla (entrada a Poechos), El Ciruelo y la descarga de Poechos (PECHP).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "reservoir": "stations.yml (reservoirs); impacts.yml: «El Chira está regulado por Poechos»; nombre como en stations.yml (reservoirs[].label) y en latest.json (reservoirs[].name)",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-chira»; filas de 1983 y 2023",
+    "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: capital SALITRAL (2006080001)"
+   }
+  },
+  {
+   "id": "la-huaca",
+   "name": "La Huaca",
+   "kind": "distrito",
+   "district": "La Huaca",
+   "province": "Paita",
+   "ubigeo": "200505",
+   "aliases": [],
+   "inei": {
+    "name": "LA HUACA",
+    "code": "2005050001"
+   },
+   "rain_zone": "bajo-chira",
+   "river_station": "47E0B1DE",
+   "upstream": [
+    "47E09732",
+    "47E9177A"
+   ],
+   "reservoir": "Poechos",
+   "pechp": [
+    "Poechos: descarga total al Chira",
+    "Río Chira en la presa Sullana"
+   ],
+   "rain_stations": [
+    {
+     "code": "47E0B1DE",
+     "name": "Puente Simón Rodríguez",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 7.4,
+     "senamhi_district": "AMOTAPE"
+    },
+    {
+     "code": "104090",
+     "name": "La Esperanza",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 11.0,
+     "senamhi_district": "COLAN"
+    },
+    {
+     "code": "104079",
+     "name": "Mallares",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 25.8,
+     "senamhi_district": "MARCAVELICA"
+    },
+    {
+     "code": "104014",
+     "name": "Pananga",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 50.1,
+     "senamhi_district": "MARCAVELICA"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-chira",
+   "bajo_piura_card": false,
+   "lat": -4.9102,
+   "lon": -80.9613,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «LA HUACA»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Referencia del Chira: Puente Simón Rodríguez (stations.yml, reference_station del Chira; impacts.yml, zona bajo-chira). Ojo: el distrito está aguas arriba de la estación (impacts.yml: «allí el agua pasó antes de llegar a ella»); lo que viene: La Ardilla (entrada a Poechos), El Ciruelo y la descarga de Poechos (PECHP).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "reservoir": "stations.yml (reservoirs); impacts.yml: «El Chira está regulado por Poechos»; nombre como en stations.yml (reservoirs[].label) y en latest.json (reservoirs[].name)",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-chira»; título y filas de 1983, 1998 y 2023",
+    "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: capital LA HUACA (2005050001)"
+   }
+  },
+  {
+   "id": "tamarindo",
+   "name": "Tamarindo",
+   "kind": "distrito",
+   "district": "Tamarindo",
+   "province": "Paita",
+   "ubigeo": "200506",
+   "aliases": [],
+   "inei": {
+    "name": "TAMARINDO",
+    "code": "2005060001"
+   },
+   "rain_zone": "bajo-chira",
+   "river_station": "47E0B1DE",
+   "upstream": [
+    "47E09732",
+    "47E9177A"
+   ],
+   "reservoir": "Poechos",
+   "pechp": [
+    "Poechos: descarga total al Chira",
+    "Río Chira en la presa Sullana"
+   ],
+   "rain_stations": [
+    {
+     "code": "47E0B1DE",
+     "name": "Puente Simón Rodríguez",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 4.9,
+     "senamhi_district": "AMOTAPE"
+    },
+    {
+     "code": "104090",
+     "name": "La Esperanza",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 10.4,
+     "senamhi_district": "COLAN"
+    },
+    {
+     "code": "104079",
+     "name": "Mallares",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 26.8,
+     "senamhi_district": "MARCAVELICA"
+    },
+    {
+     "code": "104014",
+     "name": "Pananga",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 47.9,
+     "senamhi_district": "MARCAVELICA"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-chira",
+   "bajo_piura_card": false,
+   "lat": -4.8783,
+   "lon": -80.9759,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «TAMARINDO»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Referencia del Chira: Puente Simón Rodríguez (stations.yml, reference_station del Chira; impacts.yml, zona bajo-chira). Ojo: el distrito está aguas arriba de la estación (impacts.yml: «allí el agua pasó antes de llegar a ella»); lo que viene: La Ardilla (entrada a Poechos), El Ciruelo y la descarga de Poechos (PECHP).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "reservoir": "stations.yml (reservoirs); impacts.yml: «El Chira está regulado por Poechos»; nombre como en stations.yml (reservoirs[].label) y en latest.json (reservoirs[].name)",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-chira»; título y filas de 1983, 1998 y 2023",
+    "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: capital TAMARINDO (2005060001)"
+   }
+  },
+  {
+   "id": "amotape",
+   "name": "Amotape",
+   "kind": "distrito",
+   "district": "Amotape",
+   "province": "Paita",
+   "ubigeo": "200502",
+   "aliases": [],
+   "inei": {
+    "name": "AMOTAPE",
+    "code": "2005020001"
+   },
+   "rain_zone": "bajo-chira",
+   "river_station": "47E0B1DE",
+   "upstream": [
+    "47E09732",
+    "47E9177A"
+   ],
+   "reservoir": "Poechos",
+   "pechp": [
+    "Poechos: descarga total al Chira",
+    "Río Chira en la presa Sullana"
+   ],
+   "rain_stations": [
+    {
+     "code": "47E0B1DE",
+     "name": "Puente Simón Rodríguez",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.6
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-chira",
+   "bajo_piura_card": false,
+   "lat": -4.8815,
+   "lon": -81.015,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «AMOTAPE»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "La estación de referencia del Chira está en Amotape (stations.yml). Referencia del Chira: Puente Simón Rodríguez (stations.yml; impacts.yml, zona bajo-chira). El distrito está junto a la estación o aguas abajo; aguas arriba: La Ardilla, El Ciruelo y la descarga de Poechos (PECHP).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "reservoir": "stations.yml (reservoirs); impacts.yml: «El Chira está regulado por Poechos»; nombre como en stations.yml (reservoirs[].label) y en latest.json (reservoirs[].name)",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-chira»; título y filas de 1983, 1998 y 2023",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Amotape»"
+   }
+  },
+  {
+   "id": "arenal",
+   "name": "Arenal",
+   "kind": "distrito",
+   "district": "Arenal",
+   "province": "Paita",
+   "ubigeo": "200503",
+   "aliases": [
+    "El Arenal"
+   ],
+   "inei": {
+    "name": "ARENAL",
+    "code": "2005030001"
+   },
+   "rain_zone": "bajo-chira",
+   "river_station": "47E0B1DE",
+   "upstream": [
+    "47E09732",
+    "47E9177A"
+   ],
+   "reservoir": "Poechos",
+   "pechp": [
+    "Poechos: descarga total al Chira",
+    "Río Chira en la presa Sullana"
+   ],
+   "rain_stations": [
+    {
+     "code": "47E0B1DE",
+     "name": "Puente Simón Rodríguez",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 0.8,
+     "senamhi_district": "AMOTAPE"
+    },
+    {
+     "code": "104090",
+     "name": "La Esperanza",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 5.6,
+     "senamhi_district": "COLAN"
+    },
+    {
+     "code": "104079",
+     "name": "Mallares",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 32.4,
+     "senamhi_district": "MARCAVELICA"
+    },
+    {
+     "code": "104014",
+     "name": "Pananga",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 51.7,
+     "senamhi_district": "MARCAVELICA"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-chira",
+   "bajo_piura_card": false,
+   "lat": -4.8835,
+   "lon": -81.0264,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «ARENAL»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI ig_centropoblado (nombre de la capital) y analysis/mapa/build_map.py (rótulos del Bajo Piura); elección del observatorio para la búsqueda",
+    "rain_zone": "rain_zones.yml, zona bajo-chira, agregada por decisión de Luis del 15-dic-2026 (D61): impacts.yml (zona bajo-chira, filas de 1998 y 2023) nombra El Arenal",
+    "river_station": "Referencia del Chira: Puente Simón Rodríguez (stations.yml; impacts.yml, zona bajo-chira). El distrito está junto a la estación o aguas abajo; aguas arriba: La Ardilla, El Ciruelo y la descarga de Poechos (PECHP).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "reservoir": "stations.yml (reservoirs); impacts.yml: «El Chira está regulado por Poechos»; nombre como en stations.yml (reservoirs[].label) y en latest.json (reservoirs[].name)",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-chira»; filas de 1998 y 2023 (El Arenal)",
+    "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: capital ARENAL (2005030001)"
+   }
+  },
+  {
+   "id": "vichayal",
+   "name": "Vichayal",
+   "kind": "distrito",
+   "district": "Vichayal",
+   "province": "Paita",
+   "ubigeo": "200507",
+   "aliases": [
+    "San Felipe de Vichayal"
+   ],
+   "inei": {
+    "name": "SAN FELIPE DE VICHAYAL",
+    "code": "2005070001"
+   },
+   "rain_zone": "bajo-chira",
+   "river_station": "47E0B1DE",
+   "upstream": [
+    "47E09732",
+    "47E9177A"
+   ],
+   "reservoir": "Poechos",
+   "pechp": [
+    "Poechos: descarga total al Chira",
+    "Río Chira en la presa Sullana"
+   ],
+   "rain_stations": [
+    {
+     "code": "47E0B1DE",
+     "name": "Puente Simón Rodríguez",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 6.1,
+     "senamhi_district": "AMOTAPE"
+    },
+    {
+     "code": "104090",
+     "name": "La Esperanza",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 6.5,
+     "senamhi_district": "COLAN"
+    },
+    {
+     "code": "104079",
+     "name": "Mallares",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 37.4,
+     "senamhi_district": "MARCAVELICA"
+    },
+    {
+     "code": "104014",
+     "name": "Pananga",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 53.4,
+     "senamhi_district": "MARCAVELICA"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-chira",
+   "bajo_piura_card": false,
+   "lat": -4.8643,
+   "lon": -81.073,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «VICHAYAL»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI ig_centropoblado (nombre de la capital) y analysis/mapa/build_map.py (rótulos del Bajo Piura); elección del observatorio para la búsqueda",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Referencia del Chira: Puente Simón Rodríguez (stations.yml; impacts.yml, zona bajo-chira). El distrito está junto a la estación o aguas abajo; aguas arriba: La Ardilla, El Ciruelo y la descarga de Poechos (PECHP).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "reservoir": "stations.yml (reservoirs); impacts.yml: «El Chira está regulado por Poechos»; nombre como en stations.yml (reservoirs[].label) y en latest.json (reservoirs[].name)",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-chira»; título y filas de 1998, 2023 (dique 1020)",
+    "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: capital SAN FELIPE DE VICHAYAL (2005070001)"
+   }
+  },
+  {
+   "id": "colan",
+   "name": "Colán",
+   "kind": "distrito",
+   "district": "Colán",
+   "province": "Paita",
+   "ubigeo": "200504",
+   "aliases": [
+    "San Lucas de Colán"
+   ],
+   "inei": {
+    "name": "SAN LUCAS (PUEBLO NUEVO DE COLAN)",
+    "code": "2005040001"
+   },
+   "rain_zone": "bajo-chira",
+   "river_station": "47E0B1DE",
+   "upstream": [
+    "47E09732",
+    "47E9177A"
+   ],
+   "reservoir": "Poechos",
+   "pechp": [
+    "Poechos: descarga total al Chira",
+    "Río Chira en la presa Sullana"
+   ],
+   "rain_stations": [
+    {
+     "code": "104090",
+     "name": "La Esperanza",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 2.3
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-chira",
+   "bajo_piura_card": false,
+   "lat": -4.9007,
+   "lon": -81.0564,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «COLAN»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI ig_centropoblado (nombre de la capital) y analysis/mapa/build_map.py (rótulos del Bajo Piura); elección del observatorio para la búsqueda",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Referencia del Chira: Puente Simón Rodríguez (stations.yml; impacts.yml, zona bajo-chira). El distrito está junto a la estación o aguas abajo; aguas arriba: La Ardilla, El Ciruelo y la descarga de Poechos (PECHP).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "reservoir": "stations.yml (reservoirs); impacts.yml: «El Chira está regulado por Poechos»; nombre como en stations.yml (reservoirs[].label) y en latest.json (reservoirs[].name)",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-chira»; título y filas de 1983 y 2023 (La Bocana de Colán)",
+    "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: capital SAN LUCAS (PUEBLO NUEVO DE COLAN) (2005040001)"
+   }
+  },
+  {
+   "id": "paita",
+   "name": "Paita",
+   "kind": "distrito",
+   "district": "Paita",
+   "province": "Paita",
+   "ubigeo": "200501",
+   "aliases": [],
+   "inei": {
+    "name": "PAITA",
+    "code": "2005010001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "bajo_piura_card": false,
+   "lat": -5.0852,
+   "lon": -81.1137,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «PAITA»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "river_station": "Sin estación de referencia: queda fuera del Bajo Chira, por decisión de Luis del 15-dic-2026 (D61).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Paita»",
+    "rain_zone": "Sin zona por decisión de Luis del 15-dic-2026 (D61): rain_zones.yml no la incluye, impacts.yml no tiene hechos de Paita y el pueblo está en la costa, a 20,5 km del eje del Chira (cálculo propio sobre analysis/mapa/geometria.json)"
+   }
+  },
+  {
+   "id": "sechura",
+   "name": "Sechura",
+   "kind": "distrito",
+   "district": "Sechura",
+   "province": "Sechura",
+   "ubigeo": "200801",
+   "aliases": [],
+   "inei": {
+    "name": "SECHURA",
+    "code": "2008010001"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105105",
+     "name": "Chusis",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 3.5
+    }
+   ],
+   "ravines": [
+    {
+     "name": "(sin nombre)",
+     "fact": "2017: una quebrada cortó la carretera Sechura-Bayóvar (INDECI, Compendio 2017, p. 28)",
+     "source": "VERIFICADO en docs/quebradas.md §3.3"
+    }
+   ],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": false,
+   "lat": -5.5575,
+   "lon": -80.8223,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «SECHURA»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara. Sechura queda al final del tramo sin estación («124 km sin estación hasta el mar», D58).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "ravines": "docs/quebradas.md (ver marca de cada hecho)",
+    "impacts_anchor": "impacts.yml, zona «bajo-piura»; fila de 2002 (86 damnificados) y vacíos de 2017",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Sechura»"
+   }
+  },
+  {
+   "id": "bellavista-de-la-union",
+   "name": "Bellavista de la Unión",
+   "kind": "distrito",
+   "district": "Bellavista de la Unión",
+   "province": "Sechura",
+   "ubigeo": "200802",
+   "aliases": [
+    "Bellavista"
+   ],
+   "inei": {
+    "name": "BELLAVISTA",
+    "code": "2008020001"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105012",
+     "name": "Bernal",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 2.1,
+     "senamhi_district": "BERNAL"
+    },
+    {
+     "code": "105105",
+     "name": "Chusis",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 11.5,
+     "senamhi_district": "SECHURA"
+    },
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 22.9,
+     "senamhi_district": "CATACAOS"
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 22.9,
+     "senamhi_district": "CATACAOS",
+     "same_as": "105063"
+    },
+    {
+     "code": "P-5.1753_-80.6165",
+     "name": "Miraflores",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 33.1,
+     "senamhi_district": "CASTILLA"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": false,
+   "lat": -5.4406,
+   "lon": -80.7551,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «BELLAVISTA DE LA UNION»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI ig_centropoblado (nombre de la capital) y analysis/mapa/build_map.py (rótulos del Bajo Piura); elección del observatorio para la búsqueda",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara. Sechura queda al final del tramo sin estación («124 km sin estación hasta el mar», D58).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-piura»; solo en los vacíos de la zona",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Bellavista»"
+   }
+  },
+  {
+   "id": "bernal",
+   "name": "Bernal",
+   "kind": "distrito",
+   "district": "Bernal",
+   "province": "Sechura",
+   "ubigeo": "200803",
+   "aliases": [],
+   "inei": {
+    "name": "BERNAL",
+    "code": "2008030001"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105012",
+     "name": "Bernal",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.9
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": false,
+   "lat": -5.4629,
+   "lon": -80.7424,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «BERNAL»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara. Sechura queda al final del tramo sin estación («124 km sin estación hasta el mar», D58).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-piura»; fila de 2002 (5 895 damnificados) y vacíos de 2017",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Bernal»"
+   }
+  },
+  {
+   "id": "cristo-nos-valga",
+   "name": "Cristo Nos Valga",
+   "kind": "distrito",
+   "district": "Cristo Nos Valga",
+   "province": "Sechura",
+   "ubigeo": "200804",
+   "aliases": [
+    "San Cristo"
+   ],
+   "inei": {
+    "name": "SAN CRISTO",
+    "code": "2008040001"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105012",
+     "name": "Bernal",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 4.3,
+     "senamhi_district": "BERNAL"
+    },
+    {
+     "code": "105105",
+     "name": "Chusis",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 8.8,
+     "senamhi_district": "SECHURA"
+    },
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 28.1,
+     "senamhi_district": "CATACAOS"
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 28.1,
+     "senamhi_district": "CATACAOS",
+     "same_as": "105063"
+    },
+    {
+     "code": "P-5.1753_-80.6165",
+     "name": "Miraflores",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 37.8,
+     "senamhi_district": "CASTILLA"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": false,
+   "lat": -5.4936,
+   "lon": -80.7411,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «CRISTO NOS VALGA»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI ig_centropoblado (nombre de la capital) y analysis/mapa/build_map.py (rótulos del Bajo Piura); elección del observatorio para la búsqueda",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara. Sechura queda al final del tramo sin estación («124 km sin estación hasta el mar», D58).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-piura»; fila de 2002 (3 852 damnificados)",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «San Cristo»"
+   }
+  },
+  {
+   "id": "vice",
+   "name": "Vice",
+   "kind": "distrito",
+   "district": "Vice",
+   "province": "Sechura",
+   "ubigeo": "200805",
+   "aliases": [],
+   "inei": {
+    "name": "VICE",
+    "code": "2008050001"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105012",
+     "name": "Bernal",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 5.1,
+     "senamhi_district": "BERNAL"
+    },
+    {
+     "code": "105105",
+     "name": "Chusis",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 12.5,
+     "senamhi_district": "SECHURA"
+    },
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 21.8,
+     "senamhi_district": "CATACAOS"
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 21.8,
+     "senamhi_district": "CATACAOS",
+     "same_as": "105063"
+    },
+    {
+     "code": "P-5.1753_-80.6165",
+     "name": "Miraflores",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 32.4,
+     "senamhi_district": "CASTILLA"
+    }
+   ],
+   "ravines": [
+    {
+     "name": "Quebradas Cautivo, San José y Chalaco",
+     "fact": "puntos críticos de ANA (2018-2020)",
+     "source": "VERIFICADO en docs/quebradas.md §2.1"
+    }
+   ],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": false,
+   "lat": -5.4216,
+   "lon": -80.7743,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «VICE»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara. Sechura queda al final del tramo sin estación («124 km sin estación hasta el mar», D58).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "ravines": "docs/quebradas.md (ver marca de cada hecho)",
+    "impacts_anchor": "impacts.yml, zona «bajo-piura»; solo en los vacíos de la zona («Bernal, Vice, Bellavista de la Unión, Rinconada Llicuar y Sechura en 2017»)",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Vice»"
+   }
+  },
+  {
+   "id": "rinconada-llicuar",
+   "name": "Rinconada Llicuar",
+   "kind": "distrito",
+   "district": "Rinconada Llicuar",
+   "province": "Sechura",
+   "ubigeo": "200806",
+   "aliases": [
+    "Rinconada",
+    "Dos Pueblos"
+   ],
+   "inei": {
+    "name": "DOS PUEBLOS",
+    "code": "2008060001"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105012",
+     "name": "Bernal",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 2.1,
+     "senamhi_district": "BERNAL"
+    },
+    {
+     "code": "105105",
+     "name": "Chusis",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 9.6,
+     "senamhi_district": "SECHURA"
+    },
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 24.9,
+     "senamhi_district": "CATACAOS"
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 24.9,
+     "senamhi_district": "CATACAOS",
+     "same_as": "105063"
+    },
+    {
+     "code": "P-5.1753_-80.6165",
+     "name": "Miraflores",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 35.1,
+     "senamhi_district": "CASTILLA"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": false,
+   "lat": -5.4575,
+   "lon": -80.7616,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «RINCONADA LLICUAR»; tildes según rain_zones.yml y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI ig_centropoblado (nombre de la capital) y analysis/mapa/build_map.py (rótulos del Bajo Piura); elección del observatorio para la búsqueda",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara. Sechura queda al final del tramo sin estación («124 km sin estación hasta el mar», D58).",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "impacts.yml, zona «bajo-piura»; solo en los vacíos de la zona",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Rinconada»"
+   }
+  },
+  {
+   "id": "pedregal-grande",
+   "name": "Pedregal Grande",
+   "kind": "centro poblado",
+   "district": "Catacaos",
+   "province": "Piura",
+   "ubigeo": "200105",
+   "aliases": [],
+   "inei": {
+    "name": "PEDREGAL GRANDE",
+    "code": "2001050010"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 6.7
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 6.7,
+     "same_as": "105063"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": true,
+   "lat": -5.3064,
+   "lon": -80.6852,
+   "sources": {
+    "name": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: «PEDREGAL GRANDE»; forma con tildes del sitio (bajo_pueblos.yml / build_map.py)",
+    "district": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200105",
+    "rain_zone": "rain_zones.yml: su distrito está en ciudad-bajo-piura",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label",
+    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio)",
+    "ravines": "sin hecho propio en docs/quebradas.md",
+    "impacts_anchor": "impacts.yml, zona bajo-piura: fila de 2017 («en Pedregal Chico y Grande») y vacío «Pedregal Grande y La Legua en 2023»; bajo_pueblos.yml",
+    "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Pedregal Grande», el punto del mapa del sitio, por decisión de Luis del 15-dic-2026 (D61). INEI registra además «NUEVO PEDREGAL (PEDREGAL GRANDE)» (ig_centropoblado 2001050017), a unos 0,9 km al sureste: no se usa.",
+    "ubigeo": "ubigeo de su distrito: INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200105"
+   }
+  },
+  {
+   "id": "pedregal-chico",
+   "name": "Pedregal Chico",
+   "kind": "centro poblado",
+   "district": "Catacaos",
+   "province": "Piura",
+   "ubigeo": "200105",
+   "aliases": [],
+   "inei": {
+    "name": "PEDREGAL CHICO",
+    "code": "2001050015"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 6.0
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 6.0,
+     "same_as": "105063"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": false,
+   "lat": -5.3002,
+   "lon": -80.6927,
+   "sources": {
+    "name": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: «PEDREGAL CHICO»",
+    "district": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200105",
+    "rain_zone": "rain_zones.yml: su distrito está en ciudad-bajo-piura",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label",
+    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio)",
+    "ravines": "sin hecho propio en docs/quebradas.md",
+    "impacts_anchor": "impacts.yml, zona bajo-piura: fila de 2017 («en Pedregal Chico y Grande»)",
+    "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: PEDREGAL CHICO (2001050015)",
+    "ubigeo": "ubigeo de su distrito: INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200105"
+   }
+  },
+  {
+   "id": "narihuala",
+   "name": "Narihualá",
+   "kind": "centro poblado",
+   "district": "Catacaos",
+   "province": "Piura",
+   "ubigeo": "200105",
+   "aliases": [],
+   "inei": {
+    "name": "NARIHUALA",
+    "code": "2001050012"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 5.2
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 5.2,
+     "same_as": "105063"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": true,
+   "lat": -5.2936,
+   "lon": -80.6871,
+   "sources": {
+    "name": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: «NARIHUALA»; forma con tildes del sitio (bajo_pueblos.yml / build_map.py)",
+    "district": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200105",
+    "rain_zone": "rain_zones.yml: su distrito está en ciudad-bajo-piura",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label",
+    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio)",
+    "ravines": "sin hecho propio en docs/quebradas.md",
+    "impacts_anchor": "impacts.yml, zona bajo-piura: fila de 2017 (brechas en Narihualá); bajo_pueblos.yml",
+    "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Narihualá»",
+    "ubigeo": "ubigeo de su distrito: INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200105"
+   }
+  },
+  {
+   "id": "simbila",
+   "name": "Simbilá",
+   "kind": "centro poblado",
+   "district": "Catacaos",
+   "province": "Piura",
+   "ubigeo": "200105",
+   "aliases": [],
+   "inei": {
+    "name": "SIMBILA",
+    "code": "2001050003"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 3.8
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 3.8,
+     "same_as": "105063"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": true,
+   "lat": -5.2463,
+   "lon": -80.6502,
+   "sources": {
+    "name": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: «SIMBILA»; forma con tildes del sitio (bajo_pueblos.yml / build_map.py)",
+    "district": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200105",
+    "rain_zone": "rain_zones.yml: su distrito está en ciudad-bajo-piura",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label",
+    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio)",
+    "ravines": "sin hecho propio en docs/quebradas.md",
+    "impacts_anchor": "impacts.yml, zona bajo-piura: fila de 2017 (dique de Simbilá); bajo_pueblos.yml",
+    "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Simbilá»",
+    "ubigeo": "ubigeo de su distrito: INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200105"
+   }
+  },
+  {
+   "id": "la-legua",
+   "name": "La Legua",
+   "kind": "centro poblado",
+   "district": "Catacaos",
+   "province": "Piura",
+   "ubigeo": "200105",
+   "aliases": [],
+   "inei": {
+    "name": "LA LEGUA-SAN JACINTO (LA LEGUA)",
+    "code": "2001050002"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 3.2
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 3.2,
+     "same_as": "105063"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": false,
+   "lat": -5.235,
+   "lon": -80.6578,
+   "sources": {
+    "name": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: «LA LEGUA-SAN JACINTO (LA LEGUA)»; forma con tildes del sitio (bajo_pueblos.yml / build_map.py)",
+    "district": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200105",
+    "rain_zone": "rain_zones.yml: su distrito está en ciudad-bajo-piura",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label",
+    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio)",
+    "ravines": "sin hecho propio en docs/quebradas.md",
+    "impacts_anchor": "impacts.yml, zona bajo-piura: vacío «Pedregal Grande y La Legua en 2023» (sin hecho propio)",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «La Legua»",
+    "ubigeo": "ubigeo de su distrito: INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200105"
+   }
+  },
+  {
+   "id": "cucungara",
+   "name": "Cucungará",
+   "kind": "centro poblado",
+   "district": "Cura Mori",
+   "province": "Piura",
+   "ubigeo": "200107",
+   "aliases": [],
+   "inei": {
+    "name": "CUCUNGARA",
+    "code": "2001070001"
+   },
+   "rain_zone": "ciudad-bajo-piura",
+   "river_station": "210503",
+   "upstream": [
+    "47E0522C",
+    "47E0415A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "Puente Sánchez Cerro (ciudad de Piura)"
+   ],
+   "rain_stations": [
+    {
+     "code": "105063",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 8.5,
+     "senamhi_district": "CATACAOS"
+    },
+    {
+     "code": "P-5.2462_-80.6844",
+     "name": "San Miguel",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 8.5,
+     "senamhi_district": "CATACAOS",
+     "same_as": "105063"
+    },
+    {
+     "code": "P-5.1753_-80.6165",
+     "name": "Miraflores",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 16.9,
+     "senamhi_district": "CASTILLA"
+    },
+    {
+     "code": "105012",
+     "name": "Bernal",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 17.2,
+     "senamhi_district": "BERNAL"
+    },
+    {
+     "code": "105105",
+     "name": "Chusis",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 28.2,
+     "senamhi_district": "SECHURA"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": "impactos.html#bajo-piura",
+   "bajo_piura_card": true,
+   "lat": -5.3203,
+   "lon": -80.6637,
+   "sources": {
+    "name": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: «CUCUNGARA»; forma con tildes del sitio (bajo_pueblos.yml / build_map.py)",
+    "district": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200107",
+    "rain_zone": "rain_zones.yml: su distrito está en ciudad-bajo-piura",
+    "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
+    "upstream": "stations.yml (river_id y order) y transit.yml",
+    "pechp": "data/latest.json, pechp.rows[].label",
+    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio)",
+    "ravines": "sin hecho propio en docs/quebradas.md",
+    "impacts_anchor": "impacts.yml, zona bajo-piura: fila de 2017 («en Cucungará (Cura Mori)»); ficha de Cura Mori en bajo_pueblos.yml",
+    "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
+    "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Cucungará»",
+    "ubigeo": "ubigeo de su distrito: INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200107"
+   }
+  }
+ ]
+}
