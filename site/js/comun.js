@@ -1108,6 +1108,36 @@ function bindShare(root) {
   });
 }
 
+// ---------- Dos columnas sin una columna muerta (D60) ----------
+
+// En la computadora (desde min px), la columna más corta de un par acompaña el desplazamiento (clase «stick»: sticky
+// arriba) mientras la otra sigue, si cabe entera en la pantalla. Así, al bajar por una lista larga, el mapa no queda
+// atrás como una columna muerta, ni el riel junto a un mapa alto. Se vuelve a medir cuando cambia el alto de alguna
+// (una pregunta que se abre, la lista que crece, los datos que llegan) o el tamaño de la ventana. Las dos columnas
+// deben ir con align-items: start en su grilla, para que cada una tenga su alto natural.
+function stickShorter(a, b, min = 900) {
+  if (!a || !b) return () => {};
+  const wide = matchMedia(`(min-width: ${min}px)`);
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    const ha = a.offsetHeight, hb = b.offsetHeight;
+    const [short, long] = ha <= hb ? [a, b] : [b, a];
+    long.classList.remove("stick");
+    short.classList.toggle("stick", wide.matches && short.offsetHeight < innerHeight - 32 && long.offsetHeight > short.offsetHeight + 8);
+  };
+  const later = () => { if (!frame) frame = requestAnimationFrame(update); };
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(later);
+    ro.observe(a);
+    ro.observe(b);
+  }
+  window.addEventListener("resize", later);
+  if (wide.addEventListener) wide.addEventListener("change", later);
+  update();
+  return later;
+}
+
 // ---------- Carga de los datos ----------
 
 // Qué estaciones tienen dato al día. Cambia con el reloj aunque el JSON sea el mismo.

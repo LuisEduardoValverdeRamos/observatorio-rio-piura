@@ -342,7 +342,6 @@ function renderBajo(data) {
   $("bajo-city").innerHTML = cityCard(by[CITY], data);
   if ($("bajo-up")) renderUpstream(by, data);
   renderBajoMap(data);
-  stickRail();
 }
 
 // La parte del dibujo que se ve sale de style.css (--vbx y --vbw de .bp-mapcol, que dan la proporción de la caja):
@@ -391,14 +390,6 @@ function renderBajoMap(data) {
   const vb = svg.viewBox.baseVal;
   pill.style.right = `${((vb.x + vb.width - x + 12) / vb.width * 100).toFixed(2)}%`;
   pill.style.top = `${((y - vb.y) / vb.height * 100).toFixed(2)}%`;
-}
-
-// El riel de la izquierda acompaña el desplazamiento solo en la computadora, si cabe en la pantalla y el mapa es
-// más alto que él.
-function stickRail() {
-  const rail = document.querySelector(".bp-rail"), wrap = document.querySelector(".bp-mapwrap");
-  if (!rail || !wrap) return;
-  rail.classList.toggle("sticky", matchMedia("(min-width: 900px)").matches && rail.offsetHeight < innerHeight - 32 && wrap.offsetHeight > rail.offsetHeight);
 }
 
 // Fichas de los pueblos del esquema: qué pasó en 2017 y 2023, con su fuente. Los hechos vienen de
@@ -648,10 +639,9 @@ function setupLowerPiura() {
   }
   setupTowns();
   setupFlow();
-  // El riel cambia de alto al abrir una pregunta y al cargar los datos; la pantalla, al girar el teléfono.
-  document.querySelectorAll(".bp-acc details").forEach((d) => d.addEventListener("toggle", stickRail));
-  window.addEventListener("resize", stickRail);
-  stickRail();
+  // En la computadora, la columna más corta (el riel o el mapa, según las preguntas abiertas) acompaña el
+  // desplazamiento (stickShorter, comun.js; antes, solo el riel).
+  stickShorter(document.querySelector(".bp-rail"), document.querySelector(".bp-mapcol"));
 }
 
 // ---------- Avisos ----------
