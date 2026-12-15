@@ -1,5 +1,5 @@
 // Ayudante de tests/test_paridad_js.py (no es un test de node): devuelve por la salida estándar el titular de la
-// portada (headline en site/js/principal.js) de cada escenario de escenarios-titular.mjs, con su latest.json y la
+// portada (headline en site/js/comun.js) de cada escenario de escenarios-titular.mjs, con su latest.json y la
 // hora del reloj, para compararlo con el veredicto del boletín (pipeline/bulletin/text.py). Si recibe la ruta de un
 // archivo con casos ({ "casos": [{ "data": {...}, "ahora": ms }] }), devuelve también el titular de cada uno. No se
 // lee la entrada estándar: readFileSync(0) falla en Linux (EAGAIN) cuando la entrada es grande.

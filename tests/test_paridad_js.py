@@ -198,7 +198,7 @@ def test_pisos_de_tendencia_iguales_en_el_borde():
 
 
 # ---------- Veredicto del boletín y titular de la portada ----------
-# El veredicto (segunda línea del boletín) es el titular de la portada sin la hora (headline en site/js/principal.js),
+# El veredicto (segunda línea del boletín) es el titular de la portada sin la hora (headline en site/js/comun.js),
 # con las mismas reglas portadas a Python (text.headline). Se prueba con los escenarios de los tests del titular
 # (tests/js/escenarios-titular.mjs: los 13 con que se revisó el 5-dic y la copia de pruebas) y con las variantes de
 # arriba a varias horas.

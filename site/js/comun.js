@@ -703,6 +703,64 @@ function sparkline(station, cls = "spark") {
   return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${th}<path class="series c3" d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
+// ---------- Titular de la portada (D52), también veredicto de Gráficos por río (D60) ----------
+
+// Peor estación de un río según toneOf (cuenta un último dato en color mientras no venza su plazo, D49). A
+// igual color, la que tiene dato al día y, entre ellas, la de más aguas abajo. null si ninguna pasa un umbral.
+function worstStation(list, data) {
+  const rank = (s) => LEVEL_RANK[toneOf(s, data)] || 0;
+  const live = (s) => (isLive(s, data) ? 1 : 0);
+  return list.filter((s) => rank(s) > 0).sort((a, b) => rank(b) - rank(a) || live(b) - live(a) || b.order - a.order)[0] || null;
+}
+
+// Titular del panel, armado solo con reglas que ya usa el sitio: una oración sobre lo que viene hacia el Bajo
+// Piura (bajoSummary, con sus tiempos rotulados como estimación del observatorio), el estado de los ríos
+// Piura y Chira en su cauce principal y la hora de la actualización. Un dato viejo se dice como viejo. Con todo
+// normal (aguas arriba sin nada que decir y el cauce principal al día y bajo los umbrales), una sola oración.
+// El boletín de WhatsApp lo arma con las mismas reglas (text.headline en pipeline/bulletin/text.py).
+// Devuelve texto plano: { bajo, river, time }; bajo puede ir vacío.
+function headline(data) {
+  const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
+  let bajo = `Hacia el Bajo Piura: ${bajoSummary(by, data)}`;
+  const all = riverGroups(data).filter((g) => g.rid === "piura" || g.rid === "chira").flatMap((g) => g.list);
+  const main = all.filter((s) => s.key);
+  const rank = (s) => (s ? LEVEL_RANK[toneOf(s, data)] || 0 : 0);
+  const since = (s) => (isLive(s, data) ? "" : ` ${atTime(s.time_local)}; sin dato desde entonces`);
+  // Cauce principal. La ciudad va siempre que pase un umbral, aunque Ñácara o Tambogrande estén peor: esas
+  // dos ya van, con su color, en la oración del Bajo Piura. En el Chira, su estación con el peor color.
+  const clauses = [];
+  const city = by[CITY];
+  if (rank(city) > 0) clauses.push([rank(city), `Río Piura en la ciudad: ${city.status} en ${city.name}${since(city)}.`]);
+  const chira = worstStation(main.filter((s) => s.river_id === "chira"), data);
+  if (chira) clauses.push([rank(chira), `Río Chira: ${chira.status} en ${where(chira)}${since(chira)}.`]);
+  const upstream = UPSTREAM.some((c) => rank(by[c]) > 0);
+  // Un afluente en color se nombra aparte, y solo si el cauce principal no pasa ningún umbral.
+  const trib = worstStation(all.filter((s) => !s.key), data);
+  const tribText = trib ? ` Afluente del ${trib.river_id === "piura" ? "Piura" : "Chira"}: ${trib.status} en ${where(trib)}${since(trib)}.` : "";
+  let river;
+  if (clauses.length) river = clauses.sort((a, b) => b[0] - a[0]).map(([, t]) => t).join(" ");
+  else if (upstream) river = "";
+  else if (!all.some((s) => isLive(s, data))) river = "Ríos Piura y Chira: sin dato reciente de SENAMHI.";
+  else if (trib) river = `Ríos Piura y Chira: ninguna estación del cauce principal sobre un umbral de SENAMHI.${tribText}`;
+  else if (all.filter(hasThresholds).every((s) => isLive(s, data))) {
+    river = "Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI.";
+    if (upstreamQuiet(by, data)) [bajo, river] = ["", "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI."];
+  } else {
+    const n = all.filter((s) => hasThresholds(s) && !isLive(s, data)).length;
+    river = `Ríos Piura y Chira: ninguna estación con dato reciente sobre un umbral de SENAMHI; ${n} sin dato reciente.`;
+  }
+  const gen = data.generated_at_utc;
+  const lastIso = all.filter((s) => s.value !== null && s.time_local).map((s) => s.time_local)
+    .sort((a, b) => new Date(a) - new Date(b)).pop();
+  let time;
+  // Con la actualización vieja, el recuadro de arriba ya dice «Datos desactualizados»: aquí, solo la hora.
+  if (isStale(gen, data)) time = `Última actualización ${atTime(gen)}, hora de Perú.`;
+  else if (all.some((s) => isLive(s, data))) time = `Actualizado ${atTime(gen)}, hora de Perú.`;
+  else if (lastIso) time = `Actualizado ${atTime(gen)}, hora de Perú, pero el último dato de SENAMHI es ${atTime(lastIso).replace(/^a las/, "de las").replace(/^el /, "del ")}.`;
+  else time = `Actualizado ${atTime(gen)}, hora de Perú, pero SENAMHI no tiene datos de estos ríos en las últimas 72 horas.`;
+  return { bajo, river, time };
+}
+
 // ---------- Línea de actualización, «EN VIVO» y aviso de lluvias ----------
 
 // «Actualizado hace 20 min · 5 dic, 12:20, hora de Perú · datos provisionales de SENAMHI». Es la única

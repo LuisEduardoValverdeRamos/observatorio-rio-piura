@@ -1,4 +1,4 @@
-// Escenarios del titular de la portada (headline en site/js/principal.js, D52). Los usan los tests del titular
+// Escenarios del titular de la portada (headline en site/js/comun.js, D52). Los usan los tests del titular
 // (reglas.test.mjs) y la prueba de paridad con el boletín de WhatsApp (tests/test_paridad_js.py, por medio de
 // titular.mjs): el veredicto del boletín sale de las mismas reglas, portadas a Python.
 import { fixture } from "./cargar.mjs";

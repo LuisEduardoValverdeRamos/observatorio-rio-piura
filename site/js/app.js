@@ -1372,6 +1372,7 @@ function render(data, fromCache) {
   if ($("rain-notice")) $("rain-notice").innerHTML = rainNoticeHtml(data);
   if ($("bajo-city")) renderBajo(data);
   if ($("hydro-warnings")) renderWarnings(data);
+  if ($("rios-verdict")) renderRiversVerdict(data);
   if ($("cards")) { renderStations(data); renderFlow(data); }
   if ($("res-body")) renderReservoirs(data);
   // Se baja a un ancla solo con todo dibujado, también la tarjeta de Poechos: si no, el destino se corría.
@@ -1379,6 +1380,15 @@ function render(data, fromCache) {
   if (anchor) keepAnchor(anchor);
   if (atJump) { state.jumpY = scrollY; rejump(); }
   jumpToHash();
+}
+
+// Veredicto de Gráficos por río (cabecera común, D60): el titular de la portada sin la hora, que ya va en la franja
+// de arriba (headline, comun.js). La base de la llegada va sin negrita, como en la portada.
+function renderRiversVerdict(data) {
+  const h = headline(data);
+  const el = $("rios-verdict");
+  el.innerHTML = [h.bajo, h.river].filter(Boolean).map(esc).join(" ").replace(/\(estimación del observatorio[^)]*\)/g, '<span class="hl-note">$&</span>');
+  el.hidden = false;
 }
 
 // Sin datos ni copia guardada: la línea de la hora queda vacía y el recuadro de arriba lo dice.
