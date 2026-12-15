@@ -817,11 +817,13 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .bp-rain:empty { display: none; }
 .bp .notice { margin: 0; gap: 8px; padding: 12px 16px; font-size: 14px; line-height: 20px; }
 .bp .notice > .i { margin-top: 0; }
-.bp-acc details { border-top: 1px solid var(--line); }
-.bp-acc details:last-child { border-bottom: 1px solid var(--line); }
-.bp-acc summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; font-weight: 600; font-size: 15px; }
-.bp-acc details[open] summary .i { transform: rotate(180deg); }
+/* Preguntas plegadas (acordeones): las de Bajo Piura (.bp-acc) y, con la misma forma, las de Lluvia (.acc, D60). */
+.bp-acc details, .acc details { border-top: 1px solid var(--line); }
+.bp-acc details:last-child, .acc details:last-of-type { border-bottom: 1px solid var(--line); }
+.bp-acc summary, .acc summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; font-weight: 600; font-size: 15px; }
+.bp-acc details[open] summary .i, .acc details[open] summary .i { transform: rotate(180deg); }
 .bp-acc p { margin: 0 0 12px; }
+.acc summary { max-width: var(--measure); }
 .bp-links { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0; font-size: 15px; }
 .bp-links a { display: inline-flex; min-height: 44px; align-items: center; }
 /* Mapa: la caja tiene siempre la proporción de la parte del dibujo que se ve (--vbx, --vbw, --vbh: el viewBox de
@@ -1194,10 +1196,9 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 /* Lluvia (lluvia.js): la red de estaciones, el mapa con un ícono por estación, su ficha y su lista. El ícono (nube con
    gotas, «0» o raya) dice la calificación de SENAMHI (día) o la intensidad de AEMET (hora); el color, la escala azul,
    solo refuerza, y siempre va escrito en la ficha, la lista y la leyenda. */
-.rain-summary { margin: 8px 0 16px; }
-.rain-summary p { font-size: 17px; line-height: 26px; margin: 0 0 8px; max-width: 44rem; }
-.rnet { margin-top: 32px; }
-.rnet h2 { margin-bottom: 8px; }
+/* «¿Cómo se lee el mapa?» y «¿Dónde se mide la lluvia?», plegadas al final, a lo ancho (D60). */
+.rm-folds { margin-top: 32px; }
+.rm-how > div, .rnet-cols { padding: 0 0 16px; }
 .rnet-cols { display: grid; gap: 8px; }
 .rnet-text p { margin: 0; max-width: 34rem; }
 .rnet-map { max-width: 300px; }
@@ -1213,7 +1214,6 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .rn-start { transform: translate(6px, -50%); }
 .rn-end { transform: translate(calc(-100% - 6px), -50%); }
 .rn-above { transform: translate(-50%, calc(-100% - 6px)); }
-.rmap { margin-top: 32px; }
 .rmap h2 { margin-bottom: 8px; }
 .rm-seg { display: flex; width: 100%; max-width: 30rem; }
 .rm-seg button { flex: 1 1 0; min-width: 0; height: auto; min-height: 48px; padding: 4px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 15px; line-height: 20px; }
@@ -1305,8 +1305,6 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .rm-val { font-weight: 600; white-space: nowrap; text-align: right; }
 .rm-word { grid-column: 2 / 4; font-size: 12px; line-height: 16px; color: var(--ink-2); }
 .rm-more { margin-top: 8px; min-height: 44px; }
-.rsum { margin-top: 32px; }
-.rsum h2 { margin-bottom: 8px; }
 .rzones { margin-top: 32px; }
 .rzones h2 { margin-bottom: 8px; }
 .rz-list { list-style: none; padding: 0; margin: 0 0 8px; max-width: var(--measure); }

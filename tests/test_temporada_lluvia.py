@@ -183,6 +183,8 @@ def test_rain_page_carries_the_network(tmp_path):
     assert net["daily"] == geo_doc["daily"]["codes"]
     # Los distritos y las fechas se quedan en el repositorio: la página no los necesita.
     assert "districts" not in net and "rain_geo.json" not in page
-    # La página dice qué mide antes del mapa, con el h1 de siempre.
-    assert "<h1>Lluvia</h1>" in page and "Lluvia medida por SENAMHI en Piura: el total del día y la última hora." in page
-    assert page.index('id="rain-net-sec"') < page.index('id="rain-body"')
+    # D60: arriba, el título y el veredicto; después, el mapa con su lista y «Por zona»; al final, plegado, dónde se mide.
+    assert "<h1>Lluvia</h1>" in page
+    order = ['id="rain-verdict"', 'id="rain-notice"', 'id="rain-body"', 'id="rm-q"', 'id="rain-zones-sec"', 'id="rain-net-sec"']
+    assert [page.index(x) for x in order] == sorted(page.index(x) for x in order)
+    assert re.search(r'<details class="rnet" id="rain-net-sec" hidden>\s*<summary>¿Dónde se mide la lluvia\?', page)
