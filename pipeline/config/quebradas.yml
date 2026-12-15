@@ -1,0 +1,107 @@
+# Página «Quebradas» (site/quebradas.html, D59): el aviso de activación de quebradas de SENAMHI para Piura.
+# pipeline/transform/ravines.py lee names; build_site.py inserta levels, towns e history en quebradas.html, sin
+# otra descarga. Los distritos de la ciudad y el Bajo Piura son los de la zona ciudad-bajo-piura de rain_zones.yml,
+# y el encuadre del mapa, el de «Todo» de la página de Lluvia (all.bbox de rain_zones.yml).
+
+# Nombres con tildes que SENAMHI publica sin ellas, además de los de rain_zones.yml (names). La clave se compara
+# sin tildes ni mayúsculas. Distritos del departamento de Piura con tilde que no están allá.
+names:
+  FRIAS: Frías
+  JILILI: Jililí
+  SICCHEZ: Sícchez
+  SONDOR: Sóndor
+  MANCORA: Máncora
+  LOS ORGANOS: Los Órganos
+
+# Niveles del aviso. description y recommendation: los textos de SENAMHI del aviso del 13-dic-2026, el último con los
+# tres niveles; la página usa los del aviso del día cuando vienen en latest.json y estos para los niveles que faltan.
+# El nivel 3 dice «magnitud moderada», igual que el 2: es el texto de SENAMHI y se muestra tal cual. severity: el
+# nombre de cada nivel según INDECI/COEN (severity_source), que reproduce a SENAMHI. El color de cada nivel está en
+# site/js/comun.js (RAVINE_TONE).
+severity_source:
+  label: INDECI/COEN, Boletín de aviso de corto plazo ante posible activación de quebradas N.° 074-2023, p. 1
+  url: https://sinia.minam.gob.pe/sites/default/files/siar-puno/archivos/public/docs/boletin_informativo_de_aviso_de_corto_plazo_ante_posible_activacion_de_quebradas_ndeg074_16-03-2023.pdf
+levels:
+  - level: 2
+    severity: moderada
+    description: >-
+      Ante el pronóstico de lluvias es probable la activación de quebradas de magnitud moderada en las zonas
+      identificadas o alrededor de las mismas, con posible afectación de la población bajo la influencia de las
+      quebradas.
+    recommendation: >-
+      Estar atentos a la información oficial y seguir las instrucciones de las autoridades competentes.
+  - level: 3
+    severity: fuerte
+    description: >-
+      Ante el pronóstico de lluvias es probable la activación de quebradas de magnitud moderada en las zonas
+      identificadas o alrededor de las mismas, con posible afectación de la población bajo la influencia de las
+      quebradas.
+    recommendation: >-
+      Revisar procedimientos de emergencia. Evitar actividades en áreas expuestas al impacto de activacion de
+      quebradas. Recomendar proteger bienes y viviendas. Estar atentos a la información oficial y seguir
+      instrucciones de las autoridades competentes.
+  - level: 4
+    severity: extrema
+    description: >-
+      Ante el pronóstico de lluvias es probable la activación de quebradas de magnitud extrema en las zonas
+      identificadas o alrededor de las mismas, con posible afectación de la población bajo la influencia de las
+      quebradas.
+    recommendation: >-
+      Revisar procedimientos de emergencia. Reprogramar actividades en áreas expuestas al impacto de activacion de
+      quebradas. Proteger bienes y viviendas. Estar atentos a la información oficial y seguir instrucciones de las
+      autoridades competentes.
+
+# Pueblos rotulados en el mapa, para orientarse. anchor: dónde va el nombre respecto del punto (como en
+# rain_zones.yml). Coordenadas de las capitales, de analysis/mapa/geometria.json (OpenStreetMap).
+towns:
+  - {name: Piura, lat: -5.1971, lon: -80.6267, anchor: end}
+  - {name: Sullana, lat: -4.8901, lon: -80.6874, anchor: start}
+  - {name: Paita, lat: -5.0852, lon: -81.1137, anchor: start}
+  - {name: Talara, lat: -4.5797, lon: -81.2712, anchor: start}
+  - {name: Sechura, lat: -5.5575, lon: -80.8223, anchor: end}
+  - {name: Tambogrande, lat: -4.9353, lon: -80.3424, anchor: start}
+  - {name: Chulucanas, lat: -5.0965, lon: -80.1609, anchor: end}
+  - {name: Ayabaca, lat: -4.6401, lon: -79.7152, anchor: above}
+  - {name: Huancabamba, lat: -5.2389, lon: -79.4506, anchor: end}
+
+# «¿Qué pasó antes en la ciudad y el Bajo Piura?»: lluvia, quebradas, cuencas ciegas y drenes, con su fuente.
+# Solo hechos verificados en docs/impactos-historicos.md, pipeline/config/impacts.yml o docs/quebradas.md (marcados
+# VERIFICADO allí); un test comprueba que cada uno tenga año, texto, fuente y enlace. De lo más reciente a lo más
+# antiguo.
+history:
+  - year: 2026
+    text: >-
+      Con las lluvias del 26 y 27 de noviembre, «más de 12 000 personas afectadas por las lluvias intensas e
+      inundaciones» en Piura, Castilla y Veintiséis de Octubre (corte del 27 de noviembre, 17:00).
+    source: Defensoría del Pueblo, Reporte Defensorial de Riesgos y Desastres N.° 001-2026
+    url: https://www.defensoria.gob.pe/wp-content/uploads/2026/11/Reporte-Defensorial-de-Riesgos-y-Desastres-N.%C2%B0-001-2026.pdf
+  - year: 2023
+    text: >-
+      Al 23 de marzo, la lluvia había activado unas 50 cuencas ciegas en Cura Mori, unas 35 en Catacaos, 12 en El
+      Tallán y unas 4 en Castilla, más la quebrada Terela.
+    source: INDECI, Informe de Emergencia N.° 763, p. 29
+    url: https://portal.indeci.gob.pe/wp-content/uploads/2023/03/INFORME-DE-EMERGENCIA-N%C2%BA-763-27MAR2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-55.pdf
+  - year: 2017
+    text: >-
+      En Castilla, flujos «que discurrieron por la quebrada El Gallo» inundaron viviendas en Tacalá; en el A.H.
+      Almirante Grau, los caudales del dren 1308 «socavaron bordes de canal, se produjeron desbordes».
+    source: INGEMMET, Informe A6787, p. 116-117
+    url: https://sigrid.cenepred.gob.pe/sigridv3/documento/3969/descargar
+  - year: 2017
+    text: >-
+      En Catacaos, en Cumbibirá y Buenos Aires, las lluvias «reactivaron quebradas secas que se activan solo con
+      eventos de El Niño»; los flujos cortaron el tránsito entre poblados.
+    source: INGEMMET, Informe A6787, p. 114
+    url: https://sigrid.cenepred.gob.pe/sigridv3/documento/3969/descargar
+  - year: 2017
+    text: En Sechura, una quebrada cortó la carretera Sechura-Bayóvar.
+    source: INDECI, Compendio Estadístico 2017, p. 28
+    url: https://cdn.www.gob.pe/uploads/document/file/1048401/20180227171454120200726-15599-1ptpifw.pdf
+  - year: 2002
+    text: En Catacaos, «11700 damnificados por inundación por cuenca ciega».
+    source: SENAMHI, Inventario de datos de eventos de inundaciones del Perú, anexo C, p. 35
+    url: https://www.senamhi.gob.pe/load/file/01401SENA-99.pdf
+  - year: 1998
+    text: La ciudad se inundó sobre todo por lluvia, con los drenes cerrados durante la crecida.
+    source: CAF, Las lecciones de El Niño, vol. V Perú (2000), p. 36-37 y 61
+    url: https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf
