@@ -1067,6 +1067,8 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 /* Resumen de los avisos en dos líneas: es el veredicto de la cabecera (D60), con la letra de .page-verdict. */
 .warn-sum { display: flex; flex-direction: column; gap: 8px; }
 .warn-sum p { margin: 0; font-size: 19px; line-height: 28px; }
+/* Ríos y lluvia: cada columna con su alto, para que la más corta acompañe el desplazamiento (D60). */
+#warnings .cols { align-items: start; }
 .warn-group { margin: 0 0 24px; }
 .warn-group > h3 { margin-bottom: 8px; }
 

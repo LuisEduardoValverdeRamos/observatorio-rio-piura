@@ -696,6 +696,8 @@ function hydroCard({ w, river }) {
 }
 
 function renderWarnings(data) {
+  // La columna más corta (ríos o lluvia) acompaña el desplazamiento en la computadora (D60).
+  if (!state.warnStick) state.warnStick = stickShorter($("hydro-warnings"), $("weather-warnings"));
   $("unwarned").innerHTML = unwarnedBlock(data);
   // En el celular la columna de lluvia va después de todos los avisos de ríos: la línea de lluvia lleva hasta ella.
   const toRain = (data.weather_warnings || []).some((w) => isRain(w.title)) ? ` <a href="#h-lluvia">Ver los avisos de lluvia</a>` : "";
