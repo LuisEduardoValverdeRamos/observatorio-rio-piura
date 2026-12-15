@@ -175,7 +175,7 @@ test("botones y línea de cada periodo: fecha u hora de corte y número de estac
   const c = cargarLluvia();
   const modes = (data) => c.with({ data, CFG, GEO }, "(() => { const l = rainDayList(data); return rainModes(data, l, rainViews(data, l, CFG, GEO)); })()");
   const m = modes(datos());
-  assert.equal(m.day.title, "Total del día · 9 dic");
+  assert.equal(m.day.title, "Total del día · ayer, 9 dic");
   assert.equal(m.day.sub, "7 estaciones");
   assert.equal(m.day.line, "Total del 9 dic según SENAMHI · 7 estaciones (1 sin ubicación está solo en la lista)");
   assert.equal(m.hour.title, "Última hora · 16:00");

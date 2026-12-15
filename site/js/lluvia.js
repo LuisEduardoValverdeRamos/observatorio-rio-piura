@@ -460,7 +460,8 @@ const stationCount = (n) => (n === 1 ? "1 estación" : `${n} estaciones`);
 function rainModes(data, list, views) {
   const byDay = { ok: !!list, name: "Total del día", when: "", title: "Total del día", sub: "sin datos", line: "" };
   if (list) {
-    const when = dateLabel(list.day.date);
+    // En el botón, el día con su nombre relativo («ayer, 14 dic»); en la línea de abajo, la fecha (D60).
+    const when = relDay(list.day.date);
     const n = views.day.length, away = views.day.filter((e) => !e.place).length;
     byDay.when = when;
     byDay.title = `Total del día · ${when}`;
@@ -796,10 +797,10 @@ function setRainMode(mode, chosen) {
     if (mode !== state.rainMode) state.rainAll = false;
   }
   state.rainMode = mode;
-  if (state.rainSel && !v.views[mode].some((e) => e.code === state.rainSel)) state.rainSel = null;
+  if (state.rainSel && !rainEntries(v, mode).some((e) => e.code === state.rainSel)) state.rainSel = null;
   document.querySelectorAll("#rain-body [data-mode]").forEach((b) => {
     const m = v.modes[b.dataset.mode];
-    // En el celular angosto, la fecha u hora pasa a la segunda línea: «Total del día» / «27 nov · 37 estaciones».
+    // En el celular angosto, la fecha u hora pasa a la segunda línea: «Total del día» / «ayer, 14 dic · 32 estaciones».
     const when = esc(m.when);
     b.innerHTML = `<span class="rm-seg-t">${esc(m.name)}${when ? `<span class="rm-wide"> · ${when}</span>` : ""}</span><span class="rm-seg-n">${when ? `<span class="rm-narrow">${when} · </span>` : ""}${esc(m.sub)}</span>`;
     b.disabled = !m.ok;

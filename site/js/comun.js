@@ -100,6 +100,15 @@ function dateLabel(isoDay) {
   return `${d} ${["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"][mo - 1]}`;
 }
 
+// Un día con su nombre relativo, en hora de Lima: «hoy, 15 dic», «ayer, 14 dic» o, si no es ninguno de los dos,
+// «12 dic» (D60: botones de Lluvia y veredicto).
+function relDay(isoDay) {
+  const lima = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(ms));
+  const label = dateLabel(isoDay);
+  if (isoDay === lima(Date.now())) return `hoy, ${label}`;
+  return isoDay === lima(Date.now() - DAY_MS) ? `ayer, ${label}` : label;
+}
+
 function ago(iso) {
   if (!iso) return "";
   const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));

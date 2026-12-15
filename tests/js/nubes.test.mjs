@@ -223,7 +223,8 @@ test("recuadros de zona: la forma del mapa, la zona entera adentro y entre 1,5 y
     assert.ok(Math.abs(v[2] / v[3] - all[2] / all[3]) < 0.01, `${id}: otra forma`);
     assert.ok(v[0] <= b[0] + 0.1 && v[1] <= b[1] + 0.1 && v[0] + v[2] >= b[0] + b[2] - 0.1 && v[1] + v[3] >= b[1] + b[3] - 0.1, `${id}: la zona no cabe`);
     zoom[id] = all[2] / v[2];
-    assert.ok(zoom[id] <= 3.01 && zoom[id] >= 1.7, `${id}: ${zoom[id]}`);
+    // D60: «Todo» ya no lleva un 8 % de margen de cada lado; las zonas grandes se acercan un poco menos que antes (1,7).
+    assert.ok(zoom[id] <= 3.01 && zoom[id] >= 1.5, `${id}: ${zoom[id]}`);
   }
   // La ciudad y el Bajo Piura y el Bajo Chira son chicos: se acercan lo máximo, 3 veces.
   assert.ok(Math.abs(zoom["ciudad-bajo-piura"] - 3) < 0.01 && Math.abs(zoom["bajo-chira"] - 3) < 0.01);
@@ -269,7 +270,8 @@ test("texto de la red: cuántas dan la lluvia de cada hora, cuántas el total de
 test("pestañas: periodo y fecha u hora por separado, para pasar la fecha a la segunda línea en el celular", () => {
   const c = cargarLluvia();
   const m = c.with({ data: datos(), CFG, GEO }, "(() => { const l = rainDayList(data); return rainModes(data, l, rainViews(data, l, CFG, GEO)); })()");
-  assert.deepEqual([m.day.name, m.day.when, m.day.title], ["Total del día", "9 dic", "Total del día · 9 dic"]);
+  // D60: el día con su nombre relativo («ayer», a las 16:20 del 10 dic).
+  assert.deepEqual([m.day.name, m.day.when, m.day.title], ["Total del día", "ayer, 9 dic", "Total del día · ayer, 9 dic"]);
   assert.deepEqual([m.hour.name, m.hour.when, m.hour.title], ["Última hora", "16:00", "Última hora · 16:00"]);
 });
 
