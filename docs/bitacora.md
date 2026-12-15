@@ -293,3 +293,7 @@ Noche: Luis pidió nubes en vez de puntos y explicar primero dónde se mide. Tra
 ## 2026-12-13 (domingo) — boletín de WhatsApp, rama `boletin`
 
 Se publicó la página de Lluvia con nubes (D56) después de que Luis la revisara en local. Luego se rehízo el boletín de WhatsApp, línea por línea con Luis (D57): el veredicto en la segunda línea con las mismas reglas que el titular del sitio, cada cifra con su unidad, «casi en amarillo», la base de cada hora de llegada, Poechos solo con un informe del día y un pie de tres líneas.
+
+## 2026-12-13 al 15 (domingo a martes) — pie, barra y Bajo Piura
+
+Se publicaron el pie del boletín en tres párrafos, el pie del sitio compacto en el azul de la marca (Luis eligió entre tres versiones), una línea azul bajo la barra de arriba, y el rediseño de Bajo Piura (D58) después de aprobar un mockup en dos rondas. Quedan pendientes de Luis: probar el ancho del boletín en WhatsApp, las quebradas de SENAMHI en Lluvia (evaluadas: 249 quebradas con aviso en Piura el 13-dic) y probar SENAMHI desde su servidor de Oracle.
