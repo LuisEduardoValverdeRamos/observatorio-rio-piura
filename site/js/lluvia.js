@@ -1006,7 +1006,7 @@ function renderRain(data) {
 
 function renderRainPage(data, fromCache) {
   renderHeader(data, fromCache);
-  $("rain-notice").innerHTML = rainNoticeHtml(data);
+  $("rain-notice").innerHTML = rainNoticeHtml(data) + ravineNoticeHtml(data);
   renderRain(data);
 }
 

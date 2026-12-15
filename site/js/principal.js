@@ -19,6 +19,8 @@ const ML_JS = "js/mapa-interactivo.js";
 const IMPACTS_URL = "data/impactos.json";
 const DETAIL_KEY = "observatorio-piura:mapa-detallado";
 const ML_KEY = "observatorio-piura:mapa-interactivo";
+// Capa «Quebradas» del mapa (D59): apagada hasta que el usuario la encienda; la elección se recuerda.
+const RAVINES_KEY = "observatorio-piura:capa-quebradas";
 const LEGEND_KEY = "observatorio-piura:leyenda";
 // Alamor queda casi encima de La Ardilla (confluencia): se corre unos píxeles para poder tocarlo.
 const NUDGE = { "47E0D438": [-12, -9] };
@@ -137,6 +139,7 @@ const map = {
   frame: null,      // proyección del dibujo: lon0, lat0, kx, ky
   info: null,       // encuadre, límites, rótulos y estaciones (JSON del armado)
   markers: new Map(),
+  ravines: [],      // zonas del aviso de quebradas, si la capa está encendida: { el, lat, lon }
   touched: false,
   ml: null,
   mlLoading: false,
@@ -354,6 +357,10 @@ function layoutOverlay() {
     l.box = w ? [lx - l.k * w, ly - 12, lx + (1 - l.k) * w, ly + 4] : null;
     if (l.dot) place(l.dot, x, y);
   }
+  for (const z of map.ravines) {
+    const [x, y] = map.engine.project(z.lon, z.lat);
+    place(z.el, x, y);
+  }
   for (const [code, m] of map.markers) {
     const [x, y] = map.engine.project(m.lon, m.lat);
     const [nx, ny] = NUDGE[code] || [0, 0];
@@ -454,6 +461,27 @@ function updateMarkers(data) {
   }
   renderLegend(data, onMap);
   layoutOverlay();
+}
+
+// Zonas del aviso de quebradas de SENAMHI (ravineCurrent), debajo de las estaciones y sin toque: el detalle está en
+// quebradas.html. Solo con la capa encendida.
+function updateRavines(data) {
+  for (const z of map.ravines) z.el.remove();
+  map.ravines = [];
+  const rw = data && ravineCurrent(data);
+  const on = $("layer-ravines").checked;
+  $("ravines-state").textContent = !data ? "" : rw ? ravineShort(data) : "Hoy SENAMHI no marca zonas de Piura donde puedan activarse quebradas.";
+  if (!on || !rw) return;
+  const layer = $("overlay");
+  const first = layer.firstChild;
+  for (const z of rw.zones.slice().sort((a, b) => a.level - b.level)) {
+    const el = document.createElement("span");
+    el.className = "qz";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = `<svg viewBox="-6 -6 12 12" focusable="false">${ravineShape(z.level, 0, 0, `qd l${z.level}`)}</svg>`;
+    layer.insertBefore(el, first);
+    map.ravines.push({ el, lat: z.lat, lon: z.lon });
+  }
 }
 
 function dropMarker(code) {
@@ -584,6 +612,13 @@ function setupMapControls() {
     try { localStorage.setItem(DETAIL_KEY, osm.checked ? "1" : "0"); } catch (_) { /* vale para esta visita */ }
     if (map.ml) map.ml.setDetail(osm.checked);
     else if (osm.checked) startInteractive();
+  });
+  const ravines = $("layer-ravines");
+  try { ravines.checked = localStorage.getItem(RAVINES_KEY) === "1"; } catch (_) { /* apagada */ }
+  ravines.addEventListener("change", () => {
+    try { localStorage.setItem(RAVINES_KEY, ravines.checked ? "1" : "0"); } catch (_) { /* vale para esta visita */ }
+    updateRavines(state.data);
+    layoutOverlay();
   });
   $("ml-activate").addEventListener("click", () => {
     // Se recuerda que el usuario lo pidió: la próxima vez se carga solo.
@@ -915,6 +950,7 @@ function renderSummary(data) {
     </div></div>`;
   html += `<nav class="quick" aria-label="Lluvia y avisos">
       <a class="card" href="lluvia.html">${icon("cloud-rain")}<span><span class="quick-title">Lluvia en la sierra</span><span class="quick-text">${rainText(data)}</span></span>${icon("chevron-right", "s")}</a>
+      ${ravineShort(data) ? `<a class="card" href="quebradas.html">${icon("droplets")}<span><span class="quick-title">Quebradas</span><span class="quick-text">${esc(ravineShort(data))}</span></span>${icon("chevron-right", "s")}</a>` : ""}
       <a class="card" href="avisos.html">${icon("triangle-alert")}<span><span class="quick-title">Avisos de SENAMHI</span>${avisosLines(data).map((t) => `<span class="quick-text">${t}</span>`).join("")}</span>${icon("chevron-right", "s")}</a>
     </nav>`;
   if (amotape) html += riverCard(amotape, "Río Chira", "En Amotape", data, ["El Chira no pasa por el Bajo Piura."]);
@@ -1698,6 +1734,7 @@ function render(data, fromCache) {
   $("panel").removeAttribute("aria-busy");
   renderHeadline(data);
   redraw($("summary"), () => renderSummary(data));
+  updateRavines(data);
   updateMarkers(data);
   if (state.first) {
     state.first = false;
