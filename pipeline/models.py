@@ -552,6 +552,8 @@ class Latest(BaseModel):
     ravine_warnings: RavineWarnings | None = None
     ravine_warnings_unconfirmed: bool = False
     ravine_warnings_confirmed_utc: datetime | None = None
+    # Nivel de los avisos de lluvias por distrito y lugar, de hoy en adelante (D61). None: nunca se calculó.
+    rain_warning_areas: list[RainWarningDay] | None = None
     sources: list[SourceStatus]
     contacts: list[Contact] = []
     actions: list[Action] = []
