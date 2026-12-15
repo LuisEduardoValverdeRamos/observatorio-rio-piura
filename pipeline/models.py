@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_serializer
 
 Variable = Literal["flow", "level", "rain", "volume"]
 Quality = Literal["ok", "stale", "missing", "suspect"]
@@ -272,7 +272,8 @@ class WeatherWarning(BaseModel):
 
 
 class RavineZone(BaseModel):
-    """Una zona del aviso de activación de quebradas de SENAMHI: el centro de su polígono (de 1 a 2 km)."""
+    """Una zona del aviso de activación de quebradas de SENAMHI: el centro de su polígono (la mitad mide menos de 2 km)
+    y, si es grande, su contorno simplificado (D60)."""
 
     lat: float
     lon: float
@@ -280,6 +281,19 @@ class RavineZone(BaseModel):
     province: str
     district: str
     city_or_lower: bool = Field(description="En la ciudad de Piura o el Bajo Piura (zona ciudad-bajo-piura de rain_zones.yml).")
+    outline: list[list[float]] | None = Field(
+        default=None,
+        description="Solo en las zonas de más de 3 km de lado: el anillo exterior simplificado, [[lon, lat], …], con 3 "
+        "decimales y sin repetir el primer punto al final (transform/ravines.py).",
+    )
+
+    @model_serializer(mode="wrap")
+    def _without_empty_outline(self, handler):
+        """Las zonas chicas no llevan «outline» en latest.json (ni como null): son la mayoría y no pesan de más."""
+        data = handler(self)
+        if isinstance(data, dict) and data.get("outline") is None:
+            data.pop("outline", None)
+        return data
 
 
 class RavineLevelText(BaseModel):
