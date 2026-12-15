@@ -14,6 +14,7 @@ const SOURCE_NAME = {
   senamhi_api_lluvia: "SENAMHI: lluvia por hora",
   senamhi_api_lluvia_diaria: "SENAMHI: lluvia del día",
   senamhi_api_avisos_meteo: "SENAMHI: avisos de lluvia y del tiempo",
+  senamhi_wfs_avisos_lluvia: "SENAMHI: avisos de lluvia por distrito",
 };
 // La lluvia del día se consulta una vez al día (run.py, ONCE_A_DAY); las demás, en cada corrida.
 const ONCE_A_DAY = ["senamhi_api_lluvia_diaria"];

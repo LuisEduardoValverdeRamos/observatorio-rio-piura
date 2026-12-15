@@ -47,6 +47,8 @@ SENAMHI_API = "https://servicios.senamhi.gob.pe/api"
 SENAMHI_WFS = "https://idesep.senamhi.gob.pe/geoserver/g_dbphisis/ows"
 # Aviso de activación de quebradas (D59): otro espacio de trabajo del mismo GeoServer.
 SENAMHI_RAVINES_WFS = "https://idesep.senamhi.gob.pe/geoserver/g_acti_quebrada/ows"
+# Mapas de los avisos meteorológicos (D61): otro espacio de trabajo del mismo GeoServer.
+SENAMHI_WARNINGS_WFS = "https://idesep.senamhi.gob.pe/geoserver/g_aviso/ows"
 SENAMHI_OBSERVATORY_URL = (
     "https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico"
 )

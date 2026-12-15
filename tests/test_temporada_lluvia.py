@@ -49,6 +49,18 @@ def test_zone_rule_is_the_one_of_the_site():
     assert tl.zone_of("P-5.2468_-79.4540", "HUANCABAMBA", cfg) is None
 
 
+def test_new_bajo_chira_districts_do_not_move_known_stations():
+    """Bellavista, Salitral, Miguel Checa y Arenal van al Bajo Chira (D61). Salitral entra por distrito, pero las dos
+    estaciones del Salitral de Morropón siguen en piura-alto por código. Paita queda fuera."""
+    cfg = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8"))
+    for district in ("BELLAVISTA", "SALITRAL", "MIGUEL CHECA", "ARENAL"):
+        assert tl.zone_of("X", district, cfg) == "bajo-chira"
+    assert tl.zone_of("X", "BELLAVISTA DE LA UNION", cfg) == "ciudad-bajo-piura"
+    assert tl.zone_of("X", "PAITA", cfg) is None
+    assert tl.zone_of("47E067B6", "SALITRAL", cfg) == "piura-alto"
+    assert tl.zone_of("P-5.3398_-79.8579_MALACASI", "SALITRAL", cfg) == "piura-alto"
+
+
 def test_bbox_has_a_margin_and_is_rounded_outwards():
     pts = [(-5.0, -80.0), (-5.5, -79.2)]
     b = tl.bbox(pts, 0.10, 0.05)
