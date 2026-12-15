@@ -1,0 +1,76 @@
+# Fichas de los pueblos del esquema del Bajo Piura (site/bajo-piura.html): qué pasó en cada uno en 2017 y 2023.
+#
+# Solo hechos que ya están en impacts.yml (zona bajo-piura), con la misma fuente: cada hecho lleva el año, el texto de
+# la ficha, el nombre corto de la fuente que se muestra (source), la etiqueta y el enlace de esa fuente tal como están
+# en impacts.yml (label, url) y los trozos del texto de esa fila de impacts.yml que lo sostienen (evidence).
+# tests/test_bajo_pueblos.py comprueba que cada hecho tenga en impacts.yml una fila del mismo año, con esa fuente y con
+# esos trozos. build_site.py inserta este archivo en bajo-piura.html como JSON (sin otra descarga).
+#
+# name: el nombre del pueblo como va en el mapa (data-name de site/_inc/mapa-bajo.svg, de analysis/mapa/build_map.py).
+# Los pueblos del mapa que no están aquí dicen el texto de none.
+# La filtración de 2023 fue en el sector Rinconada de Catacaos (Correo, 15-mar-2023, verificado el 15-dic-2026), no en
+# Rinconada Llicuar: va en Catacaos.
+
+none: Sin hecho de 2017 o 2023 en el archivo del observatorio.
+
+towns:
+  - name: Catacaos
+    facts:
+      - year: "2017"
+        text: el río se desbordó hacia las 06:00 del 27 de marzo
+        source: INDECI
+        label: INDECI, Boletín Estadístico Virtual de la Gestión Reactiva N.° 07 (jul-2017), p. 29 (horas)
+        url: https://portal.indeci.gob.pe/wp-content/uploads/2019/01/201708091706381.pdf
+        evidence: ["el río se desbordó hacia las 06:00 del 27 de marzo", "en Catacaos"]
+      - year: "2023"
+        text: el agua del río se filtró por la base del dique en el sector Rinconada de Catacaos, sin rotura
+        source: Correo
+        label: Correo, 15-mar-2023
+        url: https://diariocorreo.pe/peru/lluvias-piura-cultivos-inundan-desborde-rio-medio-piura-noticia/
+        evidence: ["se filtró agua del río por la base del dique en el sector Rinconada de Catacaos, sin rotura"]
+  - name: Cura Mori
+    facts:
+      - year: "2017"
+        text: el río se desbordó en Cucungará hacia las 06:00 del 27 de marzo
+        source: INDECI
+        label: INDECI, Boletín Estadístico Virtual de la Gestión Reactiva N.° 07 (jul-2017), p. 29 (horas)
+        url: https://portal.indeci.gob.pe/wp-content/uploads/2019/01/201708091706381.pdf
+        evidence: ["el río se desbordó hacia las 06:00 del 27 de marzo", "en Cucungará (Cura Mori)"]
+      - year: "2023"
+        text: la lluvia activó unas 50 cuencas ciegas
+        source: INDECI
+        label: INDECI, Informe de Emergencia N.° 763 (2023), p. 29
+        url: https://portal.indeci.gob.pe/wp-content/uploads/2023/03/INFORME-DE-EMERGENCIA-N%C2%BA-763-27MAR2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-55.pdf
+        evidence: ["Los daños vinieron sobre todo de la lluvia", "unas 50 cuencas ciegas activadas en Cura Mori"]
+  - name: El Tallán
+    facts:
+      - year: "2023"
+        text: la lluvia activó unas 12 cuencas ciegas
+        source: INDECI
+        label: INDECI, Informe de Emergencia N.° 763 (2023), p. 29
+        url: https://portal.indeci.gob.pe/wp-content/uploads/2023/03/INFORME-DE-EMERGENCIA-N%C2%BA-763-27MAR2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-55.pdf
+        evidence: ["Los daños vinieron sobre todo de la lluvia", "unas 50 cuencas ciegas activadas en Cura Mori, 35 en Catacaos y 12 en El Tallán"]
+  - name: Pedregal Grande
+    facts:
+      - year: "2017"
+        text: el río se desbordó hacia las 06:00 del 27 de marzo
+        source: INDECI
+        label: INDECI, Boletín Estadístico Virtual de la Gestión Reactiva N.° 07 (jul-2017), p. 29 (horas)
+        url: https://portal.indeci.gob.pe/wp-content/uploads/2019/01/201708091706381.pdf
+        evidence: ["el río se desbordó hacia las 06:00 del 27 de marzo", "en Pedregal Chico y Grande"]
+  - name: Narihualá
+    facts:
+      - year: "2017"
+        text: cuatro días después del pico, el agua volvió por brechas en las defensas
+        source: Mongabay
+        label: Mongabay, 1-abr-2017
+        url: https://es.mongabay.com/2017/04/emergencia-piura-balance-mes-funesto-norte-del-peru/
+        evidence: ["cuatro días después del pico", "por las brechas abiertas en las defensas de Viduque, Narihualá y Tres Marías"]
+  - name: Simbilá
+    facts:
+      - year: "2017"
+        text: hacia las 04:00 del 27 de marzo el río ya rebasaba los sacos del dique
+        source: crónica en UDEP Hoy
+        label: R. Zapata, crónica en UDEP Hoy, 27-abr-2017 (dique de Simbilá)
+        url: https://www.udep.edu.pe/hoy/2017/04/a-un-mes-de-la-inundacion-en-piura/
+        evidence: ["el río se desbordó hacia las 06:00 del 27 de marzo", "a las 04:00 el río ya rebasaba los sacos del dique de Simbilá"]
