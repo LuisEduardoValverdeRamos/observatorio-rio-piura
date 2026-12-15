@@ -809,12 +809,135 @@ function senamhiDay(text) {
 // departamento); uno solo para el Bajo Chira no cuenta, y un latest.json sin lugares cuenta. Entre varios, el de mayor
 // nivel y, a igual nivel, el que termina más tarde (como rain_in_force del boletín). null si no hay.
 function rainInForce(data) {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
+  const today = todayLima();
   const end = (w) => senamhiDay(w.end) || "";
   const piura = (w) => !Array.isArray(w.points) || !w.points.length || w.points.some((p) => /piura/i.test(p));
   return (data.weather_warnings || [])
     .filter((w) => isRain(w.title) && (w.level_code || 0) >= 3 && w.status !== "Próximo" && (!end(w) || end(w) >= today) && piura(w))
     .sort((a, b) => (b.level_code || 0) - (a.level_code || 0) || end(b).localeCompare(end(a)))[0] || null;
+}
+
+// Lluvia de la última hora en la parte alta de los ríos (rain_now, las estaciones automáticas de la sierra),
+// con la misma regla de lluvia.html: solo cuentan los datos de las últimas 3 horas. Dice a qué hora y dónde;
+// sin dato reciente, lo dice en vez de dar un número viejo. En la portada y en quebradas.html.
+function rainText(data) {
+  const rows = data.rain_now || [];
+  const mm = (v) => `${num(v, 1)}${NBSP}mm`;
+  const fresh = rows.filter((r) => r.last_hour_mm !== null && r.time_local && !isStale(r.time_local, data));
+  if (!fresh.length) {
+    const last = rows.filter((r) => r.last_hour_mm !== null && r.time_local).map((r) => r.time_local).sort().pop();
+    return `Sin dato reciente de lluvia en las estaciones de la sierra${last ? `: el último es del ${dayHour(last)}` : ""}.`;
+  }
+  const top = fresh.reduce((a, r) => (r.last_hour_mm > a.last_hour_mm ? r : a));
+  const wet = fresh.filter((r) => r.last_hour_mm > 0);
+  if (top.last_hour_mm === 0) {
+    const of = fresh.length === rows.length ? `las ${COUNT_WORD[rows.length] || rows.length} estaciones` : `${fresh.length} de las ${rows.length} estaciones`;
+    const hours = listJoin([...new Set(fresh.map((r) => hour(r.time_local)))].sort().map((h) => `las ${h}`));
+    return `En la última hora no llovió en ${of} de la parte alta de los ríos Piura y Chira (datos de ${hours}).`;
+  }
+  const where = `${esc(top.name)}, cuenca del ${esc(top.basin)}, a las ${hour(top.time_local)}`;
+  if (top.last_hour_mm < 1) return `En la última hora casi no llovió en la parte alta de los ríos: el máximo fue ${mm(top.last_hour_mm)} en ${where}.`;
+  return `En la última hora llovió en ${wet.length === 1 ? "1 estación" : `${wet.length} estaciones`} de la parte alta de los ríos. La mayor lluvia fue de ${mm(top.last_hour_mm)} (${rainIntensity(top.last_hour_mm)}) en ${where}.`;
+}
+
+// ---------- Quebradas (D59) ----------
+
+// Aviso de activación de quebradas de SENAMHI (ravine_warnings): zonas de 1 a 2 km con nivel 2, 3 o 4, provincia y
+// distrito. Colores de INDECI/COEN, boletín de aviso de quebradas N.° 074-2023, p. 1 (amarillo, naranja y rojo),
+// siempre con el nivel escrito. Un nivel sin color (la capa nunca trae el 1, «blanco») va en gris.
+const RAVINE_TONE = { 2: "amarillo", 3: "naranja", 4: "rojo" };
+// El aviso rige 24 horas desde las 13:00 del día de su fecha (página del aviso de SENAMHI, aviso 349-2026; INDECI/COEN,
+// boletín 074-2023). Hora de Lima.
+const RAVINE_START = "13:00";
+
+function ravineStatus(level) {
+  const st = STATUS[RAVINE_TONE[level]] || NO_STATUS;
+  return { label: `NIVEL ${level}`, cls: st.cls, icon: st.icon };
+}
+
+// «2026-12-15», la fecha de hoy en Lima.
+function todayLima() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
+}
+
+// [inicio, fin] del aviso, en milisegundos.
+function ravineSpan(rw) {
+  const start = Date.parse(`${rw.date}T${RAVINE_START}:00-05:00`);
+  return [start, start + 24 * 3600e3];
+}
+
+// El aviso si tiene zonas y no venció; si no, null (un aviso vencido no se repite como actual).
+function ravineCurrent(data) {
+  const rw = data.ravine_warnings;
+  return rw && rw.date && (rw.zones || []).length && Date.now() < ravineSpan(rw)[1] ? rw : null;
+}
+
+// «hoy a las 13:00» o «el 16 dic a las 13:00».
+function ravineAt(ms) {
+  const iso = new Date(ms).toISOString();
+  return day(iso) === day(Date.now()) ? `hoy a las ${hour(iso)}` : `el ${day(iso)} a las ${hour(iso)}`;
+}
+
+// «hasta el 16 dic a las 13:00»; antes de que empiece, «desde hoy a las 13:00 hasta el 16 dic a las 13:00».
+function ravineWhen(rw) {
+  const [start, end] = ravineSpan(rw);
+  return Date.now() < start ? `desde ${ravineAt(start)} hasta ${ravineAt(end)}` : `hasta ${ravineAt(end)}`;
+}
+
+// Distritos con zonas, del más grave al menos grave y, a igual nivel, del que tiene más zonas de ese nivel:
+// [{ name, province, max, n, by: {2, 3, 4}, near }].
+function ravineDistricts(zones) {
+  const map = new Map();
+  for (const z of zones || []) {
+    const k = `${z.district}|${z.province}`;
+    const d = map.get(k) || { name: z.district, province: z.province, max: 0, n: 0, by: {}, near: !!z.city_or_lower };
+    d.max = Math.max(d.max, z.level);
+    d.n += 1;
+    d.by[z.level] = (d.by[z.level] || 0) + 1;
+    map.set(k, d);
+  }
+  return [...map.values()].sort((a, b) => b.max - a.max || b.by[b.max] - a.by[a.max] || b.n - a.n || a.name.localeCompare(b.name, "es"));
+}
+
+// Figura de cada nivel, además del color: círculo (2), triángulo (3) y octágono (4), como los íconos de las
+// etiquetas. Otro nivel, un rombo. En unidades del dibujo (quebradas.html) o de un ícono de 12 (portada).
+function ravineShape(level, x, y, cls) {
+  const r = { 2: 3.4, 3: 4.4, 4: 5 }[level] || 4;
+  const n = (v) => v.toFixed(1);
+  if (level === 2) return `<circle class="${cls}" cx="${n(x)}" cy="${n(y)}" r="${r}"/>`;
+  if (level === 3) return `<path class="${cls}" d="M${n(x)} ${n(y - r)}l${n(r * 0.95)} ${n(r * 1.6)}h${n(-r * 1.9)}z"/>`;
+  if (level === 4) {
+    const a = r * 0.41;
+    return `<path class="${cls}" d="M${n(x - a)} ${n(y - r)}h${n(2 * a)}l${n(r - a)} ${n(r - a)}v${n(2 * a)}l${n(a - r)} ${n(r - a)}h${n(-2 * a)}l${n(a - r)} ${n(a - r)}v${n(-2 * a)}z"/>`;
+  }
+  return `<path class="${cls}" d="M${n(x)} ${n(y - r)}l${n(r)} ${n(r)}l${n(-r)} ${n(r)}l${n(-r)} ${n(-r)}z"/>`;
+}
+
+// «7 zonas», «1 zona».
+function zonesText(n) {
+  return `${n} ${n === 1 ? "zona" : "zonas"}`;
+}
+
+// Una línea para la portada y la página de Lluvia: «SENAMHI marca 7 zonas hasta el 16 dic a las 13:00, todas de
+// nivel 2.» Nombra la ciudad y el Bajo Piura solo si hay zonas allí: el aviso casi nunca las marca en terreno plano y
+// «ninguna» se leería como que allí no hay peligro (D59). Texto plano, o "" si no hay aviso actual con zonas.
+function ravineShort(data) {
+  const rw = ravineCurrent(data);
+  if (!rw) return "";
+  const max = Math.max(...rw.zones.map((z) => z.level));
+  const all = rw.zones.every((z) => z.level === max);
+  const top = ravineDistricts(rw.zones).filter((d) => d.max === max).map((d) => d.name);
+  const near = ravineDistricts(rw.zones.filter((z) => z.city_or_lower)).map((d) => `${d.name} (nivel ${d.max})`);
+  const level = all ? (rw.zones.length === 1 ? `de nivel ${max}` : `todas de nivel ${max}`)
+    : `las de nivel ${max} en ${top.length > 3 ? `${top.length} distritos` : listJoin(top)}`;
+  return `SENAMHI marca ${zonesText(rw.zones.length)} ${ravineWhen(rw)}, ${level}.`
+    + (near.length ? ` En la ciudad y el Bajo Piura: ${listJoin(near)}.` : "");
+}
+
+// La misma línea en un recuadro, con enlace a quebradas.html (página de Lluvia). HTML, o "" sin aviso actual.
+function ravineNoticeHtml(data) {
+  const text = ravineShort(data);
+  return text ? `<div class="notice">${icon("droplets")}<p><strong>Quebradas.</strong> ${esc(text)} <a href="quebradas.html">Ver quebradas</a></p></div>` : "";
 }
 
 // Lugares de uno o más avisos del tiempo, sin repetir: «Bajo Piura (Catacaos), cuenca media y alta del Piura

@@ -171,7 +171,7 @@ def test_menu_has_two_groups_and_the_footer_keeps_the_rest(tmp_path):
     menu = re.search(r'<nav class="service-nav".*?</nav>', page, re.S).group(0)
     # «Ahora» y «Para entender»; «Qué hacer» es el botón de la barra; Glosario y Estado van en el pie.
     hrefs = re.findall(r'<a href="([^"]+)"', menu)
-    assert hrefs == ["./", "bajo-piura.html", "lluvia.html", "avisos.html", "rios.html", "rio.html", "impactos.html", "acerca.html"]
+    assert hrefs == ["./", "bajo-piura.html", "lluvia.html", "quebradas.html", "avisos.html", "rios.html", "rio.html", "impactos.html", "acerca.html"]
     assert 'aria-labelledby="menu-ahora"' in menu and 'aria-labelledby="menu-entender"' in menu and "data-theme-toggle" in menu
     foot = re.search(r"<footer>.*?</footer>", page, re.S).group(0)
     assert 'href="glosario.html"' in foot and 'href="estado.html"' in foot and 'href="que-hacer.html"' in foot

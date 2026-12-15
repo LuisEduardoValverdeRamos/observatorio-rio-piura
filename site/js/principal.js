@@ -781,29 +781,6 @@ function renderHeadline(data) {
 
 // ---------- Resumen ----------
 
-// Lluvia de la última hora en la parte alta de los ríos (rain_now, las estaciones automáticas de la sierra),
-// con la misma regla de lluvia.html: solo cuentan los datos de las últimas 3 horas. Dice a qué hora y dónde;
-// sin dato reciente, lo dice en vez de dar un número viejo.
-function rainText(data) {
-  const rows = data.rain_now || [];
-  const mm = (v) => `${num(v, 1)}${NBSP}mm`;
-  const fresh = rows.filter((r) => r.last_hour_mm !== null && r.time_local && !isStale(r.time_local, data));
-  if (!fresh.length) {
-    const last = rows.filter((r) => r.last_hour_mm !== null && r.time_local).map((r) => r.time_local).sort().pop();
-    return `Sin dato reciente de lluvia en las estaciones de la sierra${last ? `: el último es del ${dayHour(last)}` : ""}.`;
-  }
-  const top = fresh.reduce((a, r) => (r.last_hour_mm > a.last_hour_mm ? r : a));
-  const wet = fresh.filter((r) => r.last_hour_mm > 0);
-  if (top.last_hour_mm === 0) {
-    const of = fresh.length === rows.length ? `las ${COUNT_WORD[rows.length] || rows.length} estaciones` : `${fresh.length} de las ${rows.length} estaciones`;
-    const hours = listJoin([...new Set(fresh.map((r) => hour(r.time_local)))].sort().map((h) => `las ${h}`));
-    return `En la última hora no llovió en ${of} de la parte alta de los ríos Piura y Chira (datos de ${hours}).`;
-  }
-  const where = `${esc(top.name)}, cuenca del ${esc(top.basin)}, a las ${hour(top.time_local)}`;
-  if (top.last_hour_mm < 1) return `En la última hora casi no llovió en la parte alta de los ríos: el máximo fue ${mm(top.last_hour_mm)} en ${where}.`;
-  return `En la última hora llovió en ${wet.length === 1 ? "1 estación" : `${wet.length} estaciones`} de la parte alta de los ríos. La mayor lluvia fue de ${mm(top.last_hour_mm)} (${rainIntensity(top.last_hour_mm)}) en ${where}.`;
-}
-
 // Resumen de las estaciones en una línea. Cuentan las estaciones al día y las que se cortaron en color (D49);
 // las que no tienen dato reciente se dicen aparte, y «ninguna sobre un umbral» solo vale si todas las que
 // tienen umbral están al día.
