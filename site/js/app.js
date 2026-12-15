@@ -342,6 +342,17 @@ function renderBajo(data) {
   stickRail();
 }
 
+// La parte del dibujo que se ve sale de style.css (--vbx y --vbw de .bp-mapcol, que dan la proporción de la caja):
+// recortada al oeste en la computadora y entera hasta 600 px, donde los nombres van más grandes.
+function fitView(svg) {
+  const cs = getComputedStyle(svg.closest(".bp-mapwrap") || svg);
+  const x = parseFloat(cs.getPropertyValue("--vbx")), w = parseFloat(cs.getPropertyValue("--vbw"));
+  const vb = svg.viewBox && svg.viewBox.baseVal;
+  if (!vb || !(x >= 0) || !(w > 0) || (vb.x === x && vb.width === w)) return;
+  vb.x = x;
+  vb.width = w;
+}
+
 // Puente Eguiguren sobre el esquema (site/_inc/mapa-bajo.svg): el tramo de la ciudad y el punto con el color de su
 // estado (toneOf: gris sin estado), el punto en su lugar según la proyección del dibujo y, a su izquierda (para no
 // tapar «Puente Eguiguren»), la píldora con el caudal. Un último dato en color va con borde punteado (D49).
@@ -349,6 +360,7 @@ function renderBajoMap(data) {
   const svg = document.querySelector(".bajo-map");
   const st = $("bajo-station"), pill = $("bajo-val");
   if (!svg || !st) return;
+  fitView(svg);
   const s = data.stations.find((x) => x.code === CITY);
   const tone = s ? toneOf(s, data) : "none";
   const old = !!s && isOldAlert(s, data);
@@ -528,6 +540,13 @@ function setupFlow() {
 }
 
 function setupLowerPiura() {
+  // La parte del dibujo que se ve (fitView): recortada en la computadora, entera hasta 600 px.
+  const svg = document.querySelector(".bajo-map");
+  if (svg) {
+    fitView(svg);
+    const phone = matchMedia("(max-width: 600px)");
+    if (phone.addEventListener) phone.addEventListener("change", () => (state.data ? renderBajoMap(state.data) : fitView(svg)));
+  }
   setupTowns();
   setupFlow();
   // El riel cambia de alto al abrir una pregunta y al cargar los datos; la pantalla, al girar el teléfono.

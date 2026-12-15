@@ -799,11 +799,14 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .bp-acc p { margin: 0 0 12px; }
 .bp-links { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0; font-size: 15px; }
 .bp-links a { display: inline-flex; min-height: 44px; align-items: center; }
-/* Mapa: la caja tiene siempre la proporción del dibujo (viewBox 0 -50 400 633), así las etiquetas en % caen donde
-   deben; en el celular, hasta el 70 % del alto de la pantalla, sin desplazamiento propio. */
-.bp-mapcol { container-type: inline-size; }
-.bp-mapwrap { position: relative; margin: 0 auto; width: min(100%, calc(70vh * 400 / 633)); container-type: inline-size; }
-.bp-map { position: relative; margin: 0; aspect-ratio: 400 / 633; width: 100%; }
+/* Mapa: la caja tiene siempre la proporción de la parte del dibujo que se ve (--vbx, --vbw, --vbh: el viewBox de
+   site/_inc/mapa-bajo.svg, de build_map.py; app.js lo copia de aquí), así las etiquetas en % caen donde deben; en el
+   celular, hasta el 70 % del alto de la pantalla, sin desplazamiento propio. Hasta 600 px el dibujo se ve entero:
+   los nombres van más grandes y «Bellavista de la Unión» no cabría. */
+.bp-mapcol { --vbx: 24; --vbw: 364; --vbh: 633; container-type: inline-size; }
+@media (max-width: 600px) { .bp-mapcol { --vbx: 0; --vbw: 400; } }
+.bp-mapwrap { position: relative; margin: 0 auto; width: min(100%, calc(70vh * var(--vbw) / var(--vbh))); container-type: inline-size; }
+.bp-map { position: relative; margin: 0; aspect-ratio: var(--vbw) / var(--vbh); width: 100%; }
 .bajo-map { display: block; width: 100%; height: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--map-land); font-family: var(--font); }
 .bp-chip { display: flex; flex-direction: column; margin: 0 0 4px; padding: 4px 8px; border: 1px solid var(--line-2); border-left: 4px solid var(--tone); border-radius: 8px; background: var(--surface); font-size: 13px; line-height: 18px; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
 .bp-chip.old { border-left-style: dashed; }
@@ -874,13 +877,19 @@ h3.spaced, h2.spaced { margin-top: 48px; }
   .m-link, .m-link-dot { display: none; }
   .bp-tip { display: none !important; }
 }
+/* Las tarjetas de aguas arriba van en la esquina de arriba a la izquierda, con un ancho en unidades del dibujo
+   (--cards: 140, o 132 con los nombres más grandes) para no tapar Catacaos ni La Legua; su encabezado puede llegar a
+   160 unidades, sobre el conector punteado, que empieza en x = 164 (build_map.py, CARDS_EDGE). Letra y márgenes
+   justos: no deben bajar hasta Pedregal Grande. */
 @media (min-width: 900px) {
   .bp-grid { grid-template-columns: 320px minmax(0, 1fr); gap: 32px; align-items: start; }
   .bp-rail { display: flex; flex-direction: column; gap: 16px; }
   .bp-rail.sticky { position: sticky; top: 16px; }
-  .bp-mapwrap { width: min(100cqw, max(320px, calc((100vh - 200px) * 400 / 633))); }
-  .bp-up { position: absolute; z-index: 2; top: 1%; left: 2%; width: 42cqw; max-width: 190px; }
-  .bp-up .bp-chip, .bp-up .bp-up-h, .bp-up .bp-chip-t { font-size: clamp(10px, 3cqw, 13px); line-height: 1.35; }
+  .bp-mapwrap { --cards: 140; width: min(100cqw, max(320px, calc((100vh - 200px) * var(--vbw) / var(--vbh)))); }
+  .bp-up { position: absolute; z-index: 2; top: .6%; left: 2%; width: calc(var(--cards) / var(--vbw) * 100%); }
+  .bp-up .bp-chip, .bp-up .bp-up-h, .bp-up .bp-chip-t { font-size: clamp(10px, 3cqw, 13px); line-height: 1.25; }
+  .bp-up .bp-up-h { width: calc(100% * 160 / var(--cards)); margin-bottom: 3px; }
+  .bp-up .bp-chip { margin-bottom: 3px; padding: 2px 6px; }
   .bp-tip-m { display: none !important; }
 }
 

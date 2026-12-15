@@ -75,8 +75,15 @@ BAJO = Frame(-80.98, -80.47, -5.15, -5.89)
 # El lienzo del Bajo Piura sigue 50 unidades al norte del marco: ahí entra el río y van, en la computadora, las
 # tarjetas de aguas arriba (HTML, arriba a la izquierda), sin tapar pueblos.
 BAJO_TOP = 50
-# Borde derecho de las tarjetas de aguas arriba en el lienzo (42 % del ancho) y altura de su conector punteado.
-CARDS_EDGE = (172, -24)
+# Parte del marco que se ve (x de 24 a 388): la Bahía de Sechura queda como franja de contexto (21 % del ancho donde
+# es más honda, x = 102; con el marco entero era el 25 %) y el corredor entre Sechura y el río, al centro. No se
+# recorta más al oeste porque, con los nombres 15 % más grandes de las pantallas de 1440 px o más (style.css),
+# «Bellavista de la Unión» empieza en x = 42 y debe quedar a 16 px del borde; al este, «Puente Eguiguren» termina en
+# x = 370. En el celular, con los nombres más grandes, el dibujo se ve entero (app.js, fitView).
+BAJO_CROP = (24, 388)
+# Borde derecho de las tarjetas de aguas arriba en el lienzo (style.css: 2 % del ancho y 132 unidades desde el borde
+# izquierdo) y altura de su conector punteado.
+CARDS_EDGE = (164, -24)
 CITY = (-5.18792, -80.625)  # Puente Eguiguren: aguas abajo no hay estaciones
 
 MAIN = {"piura": ["Río Piura"], "chira": ["Río Chira", "Chira", "Río Catamayo"]}
@@ -491,12 +498,13 @@ def build_bajo(g: dict) -> str:
     lines = "".join(path(l, 0.4, False, f) for l in river)
     # Conector de las tarjetas de aguas arriba a la entrada del río (en la computadora; CSS lo oculta en el celular).
     ex, ey = f.project(*river[0][0]) if river else (cx, cy)
-    ex, ey = min(ex, f.width), max(ey, -BAJO_TOP + 4)
+    x0, x1 = BAJO_CROP
+    ex, ey = min(ex, x1), max(ey, -BAJO_TOP + 4)
     (lx, ly) = CARDS_EDGE
     link = f'<path class="m-link" d="M{lx} {ly} C {lx + 43} {ly}, {ex - 30:.1f} {ey:.1f}, {ex - 3:.1f} {ey:.1f}"/><circle class="m-link-dot" cx="{ex:.1f}" cy="{ey:.1f}" r="3"/>'
-    # Escala de 10 km en la esquina de abajo a la derecha.
+    # Escala de 10 km en la esquina de abajo a la derecha, a 16 px del borde también en la pantalla más chica.
     km10 = 10 / (111.32 * math.cos(math.radians((f.north + f.south) / 2))) * f.kx
-    sx, sy = f.width - 16 - km10, f.height - 16
+    sx, sy = x1 - 18 - km10, f.height - 16
     title = "Mapa del Bajo Piura: el río Piura desde la ciudad hasta el mar."
     desc = (
         "El río Piura sale de la ciudad de Piura, donde está la estación Puente Eguiguren, y baja hacia el sur entre "
@@ -507,10 +515,11 @@ def build_bajo(g: dict) -> str:
     )
     height = f.height + BAJO_TOP
     parts = [
-        f'<svg class="basin-map bajo-map" viewBox="0 {-BAJO_TOP} {f.width:.0f} {height:.0f}" role="img" aria-labelledby="bajo-map-title bajo-map-desc" '
+        f'<svg class="basin-map bajo-map" viewBox="{x0} {-BAJO_TOP} {x1 - x0} {height:.0f}" role="img" aria-labelledby="bajo-map-title bajo-map-desc" '
         f'data-lon0="{f.west}" data-lat0="{f.north}" data-kx="{f.kx:.4f}" data-ky="{f.ky:.4f}">',
         f'<title id="bajo-map-title">{title}</title>',
         f'<desc id="bajo-map-desc">{desc}</desc>',
+        # El mar cubre el marco entero: en el celular se ve desde x = 0.
         f'<rect class="m-sea" x="0" y="{-BAJO_TOP}" width="{f.width:.0f}" height="{height:.0f}"/>',
         f'<path class="m-land" d="{land(g["coast"], f, -BAJO_TOP - 10)}"/>',
         "<g>" + "".join(water(w) for w in b["water"]) + "</g>",
@@ -526,8 +535,9 @@ def build_bajo(g: dict) -> str:
         label(*at(-5.700, -80.580), "Laguna", "m-water"),
         label(*at(-5.715, -80.580), "La Niña", "m-water"),
         label(*at(-5.842, -80.795), "Estuario de Virrilá", "m-water", "middle"),
-        label(*at(-5.66, -80.935), "Bahía de", "m-water", "middle"),
-        label(*at(-5.675, -80.935), "Sechura", "m-water", "middle"),
+        # La bahía, al medio de la franja de mar que queda con el recorte (de x = 24 a la costa, x = 102).
+        label(*at(-5.66, -80.892), "Bahía de", "m-water", "middle"),
+        label(*at(-5.675, -80.892), "Sechura", "m-water", "middle"),
         label(*at(-5.60, -80.672), "Río Piura", "m-rivername", "end"),
         label(cx + 12, cy + 4, "Piura", "m-name m-city-name"),
         label(cx + 12, cy + 18, "Puente Eguiguren", "m-note"),
