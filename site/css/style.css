@@ -926,7 +926,7 @@ h3.spaced, h2.spaced { margin-top: 48px; }
   .bp-grid { grid-template-columns: 320px minmax(0, 1fr); gap: 32px; align-items: start; }
   .bp-rail { display: flex; flex-direction: column; gap: 16px; }
   .bp-mapwrap { --cards: 140; width: min(100cqw, max(320px, calc((100vh - 200px) * var(--vbw) / var(--vbh)))); }
-  .bp-credit { width: min(100cqw, max(320px, calc((100vh - 200px) * var(--vbw) / var(--vbh)))); margin: 8px auto 0; }
+  .bp-mapcol .bp-credit { width: min(100cqw, max(320px, calc((100vh - 200px) * var(--vbw) / var(--vbh)))); margin: 8px auto 0; }
   .bp-up { position: absolute; z-index: 2; top: .6%; left: 2%; width: calc(var(--cards) / var(--vbw) * 100%); }
   .bp-up .bp-chip, .bp-up .bp-up-h, .bp-up .bp-chip-t, .bp-up .bp-up-t { font-size: clamp(10px, 3cqw, 13px); line-height: 1.25; }
   .bp-up .bp-up-h { width: calc(100% * 160 / var(--cards)); margin-bottom: 3px; }
