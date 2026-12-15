@@ -15,11 +15,14 @@
   <h1>Cómo funciona el río</h1>
   <p class="lead">El río Piura crece con la lluvia que cae en la sierra. Esa agua baja por el río y pasa por Chulucanas, Tambogrande y la ciudad de Piura antes de llegar al Bajo Piura. Por eso este sitio mira la lluvia en la sierra y las estaciones de aguas arriba.</p>
 
+  <!-- En la computadora ancha, cada esquema va a la derecha de las secciones que explica y las acompaña al bajar
+       (style.css, .rio-pair); en el celular, en su lugar del texto. -->
+  <div class="rio-pair">
   <section>
     <h2>De la sierra al mar</h2>
     <p>El río nace cerca de Huarmaca, en la provincia de Huancabamba, a más de 3 000 m de altitud, y recorre unos 300 km hasta la laguna La Niña, en Sechura. De la laguna al mar quedan unos 50 km, por el estuario de Virrilá. Casi todos sus afluentes bajan de la sierra: Huarmaca, Bigote, Corral del Medio, La Gallega, Charanal, Yapatera y San Francisco, entre otros (ANA).</p>
     <figure class="basin">
-      <svg viewBox="0 0 360 590" role="img" aria-label="Esquema del río Piura: la lluvia en la sierra baja por el río, pasa por Puente Ñácara, Tambogrande y la ciudad de Piura, y sigue por el Bajo Piura, donde no hay estaciones, hasta la laguna La Niña y el mar, por el estuario de Virrilá. Estimación del observatorio con crecidas de 2026: el pico tardó de 14 a 37 horas de Ñácara a la ciudad y de 7 a 18 horas de Tambogrande a la ciudad.">
+      <svg viewBox="-19 -7 392 607" role="img" aria-label="Esquema del río Piura: la lluvia en la sierra baja por el río, pasa por Puente Ñácara, Tambogrande y la ciudad de Piura, y sigue por el Bajo Piura, donde no hay estaciones, hasta la laguna La Niña y el mar, por el estuario de Virrilá. Estimación del observatorio con crecidas de 2026: el pico tardó de 14 a 37 horas de Ñácara a la ciudad y de 7 a 18 horas de Tambogrande a la ciudad.">
         <g class="b-rain">
           <line x1="110" y1="16" x2="105" y2="27"/><line x1="128" y1="26" x2="123" y2="37"/><line x1="146" y1="14" x2="141" y2="25"/>
           <line x1="164" y1="24" x2="159" y2="35"/><line x1="182" y1="14" x2="177" y2="25"/><line x1="200" y1="26" x2="195" y2="37"/>
@@ -96,12 +99,14 @@
     </ol>
     <p id="capacidad">No hay una cifra oficial vigente de cuánta agua aguanta el cauce. Los umbrales de SENAMHI y los caudales de crecidas anteriores, con sus fuentes, están en <a href="impactos.html#capacidad">¿Cuánto aguanta el río?</a></p>
   </section>
+  </div>
 
+  <div class="rio-pair">
   <section id="poechos">
     <h2>Poechos está en el río Chira</h2>
     <p>La represa de Poechos no está en el río Piura. Está en el río Chira, a unos 40 km al noreste de Sullana, y regula el agua que el Chira trae desde Ecuador. Opera desde 1976 (ANA).</p>
     <figure class="basin">
-      <svg viewBox="0 0 360 330" role="img" aria-label="Esquema del río Chira: el río viene de Ecuador, pasa por La Ardilla y entra a la represa Poechos. Las descargas de Poechos siguen por el Chira hacia la presa Sullana y Amotape. El canal Daniel Escobar lleva agua de riego de Poechos al río Piura, en Curumuy.">
+      <svg viewBox="2 -7 366 348" role="img" aria-label="Esquema del río Chira: el río viene de Ecuador, pasa por La Ardilla y entra a la represa Poechos. Las descargas de Poechos siguen por el Chira hacia la presa Sullana y Amotape. El canal Daniel Escobar lleva agua de riego de Poechos al río Piura, en Curumuy.">
         <path class="b-river" d="M90 14 V312"/>
         <text class="b-name" x="106" y="24">Río Chira</text>
         <text class="b-note" x="106" y="39">viene de Ecuador</text>
@@ -138,6 +143,7 @@
     <p>El reservorio San Lorenzo también está en la cuenca del Chira, en el río Chipillico, y riega el valle de San Lorenzo.</p>
     <p>Por eso el llenado de Poechos y sus descargas sirven para seguir al Chira, no para anticipar una crecida en el Bajo Piura.</p>
   </section>
+  </div>
 
 
   <section>
@@ -149,7 +155,7 @@
     </ul>
   </section>
 
-  <section>
+  <section class="sources-wide">
     <h2>Fuentes</h2>
     <ul class="small">
       <li>Autoridad Nacional del Agua (2012). <a href="https://hdl.handle.net/20.500.12543/1962" rel="noopener"><cite>Diagnóstico de la gestión de los recursos hídricos de la cuenca Chira-Piura</cite></a>. Temporada del río, Poechos, canal Daniel Escobar, Curumuy, Los Ejidos y San Lorenzo.</li>

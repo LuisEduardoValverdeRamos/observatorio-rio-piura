@@ -1428,9 +1428,36 @@ details.raw code { display: block; font-size: 12px; line-height: 16px; overflow-
 .prose dd { margin: 8px 0 0; }
 .zone-places { display: block; margin-top: 4px; font-size: 15px; font-weight: 400; color: var(--muted); }
 
-/* Esquemas del río (rio.html): el río va en el azul de los gráficos; el resto, en el color del texto. */
+/* Esquemas del río (rio.html): el río va en el azul de los gráficos; el resto, en el color del texto. Como mucho el
+   85 % del alto de la ventana (D60). */
 .basin { margin: 24px 0; }
-.basin svg { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; color: var(--ink); }
+.basin svg { display: block; width: 100%; max-width: 440px; height: auto; max-height: 85vh; margin: 0 auto; color: var(--ink); }
+/* Cómo funciona el río en la computadora ancha (D60): el texto a la izquierda, en su medida, y el esquema a la derecha,
+   junto a las secciones que explica, acompañando el desplazamiento; en el celular, cada esquema en su lugar del texto.
+   Las fuentes, en dos columnas a lo ancho. */
+main.wrap > .rio-pair { margin-top: 32px; }
+.prose > .rio-pair { max-width: none; }
+.rio-pair > section > * { max-width: var(--measure); }
+.rio-pair > section > .basin { max-width: none; }
+.rio-pair > section + section { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+.rio-pair > section:first-child { padding-top: 24px; border-top: 1px solid var(--line); }
+@media (min-width: 1100px) {
+  .rio-pair { display: grid; grid-template-columns: minmax(0, var(--measure)) minmax(0, 1fr); column-gap: 64px; }
+  .rio-pair > section, .rio-pair > section + section, .rio-pair > section:first-child { display: contents; }
+  .rio-pair > section > * { grid-column: 1; }
+  .rio-pair > section > h2 { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .rio-pair > section:first-child > h2 { margin-top: 0; }
+  .rio-pair .basin { grid-column: 2; grid-row: 1 / span 60; position: sticky; top: 16px; align-self: start; margin: 0; }
+  .prose > .sources-wide { max-width: none; }
+  .sources-wide ul { columns: 2; column-gap: 48px; }
+  .sources-wide li { break-inside: avoid; }
+  /* Qué pasó en cada zona: las tablas en su medida y el índice de zonas a la derecha, acompañando el desplazamiento. */
+  main.imp { display: grid; grid-template-columns: minmax(0, 46em) minmax(180px, 1fr); column-gap: 64px; align-items: start; }
+  main.imp > * { grid-column: 1; }
+  main.imp > .toc { grid-column: 2; grid-row: 1 / span 20; position: sticky; top: 16px; margin: 8px 0 0; padding-left: 16px; border-left: 1px solid var(--line); font-size: 0; line-height: 0; }
+  main.imp > .toc::before { content: "En esta página"; display: block; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  main.imp > .toc a { display: flex; font-size: 15px; line-height: 24px; }
+}
 .basin figcaption { font-size: 12px; line-height: 16px; color: var(--muted); margin: 8px auto 0; max-width: 34em; text-align: center; }
 .basin text { fill: currentColor; font-family: var(--font); font-size: 12.5px; }
 .basin .b-name { font-weight: 700; font-size: 13px; }
