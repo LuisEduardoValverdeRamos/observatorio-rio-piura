@@ -289,6 +289,26 @@ def test_page_is_built_with_the_quote_history_and_config(site):
     assert 'id="basemap"' in page and 'src="js/quebradas.js"' in page
 
 
+def test_verdict_block_keeps_state_rain_quote_and_note_together(site):
+    """D60: un solo bloque arriba, en este orden: el estado del aviso, el aviso de lluvias, la cita literal de INDECI
+    (actions.yml, con su fuente) y la nota fija. La paráfrasis «Nunca cruce un cauce…» no va entre comillas."""
+    page = (site / "quebradas.html").read_text(encoding="utf-8")
+    block = re.search(r'<section class="qb-head" id="qb-head".*?</section>', page, re.S).group(0)
+    order = ['id="qb-verdict"', 'id="rain-notice"', "«Nunca se debe intentar cruzar ríos, quebradas o zonas donde el agua haya "
+             "incrementado su caudal, ya sea caminando o en vehículo.»", "https://www.gob.pe/institucion/indeci/noticias/1449826",
+             "Este aviso es para huaicos"]
+    assert [block.index(x) for x in order] == sorted(block.index(x) for x in order)
+    assert "Nunca cruce" not in page
+    # Nunca «ninguna en la ciudad o el Bajo Piura» ni el ambiguo «todavía no hay dato» (D59, D60).
+    js = (Path(__file__).parent.parent / "site" / "js" / "quebradas.js").read_text(encoding="utf-8")
+    shown = re.sub(r"<!--.*?-->", "", page, flags=re.S).replace("no marcó ninguna zona en la ciudad", "")
+    code = "\n".join(line.split("//")[0] for line in js.splitlines())
+    for text in (shown, code):
+        assert "Todavía no hay dato" not in text and not re.search(r"[Nn]inguna (zona )?en la ciudad", text)
+    # El mapa sin zonas: el rótulo y el tooltip tienen su lugar en la página.
+    assert 'id="qb-empty"' in page and 'id="qb-tt" role="tooltip"' in page
+
+
 def test_menu_and_footer_link_the_page(site):
     for name in ("index.html", "lluvia.html", "quebradas.html"):
         page = (site / name).read_text(encoding="utf-8")
