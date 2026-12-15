@@ -63,3 +63,40 @@ test("aguas arriba: «dato de las HH:MM» en el encabezado si es la misma hora, 
   assert.match(ids["bajo-up"].innerHTML, /<strong>Puente Ñácara<\/strong> <span class="bp-chip-t">· dato de las 10:00<\/span>/);
   assert.match(ids["bajo-up"].innerHTML, /<strong>Tambogrande<\/strong><\/span><span class="bp-chip-v">sin dato reciente/);
 });
+
+// ---------- Estado de aguas arriba y de la ciudad ----------
+
+test("aguas arriba: en amarillo, naranja o rojo, todo el borde y la etiqueta con ícono y palabra; normal, como antes", () => {
+  const card = (nacara) => {
+    const data = datos({ nacara });
+    return app.with({ data }, "upstreamCard(data.stations[0], data, false)");
+  };
+  const normal = card({});
+  assert.match(normal, /^<p class="bp-chip" data-tone="normal">/);
+  assert.match(normal, new RegExp(`300${NB}m³/s · normal · <span class="trend">estable`));
+  assert.doesNotMatch(normal, /bp-badge/);
+  const naranja = card({ value: 905, status: "naranja", trend: "subiendo" });
+  assert.match(naranja, /^<p class="bp-chip alert" data-tone="naranja">/);
+  assert.match(naranja, /<span class="chip s-o bp-badge"><svg [^>]*><use href="#i-triangle-alert"\/><\/svg>NARANJA<\/span>/);
+  assert.match(naranja, new RegExp(`<span class="bp-chip-v">905${NB}m³/s · <span class="trend">subiendo`));
+  assert.doesNotMatch(naranja, / · naranja/);
+  assert.match(card({ value: 1200, status: "rojo" }), /<span class="chip s-r bp-badge">.*ROJO<\/span>/);
+  // Último dato en color sin dato reciente: borde y etiqueta punteados, la hora del último dato en la línea.
+  const old = card({ value: 905, status: "naranja", hace: 5 });
+  assert.match(old, /^<p class="bp-chip alert old" data-tone="naranja">/);
+  assert.match(old, /<span class="chip s-o bp-badge chip-old">/);
+  assert.match(old, new RegExp(`sin dato reciente, último 905${NB}m³/s a las 06:00</span>`));
+  // Sin estado (dato viejo normal): gris, sin etiqueta.
+  assert.doesNotMatch(card({ hace: 5 }), /bp-badge|alert/);
+});
+
+test("píldora de la ciudad: la etiqueta del estado solo fuera de normal (alertBadge)", () => {
+  const badge = (ciudad) => {
+    const data = datos({ ciudad });
+    return app.with({ data }, "alertBadge(data.stations[2], data)");
+  };
+  assert.equal(badge({}), "");
+  assert.match(badge({ value: 950, status: "amarillo" }), /^<span class="chip s-a bp-badge"><svg [^>]*><use href="#i-circle-alert"\/><\/svg>AMARILLO<\/span>$/);
+  assert.match(badge({ value: 1950, status: "rojo", hace: 5 }), /^<span class="chip s-r bp-badge chip-old">/);
+  assert.equal(badge({ value: 1950, status: "rojo", hace: 30 }), "", "un color vencido va en gris");
+});

@@ -192,7 +192,8 @@ test("tarjetas de aguas arriba: caudal, estado y tendencia; la hora solo si no v
   const card = (i, withTime) => c.with({ data, i, withTime }, "upstreamCard(data.stations[i], data, withTime)");
   const tambo = card(1, false);
   assert.match(tambo, /data-tone="amarillo"/);
-  assert.match(tambo, new RegExp(`<span><strong>Tambogrande</strong></span><span class="bp-chip-v">843${NB}m³/s · amarillo · <span class="trend">subiendo<svg`));
+  // En color, la etiqueta del estado con su ícono en lugar de la palabra (tests/js/bajo-fichas.test.mjs).
+  assert.match(tambo, new RegExp(`<span><strong>Tambogrande</strong></span><span class="chip s-a bp-badge"><svg[^>]*><use href="#i-circle-alert"/></svg>AMARILLO</span><span class="bp-chip-v">843${NB}m³/s · <span class="trend">subiendo<svg`));
   assert.doesNotMatch(tambo, /bp-chip-t/);
   assert.match(card(1, true), /<strong>Tambogrande<\/strong> <span class="bp-chip-t">· dato de las 10:00<\/span>/);
   const nacara = card(0, true);

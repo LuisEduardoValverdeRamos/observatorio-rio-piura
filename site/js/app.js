@@ -247,24 +247,32 @@ function warningNote(s, data) {
   return parts.join(" ");
 }
 
+// Etiqueta del estado (ícono y palabra) para la píldora del mapa y las tarjetas de aguas arriba, solo en amarillo,
+// naranja o rojo; con el último dato viejo, punteada, como stationPill. "" con estado normal o sin estado.
+function alertBadge(s, data) {
+  if (!(LEVEL_RANK[toneOf(s, data)] > 0)) return "";
+  return chip(stateOf(s, data), ` bp-badge${isOldAlert(s, data) ? " chip-old" : ""}`);
+}
+
 // Tarjeta de una estación de aguas arriba (sobre el mapa en la computadora): nombre, «176 m³/s · normal · estable»
-// con el ícono de la tendencia y el borde del color de su estado. withTime: la hora va en la tarjeta («dato de las
-// 10:00») porque no es la misma para las dos. Sin dato al día: «sin dato reciente, último 253 m³/s a las 10:00» (D49:
-// un último dato en color conserva el color, con borde punteado).
+// con el ícono de la tendencia y el borde del color de su estado. En amarillo, naranja o rojo, todo el borde de ese
+// color y la etiqueta del estado (alertBadge) en lugar de la palabra. withTime: la hora va en la tarjeta («dato de
+// las 10:00») porque no es la misma para las dos. Sin dato al día: «sin dato reciente, último 253 m³/s a las 10:00»
+// (D49: un último dato en color conserva el color y su etiqueta, con borde punteado).
 function upstreamCard(s, data, withTime) {
-  const tone = toneOf(s, data), old = isOldAlert(s, data);
+  const tone = toneOf(s, data), old = isOldAlert(s, data), badge = alertBadge(s, data);
   let line;
   if (isLive(s, data)) {
     const trend = s.trend && s.trend.label ? ` · <span class="trend">${s.trend.label}${icon(TREND_ICON[s.trend.label], "s")}</span>` : "";
-    line = `${val(s.value, s.unit)} · ${stateOf(s, data).label.toLowerCase()}${trend}`;
+    line = `${val(s.value, s.unit)}${badge ? "" : ` · ${stateOf(s, data).label.toLowerCase()}`}${trend}`;
   } else if (s.value !== null && s.time_local) {
-    line = `sin dato reciente, último ${val(s.value, s.unit)} ${atTime(s.time_local)}${old ? `, en ${esc(s.status)}` : ""}`;
+    line = `sin dato reciente, último ${val(s.value, s.unit)} ${atTime(s.time_local)}`;
   } else {
     line = "sin dato en 72 horas";
   }
   // La hora va junto al nombre, como en el encabezado: una línea más por tarjeta tapaba pueblos del mapa.
   const time = withTime && isLive(s, data) ? ` <span class="bp-chip-t">· dato ${ofTime(s.time_local)}</span>` : "";
-  return `<p class="bp-chip${old ? " old" : ""}" data-tone="${tone}"><span><strong>${esc(s.name)}</strong>${time}</span><span class="bp-chip-v">${line}</span></p>`;
+  return `<p class="bp-chip${badge ? " alert" : ""}${old ? " old" : ""}" data-tone="${tone}"><span><strong>${esc(s.name)}</strong>${time}</span>${badge}<span class="bp-chip-v">${line}</span></p>`;
 }
 
 // El río en la ciudad: caudal, estado, tendencia con su cambio, porcentaje del umbral siguiente y hora del dato. Sin
@@ -350,7 +358,8 @@ function fitView(svg) {
 
 // Puente Eguiguren sobre el esquema (site/_inc/mapa-bajo.svg): el tramo de la ciudad y el punto con el color de su
 // estado (toneOf: gris sin estado), el punto en su lugar según la proyección del dibujo y, a su izquierda (para no
-// tapar «Puente Eguiguren»), la píldora con el caudal. Un último dato en color va con borde punteado (D49).
+// tapar «Puente Eguiguren»), la píldora con el caudal; en amarillo, naranja o rojo, con la etiqueta del estado
+// debajo (alertBadge). Un último dato en color va con borde punteado (D49).
 function renderBajoMap(data) {
   const svg = document.querySelector(".bajo-map");
   const st = $("bajo-station"), pill = $("bajo-val");
@@ -374,9 +383,11 @@ function renderBajoMap(data) {
   if (s.value === null) return;
   // Sin dato al día, el último valor con borde punteado; su hora la dice la tarjeta de la ciudad (con la hora, la
   // píldora quedaba debajo de las tarjetas de aguas arriba).
-  pill.textContent = val(s.value, s.unit);
+  const badge = alertBadge(s, data);
+  pill.innerHTML = `<span>${val(s.value, s.unit)}</span>${badge}`;
   pill.dataset.tone = tone;
   pill.classList.toggle("old", !isLive(s, data));
+  pill.classList.toggle("alert", !!badge);
   const vb = svg.viewBox.baseVal;
   pill.style.right = `${((vb.x + vb.width - x + 12) / vb.width * 100).toFixed(2)}%`;
   pill.style.top = `${((y - vb.y) / vb.height * 100).toFixed(2)}%`;
