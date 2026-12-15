@@ -263,7 +263,9 @@ def test_config_levels_history_and_towns():
         assert re.fullmatch(r"\d{4}", str(h["year"])) and h["text"] and h["source"] and h["url"].startswith("https://")
     rain = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8"))
     w, s, e, n = rain["all"]["bbox"]
-    assert all(w < t["lon"] < e and s < t["lat"] < n for t in doc["towns"])
+    # D60: el encuadre de Lluvia ya no tiene margen y quebradas.js (qbInfo) lo agranda para que entren los pueblos y las
+    # zonas; los pueblos lo agrandan poco (Talara, 0,05° al oeste).
+    assert all(w - 0.1 < t["lon"] < e + 0.1 and s - 0.1 < t["lat"] < n + 0.1 for t in doc["towns"])
 
 
 @pytest.fixture(scope="module")

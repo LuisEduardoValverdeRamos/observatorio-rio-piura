@@ -950,38 +950,44 @@ h3.spaced, h2.spaced { margin-top: 48px; }
   .bajo-map .m-town { transform: scale(1.15); transform-box: fill-box; transform-origin: center; }
 }
 
-/* Quebradas (D59): el patrón de Bajo Piura. Celular y tableta, en una columna: veredicto, aviso de lluvias, la cita
-   de INDECI, mapa, lista por distrito, conteo por nivel, lluvia medida, preguntas y enlaces. Computadora: riel a la
-   izquierda y mapa y lista a la derecha. */
+/* Quebradas (D59, D60): el patrón de Bajo Piura. Celular y tableta, en una columna: el veredicto integrado, el mapa y
+   la lista por distrito. Computadora: el riel con el veredicto a la izquierda y el mapa y la lista a la derecha; la
+   columna más corta acompaña el desplazamiento (stickShorter). La lluvia medida, las preguntas y los enlaces van
+   debajo, a lo ancho. */
 .qb-grid { display: flex; flex-direction: column; gap: 16px; }
 .qb-rail, .qb-mapcol { display: contents; }
-.qb-verdict { order: 1; }
-.qb-rain { order: 2; }
-.qb-rain:empty { display: none; }
-.qb-scope { order: 2; }
-.qb-safe { order: 3; }
-.qb-mapsec { order: 4; }
-.qb-list-sec { order: 5; }
-.qb-card { order: 6; padding: 16px; }
-.qb-now { order: 7; }
-.qb-acc { order: 8; }
-.qb .bp-links { order: 9; }
+.qb-head { order: 1; }
+.qb-mapsec { order: 2; }
+.qb-list-sec { order: 3; }
 .qb .notice { margin: 0; gap: 8px; padding: 12px 16px; font-size: 14px; line-height: 20px; }
-.qb-safe { border-left: 6px solid var(--ink-2); }
+/* Veredicto integrado, en un solo bloque (D60): el estado del aviso (con el color y la etiqueta del nivel mayor), el
+   aviso de lluvias, la cita de INDECI y la nota fija, en filas separadas por una línea. Con la consulta caída, el borde
+   va punteado. */
+.qb-head { border: 1px solid var(--line); border-left: 6px solid var(--line-2); border-radius: 8px; background: var(--surface); overflow: hidden; }
+.qb-head[data-tone="amarillo"] { border-left-color: var(--th-yellow); }
+.qb-head[data-tone="naranja"] { border-left-color: var(--th-orange); }
+.qb-head[data-tone="rojo"] { border-left-color: var(--th-red); }
+.qb-head[data-state="failed"] { border-left-style: dashed; border-left-color: var(--ink-2); }
+.qb-head > * { border-top: 1px solid var(--line); }
+.qb-head > :first-child { border-top: 0; }
+.qb-state { padding: 16px; }
+.qb-verdict .chip { margin-right: 4px; vertical-align: 3px; }
+.qb-when { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.qb-rain:empty { display: none; }
+.qb-head .notice { width: auto; border: 0; border-radius: 0; }
+.qb-head .notice:not([class*="rain-"]) { background: none; }
 .qb-safe > .i { color: var(--ink-2); }
-.qb-levels { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
-.qb-levels li { display: flex; align-items: center; gap: 8px; font-size: 15px; }
-.qb-levels .chip, .qb-row .chip { min-width: 92px; }
-.qb-levels li.zero { opacity: .55; }
-.qb-now-t { margin: 0; font-size: 15px; }
 .qb-text { margin: 0 0 12px; }
 .qb-text p { margin: 4px 0 0; font-size: 14px; line-height: 20px; }
 .qb-h { font-size: 15px; line-height: 20px; margin: 0 0 8px; }
+/* Leyenda con el número de zonas de cada nivel; atenuada mientras no hay zonas (D60). */
 .qb-key { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; padding: 0; font-size: 13px; }
 .qb-key li { display: inline-flex; align-items: center; gap: 4px; }
 .qb-key svg { width: 14px; height: 14px; overflow: visible; }
-/* La caja toma la proporción del encuadre (quebradas.js); esta es la de «Todo» de Lluvia, para no saltar al cargar. */
-.qb-map { position: relative; width: 100%; aspect-ratio: 455.8 / 404; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--map-sea); container-type: inline-size; cursor: pointer; }
+.qb-key.off { opacity: .5; }
+/* La caja toma la forma del encuadre (quebradas.js, fitFrame); esta es la del recuadro de «Todo», para no saltar al
+   cargar. */
+.qb-map { position: relative; width: 100%; margin: 0 auto; aspect-ratio: 400 / 348; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--map-sea); container-type: inline-size; cursor: pointer; }
 .qb-map .basemap, .qb-dots { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* Zonas: color del nivel con borde, y una figura por nivel (quebradas.js), no solo el color. */
 .qd { stroke: var(--ink-2); stroke-width: .8px; vector-effect: non-scaling-stroke; }
@@ -989,6 +995,13 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .qd.l3 { fill: var(--s-naranja); }
 .qd.l4 { fill: var(--s-rojo); }
 .qd.on { stroke: var(--ink); stroke-width: 2.5px; }
+/* Contorno de las zonas de más de 3 km (D60), debajo de las figuras: relleno tenue y borde del color del nivel. */
+.qo { fill-opacity: .3; stroke-width: 1.2px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.qo.l2 { fill: var(--s-amarillo); stroke: var(--th-yellow); }
+.qo.l3 { fill: var(--s-naranja); stroke: var(--th-orange); }
+.qo.l4 { fill: var(--s-rojo); stroke: var(--th-red); }
+.qo.on { fill-opacity: .5; stroke-width: 2.5px; }
+.qo.lk { fill: var(--line-2); stroke: var(--ink-2); }
 /* Capa «Quebradas» de la portada: la figura de cada zona en 10 px, debajo de las estaciones. */
 .qz { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; }
 .qz svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -998,23 +1011,37 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .qb-town.a-end { flex-direction: row-reverse; transform: translate(-100%, -50%); margin-left: 2.5px; }
 .qb-town.a-start { margin-left: -2.5px; }
 .qb-town.a-above { flex-direction: column-reverse; transform: translate(-50%, -100%); margin-top: 2.5px; }
+/* Sin zonas (o sin consulta), un rótulo sobre el mar, abajo a la izquierda (D60). */
+.qb-empty { position: absolute; left: 16px; bottom: 16px; max-width: min(60%, 22em); margin: 0; padding: 4px 12px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink); pointer-events: none; }
+/* Tooltip de una zona (D60): con el mouse sigue al puntero; con un toque o un clic queda fijo en la zona. */
+.qb-tt { position: absolute; z-index: 5; width: min(300px, calc(100% - 16px)); padding: 8px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow); font-size: 13px; line-height: 18px; pointer-events: none; }
+.qb-tt p { margin: 0 0 4px; }
+.qb-tt p:last-child { margin: 0; }
+.qb-tt-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.qb-tt-when { color: var(--ink-2); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .qb-tt { border: 2px solid var(--ink-2); } }
+:root[data-theme="dark"] .qb-tt { border: 2px solid var(--ink-2); }
 .qb-tip { margin: 12px 0 0; padding: 12px 16px; font-size: 14px; line-height: 20px; }
 .qb-tip p { margin: 0 0 8px; }
 .qb-tip-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.qb-list-note { margin: 0 0 8px; font-size: 13px; line-height: 18px; color: var(--ink-2); }
 .qb-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .qb-list li { border-bottom: 1px solid var(--line); }
 .qb-row { display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 44px; padding: 8px 4px; background: none; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .qb-row:hover, .qb-row.on { background: var(--surface-2); }
-.qb-row .chip { flex: none; }
+.qb-row .chip { flex: none; min-width: 92px; }
 .qb-row-t { display: flex; flex-wrap: wrap; gap: 0 4px; font-size: 15px; line-height: 20px; }
 .qb-row-n { flex-basis: 100%; font-size: 13px; color: var(--ink-2); }
 .qb-more { margin: 8px 0 0; }
+/* Debajo de las dos columnas, a lo ancho: la lluvia medida, las preguntas y los enlaces. */
+.qb-after { display: flex; flex-direction: column; gap: 24px; margin-top: 32px; }
+.qb-now { padding: 16px; width: fit-content; max-width: 100%; }
+.qb-now-t { margin: 0; font-size: 15px; }
+.qb-acc summary { max-width: var(--measure); }
 @media (min-width: 900px) {
   .qb-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 32px; align-items: start; }
   .qb-rail { display: flex; flex-direction: column; gap: 16px; }
   .qb-mapcol { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
-  /* El mapa cabe en la primera pantalla: su ancho sale del alto disponible y de la proporción del encuadre. */
-  .qb-mapsec { max-width: calc((100vh - 180px) * 455.8 / 404); }
 }
 @media (min-width: 1440px) {
   .qb-grid { grid-template-columns: 400px minmax(0, 1fr); }

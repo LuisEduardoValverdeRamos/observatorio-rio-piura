@@ -1001,6 +1001,39 @@ function ravineShort(data) {
     + (near.length ? ` En la ciudad y el Bajo Piura: ${listJoin(near)}.` : "");
 }
 
+// Estado del aviso de quebradas para quebradas.html (D60), sin el ambiguo «todavía no hay dato». Con la fuente
+// senamhi_wfs_quebradas de sources (ok y la hora de su último éxito) y el aviso guardado:
+// - zones: hay un aviso vigente con zonas (rw). failed: la consulta de esta hora falló y se muestra el guardado;
+//   since: hora del último éxito. El aviso que vuelve vacío y se conserva sin confirmar lo dice qbHeld (quebradas.js).
+// - none: la fuente respondió sin zonas o el aviso que trajo ya venció (rige 24 horas desde las 13:00, ravineSpan); at:
+//   hora de la consulta; expired: el aviso vencido, si tenía zonas.
+// - failed: la consulta falló (o nunca se hizo: latest.json anterior a D59) y no queda un aviso vigente; since: hora del
+//   último éxito, o null.
+function ravineState(data) {
+  const src = (data.sources || []).find((s) => s.source === "senamhi_wfs_quebradas");
+  const rw = data.ravine_warnings;
+  const failed = !src || !src.ok;
+  const since = (src && src.last_success_utc) || null;
+  const current = ravineCurrent(data);
+  if (current) return { kind: "zones", rw: current, failed, since };
+  if (failed) return { kind: "failed", since };
+  const expired = rw && rw.date && (rw.zones || []).length ? rw : null;
+  return { kind: "none", at: since || (rw && rw.fetched_at_utc) || data.generated_at_utc, expired };
+}
+
+// «desde las 14:20» o «desde el 14 dic a las 14:20».
+function sinceTime(iso) {
+  return `desde ${atTime(iso).replace(/^a las/, "las")}`;
+}
+
+// La línea del estado sin zonas o sin consulta (ravineState): «Sin aviso de activación de quebradas vigente ·
+// consultado a las 16:20» o «No pudimos consultar el aviso de quebradas desde las 14:20». Texto plano; "" con zonas.
+function ravineStateText(st) {
+  if (st.kind === "none") return `Sin aviso de activación de quebradas vigente · consultado ${atTime(st.at)}`;
+  if (st.kind === "failed") return `No pudimos consultar el aviso de quebradas${st.since ? ` ${sinceTime(st.since)}` : ""}`;
+  return "";
+}
+
 // La misma línea en un recuadro, con enlace a quebradas.html (página de Lluvia). HTML, o "" sin aviso actual.
 function ravineNoticeHtml(data) {
   const text = ravineShort(data);
