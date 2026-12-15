@@ -297,3 +297,16 @@ Se publicó la página de Lluvia con nubes (D56) después de que Luis la revisar
 ## 2026-12-13 al 15 (domingo a martes) — pie, barra y Bajo Piura
 
 Se publicaron el pie del boletín en tres párrafos, el pie del sitio compacto en el azul de la marca (Luis eligió entre tres versiones), una línea azul bajo la barra de arriba, y el rediseño de Bajo Piura (D58) después de aprobar un mockup en dos rondas. Quedan pendientes de Luis: probar el ancho del boletín en WhatsApp, las quebradas de SENAMHI en Lluvia (evaluadas: 249 quebradas con aviso en Piura el 13-dic) y probar SENAMHI desde su servidor de Oracle.
+
+## 2026-12-15 (martes, tarde) — quebradas, rama `quebradas`
+
+Se publicaron los ajustes finales de Bajo Piura (merge `194a617`). Luis pidió quebradas en el bloque de lluvia con una propuesta propia. Se evaluó contra la del 13-dic y Luis aprobó lo recomendado y la maqueta. La página nueva `quebradas.html` usa el aviso de activación de quebradas de SENAMHI, sin reglas propias (D59). Se trabajó en un worktree aparte (`C:\60_wt\quebradas`), sin tocar `main`.
+
+Una investigación documental (`docs/quebradas.md`) confirmó los colores de cada nivel y la vigencia: 24 horas desde las 13:00. También encontró que el aviso no marcó zonas en la ciudad ni en el Bajo Piura en ninguno de los días revisados. Por eso la página lleva una nota fija y ya no dice «ninguna».
+
+Verificado:
+- Tests: Python 239 (antes 222) y JavaScript 160 (antes 153).
+- El sitio armado con el aviso real del 15-dic (7 zonas) y el del 13-dic (249 zonas) en una copia aparte. Capturas a 360 y 1440 px, en claro y en oscuro, sin desplazamiento horizontal.
+- La capa de la portada y el recuadro de Lluvia, comprobados con el aviso del 13-dic.
+
+Queda: que Luis lo revise en local antes de publicar, y lo pendiente de D59.
