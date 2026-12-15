@@ -740,9 +740,10 @@ pre.bulletin { white-space: pre-wrap; word-break: break-word; background: var(--
 @media (min-width: 720px) { .wrap { padding: 0 32px; } }
 /* Contenedor de todas las páginas salvo la portada (D60): el mismo ancho, centrado y con los mismos márgenes: 1 200 px
    y, desde una ventana de 1 440 px, 1 360 px. El ancho extra va al mapa o al gráfico; el texto no pasa de unos 70
-   caracteres por línea (--measure: 37em de Inter son unos 70 caracteres de un texto en español). Antes, las páginas
-   de lectura medían 820 px y Bajo Piura tenía una fórmula propia (D58). */
-:root { --measure: 37em; }
+   caracteres por línea (--measure: medido en el navegador con los textos del sitio, la línea más larga tiene 82
+   caracteres con 37em y unos 70 con 32em). Antes, las páginas de lectura medían 820 px y Bajo Piura tenía una fórmula
+   propia (D58). */
+:root { --measure: 32em; }
 .page .wrap { max-width: 1200px; }
 @media (min-width: 1440px) { .page .wrap { max-width: 1360px; } }
 .page main p, .prose li, .fact-list li, .gap-list li, .page footer p { max-width: var(--measure); }
