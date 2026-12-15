@@ -52,6 +52,73 @@ function datos({ nacara = {}, tambo = {}, ciudad = {}, avisos = [] } = {}) {
 
 const veredicto = (data) => cargar({ ahora: AHORA }).with({ data }, "bajoVerdict(data)");
 
+// ---------- Veredicto ----------
+
+test("veredicto: con aguas arriba tranquilo y sin aviso de lluvias, una oración sin nombres de estaciones", () => {
+  assert.equal(veredicto(datos()), "Por ahora no viene una crecida por el río.");
+});
+
+test("veredicto: tranquilo, con un aviso de lluvias fuerte o más vigente para el Piura, en negrita", () => {
+  assert.equal(veredicto(datos({ avisos: [aviso()] })),
+    "Por ahora no viene una crecida por el río. <strong>Pero rige un aviso de lluvias de nivel extremo hasta el 17 dic:</strong> "
+    + "la lluvia puede inundar calles y drenes aunque el río siga normal.");
+  // De dos, el de mayor nivel; el próximo, el moderado, el vencido, el de otra cosa y el que solo rige en el Bajo Chira no cuentan.
+  const otros = [
+    aviso({ number: 1, level: "Fuerte", code: 3, end: "domingo, 20 de diciembre de 2026 a las 23:59 horas" }),
+    aviso({ number: 2, status: "Próximo", end: "lunes, 21 de diciembre de 2026 a las 23:59 horas" }),
+    aviso({ number: 3, level: "Moderada", code: 2 }),
+    aviso({ number: 4, end: "lunes, 14 de diciembre de 2026 a las 23:59 horas" }),
+    aviso({ number: 5, title: "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA" }),
+    aviso({ number: 6, points: ["Bajo Chira (Sullana)"], end: "sábado, 19 de diciembre de 2026 a las 23:59 horas" }),
+  ];
+  assert.match(veredicto(datos({ avisos: [...otros, aviso()] })), /nivel extremo hasta el 17 dic:/);
+  assert.match(veredicto(datos({ avisos: otros })), /nivel fuerte hasta el 20 dic:/);
+  assert.equal(veredicto(datos({ avisos: otros.slice(1) })), "Por ahora no viene una crecida por el río.");
+  // Un latest.json anterior a los lugares de cada aviso: cuenta.
+  const { points, ...sinLugares } = aviso();
+  assert.match(veredicto(datos({ avisos: [sinLugares] })), /^Por ahora no viene una crecida por el río\. <strong>Pero rige/);
+});
+
+test("veredicto: con una crecida en camino, la frase de bajoSummary con su llegada y su base, y el aviso aparte", () => {
+  const data = datos({ tambo: { value: 843, status: "amarillo", trend: "subiendo", delta6: 520 }, avisos: [aviso()] });
+  assert.equal(veredicto(data),
+    "Hacia el Bajo Piura: Tambogrande en amarillo. Esa agua llegaría a la ciudad entre el 15 dic a las 17:00 y el 16 dic a las 04:00 "
+    + "(estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). "
+    + "<strong>Además, rige un aviso de lluvias de nivel extremo hasta el 17 dic.</strong>");
+  // Subiendo sin color también es «no tranquilo».
+  assert.match(veredicto(datos({ nacara: { trend: "subiendo", delta6: 60 } })), /^Hacia el Bajo Piura: el caudal sube en Puente Ñácara\. Esa agua llegaría/);
+});
+
+test("veredicto: con dato viejo aguas arriba o en la ciudad, no dice que no viene una crecida", () => {
+  assert.equal(veredicto(datos({ nacara: { hace: 5 }, tambo: { hace: 5 } })), "Hacia el Bajo Piura: sin dato reciente de Puente Ñácara y Tambogrande.");
+  // Tambogrande cortado en naranja: conserva el color con su hora (D49).
+  assert.match(veredicto(datos({ tambo: { value: 1200, status: "naranja", hace: 5 } })),
+    /^Hacia el Bajo Piura: Tambogrande en naranja \(último dato a las 06:00; sin dato desde entonces\)\. Esa agua llegaría/);
+  // La ciudad cortada en naranja (o al día en color o subiendo) con aguas arriba tranquilo: la frase de aguas arriba, sin
+  // «no viene una crecida».
+  for (const ciudad of [{ value: 1402, status: "naranja", hace: 7 }, { value: 950, status: "amarillo" }, { trend: "subiendo", delta6: 40 }]) {
+    assert.equal(veredicto(datos({ ciudad })), "Hacia el Bajo Piura: aguas arriba (Ñácara y Tambogrande), caudal normal y sin subir.");
+  }
+  // La ciudad cortada en normal: va en gris y no cambia el veredicto.
+  assert.equal(veredicto(datos({ ciudad: { hace: 5 } })), "Por ahora no viene una crecida por el río.");
+});
+
+// ---------- Tendencia con su cambio ----------
+
+test("trendText: la palabra, el signo y el cambio de 6 h con su unidad; nunca «estable · subió»", () => {
+  const c = cargar({ ahora: AHORA });
+  const t = (trend, unit = "m3/s") => c.with({ s: { unit, trend } }, "trendText(s)");
+  assert.equal(t({ label: "estable", delta_3h: 2, delta_6h: 8.2 }), `Estable · +8${NB}m³/s en 6${NB}h`);
+  assert.equal(t({ label: "bajando", delta_3h: -19.1, delta_6h: -8.71 }), `Bajando · −9${NB}m³/s en 6${NB}h`);
+  assert.equal(t({ label: "subiendo", delta_3h: 240.5, delta_6h: 1519.8 }), `Subiendo · +1${NB}520${NB}m³/s en 6${NB}h`);
+  // Sin el dato de hace 6 horas, el de 3 (el que usó el pipeline para la palabra); sin ninguno, solo la palabra.
+  assert.equal(t({ label: "estable", delta_3h: -2, delta_6h: null }), `Estable · −2${NB}m³/s en 3${NB}h`);
+  assert.equal(t({ label: "estable", delta_3h: 0.2, delta_6h: null }), `Estable · ±0${NB}m³/s en 3${NB}h`);
+  assert.equal(t({ label: "estable" }), "Estable");
+  assert.equal(t({ label: "subiendo", delta_6h: 0.06 }, "m"), `Subiendo · +0,06${NB}m en 6${NB}h`);
+  assert.equal(t({ label: null, delta_6h: 5 }), "");
+});
+
 // ---------- Aviso de lluvias ----------
 
 test("aviso de lluvias: dos vigentes con la misma fecha en una frase; con fechas distintas o próximos, el detalle", () => {
