@@ -811,7 +811,8 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .bajo-map { display: block; width: 100%; height: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--map-land); font-family: var(--font); }
 .bp-chip { display: flex; flex-direction: column; margin: 0 0 4px; padding: 4px 8px; border: 1px solid var(--line-2); border-left: 4px solid var(--tone); border-radius: 8px; background: var(--surface); font-size: 13px; line-height: 18px; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
 .bp-chip.old { border-left-style: dashed; }
-.bp-chip .bp-chip-t { font-size: 12px; line-height: 16px; color: var(--muted); }
+.bp-chip .bp-chip-t, .bp-up-t { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--muted); }
+.bp-up-t { text-transform: none; letter-spacing: 0; white-space: nowrap; }
 /* Las etiquetas sobre el mapa se escalan con él (cqw: ancho del mapa), para no tapar nombres en pantallas medianas. */
 .bp-val, .bp-gap { position: absolute; font-size: clamp(10px, 3cqw, 12px); line-height: 1.3; font-weight: 700; white-space: nowrap; }
 .bp-val { transform: translateY(-50%); padding: 1px 8px; border-radius: 999px; background: var(--surface); border: 2px solid var(--tone); color: var(--ink); }
@@ -888,7 +889,7 @@ h3.spaced, h2.spaced { margin-top: 48px; }
   .bp-rail.sticky { position: sticky; top: 16px; }
   .bp-mapwrap { --cards: 140; width: min(100cqw, max(320px, calc((100vh - 200px) * var(--vbw) / var(--vbh)))); }
   .bp-up { position: absolute; z-index: 2; top: .6%; left: 2%; width: calc(var(--cards) / var(--vbw) * 100%); }
-  .bp-up .bp-chip, .bp-up .bp-up-h, .bp-up .bp-chip-t { font-size: clamp(10px, 3cqw, 13px); line-height: 1.25; }
+  .bp-up .bp-chip, .bp-up .bp-up-h, .bp-up .bp-chip-t, .bp-up .bp-up-t { font-size: clamp(10px, 3cqw, 13px); line-height: 1.25; }
   .bp-up .bp-up-h { width: calc(100% * 160 / var(--cards)); margin-bottom: 3px; }
   .bp-up .bp-chip { margin-bottom: 3px; padding: 2px 6px; }
   .bp-tip-m { display: none !important; }

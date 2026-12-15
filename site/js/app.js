@@ -247,15 +247,10 @@ function warningNote(s, data) {
   return parts.join(" ");
 }
 
-// «08:00» si es de hoy; «14 dic, 23:00» si no.
-function shortTime(iso) {
-  return day(iso) === day(Date.now()) ? hour(iso) : dayHour(iso);
-}
-
 // Tarjeta de una estación de aguas arriba (sobre el mapa en la computadora): nombre, «176 m³/s · normal · estable»
-// con el ícono de la tendencia y el borde del color de su estado. withTime: la hora va en la tarjeta porque no es
-// la misma para las dos. Sin dato al día: «sin dato reciente, último 253 m³/s a las 10:00» (D49: un último dato en
-// color conserva el color, con borde punteado).
+// con el ícono de la tendencia y el borde del color de su estado. withTime: la hora va en la tarjeta («dato de las
+// 10:00») porque no es la misma para las dos. Sin dato al día: «sin dato reciente, último 253 m³/s a las 10:00» (D49:
+// un último dato en color conserva el color, con borde punteado).
 function upstreamCard(s, data, withTime) {
   const tone = toneOf(s, data), old = isOldAlert(s, data);
   let line;
@@ -268,7 +263,7 @@ function upstreamCard(s, data, withTime) {
     line = "sin dato en 72 horas";
   }
   // La hora va junto al nombre, como en el encabezado: una línea más por tarjeta tapaba pueblos del mapa.
-  const time = withTime && isLive(s, data) ? ` <span class="bp-chip-t">· ${shortTime(s.time_local)}</span>` : "";
+  const time = withTime && isLive(s, data) ? ` <span class="bp-chip-t">· dato ${ofTime(s.time_local)}</span>` : "";
   return `<p class="bp-chip${old ? " old" : ""}" data-tone="${tone}"><span><strong>${esc(s.name)}</strong>${time}</span><span class="bp-chip-v">${line}</span></p>`;
 }
 
@@ -304,13 +299,13 @@ function cityCard(city, data) {
 }
 
 // Lo que viene de aguas arriba: una tarjeta por estación, con la hora en el encabezado si es la misma para las dos
-// («Viene de aguas arriba · 08:00»). Las notas de cada estación (aviso de SENAMHI, dato que casi no cambia) y la
-// aclaración de la hora de llegada van aparte (#bajo-notes), fuera del mapa.
+// («Viene de aguas arriba · dato de las 08:00», como en la tarjeta de la ciudad). Las notas de cada estación (aviso
+// de SENAMHI, dato que casi no cambia) y la aclaración de la hora de llegada van aparte (#bajo-notes), fuera del mapa.
 function renderUpstream(by, data) {
   const list = UPSTREAM.map((c) => by[c]).filter(Boolean);
   const times = new Set(list.map((s) => (isLive(s, data) ? new Date(s.time_local).getTime() : NaN)));
   const shared = list.length > 0 && list.every((s) => isLive(s, data)) && times.size === 1 ? list[0].time_local : null;
-  $("h-up").textContent = `Viene de aguas arriba${shared ? ` · ${shortTime(shared)}` : ""}`;
+  $("h-up").innerHTML = `Viene de aguas arriba${shared ? ` · <span class="bp-up-t">dato ${ofTime(shared)}</span>` : ""}`;
   $("bajo-up").innerHTML = list.map((s) => upstreamCard(s, data, !shared)).join("");
 
   const notes = list.map((s) => {
