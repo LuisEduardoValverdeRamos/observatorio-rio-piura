@@ -1,21 +1,22 @@
-*🌊 Observatorio Río Piura* · mar 15 dic · dato de las 07:00
+*🌊 Observatorio Río Piura* · mar 15 dic · dato de las 08:00
 *Hacia el Bajo Piura: aguas arriba (Ñácara y Tambogrande), caudal normal y sin subir. Río Chira: amarillo en Puente Simón Rodríguez (Amotape). Rige un aviso de lluvias de nivel extremo hasta el 17 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 167 m³/s. Subió 9 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
+• 172 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
 • Aguas arriba: Puente Ñácara (Chulucanas), 178 m³/s, y Tambogrande, 330 m³/s, a las 06:00. Los dos en normal y casi igual que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 167 m³/s
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 172 m³/s
 
 🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO*
-• 695 m³/s. Bajó 170 m³/s en las últimas 6 horas. El naranja empieza en 1 000 m³/s
-• Pasó el umbral amarillo de SENAMHI y en la consulta de las 07:27 SENAMHI no tenía un aviso de ríos vigente para esta estación
+• 689 m³/s. Bajó 72 m³/s en las últimas 6 horas. El naranja empieza en 1 000 m³/s
+• Pasó el umbral amarillo de SENAMHI y en la consulta de las 08:20 SENAMHI no tenía un aviso de ríos vigente para esta estación
+• Poechos descargaba 700 m³/s al Chira a las 07:00 del 15 dic (PECHP)
 
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel extremo hasta el 17 dic, y otro hasta el 17 dic
-• El 13 dic, 6,1 mm en Puente Ñacara (Chulucanas): la mayor del día
+• Ayer (14 dic), 8,4 mm en Hacienda Barrios (San Juan de Bigote): la mayor del día
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
-Datos de SENAMHI, provisionales. Tendencias: estimación del observatorio.
+Datos de SENAMHI y PECHP, provisionales. Tendencias: estimación del observatorio.
 
 Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
