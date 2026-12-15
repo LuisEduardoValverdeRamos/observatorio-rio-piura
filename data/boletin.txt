@@ -1,14 +1,14 @@
-*🌊 Observatorio Río Piura* · mar 15 dic · dato de las 10:00
+*🌊 Observatorio Río Piura* · mar 15 dic · dato de las 11:00
 *Hacia el Bajo Piura: aguas arriba (Ñácara y Tambogrande), caudal normal y sin subir. Río Chira: amarillo en Puente Simón Rodríguez (Amotape). Rige un aviso de lluvias de nivel extremo hasta el 17 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 148 m³/s. Bajó 9 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 172 m³/s, y Tambogrande, 323 m³/s, a las 09:00. Los dos en normal y casi igual que hace 6 horas
+• 148 m³/s. Bajó 11 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 172 m³/s, y Tambogrande, 321 m³/s, a las 10:00. Los dos en normal y casi igual que hace 6 horas
 • Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 148 m³/s
 
 🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO*
-• 701 m³/s. Casi igual que hace 6 horas. El naranja empieza en 1 000 m³/s
-• Pasó el umbral amarillo de SENAMHI y en la consulta de las 10:20 SENAMHI no tenía un aviso de ríos vigente para esta estación
+• 713 m³/s. Casi igual que hace 6 horas. El naranja empieza en 1 000 m³/s
+• Pasó el umbral amarillo de SENAMHI y en la consulta de las 11:20 SENAMHI no tenía un aviso de ríos vigente para esta estación
 • Poechos descargaba 700 m³/s al Chira a las 07:00 del 15 dic (PECHP)
 
 🌧️ *Lluvia*
