@@ -375,6 +375,60 @@ class RavineWarnings(BaseModel):
     fetched_at_utc: datetime
 
 
+class RainMapDistrict(BaseModel):
+    """Un distrito en un mapa de aviso de lluvias (D61): su nivel, la fracción de su área bajo cada nivel y los puntos
+    de muestreo en orden, comprimidos como pares [nivel, cantidad]."""
+
+    level: int = Field(description="El nivel más alto que cubre al menos el 1 % del área (0: ninguno).")
+    shares: dict[str, float] = Field(description="Fracción del área bajo cada nivel (2 a 4), como {\"4\": 0.79}.")
+    cells: list[tuple[int, int]] = Field(description="Nivel de cada punto de muestreo, en tramos [nivel, cantidad].")
+
+
+class RainMapArea(BaseModel):
+    """Lo calculado con un mapa de un aviso de lluvias (data/avisos/lluvia/{año}_{aviso}_{mapa}.json, D61). No guarda
+    la geometría de SENAMHI ni el usuario del analista (respons)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    viewparams: str
+    year: int
+    warning: int
+    map: int
+    date: str | None = Field(description="Día del mapa (AAAA-MM-DD, Lima), de fech_ini; si no hay polígonos, el de la API.")
+    issued: str | None = Field(description="Fecha de emisión (fecha_emi).")
+    grid: str = Field(description="Huella de los distritos y lugares con que se calculó; si cambian, se recalcula.")
+    empty_answers: int = Field(0, description="Respuestas vacías seguidas: una vacía se confirma con una segunda.")
+    polygons: dict[str, int] = Field(description="Polígonos de nivel 2 a 4 que trajo la consulta, por nivel.")
+    districts: dict[str, RainMapDistrict] = Field(description="Por ubigeo, los distritos con algún punto de nivel 2 o más.")
+    places: dict[str, int] = Field(description="Por id de places.json, los lugares con nivel 2 o más en su punto.")
+    source: str
+    fetched_at_utc: datetime
+
+
+class RainAreaWarning(BaseModel):
+    number: int
+    title: str
+    level: int | None = Field(description="Nivel del aviso según SENAMHI (el más alto del aviso), no el de Piura.")
+
+
+class RainDistrictLevel(BaseModel):
+    level: int
+    share: float = Field(description="Fracción del área del distrito bajo ese nivel.")
+
+
+class RainWarningDay(BaseModel):
+    """Avisos de lluvias de SENAMHI de un día, por distrito de Piura y por lugar (D61)."""
+
+    date: str
+    warnings: list[RainAreaWarning]
+    districts: dict[str, RainDistrictLevel] = Field(description="Por ubigeo, solo los distritos con nivel 2 o más.")
+    places: dict[str, int] = Field(description="Por id de places.json, nivel en el punto del lugar; solo 2 o más.")
+    pending: list[int] = Field(
+        default_factory=list,
+        description="Avisos cuyo mapa de ese día todavía no se tiene: la consulta falló o vino vacía una sola vez.",
+    )
+
+
 class SourceStatus(BaseModel):
     source: str
     ok: bool
