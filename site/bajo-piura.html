@@ -9,20 +9,24 @@
 </head>
 <body class="page">
 <!--@include header.html-->
-<div class="wrap bp-wrap">
+<div class="wrap">
   <nav class="breadcrumb" aria-label="Ruta"><a href="./">Mapa</a> <span aria-hidden="true">›</span> Bajo Piura</nav>
 </div>
 <main id="contenido" class="bp">
   <section class="band band-top">
-    <div class="wrap bp-wrap">
-      <h1>Bajo Piura</h1>
-      <div class="banner" id="stale" role="alert" hidden></div>
-      <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
+    <div class="wrap">
+      <!-- Cabecera común (D60). El veredicto abre el riel, justo debajo del título: en la computadora, el mapa va a su
+           lado desde arriba. -->
+      <header class="page-head rail-next">
+        <h1>Bajo Piura</h1>
+        <div class="banner" id="stale" role="alert" hidden></div>
+        <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
+      </header>
       <!-- El esquema del río ordena la página. En la computadora: riel de 320 px a la izquierda y el mapa a la derecha,
            con lo que viene de aguas arriba encima. En el celular y la tableta, un solo orden de lectura (style.css). -->
       <div class="bp-grid">
         <div class="bp-rail">
-          <p class="bp-verdict" id="bajo-sum" hidden></p>
+          <p class="page-verdict bp-verdict" id="bajo-sum" hidden></p>
           <section class="card bp-city" id="bajo" aria-labelledby="h-city" hidden>
             <h2 class="bp-kicker" id="h-city">El río en la ciudad · Puente Eguiguren</h2>
             <div id="bajo-city"></div>
