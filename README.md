@@ -22,7 +22,8 @@ Las piezas compartidas están en `site/_inc/` (cabecera de `<head>`, barra super
 ## Fuentes
 
 - API del Observatorio SENAMHI: estado de estaciones, series horarias y umbrales.
-- GeoServer PHISIS de SENAMHI: avisos hidrológicos, llenado de reservorios y aviso de activación de quebradas.
+- GeoServer PHISIS de SENAMHI: avisos hidrológicos, llenado de reservorios, aviso de activación de quebradas y los mapas de los avisos de lluvia, con los que se calcula el nivel del aviso en cada distrito de Piura.
+- Límites distritales: INEI (IDE INEI, actualizado al 2023), simplificados por el observatorio. Son límites referenciales, no los legales.
 - Avisos meteorológicos de SENAMHI para Catacaos, Chulucanas y Sullana, y los avisos de lluvia próximos que alcanzan a Piura.
 - Lluvia horaria de 8 estaciones automáticas de SENAMHI en la cuenca alta, y lluvia diaria de ayer en Piura.
 - Informe hidrometeorológico diario del PECHP (Gobierno Regional Piura): Puente Sánchez Cerro y Poechos.
