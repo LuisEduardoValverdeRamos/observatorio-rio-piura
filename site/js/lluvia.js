@@ -299,20 +299,6 @@ function zoneView(bbox, all, f, maxZoom = RM_MAX_ZOOM) {
   return [x, y, w, h].map(round1);
 }
 
-// Caja del mapa y su encuadre (D60): el recuadro con información (info: [x, y, ancho, alto] en unidades del dibujo, el
-// «Todo» de rain_zones.yml, sin margen) a lo ancho de la columna (width px), con pad px de margen a cada lado (RM_EDGE
-// más medio ícono: el ícono de la estación más alejada queda a RM_EDGE px del borde) y como mucho maxH px de alto; si con
-// ese ancho pasaría de maxH, el mapa se angosta (va centrado). Devuelve { w, h, view }: la caja en px y la vista, con la
-// misma forma que la caja, en unidades.
-function fitFrame(info, width, maxH, pad) {
-  const [x, y, w, h] = info;
-  let s = (width - 2 * pad) / w;
-  if (maxH && h * s + 2 * pad > maxH) s = (maxH - 2 * pad) / h;
-  if (!(s > 0)) return { w: width, h: maxH || width, view: info.slice() };
-  const m = pad / s;
-  return { w: w * s + 2 * pad, h: h * s + 2 * pad, view: [x - m, y - m, w + 2 * m, h + 2 * m].map(round1) };
-}
-
 // ¿El lugar p cae dentro de la vista? En unidades del dibujo.
 const inView = (p, view, f) => { const [x, y] = toMap(p.lat, p.lon, f); return x >= view[0] && y >= view[1] && x <= view[0] + view[2] && y <= view[1] + view[3]; };
 

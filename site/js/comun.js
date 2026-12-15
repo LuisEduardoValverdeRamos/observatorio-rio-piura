@@ -1117,6 +1117,22 @@ function bindShare(root) {
   });
 }
 
+// ---------- Mapas de Lluvia y Quebradas (D60) ----------
+
+// Caja de un mapa y su encuadre (D60; Lluvia y Quebradas): el recuadro con información (info: [x, y, ancho, alto] en
+// unidades del dibujo, sin margen) a lo ancho de la columna (width px), con pad px de margen a cada lado (16 px más
+// medio ícono: el ícono más alejado queda a 16 px del borde) y como mucho maxH px de alto; si con ese ancho pasaría de
+// maxH, el mapa se angosta (va centrado). Devuelve { w, h, view }: la caja en px y la vista, con la misma forma que la
+// caja, en unidades.
+function fitFrame(info, width, maxH, pad) {
+  const [x, y, w, h] = info;
+  let s = (width - 2 * pad) / w;
+  if (maxH && h * s + 2 * pad > maxH) s = (maxH - 2 * pad) / h;
+  if (!(s > 0)) return { w: width, h: maxH || width, view: info.slice() };
+  const m = pad / s;
+  return { w: w * s + 2 * pad, h: h * s + 2 * pad, view: [x - m, y - m, w + 2 * m, h + 2 * m].map((v) => Math.round(v * 10) / 10) };
+}
+
 // ---------- Dos columnas sin una columna muerta (D60) ----------
 
 // En la computadora (desde min px), la columna más corta de un par acompaña el desplazamiento (clase «stick»: sticky
