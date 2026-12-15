@@ -601,6 +601,36 @@ function arrivalBasis(list) {
   return parts.map(([name, b]) => `. Desde ${name}: ${b}`).join("");
 }
 
+// Veredicto de la página Bajo Piura, en HTML. Si lo de aguas arriba no trae nada (upstreamQuiet: Ñácara y Tambogrande
+// al día, sin color, sin subir y sin una crecida reciente en camino) y el río en la ciudad tampoco está en color ni
+// subiendo, «Por ahora no viene una crecida por el río.», sin nombres de estaciones. Si no, la frase de bajoSummary
+// («Hacia el Bajo Piura: …», con su llegada y su base), la misma del titular de la portada. bajoSummary no cambia: la
+// usan el titular y la paridad con el boletín (D57). Con un aviso de lluvias vigente de nivel fuerte o más para el
+// Piura (rainInForce), se agrega en negrita.
+function bajoVerdict(data) {
+  const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
+  const city = by[CITY];
+  const cityCalm = !city || (!(toneOf(city, data) !== "none" && city.status !== "normal") && !(isLive(city, data) && city.trend && city.trend.label === "subiendo"));
+  const w = rainInForce(data);
+  const rain = w ? `rige un aviso de lluvias de nivel ${warningLevel(w.level)} hasta el ${senamhiDate(w.end)}` : "";
+  if (upstreamQuiet(by, data) && cityCalm) {
+    return `Por ahora no viene una crecida por el río.${rain ? ` <strong>Pero ${rain}:</strong> la lluvia puede inundar calles y drenes aunque el río siga normal.` : ""}`;
+  }
+  return `Hacia el Bajo Piura: ${esc(bajoSummary(by, data))}${rain ? ` <strong>Además, ${rain}.</strong>` : ""}`;
+}
+
+// «Estable · +8 m³/s en 6 h»: la palabra de la tendencia y el cambio con su signo y su unidad en 6 horas (o en 3, si
+// falta el dato de hace 6), el mismo cambio con el que el pipeline eligió la palabra (D09). Solo la palabra si no
+// hay cambio; "" sin tendencia.
+function trendText(s) {
+  const t = s.trend || {};
+  if (!t.label) return "";
+  const word = TREND_WORD[t.label] || capitalize(t.label);
+  const has = (v) => v !== null && v !== undefined;
+  const ref = has(t.delta_6h) ? [t.delta_6h, 6] : has(t.delta_3h) ? [t.delta_3h, 3] : null;
+  return ref ? `${word} · ${signed(ref[0], s.unit)} en ${ref[1]}${NBSP}h` : word;
+}
+
 function windowText(fromIso, toIso) {
   if (day(fromIso) === day(toIso)) return `el ${day(fromIso)}, entre las ${hour(fromIso)} y las ${hour(toIso)}`;
   return `entre el ${day(fromIso)} a las ${hour(fromIso)} y el ${day(toIso)} a las ${hour(toIso)}`;
@@ -737,22 +767,54 @@ function renderLive(data, fromCache) {
   tag.title = `Última actualización: ${dayHour(data.generated_at_utc)}, hora de Perú`;
 }
 
-// Aviso de lluvias de SENAMHI de nivel 3 o más, en una línea, con los lugares que consulta el observatorio
-// en los que rige (points: «Bajo Piura (Catacaos)»…), si vienen en el dato. Devuelve HTML o "".
+// Color del aviso de lluvias según su nivel, como lo pinta SENAMHI: moderado (2), amarillo; fuerte (3), naranja;
+// extremo (4), rojo. Sin código, por el nombre del nivel. "" si no es ninguno de esos.
+function rainTone(w) {
+  const byCode = { 2: "amarillo", 3: "naranja", 4: "rojo" }[w.level_code];
+  return byCode || { moderado: "amarillo", fuerte: "naranja", extremo: "rojo" }[warningLevel(w.level)] || "";
+}
+
+// Aviso de lluvias de SENAMHI de nivel 3 o más, en una línea y con el color de su nivel, con los lugares que consulta
+// el observatorio en los que rige (points: «Bajo Piura (Catacaos)»…), si vienen en el dato. Devuelve HTML o "".
 function rainNoticeHtml(data) {
   const rain = (data.weather_warnings || []).filter((w) => isRain(w.title) && (w.level_code || 0) >= 3)
     .sort((a, b) => (b.level_code || 0) - (a.level_code || 0));
   if (!rain.length) return "";
   const span = (w) => (w.status === "Próximo" ? `del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}` : `vigente hasta el ${senamhiDate(w.end)}`);
-  // «Vigente hasta el 5 dic.» / «Dos avisos: uno vigente hasta el 5 dic y otro del 6 al 8 dic.»
+  // «Vigente hasta el 5 dic.» / «Dos avisos vigentes hasta el 17 dic.» (todos rigen y terminan el mismo día) /
+  // «Dos avisos: uno vigente hasta el 5 dic y otro del 6 al 8 dic.»
   const count = { 2: "Dos", 3: "Tres", 4: "Cuatro" }[rain.length] || rain.length;
   const parts = rain.map((w, i) => `${i ? "otro" : "uno"} ${span(w)}`);
+  const sameEnd = rain.every((w) => w.status !== "Próximo" && senamhiDate(w.end) === senamhiDate(rain[0].end));
   const text = rain.length === 1
     ? `${span(rain[0]).charAt(0).toUpperCase()}${span(rain[0]).slice(1)}.`
-    : `${count} avisos: ${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}.`;
+    : sameEnd ? `${count} avisos vigentes hasta el ${senamhiDate(rain[0].end)}.`
+      : `${count} avisos: ${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}.`;
   const points = warningPoints(rain);
   const held = heldText(data, "weather");
-  return `<div class="notice">${icon("cloud-rain")}<p><strong>Aviso de lluvias de SENAMHI, nivel ${warningLevel(rain[0].level)}.</strong> ${text}${points ? ` Incluye ${esc(points)}.` : ""}${held ? ` ${held}` : ""} <a href="avisos.html">Ver avisos</a></p></div>`;
+  const tone = rainTone(rain[0]);
+  return `<div class="notice${tone ? ` rain-${tone}` : ""}">${icon("cloud-rain")}<p><strong>Aviso de lluvias de SENAMHI, nivel ${warningLevel(rain[0].level)}.</strong> ${text}${points ? ` Incluye ${esc(points)}.` : ""}${held ? ` ${held}` : ""} <a href="avisos.html">Ver avisos</a></p></div>`;
+}
+
+// «jueves, 17 de diciembre de 2026 a las 23:59 horas» → «2026-12-17»; null si no se entiende.
+function senamhiDay(text) {
+  const m = String(text || "").toLowerCase().match(/(\d{1,2}) de ([a-záéíóú]+) de (\d{4})/);
+  const months = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"];
+  const mo = m ? months.indexOf(m[2].replace("septiembre", "setiembre")) : -1;
+  return mo < 0 ? null : `${m[3]}-${String(mo + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+}
+
+// Aviso de lluvias de SENAMHI que rige ahora (no «Próximo»), de nivel fuerte o más, que no terminó y que abarca el
+// Piura: alguno de los lugares consultados en los que rige nombra el Piura (Bajo Piura, la cuenca del Piura o el
+// departamento); uno solo para el Bajo Chira no cuenta, y un latest.json sin lugares cuenta. Entre varios, el de mayor
+// nivel y, a igual nivel, el que termina más tarde (como rain_in_force del boletín). null si no hay.
+function rainInForce(data) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
+  const end = (w) => senamhiDay(w.end) || "";
+  const piura = (w) => !Array.isArray(w.points) || !w.points.length || w.points.some((p) => /piura/i.test(p));
+  return (data.weather_warnings || [])
+    .filter((w) => isRain(w.title) && (w.level_code || 0) >= 3 && w.status !== "Próximo" && (!end(w) || end(w) >= today) && piura(w))
+    .sort((a, b) => (b.level_code || 0) - (a.level_code || 0) || end(b).localeCompare(end(a)))[0] || null;
 }
 
 // Lugares de uno o más avisos del tiempo, sin repetir: «Bajo Piura (Catacaos), cuenca media y alta del Piura

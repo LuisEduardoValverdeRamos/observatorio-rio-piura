@@ -167,16 +167,19 @@ def test_pages_ask_for_latest_json_from_head(site):
 
 def test_lower_piura_page_has_summary_rain_notice_and_order(site):
     page = (site / "bajo-piura.html").read_text(encoding="utf-8")
-    assert 'id="bajo-sum"' in page and '<div id="rain-notice"></div>' in page
-    # En el HTML (y así en el celular), lo que viene de aguas arriba va antes del mapa.
-    assert page.index('id="bajo-more"') < page.index('class="map-fig bajo-fig"') < page.index('class="bajo-b"')
-    # La leyenda del mapa la llena app.js con el estado del punto: no van los seis estados fijos.
-    assert page.count('class="map-key"') == 1 and "Borde punteado" not in page
+    assert 'id="bajo-sum"' in page and '<div class="bp-rain" id="rain-notice"></div>' in page
+    # Riel (veredicto, ciudad, aviso, preguntas, enlaces) y, después, el mapa con lo que viene de aguas arriba antes del
+    # dibujo: en el celular, style.css los ordena sin cambiar el HTML.
+    order = ['id="bajo-sum"', 'id="bajo"', 'id="rain-notice"', 'class="bp-acc"', 'class="bp-links"', 'id="bajo-more"',
+             'class="bp-map"', 'id="bp-tip-m"', 'class="bp-credit"']
+    assert [page.index(x) for x in order] == sorted(page.index(x) for x in order)
+    # Sin leyenda de estados fija: el color del tramo de la ciudad se explica en el crédito y en la tarjeta.
+    assert 'class="map-key"' not in page and "Borde punteado" not in page
 
 
 def test_lower_piura_comparison_matches_impacts_yml(site):
     page = (site / "bajo-piura.html").read_text(encoding="utf-8")
-    text = re.search(r'<p id="bajo-compare">(.*?)</p>', page, re.S).group(1)
+    text = re.search(r'<details id="bajo-compare">(.*?)</details>', page, re.S).group(1)
     impacts = yaml.safe_load((CONFIG_DIR / "impacts.yml").read_text(encoding="utf-8"))
     rows = next(a for a in impacts["areas"] if a["id"] == "bajo-piura")["rows"]
     for year, flow in [("2023", 1664), ("2017", 1909)]:

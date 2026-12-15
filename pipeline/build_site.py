@@ -205,6 +205,21 @@ def write_rain_geo(out: Path) -> None:
     page.write_text(text, encoding="utf-8", newline="\n")
 
 
+def write_lower_piura_towns(out: Path) -> None:
+    """Las fichas de los pueblos del esquema del Bajo Piura (bajo_pueblos.yml: hechos de 2017 y 2023 de impacts.yml,
+    con su fuente) van dentro de bajo-piura.html: la página no pide otro archivo. Solo lo que muestra la ficha."""
+    doc = yaml.safe_load((CONFIG_DIR / "bajo_pueblos.yml").read_text(encoding="utf-8")) or {}
+    towns = [
+        {"name": t["name"], "facts": [{k: f[k] for k in ("year", "text", "source", "url")} for f in t.get("facts") or []]}
+        for t in doc.get("towns") or []
+    ]
+    data = json.dumps({"none": doc.get("none", ""), "towns": towns}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    page = out / "bajo-piura.html"
+    text = page.read_text(encoding="utf-8")
+    text = text.replace("<!--BAJO_PUEBLOS-->", f'<script type="application/json" id="bajo-pueblos">{data}</script>')
+    page.write_text(text, encoding="utf-8", newline="\n")
+
+
 # ---------- Qué pasó en cada zona (impactos.html) ----------
 NBSP = "\u00a0"
 THOUSANDS = re.compile(r"(?<![\d,.])(\d{1,3})((?: \d{3})+)(?!\d)")
@@ -520,6 +535,7 @@ def build(out: Path) -> Path:
     write_what_to_do(out)
     write_rain_zones(out)
     write_rain_geo(out)
+    write_lower_piura_towns(out)
     write_report_page(out)
     write_impacts(out)
     for name in ("rio.html", "glosario.html", "acerca.html"):

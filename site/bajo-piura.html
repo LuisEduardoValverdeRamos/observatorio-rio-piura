@@ -12,42 +12,61 @@
 <div class="wrap">
   <nav class="breadcrumb" aria-label="Ruta"><a href="./">Mapa</a> <span aria-hidden="true">›</span> Bajo Piura</nav>
 </div>
-<main id="contenido">
+<main id="contenido" class="bp">
   <section class="band band-top">
     <div class="wrap">
       <h1>Bajo Piura</h1>
       <div class="banner" id="stale" role="alert" hidden></div>
       <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
-      <p class="bajo-sum" id="bajo-sum" hidden></p>
-      <div id="rain-notice"></div>
-      <div class="bajo-cols">
-        <section class="bajo-a" id="bajo" hidden>
-          <h2>El río en la ciudad</h2>
-          <div id="bajo-city"></div>
-        </section>
-        <!-- En el celular, lo que viene de aguas arriba va antes del mapa (orden de .bajo-cols en style.css). -->
-        <section class="bajo-up" id="bajo-more" hidden>
-          <h2>Lo que viene de aguas arriba</h2>
-          <div id="bajo-up"></div>
-        </section>
-        <figure class="map-fig bajo-fig">
-          <!--@include mapa-bajo.svg-->
-          <figcaption>
-            <span class="map-key" id="bajo-key" hidden></span>
-            <span class="map-credit">El punto es la estación Puente Eguiguren, con el color de su estado según los umbrales de SENAMHI. La laguna Ramón va en un azul más claro: no siempre tiene agua. Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.</span>
-          </figcaption>
-        </figure>
-        <section class="bajo-b">
-          <!-- Esta parte no depende de los datos: el texto de 2017, la comparación y los enlaces se ven aunque falle la carga. -->
-          <p>No hay cifra de cuánto tarda el agua de la ciudad en llegar al Bajo Piura. En 2017, según <a href="https://portal.indeci.gob.pe/wp-content/uploads/2019/01/201708091706381.pdf" rel="noopener">INDECI</a>, el río se desbordó hacia las 06:00 del 27 de marzo en la ciudad, en Catacaos y en Cucungará (Cura Mori). Por eso, el aviso para el Bajo Piura tiene que salir de las estaciones de aguas arriba, no de la ciudad.</p>
-          <!-- Cifras de pipeline/config/impacts.yml (zona bajo-piura); tests/test_pipeline.py comprueba que coincidan. -->
-          <p id="bajo-compare">Para comparar, con caudales del PECHP en Puente Sánchez Cerro, otro punto del río en la ciudad (no se comparan una a una con los de Puente Eguiguren): en marzo de 2023, con 1 664 m³/s, no se encontró desborde del río en el Bajo Piura y los daños vinieron sobre todo de la lluvia (<a href="https://portal.indeci.gob.pe/wp-content/uploads/2023/03/INFORME-DE-EMERGENCIA-N%C2%BA-763-27MAR2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-55.pdf" rel="noopener">INDECI</a>); el 31 de marzo de 2017, cuatro días después del pico, con 1 909 m³/s de media diaria, el agua volvió a centros poblados de Catacaos por brechas abiertas en las defensas (<a href="https://es.mongabay.com/2017/04/emergencia-piura-balance-mes-funesto-norte-del-peru/" rel="noopener">Mongabay</a>).</p>
-          <p class="more"><a href="impactos.html#bajo-piura">Qué pasó en el Bajo Piura en crecidas anteriores</a><br><a href="que-hacer.html">Qué hacer y teléfonos</a></p>
-        </section>
+      <!-- El esquema del río ordena la página. En la computadora: riel de 320 px a la izquierda y el mapa a la derecha,
+           con lo que viene de aguas arriba encima. En el celular y la tableta, un solo orden de lectura (style.css). -->
+      <div class="bp-grid">
+        <div class="bp-rail">
+          <p class="bp-verdict" id="bajo-sum" hidden></p>
+          <section class="card bp-city" id="bajo" aria-labelledby="h-city" hidden>
+            <h2 class="bp-kicker" id="h-city">El río en la ciudad · Puente Eguiguren</h2>
+            <div id="bajo-city"></div>
+          </section>
+          <div class="bp-notes" id="bajo-notes" hidden></div>
+          <div class="bp-rain" id="rain-notice"></div>
+          <!-- Esta parte no depende de los datos: se ve aunque falle la carga o sin JavaScript. -->
+          <div class="bp-acc">
+            <details>
+              <summary>¿Cuánto tarda el agua en llegar al Bajo Piura?<svg class="i s" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>
+              <p>No hay cifra de cuánto tarda el agua de la ciudad en llegar al Bajo Piura. En 2017, según <a href="https://portal.indeci.gob.pe/wp-content/uploads/2019/01/201708091706381.pdf" rel="noopener">INDECI</a>, el río se desbordó hacia las 06:00 del 27 de marzo en la ciudad, en Catacaos y en Cucungará (Cura Mori). Por eso, el aviso para el Bajo Piura tiene que salir de las estaciones de aguas arriba, no de la ciudad.</p>
+            </details>
+            <!-- Cifras de pipeline/config/impacts.yml (zona bajo-piura); tests/test_paginas_ahora.py comprueba que coincidan. -->
+            <details id="bajo-compare">
+              <summary>¿Qué pasó con caudales parecidos?<svg class="i s" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>
+              <p>En marzo de 2023 pasaron 1 664 m³/s por Puente Sánchez Cerro, en la ciudad. Ese año no se encontró desborde del río en el Bajo Piura; los daños vinieron sobre todo de la lluvia (<a href="https://portal.indeci.gob.pe/wp-content/uploads/2023/03/INFORME-DE-EMERGENCIA-N%C2%BA-763-27MAR2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-55.pdf" rel="noopener">INDECI</a>). El 31 de marzo de 2017, con 1 909 m³/s de media diaria, el agua volvió a centros poblados de Catacaos por brechas en las defensas (<a href="https://es.mongabay.com/2017/04/emergencia-piura-balance-mes-funesto-norte-del-peru/" rel="noopener">Mongabay</a>).</p>
+              <p class="bp-small">Son caudales del PECHP en otro puente de la ciudad: no se comparan uno a uno con los de Puente Eguiguren. <a href="impactos.html#bajo-piura">Detalle de cada crecida</a></p>
+            </details>
+          </div>
+          <p class="bp-links"><a href="impactos.html#bajo-piura">Qué pasó en cada zona</a> <a href="que-hacer.html">Qué hacer y teléfonos</a></p>
+        </div>
+        <div class="bp-mapcol">
+          <div class="bp-mapwrap">
+            <section class="bp-up" id="bajo-more" aria-labelledby="h-up" hidden>
+              <h2 class="bp-up-h" id="h-up">Viene de aguas arriba</h2>
+              <div id="bajo-up"></div>
+            </section>
+            <!-- La caja tiene la proporción del dibujo (viewBox 0 -50 400 633 de site/_inc/mapa-bajo.svg): las etiquetas
+                 en % caen donde deben. «124 km…» va a mitad del tramo sin estación, a la derecha del río. -->
+            <figure class="bp-map">
+              <!--@include mapa-bajo.svg-->
+              <span class="bp-val" id="bajo-val" aria-hidden="true" hidden></span>
+              <span class="bp-gap" style="right: 2%; top: 55.29%">124 km sin estación<br>hasta el mar</span>
+              <div class="bp-tip" id="bp-tip" role="status" hidden></div>
+            </figure>
+          </div>
+          <div class="bp-tip-m" id="bp-tip-m" role="status" hidden></div>
+          <p class="bp-credit">Esquema con geometría de © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>. El tramo sólido es la ciudad, con el color de Puente Eguiguren; el discontinuo, los 124 km sin estación. La laguna Ramón va en un azul más claro: no siempre tiene agua.<span id="bp-tap" hidden> Toque un pueblo para ver qué pasó en 2017 y 2023.</span></p>
+        </div>
       </div>
     </div>
   </section>
 </main>
+<!--BAJO_PUEBLOS-->
 
 <!--@include footer.html-->
 <script src="js/comun.js" defer></script>
