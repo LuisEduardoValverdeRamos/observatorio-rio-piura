@@ -829,6 +829,9 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .bp-val.alert .bp-badge.chip { align-self: stretch; justify-content: center; }
 .bp-gap { padding: 4px 8px; border-radius: 6px; background: var(--surface); border: 1px dashed var(--muted); color: var(--ink-2); text-align: right; font-weight: 600; }
 .bp-tip, .bp-tip-m { padding: 8px 10px; border-radius: 8px; background: var(--surface); color: var(--ink); border: 1px solid var(--muted); font-size: 12px; line-height: 16px; box-shadow: var(--shadow); }
+/* En el modo oscuro la sombra no se ve: el borde, más claro y de 2 px. */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bp-tip { border: 2px solid var(--ink-2); } }
+:root[data-theme="dark"] .bp-tip { border: 2px solid var(--ink-2); }
 /* En mapas angostos, la ficha más angosta para que quepa del lado del mar. */
 .bp-tip { position: absolute; z-index: 3; width: min(210px, 52cqw); }
 .bp-tip-m { margin: 0; font-size: 14px; line-height: 20px; }
@@ -865,7 +868,7 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .m-town-g[role="button"] { cursor: pointer; outline: none; }
 .m-hit { fill: transparent; }
 .m-town-g:hover text, .m-town-g.on text { text-decoration: underline; font-weight: 700; }
-.m-town-g:focus-visible .m-hit { stroke: var(--focus); stroke-width: 2; }
+.m-town-g:focus-visible .m-hit { stroke: var(--focus); stroke-width: 2.5; }
 /* A 360 px el mapa se dibuja al 82 %: estos tamaños dejan los nombres en unos 11-12 px de pantalla. */
 @media (max-width: 600px) {
   .bajo-map .m-name { font-size: 14.5px; }

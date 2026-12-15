@@ -405,8 +405,6 @@ function stickRail() {
 // pipeline/config/bajo_pueblos.yml (hechos de impacts.yml), que build_site.py inserta en la página (#bajo-pueblos).
 // Un pueblo sin hecho en el archivo pide que escriba quien sepa, con el enlace de «Escribir al autor» del pie
 // (cfg.write, que build_site.py toma de site/_inc/footer.html).
-// Se abren al pasar el mouse, con un toque o con Enter o Espacio, y se cierran con Escape o tocando fuera. En la
-// computadora, junto al pueblo, hacia el mar (a la izquierda); en el celular y la tableta, debajo del mapa.
 function townHtml(name, cfg) {
   const town = (cfg.towns || []).find((t) => t.name === name);
   if (town && town.facts && town.facts.length) {
@@ -416,6 +414,44 @@ function townHtml(name, cfg) {
   return `<strong>${esc(name)}.</strong> ${esc(cfg.none)}${ask}`;
 }
 
+// Dónde va la ficha de un pueblo en la computadora, en px desde la esquina del mapa. Nunca hacia arriba: primero
+// abajo a la izquierda (hacia el mar), luego a la izquierda y luego abajo, sin salirse del mapa, sin tapar el pueblo
+// ni nada de avoid (las tarjetas de aguas arriba y la píldora de la ciudad). Si ninguna cabe así, se prueban en el
+// mismo orden justo debajo de lo que tapaban. fig: {w, h}; town: {x, y} (centro del punto) y box: {l, t, r, b}
+// (punto y nombre); tip: {w, h}; avoid: [{l, t, r, b}]. Devuelve {left, top, side}.
+function tipSpot(fig, town, tip, avoid = []) {
+  const PAD = 4, GAP = 6;
+  const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const at = (l, t) => ({ l, t, r: l + tip.w, b: t + tip.h });
+  const own = { l: town.box.l - 2, t: town.box.t - 2, r: town.box.r + 2, b: town.box.b + 2 };
+  const ok = (c) => c.l >= PAD && c.t >= PAD && c.r <= fig.w - PAD && c.b <= fig.h - PAD && !hit(c, own) && !avoid.some((a) => hit(c, a));
+  const clampX = (l) => Math.max(PAD, Math.min(l, fig.w - PAD - tip.w));
+  const below = town.box.b + GAP;
+  const options = [
+    ["abajo-izquierda", clampX(town.x + 12 - tip.w), below],
+    // A la izquierda del pueblo, desde un poco arriba del punto hacia abajo.
+    ["izquierda", town.box.l - GAP - tip.w, Math.max(PAD, town.y - 16)],
+    ["abajo", clampX(town.x - tip.w / 2), below],
+  ];
+  for (const [side, l, t] of options) if (ok(at(l, t))) return { left: l, top: t, side };
+  for (const [side, l, t] of options) {
+    let c = at(l, t);
+    for (let i = 0; i < avoid.length; i++) {
+      const over = avoid.filter((a) => hit(c, a));
+      if (!over.length) break;
+      c = at(l, Math.max(...over.map((a) => a.b)) + GAP);
+    }
+    if (ok(c)) return { left: c.l, top: c.t, side };
+  }
+  // No debería pasar (los pueblos están en la mitad de arriba del mapa): debajo, sin salirse del mapa.
+  const [, l, t] = options[2];
+  return { left: l, top: Math.max(PAD, Math.min(t, fig.h - PAD - tip.h)), side: "abajo" };
+}
+
+// Se abren al pasar el mouse, con un toque, al llegar con Tab o con Enter o Espacio, y se cierran con Escape (el
+// foco vuelve al pueblo) o tocando fuera. En la computadora, junto al pueblo (tipSpot); en el celular y la tableta,
+// debajo del mapa. Cumple WCAG 1.4.13: se puede pasar el mouse del pueblo a la ficha sin que se cierre, se cierra
+// con Escape y no se va sola mientras el mouse o el foco estén en ella.
 function setupTowns() {
   let cfg = null;
   try { cfg = JSON.parse($("bajo-pueblos").textContent); } catch (_) { return; }
@@ -427,7 +463,12 @@ function setupTowns() {
   // nombre y su descripción, y los rótulos que no son botones van ocultos (build_map.py).
   svg.setAttribute("role", "group");
   const narrow = matchMedia("(max-width: 899px)");
-  let current = null, pinned = false, leaving = 0;
+  const box = () => (narrow.matches ? tipM : tip);
+  // pinned: abierta con un clic, un toque o Enter; byKey: abierta al llegar con Tab. En los dos casos, el mouse que
+  // pasa no la cierra.
+  let current = null, pinned = false, byKey = false, leaving = 0, entering = 0;
+  // quiet: el foco vuelve al pueblo con Escape y no debe abrir la ficha otra vez.
+  let quiet = false;
 
   // Área de toque y foco de cada pueblo: el rectángulo del punto y su nombre, con aire. Se rehace cuando cambia la
   // letra (al cargar Inter, hasta 600 px y desde 1440 px, donde los nombres son más grandes).
@@ -456,6 +497,7 @@ function setupTowns() {
 
   function close() {
     clearTimeout(leaving);
+    clearTimeout(entering);
     tip.hidden = true;
     tipM.hidden = true;
     if (current) {
@@ -464,61 +506,101 @@ function setupTowns() {
     }
     current = null;
     pinned = false;
+    byKey = false;
   }
-  // Junto al pueblo, del lado del mar: a la izquierda del punto y su nombre; si no cabe, a la izquierda del punto
-  // contra el borde; si así tapa el punto, debajo (o encima, si no cabe debajo).
   function place(g) {
-    const f = fig.getBoundingClientRect(), dot = g.querySelector(".m-town").getBoundingClientRect(), all = g.getBoundingClientRect();
-    const w = tip.offsetWidth, h = tip.offsetHeight;
-    const cx = dot.left + dot.width / 2 - f.left, cy = dot.top + dot.height / 2 - f.top;
-    let left = all.left - f.left - 8 - w;
-    let top = cy - h / 2;
-    if (left < 4) left = Math.max(4, cx - 10 - w);
-    if (left + w > cx - 6) {
-      left = Math.max(4, Math.min(cx - w / 2, f.width - w - 4));
-      top = cy + 12 + h <= f.height - 4 ? cy + 12 : cy - 12 - h;
-    }
-    tip.style.left = `${Math.round(left)}px`;
-    tip.style.top = `${Math.round(Math.max(4, Math.min(top, f.height - h - 4)))}px`;
+    const f = fig.getBoundingClientRect();
+    const rel = (r) => ({ l: r.left - f.left, t: r.top - f.top, r: r.right - f.left, b: r.bottom - f.top });
+    const dot = g.querySelector(".m-town").getBoundingClientRect();
+    const town = { x: dot.left + dot.width / 2 - f.left, y: dot.top + dot.height / 2 - f.top, box: rel(g.getBoundingClientRect()) };
+    // Lo que la ficha no tapa: las tarjetas de aguas arriba y la píldora del caudal de la ciudad.
+    const avoid = [$("bajo-more"), $("bajo-val")].filter((el) => el && !el.hidden && el.offsetWidth).map((el) => rel(el.getBoundingClientRect()));
+    const spot = tipSpot({ w: f.width, h: f.height }, town, { w: tip.offsetWidth, h: tip.offsetHeight }, avoid);
+    tip.style.left = `${Math.round(spot.left)}px`;
+    tip.style.top = `${Math.round(spot.top)}px`;
   }
-  function open(g, pin) {
+  function open(g, pin, key = false) {
     clearTimeout(leaving);
+    clearTimeout(entering);
     if (current && current !== g) {
       current.classList.remove("on");
       current.setAttribute("aria-expanded", "false");
     }
     current = g;
     pinned = pin;
+    byKey = key;
     g.classList.add("on");
     g.setAttribute("aria-expanded", "true");
-    const box = narrow.matches ? tipM : tip;
-    (narrow.matches ? tip : tipM).hidden = true;
-    g.setAttribute("aria-controls", box.id);
-    box.innerHTML = townHtml(g.dataset.name, cfg);
-    box.hidden = false;
-    if (!narrow.matches) place(g);
+    const b = box();
+    (b === tip ? tipM : tip).hidden = true;
+    g.setAttribute("aria-controls", b.id);
+    b.innerHTML = townHtml(g.dataset.name, cfg);
+    b.hidden = false;
+    if (b === tip) place(g);
     else if (pin) {
       // En el celular la ficha va debajo del mapa: se acerca a la vista solo si quedó fuera.
-      const r = box.getBoundingClientRect();
-      if (r.bottom > innerHeight || r.top < 0) box.scrollIntoView({ block: "nearest", behavior: SMOOTH });
+      const r = b.getBoundingClientRect();
+      if (r.bottom > innerHeight || r.top < 0) b.scrollIntoView({ block: "nearest", behavior: SMOOTH });
     }
   }
-  const toggle = (g) => (current === g && pinned ? close() : open(g, true));
-  const leave = () => { if (!pinned) leaving = setTimeout(close, 200); };
+  // El mouse que sale del pueblo o de la ficha la cierra después de un momento, para poder pasar del pueblo a la
+  // ficha y abrir su enlace; no si el foco está en la ficha.
+  const leave = () => {
+    clearTimeout(entering);
+    if (pinned || byKey || tip.contains(document.activeElement)) return;
+    clearTimeout(leaving);
+    leaving = setTimeout(close, 400);
+  };
+  const keyFocus = (el) => { try { return el.matches(":focus-visible"); } catch (_) { return true; } };
 
   for (const g of towns) {
     g.setAttribute("tabindex", "0");
     g.setAttribute("role", "button");
     g.setAttribute("aria-label", `${g.dataset.name}: qué pasó en 2017 y 2023`);
     g.setAttribute("aria-expanded", "false");
-    // El mouse abre la ficha al pasar; el dedo, al tocar (click).
-    g.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !pinned) open(g, false); });
+    // El mouse abre la ficha al pasar; con otra abierta, después de un momento, porque puede ir de camino a ella.
+    g.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse" || pinned) return;
+      clearTimeout(entering);
+      if (current === g) clearTimeout(leaving);
+      else if (current && !byKey) entering = setTimeout(() => open(g, false), 150);
+      else open(g, false);
+    });
     g.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") leave(); });
-    g.addEventListener("click", (e) => { e.stopPropagation(); toggle(g); });
+    // El dedo y el clic la dejan abierta; otro clic la cierra.
+    g.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (current === g && pinned) close();
+      else open(g, true);
+    });
+    // Con el teclado: se abre al llegar con Tab; Enter o Espacio la cierran o la abren; Tab entra a sus enlaces.
+    g.addEventListener("focus", () => { if (!quiet && current !== g && keyFocus(g)) open(g, false, true); });
     g.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        toggle(g);
+        if (current === g) close();
+        else open(g, true, true);
+      } else if (e.key === "Tab" && !e.shiftKey && current === g) {
+        const link = box().querySelector("a");
+        if (link) {
+          e.preventDefault();
+          link.focus();
+        }
+      }
+    });
+  }
+  // Desde la ficha, Tab en su último enlace sigue con el pueblo siguiente y Mayúsculas+Tab en el primero vuelve al
+  // pueblo (en la página, la ficha va después del dibujo).
+  for (const b of [tip, tipM]) {
+    b.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab" || !current) return;
+      const links = [...b.querySelectorAll("a")], next = towns[towns.indexOf(current) + 1];
+      if (e.shiftKey && e.target === links[0]) {
+        e.preventDefault();
+        current.focus();
+      } else if (!e.shiftKey && e.target === links[links.length - 1] && next) {
+        e.preventDefault();
+        next.focus();
       }
     });
   }
@@ -526,15 +608,21 @@ function setupTowns() {
   document.addEventListener("focusin", (e) => {
     if (current && e.target !== current && !tip.contains(e.target) && !tipM.contains(e.target)) close();
   });
-  // Con el mouse sobre la ficha, no se cierra (para poder abrir su fuente).
-  tip.addEventListener("pointerenter", () => clearTimeout(leaving));
+  // Con el mouse sobre la ficha, no se cierra (para poder abrir su fuente o escribir al autor).
+  tip.addEventListener("pointerenter", () => {
+    clearTimeout(leaving);
+    clearTimeout(entering);
+  });
   tip.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") leave(); });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || !current) return;
     const g = current;
     const inside = tip.contains(document.activeElement) || tipM.contains(document.activeElement);
     close();
-    if (inside) g.focus();
+    if (!inside) return;
+    quiet = true;
+    g.focus();
+    quiet = false;
   });
   document.addEventListener("click", (e) => {
     if (current && !e.target.closest(".m-town-g") && !tip.contains(e.target) && !tipM.contains(e.target)) close();

@@ -118,3 +118,62 @@ test("ficha sin registro: la pregunta y «Escriba al autor» con el enlace del p
   // Sin el enlace (pie sin «Escribir al autor»), solo el texto.
   assert.equal(app.with({ cfg: { ...cfg, write: "" } }, "townHtml('Vice', cfg)"), `<strong>Vice.</strong> ${cfg.none}`);
 });
+
+// ---------- Dónde se abre la ficha ----------
+
+const spot = (fig, town, tip, avoid) => app.with({ fig, town, tip, avoid }, "tipSpot(fig, town, tip, avoid)");
+const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+const rect = (s, tip) => ({ l: s.left, t: s.top, r: s.left + tip.w, b: s.top + tip.h });
+// Un pueblo con el punto en (x, y) y el nombre a la izquierda, como Catacaos.
+const pueblo = (x, y, nameW = 50) => ({ x, y, box: { l: x - nameW - 6, t: y - 9, r: x + 4, b: y + 6 } });
+const FIG = { w: 330, h: 570 };
+const TIP = { w: 170, h: 150 };
+
+test("ficha: con lugar, abajo a la izquierda del pueblo, hacia el mar", () => {
+  const s = spot(FIG, pueblo(200, 250), TIP, []);
+  assert.equal(s.side, "abajo-izquierda");
+  assert.equal(s.left, 200 + 12 - 170);
+  assert.equal(s.top, 256 + 6);
+});
+
+test("ficha: Catacaos a 1 366 px no tapa las tarjetas de aguas arriba ni la píldora, y no se abre hacia arriba", () => {
+  // Medidas de la página a 1 366 × 768 (px desde la esquina del mapa).
+  const cards = { l: 6.5, t: 3.4, r: 132.1, b: 131.4 }, pill = { l: 154.3, t: 62.2, r: 217.5, b: 81.2 };
+  const town = { x: 192.4, y: 126.4, box: { l: 136, t: 114, r: 196, b: 132 } };
+  const tip = { w: 170, h: 146 };
+  const s = spot({ w: 326.6, h: 568 }, town, tip, [cards, pill]);
+  const r = rect(s, tip);
+  assert.equal(hit(r, cards), false);
+  assert.equal(hit(r, pill), false);
+  assert.ok(s.top > town.y, "la ficha queda debajo del pueblo");
+  assert.equal(s.side, "abajo-izquierda");
+});
+
+test("ficha: si abajo a la izquierda tapa algo, prueba a la izquierda y luego abajo", () => {
+  const town = pueblo(260, 200, 20);
+  const s = spot(FIG, town, TIP, [{ l: 230, t: 210, r: 300, b: 400 }]);
+  assert.equal(s.side, "izquierda");
+  assert.equal(s.left + TIP.w, town.box.l - 6);
+  assert.equal(s.top, 200 - 16);
+  // Pueblo contra el borde (sin lugar a la izquierda) y algo abajo a la izquierda: abajo, centrada en el punto.
+  const edge = pueblo(120, 200, 20);
+  const b = spot(FIG, edge, TIP, [{ l: 0, t: 200, r: 30, b: 400 }]);
+  assert.equal(b.side, "abajo");
+  assert.equal(b.left, 120 - TIP.w / 2);
+  assert.equal(b.top, edge.box.b + 6);
+});
+
+test("ficha: nunca hacia arriba, nunca fuera del mapa, nunca sobre el pueblo ni sobre lo que debe evitar", () => {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 300; i++) {
+    const town = pueblo(30 + rnd() * 280, 20 + rnd() * 300, 10 + rnd() * 80);
+    const avoid = [{ l: 6, t: 4, r: 40 + rnd() * 100, b: 40 + rnd() * 120 }, { l: 150, t: 60, r: 220, b: 82 }];
+    const s = spot(FIG, town, TIP, avoid);
+    const r = rect(s, TIP);
+    assert.ok(r.l >= 4 && r.r <= FIG.w - 4 && r.t >= 4 && r.b <= FIG.h - 4, `dentro del mapa (${i})`);
+    assert.ok(s.top >= town.y - 16, `no se abre hacia arriba (${i})`);
+    assert.equal(hit(r, town.box), false, `no tapa el pueblo (${i})`);
+    for (const a of avoid) assert.equal(hit(r, a), false, `no tapa tarjetas ni píldora (${i})`);
+  }
+});
