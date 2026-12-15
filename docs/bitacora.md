@@ -310,3 +310,15 @@ Verificado:
 - La capa de la portada y el recuadro de Lluvia, comprobados con el aviso del 13-dic.
 
 Queda: que Luis lo revise en local antes de publicar, y lo pendiente de D59.
+
+## 2026-12-15 (martes, noche) — paquete de diseño, fase A, rama `paquete`
+
+Luis pidió un paquete de 19 puntos. La fase A hizo el diseño general (puntos 15 a 18) y Lluvia y Quebradas (1 a 9), en un worktree aparte (`C:\60_wt\paquete`), sin tocar `main` ni consultar SENAMHI (D60). Todas las páginas, salvo la portada, tienen ahora el mismo contenedor (1 200 px y 1 360 desde una ventana de 1 440), la misma cabecera y el texto en unos 70 caracteres por línea. En las páginas de dos columnas, la más corta acompaña el desplazamiento.
+
+Lluvia abre con un veredicto («Ahora: … Ayer: máximo … en …» y el aviso que rige), tiene un buscador de estaciones, días como «ayer, 14 dic», un rótulo cuando no llueve y el enlace `lluvia.html#zona=` para «Mi zona». Quebradas distingue «sin aviso vigente» de «no pudimos consultar», junta el veredicto en un bloque con la cita literal de INDECI y la nota fija, y su mapa tiene tooltip por zona. A pedido de Luis, las zonas de más de 3 km se dibujan también con su contorno: un campo nuevo en latest.json, 7,8 KB comprimidos más el día de 249 zonas.
+
+Verificado:
+- Tests: Python 243 (antes 239) y JavaScript 175 (antes 160).
+- Capturas a 360, 1366 y 1920 px, en claro y en oscuro, sin desplazamiento horizontal ni errores de consola.
+
+Queda: que Luis revise lo de D60 («Para que Luis confirme»), la línea de `outline` en `data/schema.md` y los contornos en la capa de la portada.

@@ -507,3 +507,64 @@ Luis pidió quebradas en el bloque de lluvia con una propuesta propia: una pági
   - Confirmar con más archivos diarios que el aviso nunca marca la ciudad, y medir la hora a la que se publica.
   - Una capa de cuencas ciegas: la ANIN contó 730, pero no hay mapa público.
   - Probar en un teléfono el toque en el mapa.
+
+**D60. Paquete de diseño, fase A: contenedor y cabecera comunes, sin columnas muertas, mapas ajustados, Lluvia y Quebradas (15-dic-2026).**
+Luis pidió un paquete de 19 puntos. Esta fase hace los puntos 15 a 18 (diseño general) y 1 a 9 (Lluvia y Quebradas); «Mi zona» (10 a 14) va aparte. Se trabajó en la rama `paquete` (worktree `C:\60_wt\paquete`), sin consultar SENAMHI: el aviso de quebradas se probó con dos respuestas guardadas (15-dic, 7 zonas; 13-dic, 249) y con copias de `latest.json` con la fuente caída.
+- **Contenedor (punto 16).** Todas las páginas salvo la portada usan `.page .wrap`: 1 200 px y, desde una ventana de 1 440 px, 1 360 px, centrado y con los mismos márgenes (16 px en el celular, 32 desde 720). Salen los 820 px de las páginas de lectura y la fórmula de Bajo Piura (D58), que crecía de 1 080 a 1 360 según el alto de la pantalla: en una ventana de 1440 × 900 medía 1 080. El texto no pasa de unos 70 caracteres por línea: párrafos y listas con `--measure: 32em`. Se midió en el navegador: la línea más larga tiene 71 caracteres (con 37em eran 82). Los avisos y las notas se angostan a su texto.
+- **Bajo Piura (puntos 16 y 17).** El mapa sigue ajustado al alto de la pantalla (D58) y ahora va centrado en su columna. A 1440 × 900 mide 403 × 700 px en un contenedor de 1 360, con aire a los lados. No se tocó el esquema (viewBox, tarjetas, rótulos).
+- **Cabecera (punto 18).** Ruta, título, veredicto por reglas y, si los hay, avisos o botones, con 16 px entre uno y otro (`.page-head`, `.page-verdict`).
+  - Avisos usa su resumen de dos líneas (`avisosLines`).
+  - Gráficos por río usa el titular de la portada sin la hora: `headline` pasa de principal.js a comun.js.
+  - En Bajo Piura y Quebradas el veredicto abre el riel, justo debajo del título. Subirlo a lo ancho bajaba el mapa de Bajo Piura unos 100 px y lo sacaba de la primera pantalla (D58).
+  - Ninguna página tenía botones de acción en la cabecera; no se agregaron.
+- **Sin columnas muertas (punto 15).** `stickShorter` (comun.js): en la computadora, la más corta de dos columnas acompaña el desplazamiento si cabe en la pantalla.
+  - Lo usan Lluvia (mapa o lista), Quebradas (riel, o mapa y lista), Bajo Piura (antes solo el riel) y Avisos (ríos o lluvia).
+  - Lo que seguía en el riel de Quebradas (lluvia medida, preguntas, enlaces) y lo plegado de Lluvia van debajo, a lo ancho.
+  - Cómo funciona el río, desde 1 100 px: cada esquema va a la derecha de las secciones que explica y las acompaña al bajar; las fuentes, en dos columnas.
+  - Qué pasó en cada zona, desde 1 100 px: el índice de zonas va a la derecha.
+- **Mapas (punto 17).**
+  - Lluvia. El «Todo» deja el 8 % de margen de cada lado: un cuarto del mapa era margen. El recuadro es el de las estaciones y los pueblos (`ALL_PAD = 0` en `temporada_lluvia.py`, `rain_zones.yml`). El mapa pone 16 px más medio ícono de margen (`fitFrame`) y mide hasta el 85 % del alto de la ventana, sin desplazamiento propio; si no cabe, se angosta y va centrado. Los números y los nombres quedan a 16 px o más del borde.
+  - Cuánto contexto queda: el mar es el 7 % del recuadro (antes, 12 %). La tierra a más de 30 km de una estación o un pueblo, otro 14 %: el departamento va en diagonal y las estaciones no llenan un rectángulo. Recortar más dejaría estaciones afuera.
+  - Quebradas usa el mismo encuadre, agrandado si un pueblo o una zona quedan afuera: Talara, al oeste, y el 13-dic las zonas del sur de Huarmaca.
+  - Esquemas de rio.html: 18 unidades de margen alrededor del dibujo (el del río Piura tocaba el borde izquierdo) y hasta el 85 % del alto.
+  - El mapa de la portada no cambia.
+- **Lluvia (puntos 1 a 5).**
+  - Orden: veredicto, avisos, el mapa con su lista, «Por zona» y, plegados al final, «¿Cómo se lee el mapa?» y «¿Dónde se mide la lluvia?». Cambia el orden de D56, a pedido de Luis. Sale «En resumen»: lo dice el veredicto.
+  - Veredicto, con las reglas que ya había:
+    - «Ahora: …», con la regla de 3 horas y la intensidad de AEMET;
+    - «Ayer: máximo {mm} en {estación}», con la calificación de SENAMHI y, como pide D54, lo de la ciudad y el Bajo Piura;
+    - en negrita, el aviso de lluvias que rige (`rainInForce`: nivel fuerte o más, para el Piura).
+  - Botones: «Total del día · ayer, 14 dic» y «Última hora · 16:00» (`relDay`, hora de Lima).
+  - Buscador: la caja «Toque una estación…» pasa a ser un campo que filtra el mapa y la lista por el nombre de la estación o de su distrito, sin tildes. La ficha aparece al elegir una estación.
+  - Sin lluvia en ninguna estación con dato: «Sin lluvia en la última hora en estas 8 estaciones», sobre el mar, abajo a la izquierda. También con el total del día.
+  - `lluvia.html#zona={id}` (los id de `rain_zones.yml`) abre el mapa en esa zona y lo pone a la vista, también con la página abierta.
+- **Quebradas (puntos 6 a 9).**
+  - Estados (`ravineState`, comun.js), con la fuente `senamhi_wfs_quebradas` de `sources`:
+    - (a) «Sin aviso de activación de quebradas vigente · consultado a las {hora}», si respondió sin zonas o si el aviso venció; debajo dice cuál venció;
+    - (b) «No pudimos consultar el aviso de quebradas desde las {hora}», con la hora de su último éxito, si falló;
+    - si con la falla queda un aviso guardado vigente, se muestra con esa advertencia.
+  - Un latest.json sin la fuente (anterior a D59) cuenta como (b), sin hora. El pipeline ya distinguía los casos (`ok` y `last_success_utc`): solo se agregó un test.
+  - Veredicto en un solo bloque: el estado, el aviso de lluvias, la cita literal de INDECI (actions.yml, Nota de Prensa N.° 219-2026) y la nota fija de D59. La frase que propuso Luis («Nunca cruce un cauce con agua, a pie ni en vehículo») es una paráfrasis: no va entre comillas ni atribuida a INDECI. Con zonas, el bloque lleva el color y la etiqueta del nivel mayor.
+  - Sin zonas: «Sin zonas con aviso en este momento» sobre el mapa y la leyenda atenuada. Con la fuente caída, «No pudimos consultar el aviso: el mapa no muestra zonas». Con zonas, la leyenda dice cuántas hay de cada nivel (sale la tarjeta del conteo).
+  - Tooltip de cada zona, con el nivel, el distrito, el texto de SENAMHI y la vigencia. Sigue al mouse; un toque o un clic lo fija y abre la ficha del distrito. Con el teclado, la lista abre la misma ficha, que ahora dice la vigencia, y el foco vuelve a la fila (antes se perdía al redibujar la lista).
+  - Contornos (decisión de Luis, «figuras + polígono grande»): las zonas de más de 3 km de lado en su rectángulo envolvente llevan en latest.json el campo `outline`. Es el anillo exterior simplificado con Douglas-Peucker en Python puro: tolerancia de 0,003° (unos 330 m, menos de 1,5 px en el mapa), 3 decimales y sin repetir el primer punto. En un MultiPolygon va la parte mayor; el 13-dic ninguna zona de Piura tenía más de una. Se dibujan debajo de las figuras, con relleno tenue y borde del color del nivel; la figura sigue diciendo el nivel. Las zonas chicas no llevan el campo, ni como null.
+  - Peso de los contornos: con las 249 zonas del 13-dic, 110 contornos y 7,8 KB comprimidos más en latest.json (24,0 contra 16,2 KB).
+- **Peso de la carga inicial (gzip -9).**
+  - lluvia.html: 151,2 KB (antes 144,2).
+  - quebradas.html: 136,8 KB (antes 128,6); 147,0 KB con las 249 zonas del 13-dic y sus contornos.
+  - Portada: 158,1 KB (antes 154,5). bajo-piura.html: 144,9 KB (antes 139,9).
+  - comun.js pasa de 21,6 a 24,4 KB: `headline`, `fitFrame`, los estados de quebradas y `stickShorter`.
+- **Verificación.**
+  - Tests: Python 243 (antes 239) y JavaScript 175 (antes 160).
+  - Capturas a 360, 1366 y 1920 px, en claro y en oscuro: Lluvia, y Quebradas con zonas, sin zonas y con la fuente caída. Simulación con las 249 zonas del 13-dic: mouse, toque y teclado. Bajo Piura a 1440.
+  - Sin desplazamiento horizontal ni errores de consola.
+- **Para que Luis confirme.**
+  - En Bajo Piura y Quebradas, el veredicto en el riel, debajo del título, y no a lo ancho.
+  - El mapa de Bajo Piura centrado en su columna, con aire a los dos lados en pantallas anchas. La otra opción es pegarlo al riel, como en D58.
+  - En el veredicto de Lluvia, lo de la ciudad y el Bajo Piura («en la ciudad y el Bajo Piura no llovió»), que no estaba en el patrón pedido; viene de D54.
+  - El rótulo «sin lluvia» también en el total del día.
+  - El umbral de 3 km y la tolerancia de 0,003° de los contornos.
+- **Pendiente.**
+  - La capa «Quebradas» de la portada sigue solo con las figuras. Los contornos piden una capa GeoJSON en MapLibre y, en el mapa liviano, trazados que sigan el zoom.
+  - `data/schema.md` no describe `outline` (desde esta rama no se hacen commits de `data/`). Falta agregar: «`outline`: solo en las zonas de más de 3 km de lado, el anillo exterior simplificado ([[lon, lat], …], 3 decimales, sin repetir el primer punto)».
+  - Probar el tooltip con un dedo en un teléfono real y con lector de pantalla.
