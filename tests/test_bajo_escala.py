@@ -73,9 +73,11 @@ def test_labels_drawn_by_build_map_stay_inside_the_crop():
 def test_wide_screens_get_a_wider_page_and_rail_only_on_this_page():
     css = CSS.read_text(encoding="utf-8")
     wide = re.search(r"@media \(min-width: 1440px\) \{(.*?)\n\}", css, re.S).group(1)
-    assert ".bp-wrap { max-width: 1360px; }" in wide
+    # La página crece solo lo que el mapa necesita, entre 1 080 y 1 360 px.
+    assert re.search(r"\.bp-wrap \{ max-width: clamp\(1080px, calc\(400px \+ 32px \+ \(100vh - 200px\) \* 364 / 633 \+ 64px\), 1360px\); \}", wide)
     assert ".bp-grid { grid-template-columns: 400px minmax(0, 1fr); }" in wide
-    assert "85vh" in wide and ".bajo-map .m-name { font-size: 12.65px; }" in wide
+    # El mapa, del mismo alto que con menos de 1440 px: cabe entero en la primera pantalla.
+    assert "85vh" not in wide and ".bajo-map .m-name { font-size: 12.65px; }" in wide
     page = (ROOT / "site" / "bajo-piura.html").read_text(encoding="utf-8")
     assert page.count('class="wrap bp-wrap"') == 2
     assert not any("bp-wrap" in p.read_text(encoding="utf-8") for p in (ROOT / "site").glob("*.html") if p.name != "bajo-piura.html")
