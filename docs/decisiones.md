@@ -475,3 +475,35 @@ Luis pidió rediseñar `bajo-piura.html` (referencias: vigicrues.gouv.fr, el rí
 - **Aviso de lluvias en todo el sitio** con el color de su nivel (moderado amarillo, fuerte naranja, extremo rojo) y sin repetir la fecha: «Dos avisos vigentes hasta el 17 dic» cuando terminan el mismo día.
 - **Peso:** 133 KB comprimidos en la carga inicial de bajo-piura.html (antes 126). Tests: Python 217, JavaScript 145.
 - **Pendiente.** Probar en un teléfono real el toque de las fichas (su zona es de 20 a 24 px: los pueblos están muy juntos), el foco con Tab y la animación en un celular de gama baja.
+
+**D59. Página «Quebradas» con el aviso de activación de quebradas de SENAMHI (15-dic-2026).**
+Luis pidió quebradas en el bloque de lluvia con una propuesta propia: una página «Quebradas y drenes», un estado calculado con la lluvia de la última hora y trazados de quebradas y drenes. Se evaluó contra lo que se vio el 13-dic en Alertas FEN (`docs/benchmarks.md` §21). Luis aprobó lo recomendado y después la maqueta.
+- **Estado: el aviso oficial, no una regla propia.** Se descartó la regla «lluvia > 0 en la última hora → puede activarse». Habría convertido al sitio en una fuente de alerta paralela (principio 2). Además, 0 mm también es un umbral inventado, y las 8 estaciones con lluvia de cada hora están en la parte alta y media. También habría contradicho a SENAMHI: el 15-dic regía el aviso de lluvias de nivel extremo, y el aviso de quebradas marcaba solo 7 zonas de nivel 2. El estado es el aviso de activación de quebradas de SENAMHI (capa `g_acti_quebrada:view_av_activ_qdra` del GeoServer, una consulta por corrida). La lluvia medida va al lado, como contexto.
+- **Pipeline.** `senamhi_wfs.ravine_warnings`, `pipeline/transform/ravines.py` y `run.fetch_ravine_warnings`. Cada zona queda como el centro de su polígono, con 3 decimales. Lleva provincia y distrito con tildes (`rain_zones.yml` y `quebradas.yml`) y la marca `city_or_lower` (zona ciudad-bajo-piura de `rain_zones.yml`). Sigue la misma regla de respuesta vacía que los avisos (D53). Cada día con zonas se archiva en `data/avisos/quebradas/{fecha}.json`, sin la hora de la consulta. En `latest.json` pesa 2,4 KB comprimidos con las 249 zonas del 13-dic.
+- **Niveles y vigencia (`docs/quebradas.md` §1).** Nivel 2 es amarillo, 3 naranja y 4 rojo, según INDECI/COEN, boletín 074-2023. Cada nivel lleva su nombre escrito y una figura propia (círculo, triángulo y octágono), no solo el color. Los nombres de severidad (moderada, fuerte, extrema) son los de INDECI. Los textos de SENAMHI van tal cual, aunque el nivel 3 dice «magnitud moderada», igual que el 2. El aviso rige 24 horas desde las 13:00. El sitio y el boletín dicen «hasta el 16 dic a las 13:00» y no repiten un aviso vencido.
+- **Lo que no cubre.** Una investigación documental (`docs/quebradas.md` §1.5) revisó los avisos del 26-nov, 10-dic y 13-dic: ninguno tuvo zonas en la ciudad ni en el Bajo Piura. El del 15-dic tampoco. Según SENAMHI, el aviso es para huaicos en quebradas y cuencas pequeñas; la versión de 2020 excluía las pendientes menores de 4,1°. Por eso se quitó «En la ciudad y el Bajo Piura, ninguna» de la maqueta, del veredicto, de la portada y del boletín: se leería como que allí no hay peligro. En su lugar hay una nota fija en la página. La ciudad y el Bajo Piura se nombran solo si hay zonas allí.
+- **Página `quebradas.html`** (patrón de Bajo Piura, D58). Lleva:
+  - el veredicto, el aviso de lluvias, la nota fija y la cita de INDECI sobre no cruzar quebradas (`actions.yml`);
+  - el conteo por nivel, con la vigencia;
+  - la lluvia de la última hora (`rainText`, movido de `principal.js` a `comun.js`);
+  - tres preguntas: los textos de cada nivel, qué pasó antes (8 hechos con fuente de `quebradas.yml`) y por qué no se dibuja cada quebrada;
+  - un mapa con las zonas sobre el mapa base de la portada, con el encuadre de Lluvia;
+  - la lista y la ficha por distrito. La ficha se abre tocando el mapa o la lista; con el teclado, desde la lista.
+
+  No se dibujan quebradas ni drenes: todavía no hay un trazado citable completo.
+- **Conexiones.**
+  - «Quebradas» en el menú «Ahora» y en el pie, después de Lluvia.
+  - Una tarjeta en el resumen de la portada y un recuadro en Lluvia, solo si hay un aviso vigente con zonas.
+  - La capa «Quebradas» en el mapa de la portada, apagada al inicio; el sitio recuerda la elección.
+  - Una línea en el bloque de lluvia del boletín, solo con zonas de nivel 3 o 4.
+  - «SENAMHI: activación de quebradas» en Fuentes y actualización.
+- **Peso y tests.** La carga inicial de `quebradas.html` pesa 131 KB comprimidos. La portada pesa 157 KB con las 249 zonas del 13-dic. Tests: Python 239 (antes 222) y JavaScript 160 (antes 153).
+- **Para que Luis confirme.**
+  - El texto de la nota fija.
+  - Los tres hechos nuevos del historial: dos de INGEMMET (Informe A6787, 2017) y uno de la Defensoría (Reporte N.° 001-2026). Salen de la investigación, que los marcó VERIFICADO, y no se releyeron aparte.
+  - Que el boletín lleve la línea solo con nivel 3 o 4.
+- **Pendiente.**
+  - Los trazados: fajas marginales de ANA (El Gallo, Alto El Gallo y Pajaritos) y drenes de OpenStreetMap, que son parciales.
+  - Confirmar con más archivos diarios que el aviso nunca marca la ciudad, y medir la hora a la que se publica.
+  - Una capa de cuencas ciegas: la ANIN contó 730, pero no hay mapa público.
+  - Probar en un teléfono el toque en el mapa.

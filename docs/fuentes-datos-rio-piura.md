@@ -45,6 +45,7 @@ La inundación urbana de Piura del 26–28 nov fue por lluvia (117–163 mm) sin
 - `g_dbphisis:aviso_hidro_pub` — avisos hidrológicos vigentes con texto de peligro y recomendación.
 - `g_dbphisis:reservorios` — % de llenado (Poechos, San Lorenzo…).
 - `g_dbphisis:pronostico` — qué estaciones tienen pronóstico y fecha (Ñácara: 27-nov).
+- Aviso de activación de quebradas (D59, agregado el 15-dic-2026): otro espacio de trabajo del mismo servidor, `https://idesep.senamhi.gob.pe/geoserver/g_acti_quebrada/ows`, capa `g_acti_quebrada:view_av_activ_qdra`, filtro `cql_filter=nombdep='PIURA'`. Una zona por polígono (de 1 a 2 km) con `nivel` («Nivel 2» a «Nivel 4»), `fecha`, `descripcion`, `recomendacion`, `nombprov` y `nombdist`; no trae el nombre de la quebrada. El aviso rige 24 horas desde las 13:00. Respondió en menos de 1 s el 15-dic (7 zonas); el 13-dic trajo 249. Colores: nivel 2 amarillo, 3 naranja, 4 rojo (INDECI/COEN, boletín 074-2023). En los avisos del 26-nov, 10, 13 y 15-dic no hubo zonas en la ciudad ni el Bajo Piura: el aviso es para huaicos en quebradas con pendiente. Detalle, método (SILVIA) y fuentes en `docs/quebradas.md`.
 
 ## 5. Otras fuentes
 - Reporte Hidrológico diario DZ01 (PDF, 8 a. m.): `https://www.senamhi.gob.pe/load/file/03522SENA-NNN.pdf` (numeración correlativa). Incluye Sánchez Cerro (fuente PECHP) y Poechos.

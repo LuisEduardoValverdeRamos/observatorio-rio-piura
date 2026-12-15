@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pipeline.client import Client, FetchError
-from pipeline.settings import SENAMHI_WFS
+from pipeline.settings import SENAMHI_RAVINES_WFS, SENAMHI_WFS
 
 SOURCE = "SENAMHI PHISIS (WFS)"
 
@@ -31,3 +31,21 @@ def hydro_warnings(client: Client, zone: str = "01") -> list[dict]:
 
 def reservoirs(client: Client) -> list[dict]:
     return features(client, "reservorios")
+
+
+def ravine_warnings(client: Client, department: str = "PIURA") -> list[dict]:
+    """Zonas del aviso de activación de quebradas de un departamento, con su geometría (polígonos de 1 a 2 km).
+    Cada zona trae nivel («Nivel 2»), fecha, descripción, recomendación, provincia y distrito; no el nombre de la
+    quebrada."""
+    params = {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "outputFormat": "application/json",
+        "typeName": "g_acti_quebrada:view_av_activ_qdra",
+        "cql_filter": f"nombdep='{department}'",
+    }
+    payload = client.get_json(SENAMHI_RAVINES_WFS, params)
+    if not isinstance(payload, dict) or "features" not in payload:
+        raise FetchError("Respuesta WFS inesperada para view_av_activ_qdra")
+    return payload["features"]

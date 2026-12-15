@@ -2,8 +2,8 @@
 
 En cada corrida:
 1. Consulta la API de SENAMHI (estado de las estaciones, serie de cada estación, lluvia de la
-   última hora, lluvia de ayer y avisos meteorológicos), el WFS de SENAMHI (avisos hidrológicos y
-   reservorios) y el informe diario del PECHP. Una consulta por estación.
+   última hora, lluvia de ayer y avisos meteorológicos), el WFS de SENAMHI (avisos hidrológicos,
+   reservorios y aviso de activación de quebradas) y el informe diario del PECHP. Una consulta por estación.
 2. Archiva las lecturas en data/history/AAAA-MM/{código}.csv y el CSV del PECHP en data/pechp/.
 3. Con lo archivado calcula estado, tendencia, picos y tiempos de llegada, y escribe
    data/latest.json, data/season.json, data/status.json, data/runs.json (registro de corridas),
@@ -53,6 +53,7 @@ from pipeline.models import (
     RainDay,
     RainDayStation,
     RainNow,
+    RavineWarnings,
     Reading,
     Reservoir,
     RiverSummary,
@@ -83,7 +84,7 @@ from pipeline.settings import (
     load_yaml_list,
 )
 from pipeline.sources import pechp, reportes, senamhi_api, senamhi_wfs
-from pipeline.transform import derive, history
+from pipeline.transform import derive, history, ravines
 from pipeline.transform.normalize import readings_from_hydrogram, thresholds_from_api
 
 log = logging.getLogger("pipeline")
@@ -96,6 +97,7 @@ DAILY_FRESH = timedelta(hours=2)
 WARNING_LEVEL = {1: "amarillo", 2: "naranja", 3: "rojo"}
 # Una lista de avisos que vuelve vacía se conserva, sin confirmar, si se confirmó hace menos de esto.
 HOLD_WARNINGS = timedelta(hours=6)
+RAVINES_SOURCE = "senamhi_wfs_quebradas"
 # Series horarias sin ninguna lectura nueva y con el último dato más viejo que esto: la fuente no queda «OK».
 NO_NEW_DATA = timedelta(hours=2)
 # SENAMHI marca "Próximo" o "Emitido" un aviso publicado que todavía no empieza.
@@ -450,6 +452,46 @@ def fetch_hydro_warnings(
     tracker.record("senamhi_wfs_avisos", True, detail=f"{len(warnings)} {'aviso vigente' if len(warnings) == 1 else 'avisos vigentes'} en la DZ01")
     write_json(AVISOS_DIR / "hidrologicos.json", [w.model_dump(mode="json") for w in warnings])
     return result
+
+
+def kept_ravines(previous: dict) -> RavineWarnings | None:
+    """El aviso de quebradas de la corrida anterior, si cumple el esquema."""
+    return next(iter(cached(RavineWarnings, [previous["ravine_warnings"]] if previous.get("ravine_warnings") else [])), None)
+
+
+def fetch_ravine_warnings(
+    client: Client | None, now: datetime, tracker: SourceTracker, previous: dict
+) -> tuple[RavineWarnings | None, bool, datetime | None]:
+    """Aviso de activación de quebradas de SENAMHI en Piura (D59), si queda sin confirmar y la hora de la última
+    respuesta con zonas. Misma regla que los avisos (hold_warnings): una respuesta sin zonas no borra las
+    confirmadas hace menos de HOLD_WARNINGS. Archiva cada aviso con zonas en data/avisos/quebradas/{fecha}.json."""
+    kept = kept_ravines(previous)
+    if not client:
+        return (kept, *previous_hold(previous, "ravine_warnings"))
+    try:
+        features = senamhi_wfs.ravine_warnings(client)
+    except FetchError as exc:
+        tracker.record(RAVINES_SOURCE, False, str(exc))
+        return (kept, *previous_hold(previous, "ravine_warnings"))
+    fresh, other_days = ravines.parse(features, now, senamhi_wfs.SOURCE)
+    zones, held, confirmed = hold_warnings(fresh.zones, kept.zones if kept else [], previous, "ravine_warnings", now)
+    if held:
+        tracker.record(RAVINES_SOURCE, True, detail=(
+            f"respuesta sin zonas: se conservan sin confirmar las {len(zones)} zonas del aviso del "
+            f"{fmt.short_date(kept.date) if kept.date else 'día anterior'}, de la consulta del {fmt.day_hour(confirmed)} (hora de Perú)"
+        ))
+        return kept, True, confirmed
+    if fresh.zones:
+        by_level = ", ".join(f"nivel {lvl}: {n}" for lvl in (4, 3, 2) if (n := sum(z.level == lvl for z in fresh.zones)))
+        detail = f"{len(fresh.zones)} {'zona' if len(fresh.zones) == 1 else 'zonas'} del aviso del {fmt.short_date(fresh.date)} ({by_level})"
+        archive = fresh.model_dump(mode="json", exclude={"fetched_at_utc"})
+        write_json(AVISOS_DIR / "quebradas" / f"{fresh.date}.json", archive, compact=True)
+    else:
+        detail = "sin zonas con aviso en Piura"
+    if other_days:
+        detail += f"; se dejaron de lado {other_days} zonas de otros días"
+    tracker.record(RAVINES_SOURCE, True, detail=detail)
+    return fresh, False, confirmed
 
 
 def held_detail(count: int, confirmed: datetime) -> str:
@@ -872,6 +914,10 @@ def main(argv: list[str] | None = None) -> int:
     weather, weather_unconfirmed, weather_confirmed = safely(
         tracker, "senamhi_api_avisos_meteo", weather_kept, fetch_weather_warnings, client, cfg, now, tracker, previous_latest
     )
+    ravines_kept = (kept_ravines(previous_latest), *previous_hold(previous_latest, "ravine_warnings"))
+    ravine, ravine_unconfirmed, ravine_confirmed = safely(
+        tracker, RAVINES_SOURCE, ravines_kept, fetch_ravine_warnings, client, now, tracker, previous_latest
+    )
     if args.offline:
         for s in previous_latest.get("sources", []):
             tracker.items[s["source"]] = SourceStatus.model_validate(s)
@@ -900,6 +946,9 @@ def main(argv: list[str] | None = None) -> int:
         weather_warnings=weather,
         weather_warnings_unconfirmed=weather_unconfirmed,
         weather_warnings_confirmed_utc=weather_confirmed,
+        ravine_warnings=ravine,
+        ravine_warnings_unconfirmed=ravine_unconfirmed,
+        ravine_warnings_confirmed_utc=ravine_confirmed,
         sources=tracker.all(),
         contacts=display_list("contacts.yml", previous_latest.get("contacts", [])),
         actions=display_list("actions.yml", previous_latest.get("actions", [])),

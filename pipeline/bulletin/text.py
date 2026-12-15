@@ -12,10 +12,10 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from pipeline import fmt
-from pipeline.models import HydroWarning, Latest, StationState, WeatherWarning
+from pipeline.models import HydroWarning, Latest, RavineZone, StationState, WeatherWarning
 from pipeline.settings import LIMA, STALE_AFTER
 from pipeline.transform import derive
 
@@ -39,6 +39,9 @@ PHONES = ("115", "116", "105", "106")
 WEEKDAYS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
 # Intensidad de la lluvia en una hora con la escala de AEMET (RAIN_INTENSITY en site/js/comun.js, D54).
 RAIN_INTENSITY = [(2, "débil"), (15, "moderada"), (30, "fuerte"), (60, "muy fuerte"), (math.inf, "torrencial")]
+# Línea de quebradas: hasta tantos distritos por nombre; si son más, cuántos. El aviso empieza a esta hora de Lima.
+RAVINE_NAMED = 3
+RAVINE_START = time(13, 0)
 
 
 # ---------- Dato al día y dato viejo (D49) ----------
@@ -563,6 +566,56 @@ def _rain_day_line(latest: Latest, now: datetime) -> str:
     return f"{when}, {fmt.num(top.value_mm, 1)}{fmt.NBSP}mm en {place}: {rated}"
 
 
+def _ravine_districts(zones: list[RavineZone]) -> str:
+    """Hasta RAVINE_NAMED distritos por nombre, del que tiene más zonas al que tiene menos; si son más, cuántos."""
+    count: dict[str, int] = {}
+    for z in zones:
+        count[z.district] = count.get(z.district, 0) + 1
+    if len(count) > RAVINE_NAMED:
+        return f"en {len(count)} distritos"
+    return f"({_list_join(sorted(count, key=lambda d: (-count[d], d)))})"
+
+
+def ravine_span(day: str) -> tuple[datetime, datetime]:
+    """El aviso de quebradas rige 24 horas desde las 13:00 del día de su fecha (página del aviso de SENAMHI, aviso
+    349-2026; INDECI/COEN, boletín 074-2023). RAVINE_START en site/js/comun.js."""
+    start = datetime.combine(date.fromisoformat(day), RAVINE_START, LIMA)
+    return start, start + timedelta(hours=24)
+
+
+def _ravine_at(t: datetime, now: datetime) -> str:
+    """«hoy a las 13:00» o «el 16 dic a las 13:00» (ravineAt en comun.js)."""
+    local = t.astimezone(LIMA)
+    return f"hoy a las {fmt.hour(local)}" if local.date() == now.astimezone(LIMA).date() else f"el {_day(local)} a las {fmt.hour(local)}"
+
+
+def ravine_line(latest: Latest, now: datetime) -> str:
+    """Aviso de activación de quebradas de SENAMHI (D59), solo con zonas de nivel 3 o 4 y mientras no venza:
+    «Quebradas (aviso de SENAMHI hasta el 14 dic a las 13:00): 10 zonas de nivel 4 (Marcavelica, La Brea y Pariñas) y 49
+    de nivel 3 en 14 distritos». Nombra la ciudad y el Bajo Piura solo si hay zonas allí: el aviso casi nunca las marca
+    en terreno plano y «ninguna» se leería como que allí no hay peligro."""
+    rw = latest.ravine_warnings
+    if rw is None or not rw.date:
+        return ""
+    start, end = ravine_span(rw.date)
+    if now >= end:
+        return ""
+    parts = []
+    for level in (4, 3):
+        zones = [z for z in rw.zones if z.level == level]
+        if zones:
+            # «10 zonas de nivel 4 (…)» y, después, «49 de nivel 3 …», sin repetir «zonas».
+            noun = ("zona" if len(zones) == 1 else "zonas") if not parts else ""
+            parts.append(" ".join(x for x in (str(len(zones)), noun, f"de nivel {level}", _ravine_districts(zones)) if x))
+    if not parts:
+        return ""
+    when = f"desde {_ravine_at(start, now)} hasta {_ravine_at(end, now)}" if now < start else f"hasta {_ravine_at(end, now)}"
+    near = sorted({z.district for z in rw.zones if z.city_or_lower})
+    near_text = f"; en la ciudad y el Bajo Piura: {_list_join(near)}" if near else ""
+    held = " (sin confirmar en la última consulta)" if latest.ravine_warnings_unconfirmed else ""
+    return f"Quebradas (aviso de SENAMHI {when}): {' y '.join(parts)}{near_text}{held}"
+
+
 def _rain_lines(latest: Latest, now: datetime) -> list[str]:
     lines = []
     rain = rain_warnings(latest)
@@ -571,7 +624,8 @@ def _rain_lines(latest: Latest, now: datetime) -> list[str]:
         held = held_line(latest, "lluvia ni del tiempo")
         if held:
             lines.append(_capital(held))
-    return lines + [line for line in (_last_hour_line(latest, now), _rain_day_line(latest, now)) if line]
+    extra = (ravine_line(latest, now), _last_hour_line(latest, now), _rain_day_line(latest, now))
+    return lines + [line for line in extra if line]
 
 
 # ---------- Veredicto ----------

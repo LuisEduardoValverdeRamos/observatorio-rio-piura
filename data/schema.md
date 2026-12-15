@@ -58,6 +58,7 @@ Lo que lee el sitio. Un solo archivo por carga (≈65 KB, ≈14 KB comprimido; 4
 - `contacts[]`: teléfonos de emergencia nacionales verificados (`pipeline/config/contacts.yml`).
 - `hydro_warnings[]`: avisos hidrológicos vigentes de la Dirección Zonal 1 (texto oficial).
 - `weather_warnings[]`: avisos meteorológicos vigentes para Catacaos, Chulucanas y Sullana, y los avisos de lluvia próximos que alcanzan al departamento de Piura (texto oficial; `status`: `Vigente` o `Próximo`).
+- `ravine_warnings`: aviso de activación de quebradas de SENAMHI para Piura (D59): `date` (día del aviso; rige 24 horas desde las 13:00 de ese día), `zones[]` (centro de cada zona del aviso, de 1 a 2 km: `lat`, `lon`, `level` 2, 3 o 4, `province`, `district` y `city_or_lower`, si está en la ciudad de Piura o el Bajo Piura), `texts[]` (descripción y recomendación de SENAMHI por nivel), `source` y `fetched_at_utc`. `zones` vacía: SENAMHI no marca zonas. `null`: nunca se consultó. `ravine_warnings_unconfirmed` y `ravine_warnings_confirmed_utc` siguen la regla de respuesta vacía de los avisos. SENAMHI no da el nombre de la quebrada.
 - `actions[]`: recomendaciones oficiales citadas literalmente, con su fuente (`pipeline/config/actions.yml`).
 - `sources[]`: resultado de la consulta a cada fuente y hora del último éxito.
 - `notes[]`: advertencias fijas.
@@ -69,6 +70,7 @@ Lo que lee el sitio. Un solo archivo por carga (≈65 KB, ≈14 KB comprimido; 4
 - `data/boletin.png`: el mismo boletín en imagen (1080 × 1350).
 - `data/status.json`: estado de las fuentes en la última corrida. `run.py` lo lee para no volver a consultar si la última consulta que respondió fue hace menos de 30 minutos.
 - `data/avisos/hidrologicos.json`, `data/avisos/meteorologicos.json`: avisos vigentes.
+- `data/avisos/quebradas/AAAA-MM-DD.json`: el aviso de activación de quebradas de cada día con zonas, como en `ravine_warnings` pero sin la hora de la consulta (no cambia si el aviso no cambia). Es el archivo de la temporada.
 - `data/cache/daily/{station_code}.json`: último contexto diario consultado por estación.
 - `data/cache/rain_day.json`: última lluvia diaria consultada; se reutiliza hasta que SENAMHI publique la del día siguiente.
 - `data/cache/actualizar_local.log` (y `actualizar_local.1.log`, el anterior): registro de la corrida horaria en el equipo local, en UTF-8. No se versiona.

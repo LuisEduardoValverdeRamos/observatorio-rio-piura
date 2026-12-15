@@ -229,6 +229,42 @@ def write_lower_piura_towns(out: Path) -> None:
     page.write_text(text, encoding="utf-8", newline="\n")
 
 
+def write_ravines(out: Path) -> None:
+    """Lo fijo de quebradas.html (D59), sin otra descarga: la cita de INDECI sobre cruzar quebradas (actions.yml),
+    los textos de SENAMHI de cada nivel y los hechos con fuente (quebradas.yml), y, para quebradas.js, el encuadre
+    de «Todo» de la página de Lluvia (rain_zones.yml), los pueblos y los textos de cada nivel."""
+    doc = yaml.safe_load((CONFIG_DIR / "quebradas.yml").read_text(encoding="utf-8")) or {}
+    rain = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8")) or {}
+    actions = yaml.safe_load((CONFIG_DIR / "actions.yml").read_text(encoding="utf-8")) or []
+    e = html.escape
+    flat = lambda text: " ".join(str(text).split())  # noqa: E731
+    quote = next((a for a in actions if "quebradas" in a.get("quote", "")), None)
+    safety = (
+        '<div class="notice qb-safe"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-triangle-alert"/></svg>'
+        f'<p><strong>«{e(flat(quote["quote"]))}»</strong> <a href="{e(quote["url"])}" rel="noopener">{e(quote["source"])}</a></p></div>'
+        if quote else ""
+    )
+    levels = [{k: flat(lv[k]) if isinstance(lv[k], str) else lv[k] for k in ("level", "severity", "description", "recommendation")} for lv in doc.get("levels") or []]
+    sev = doc.get("severity_source") or {}
+    levels_html = "".join(
+        f'<div class="qb-text"><p class="b">Nivel {lv["level"]}: severidad {e(lv["severity"])}</p><p>«{e(lv["description"])}»</p>'
+        f'<p><strong>Recomendación:</strong> «{e(lv["recommendation"])}»</p></div>'
+        for lv in levels
+    )
+    history = "".join(
+        f'<p><strong>{h["year"]}.</strong> {e(flat(h["text"]).rstrip("."))} (<a href="{e(h["url"])}" rel="noopener">{e(h["source"])}</a>).</p>'
+        for h in doc.get("history") or []
+    )
+    cfg = {"frame": (rain.get("all") or {}).get("bbox"), "towns": doc.get("towns") or [], "levels": levels, "severity_source": sev}
+    data = json.dumps(cfg, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    page = out / "quebradas.html"
+    text = page.read_text(encoding="utf-8")
+    text = (text.replace("<!--QB_SAFETY-->", safety).replace("<!--QB_LEVELS-->", levels_html)
+            .replace("<!--QB_HISTORY-->", history)
+            .replace("<!--QB_CFG-->", f'<script type="application/json" id="qb-cfg">{data}</script>'))
+    page.write_text(text, encoding="utf-8", newline="\n")
+
+
 # ---------- Qué pasó en cada zona (impactos.html) ----------
 NBSP = "\u00a0"
 THOUSANDS = re.compile(r"(?<![\d,.])(\d{1,3})((?: \d{3})+)(?!\d)")
@@ -545,6 +581,7 @@ def build(out: Path) -> Path:
     write_rain_zones(out)
     write_rain_geo(out)
     write_lower_piura_towns(out)
+    write_ravines(out)
     write_report_page(out)
     write_impacts(out)
     for name in ("rio.html", "glosario.html", "acerca.html"):

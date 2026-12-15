@@ -271,6 +271,34 @@ class WeatherWarning(BaseModel):
     source: str
 
 
+class RavineZone(BaseModel):
+    """Una zona del aviso de activación de quebradas de SENAMHI: el centro de su polígono (de 1 a 2 km)."""
+
+    lat: float
+    lon: float
+    level: int
+    province: str
+    district: str
+    city_or_lower: bool = Field(description="En la ciudad de Piura o el Bajo Piura (zona ciudad-bajo-piura de rain_zones.yml).")
+
+
+class RavineLevelText(BaseModel):
+    level: int
+    description: str
+    recommendation: str
+
+
+class RavineWarnings(BaseModel):
+    """Aviso de activación de quebradas de SENAMHI en Piura para un día (D59). zones vacía: SENAMHI no marca
+    ninguna zona."""
+
+    date: str | None
+    zones: list[RavineZone]
+    texts: list[RavineLevelText]
+    source: str
+    fetched_at_utc: datetime
+
+
 class SourceStatus(BaseModel):
     source: str
     ok: bool
@@ -390,6 +418,10 @@ class Latest(BaseModel):
     weather_warnings: list[WeatherWarning]
     weather_warnings_unconfirmed: bool = False
     weather_warnings_confirmed_utc: datetime | None = None
+    # Con la misma regla de respuesta vacía que los avisos (run.hold_warnings). None: nunca se consultó.
+    ravine_warnings: RavineWarnings | None = None
+    ravine_warnings_unconfirmed: bool = False
+    ravine_warnings_confirmed_utc: datetime | None = None
     sources: list[SourceStatus]
     contacts: list[Contact] = []
     actions: list[Action] = []
