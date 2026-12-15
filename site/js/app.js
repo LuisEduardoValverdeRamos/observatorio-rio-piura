@@ -421,7 +421,7 @@ function setupTowns() {
   let current = null, pinned = false, leaving = 0;
 
   // Área de toque y foco de cada pueblo: el rectángulo del punto y su nombre, con aire. Se rehace cuando cambia la
-  // letra (al cargar Inter y bajo 600 px, donde los nombres son más grandes).
+  // letra (al cargar Inter, hasta 600 px y desde 1440 px, donde los nombres son más grandes).
   const hits = () => towns.forEach((g) => {
     let r = g.querySelector(".m-hit");
     if (!r) {
@@ -440,8 +440,10 @@ function setupTowns() {
   });
   hits();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(hits);
-  const small = matchMedia("(max-width: 600px)");
-  if (small.addEventListener) small.addEventListener("change", hits);
+  for (const q of ["(max-width: 600px)", "(min-width: 1440px)"]) {
+    const m = matchMedia(q);
+    if (m.addEventListener) m.addEventListener("change", hits);
+  }
 
   function close() {
     clearTimeout(leaving);

@@ -1,5 +1,5 @@
-"""Bajo Piura: el esquema recortado al oeste (analysis/mapa/build_map.py) y la proporción de la caja en style.css,
-igual a la del dibujo (15-dic-2026)."""
+"""Bajo Piura: el esquema recortado al oeste (analysis/mapa/build_map.py), la proporción de la caja en style.css,
+igual a la del dibujo, y la página más ancha desde 1440 px (15-dic-2026)."""
 
 from __future__ import annotations
 
@@ -67,3 +67,14 @@ def test_labels_drawn_by_build_map_stay_inside_the_crop():
     # El conector de las tarjetas empieza en su borde derecho (style.css: 2 % y 132 unidades desde el borde).
     link = re.search(r'<path class="m-link" d="M([\d.]+) ', svg)
     assert abs(float(link.group(1)) - (x0 + 0.02 * w + 132)) < 2
+
+
+def test_wide_screens_get_a_wider_page_and_rail_only_on_this_page():
+    css = CSS.read_text(encoding="utf-8")
+    wide = re.search(r"@media \(min-width: 1440px\) \{(.*?)\n\}", css, re.S).group(1)
+    assert ".bp-wrap { max-width: 1360px; }" in wide
+    assert ".bp-grid { grid-template-columns: 400px minmax(0, 1fr); }" in wide
+    assert "85vh" in wide and ".bajo-map .m-name { font-size: 12.65px; }" in wide
+    page = (ROOT / "site" / "bajo-piura.html").read_text(encoding="utf-8")
+    assert page.count('class="wrap bp-wrap"') == 2
+    assert not any("bp-wrap" in p.read_text(encoding="utf-8") for p in (ROOT / "site").glob("*.html") if p.name != "bajo-piura.html")
