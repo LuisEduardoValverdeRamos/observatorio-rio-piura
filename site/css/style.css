@@ -183,6 +183,17 @@ td.num { white-space: nowrap; }
 .notice { display: flex; gap: 16px; align-items: flex-start; padding: 16px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12px; line-height: 16px; margin: 0 0 24px; }
 .notice p { margin: 0; }
 .notice > .i { margin-top: -2px; }
+/* Aviso de lluvias de SENAMHI con el color de su nivel (rainTone): moderado, amarillo; fuerte, naranja; extremo,
+   rojo. Fondo tenue y borde del color, en claro y en oscuro; el nivel va también escrito. */
+.notice.rain-amarillo { background: var(--a-bg); border-color: transparent; border-left: 6px solid var(--th-yellow); }
+.notice.rain-naranja { background: var(--o-bg); border-color: transparent; border-left: 6px solid var(--th-orange); }
+.notice.rain-rojo { background: var(--r-bg); border-color: transparent; border-left: 6px solid var(--th-red); }
+.notice.rain-amarillo > .i { color: var(--th-yellow); }
+.notice.rain-naranja > .i { color: var(--th-orange); }
+.notice.rain-rojo > .i { color: var(--th-red); }
+.notice.rain-amarillo a { color: var(--a-ink); }
+.notice.rain-naranja a { color: var(--o-ink); }
+.notice.rain-rojo a { color: var(--r-ink); }
 .banner { display: block; background: var(--x-bg); border: 1px solid var(--line-2); border-radius: 8px; padding: 16px; margin: 0 0 16px; font-weight: 600; }
 .banner > .i { margin-right: 8px; }
 .banner.banner-note { font-weight: 400; }
