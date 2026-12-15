@@ -1247,6 +1247,9 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .rp.sel { z-index: 1000 !important; }
 /* La estación elegida: un disco del color del mapa con un anillo, debajo del ícono. */
 .rp.sel::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--ri) + 12px); height: calc(var(--ri) + 12px); transform: translate(-50%, -50%); border-radius: 50%; background: var(--map-land); box-shadow: 0 0 0 2.5px var(--ink); }
+/* Sin lluvia en ninguna estación con dato (D60): un rótulo sobre el mar, abajo a la izquierda, donde no hay
+   estaciones. */
+.rm-calm { position: absolute; left: 16px; bottom: 16px; z-index: 1002; max-width: min(60%, 22em); margin: 0; padding: 4px 12px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink); }
 /* Zona sin estaciones en el periodo: una nota sobre el mapa. */
 .rm-zone-note { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 1002; margin: 0; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; font-size: 15px; line-height: 20px; color: var(--ink); }
 /* Los números van encima de los íconos: uno que debe ir puede tapar en parte otro ícono. */
@@ -1270,7 +1273,13 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .rm-how-list { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; max-width: 44rem; }
 .rm-how-list li { display: flex; gap: 8px; align-items: flex-start; }
 .rm-how-list .ri { width: 28px; height: 28px; margin-top: -2px; }
-.rm-card { padding: 16px; }
+/* Buscador de la lista (D60): filtra el mapa y la lista por el nombre de la estación o de su distrito. */
+.rm-find { margin: 0 0 16px; }
+.rm-find label { display: block; font-weight: 600; margin: 0 0 4px; }
+.rm-find input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.rm-find-n { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.rm-find-n:empty { display: none; }
+.rm-card { padding: 16px; margin: 0 0 8px; }
 .rm-card p { margin: 0 0 8px; }
 .rm-card > :last-child { margin-bottom: 0; }
 .rm-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -1282,7 +1291,6 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .rm-big strong { font-size: 20px; line-height: 28px; }
 .rm-big span:last-child { color: var(--ink-2); }
 .rm-zone { border-top: 1px solid var(--line); padding-top: 8px; color: var(--ink-2); }
-.rm-empty { color: var(--muted); }
 /* Las últimas 24 horas en la ficha: una barra por hora; una hora sin dato es una franja gris. */
 .rm-chart { margin: 16px 0 8px; }
 .rm-chart figcaption { font-size: 12px; line-height: 16px; color: var(--muted); margin-bottom: 4px; }

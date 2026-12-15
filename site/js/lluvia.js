@@ -458,7 +458,7 @@ function rainModes(data, list, views) {
     byDay.when = when;
     byDay.title = `Total del día · ${when}`;
     byDay.sub = stationCount(n);
-    byDay.line = `Total del ${when} según SENAMHI · ${stationCount(n)}${away ? ` (${away === 1 ? "1 sin ubicación está" : `${away} sin ubicación están`} solo en la lista)` : ""}`;
+    byDay.line = `Total del ${dateLabel(list.day.date)} según SENAMHI · ${stationCount(n)}${away ? ` (${away === 1 ? "1 sin ubicación está" : `${away} sin ubicación están`} solo en la lista)` : ""}`;
   }
   const rows = views.hour, fresh = rows.filter((e) => e.fresh);
   const byHour = { ok: rows.length > 0, name: "Última hora", when: "", title: "Última hora", sub: "sin datos", line: "" };
@@ -477,6 +477,46 @@ function rainModes(data, list, views) {
     byHour.line = `Sin dato reciente de ${rows.length === 1 ? "la" : `las ${rows.length}`} ${where}${last ? `: el último es del ${dayHour(last)}` : ""}.`;
   }
   return { day: byDay, hour: byHour };
+}
+
+// ---------- Buscador, mapa sin lluvia y enlace a una zona (D60) ----------
+
+// ¿La estación coincide con lo que se busca? Por su nombre o el de su distrito, sin tildes ni mayúsculas: «chulu» encuentra
+// Chulucanas; «catacaos», las estaciones de ese distrito. Lo vacío coincide con todas.
+function rainMatches(e, q) {
+  const k = plain(q);
+  return !k || plain(e.name).includes(k) || plain(e.district).includes(k);
+}
+
+// Las estaciones del periodo que muestran el mapa y la lista: todas o las que coinciden con lo buscado.
+function rainEntries(v = state.rainView, mode = state.rainMode, q = state.rainQ) {
+  return v.views[mode].filter((e) => rainMatches(e, q));
+}
+
+// Lo que dice el buscador bajo el campo: cuántas coinciden o que ninguna. "" sin búsqueda.
+function rainFindText(n, total, q) {
+  if (!plain(q)) return "";
+  if (!n) return `Ninguna de las ${total} estaciones de este periodo se llama así ni está en un distrito con ese nombre.`;
+  return n === 1 ? `1 de las ${total} estaciones coincide.` : `${n} de las ${total} estaciones coinciden.`;
+}
+
+// Rótulo sobre el mapa cuando ninguna estación con dato tiene lluvia en el periodo: «Sin lluvia en la última hora en
+// estas 8 estaciones» (solo cuentan las de dato reciente) o «Sin lluvia ayer, 14 dic, en estas 32 estaciones». "" si
+// alguna tiene lluvia o no hay ninguna con dato.
+function rainCalmText(mode, entries, list) {
+  const known = entries.filter((e) => e.fresh && typeof e.value === "number");
+  if (!known.length || known.some((e) => e.value > 0)) return "";
+  const n = known.length === 1 ? "esta estación" : `estas ${known.length} estaciones`;
+  if (mode === "hour") return `Sin lluvia en la última hora en ${n}`;
+  const rel = list ? relDay(list.day.date) : "";
+  return `Sin lluvia ${/^(hoy|ayer)/.test(rel) ? `${rel},` : rel ? `el ${rel},` : "en el día"} en ${n}`;
+}
+
+// lluvia.html#zona={id} abre el mapa en esa zona (los id de rain_zones.yml), para el buscador de «Mi zona». null si el
+// enlace no lo pide.
+function zoneFromHash(hash) {
+  const m = /^#zona=([\w-]+)$/.exec(String(hash || ""));
+  return m ? m[1] : null;
 }
 
 // Nombre accesible de un ícono: «Chulucanas, 28,9 mm, día extremadamente lluvioso».
@@ -687,6 +727,24 @@ function setupRainMap(cfg) {
     state.rainAll = !state.rainAll;
     drawRainList();
   });
+  // El buscador filtra el mapa y la lista; la estación elegida que deja de coincidir se suelta.
+  const find = () => {
+    if (state.rainQ === $("rm-q").value || !state.rainView) return;
+    state.rainQ = $("rm-q").value;
+    if (state.rainSel && !rainEntries().some((e) => e.code === state.rainSel)) state.rainSel = null;
+    drawRainPoints();
+    drawRainList();
+    drawRainCard();
+  };
+  $("rm-q").addEventListener("input", find);
+  $("rm-q").addEventListener("search", find);
+  // Un enlace lluvia.html#zona={id} también funciona con la página abierta.
+  window.addEventListener("hashchange", () => {
+    const zone = zoneFromHash(location.hash);
+    if (!zone || !state.rainView) return;
+    setRainZone(zone);
+    $("rain-body").scrollIntoView({ behavior: RM_SMOOTH, block: "start" });
+  });
   $("rm-card").addEventListener("click", (ev) => {
     if (!ev.target.closest("[data-close]")) return;
     const code = state.rainSel;
@@ -808,8 +866,8 @@ function setRainMode(mode, chosen) {
 // Íconos, milímetros y rótulos de pueblos de la vista. Los íconos van en el orden de la lista (el de más lluvia
 // primero, para el teclado) y encima los de más lluvia.
 function drawRainPoints() {
-  const v = state.rainView, mode = state.rainMode;
-  const shown = v.views[mode].filter((e) => e.place);
+  const mode = state.rainMode;
+  const shown = rainEntries().filter((e) => e.place);
   const label = (t, i, set) => `<span class="lb ${t.cls}${t.fixed ? " lb-fix" : ""}" data-t="${set}${i}" aria-hidden="true">${esc(t.name)}</span>${
     t.cls === "lb-town" ? `<span class="lb lb-dot" data-td="${set}${i}" aria-hidden="true"></span>` : ""}`;
   const towns = rmap.towns.map((t, i) => label(t, i, "f")).join("") + rmap.extra.map((t, i) => label(t, i, "x")).join("");
@@ -838,10 +896,11 @@ function layoutRainMap(quick = false) {
     return [ox + (x - view[0]) * s, oy + (y - view[1]) * s];
   };
   const zoomed = state.rainZone !== "all";
+  const searching = !!plain(state.rainQ);
   // En «Todo», el ícono chico si el mapa es angosto (celular).
   const size = zoomed || W >= RM_WIDE ? RM_ICON.zone : RM_ICON.all;
   box.style.setProperty("--ri", `${size}px`);
-  const shown = v.views[state.rainMode].filter((e) => e.place);
+  const shown = rainEntries().filter((e) => e.place);
   const spots = spreadDots(shown.map((e) => { const [x, y] = px(e.place.lat, e.place.lon); return { x, y }; }), RM_GAP, RM_NEAR);
   const at = new Map(shown.map((e, i) => [e.code, spots[i]]));
   const visible = (p) => p.x > -size / 2 && p.y > -size / 2 && p.x < W + size / 2 && p.y < H + size / 2;
@@ -854,10 +913,15 @@ function layoutRainMap(quick = false) {
     b.hidden = !visible(p);
   });
   if (quick) return;
-  // Una zona sin estaciones en el periodo no queda como un mapa vacío: se dice.
-  const note = zoomed && !shown.some((e) => visible(at.get(e.code))) ? emptyZoneText(state.rainMode, v.list) : "";
+  // Una zona sin estaciones en el periodo, o una búsqueda sin resultados, no quedan como un mapa vacío: se dice.
+  const note = searching && !shown.length ? "Ninguna estación del mapa coincide con lo que busca."
+    : zoomed && !shown.some((e) => visible(at.get(e.code))) ? emptyZoneText(state.rainMode, v.list) : "";
   if ($("rm-zone-note").textContent !== note) $("rm-zone-note").textContent = note;
   $("rm-zone-note").hidden = !note;
+  // En «Todo» y sin búsqueda, si ninguna estación con dato tiene lluvia, un rótulo sobre el mar (D60).
+  const calm = !zoomed && !searching ? rainCalmText(state.rainMode, v.views[state.rainMode], v.list) : "";
+  if ($("rm-calm").textContent !== calm) $("rm-calm").textContent = calm;
+  $("rm-calm").hidden = !calm;
   // Cada ícono ocupa su cuadrado.
   const r = size / 2;
   const icons = shown.map((e) => at.get(e.code)).filter(visible).map(({ x, y }) => [x - r, y - r, x + r, y + r]);
@@ -887,12 +951,13 @@ function layoutRainMap(quick = false) {
     inks.push(inkBox(pos.b));
     names.push([pos.b[0] - 4, pos.b[1] - 4, pos.b[2] + 4, pos.b[3] + 4]);
   }
-  // Números: en «Todo», los RM_TOP mayores y el de la elegida (deben ir); dentro de una zona, todos los que quepan.
-  const top = topValues(v.views[state.rainMode], RM_TOP, state.rainSel);
+  // Números: en «Todo», los RM_TOP mayores y el de la elegida (deben ir); dentro de una zona o con una búsqueda, todos
+  // los que quepan.
+  const top = topValues(shown, RM_TOP, state.rainSel);
   const values = [...over.querySelectorAll(".rv")];
   const want = values.map((el) => {
     const code = el.dataset.v, p = at.get(code);
-    return { el, p, show: visible(p) && (zoomed || top.has(code)), must: code === state.rainSel || (!zoomed && top.has(code)) };
+    return { el, p, show: visible(p) && (zoomed || searching || top.has(code)), must: code === state.rainSel || (!zoomed && top.has(code)) };
   });
   const asked = want.filter((w) => w.show);
   const centers = spots.filter(visible).map((p) => [p.x, p.y]);
@@ -948,22 +1013,29 @@ function drawRainNet(n) {
 // Pueblos del mapa de la red y dónde va su nombre: es chico, solo algunos, lejos de las estaciones de la sierra.
 const RN_TOWNS = { Piura: "end", Sullana: "end", Ayabaca: "above" };
 
+// Lista de la vista. Con una búsqueda van todas las que coinciden, sin «Ver las N estaciones».
 function drawRainList() {
-  const v = state.rainView, mode = state.rainMode, entries = v.views[mode];
-  $("rm-list-h").textContent = `${entries.length === 1 ? "La estación" : `Las ${entries.length} estaciones`}, de mayor a menor`;
-  $("rm-list").innerHTML = rainListHtml(entries, mode, state.rainSel, state.rainAll);
+  const v = state.rainView, mode = state.rainMode, entries = rainEntries();
+  const searching = !!plain(state.rainQ);
+  $("rm-q-n").textContent = rainFindText(entries.length, v.views[mode].length, state.rainQ);
+  $("rm-list-h").hidden = searching && !entries.length;
+  $("rm-list-h").textContent = entries.length === 1 ? `La estación${searching ? " que coincide" : ""}`
+    : `Las ${entries.length} estaciones${searching ? " que coinciden" : ""}, de mayor a menor`;
+  $("rm-list").innerHTML = rainListHtml(entries, mode, state.rainSel, state.rainAll || searching);
   const more = $("rm-more");
-  more.hidden = entries.length <= RM_ROWS;
+  more.hidden = searching || entries.length <= RM_ROWS;
   more.setAttribute("aria-expanded", String(state.rainAll));
   more.textContent = state.rainAll ? `Ver solo las ${RM_ROWS} primeras` : `Ver las ${entries.length} estaciones`;
   $("rm-list-note").hidden = !(mode === "day" && v.views.repeated);
 }
 
-// La ficha se reescribe solo si cambia: es una región aria-live y no debe anunciarse en cada actualización.
+// La ficha de la estación elegida, bajo el buscador; sin estación elegida, no se ve. Se reescribe solo si cambia: es una
+// región aria-live y no debe anunciarse en cada actualización.
 function drawRainCard() {
   const v = state.rainView;
   const e = state.rainSel && v.views[state.rainMode].find((x) => x.code === state.rainSel);
-  const html = e ? rainCardHtml(e, state.rainMode, v) : `<p class="rm-empty">Toque una estación del mapa o de la lista.</p>`;
+  const html = e ? rainCardHtml(e, state.rainMode, v) : "";
+  $("rm-card").hidden = !e;
   if (rmap.card !== html) {
     rmap.card = html;
     $("rm-card").innerHTML = html;
@@ -974,8 +1046,7 @@ function drawRainCard() {
 // lista, lleva la vista al mapa (o a la ficha, si la estación no está en el mapa) y, si el mapa está en «Todo» o la
 // estación queda fuera de la vista, lo acerca a la zona de la estación.
 function selectRain(code, { fromList = false } = {}) {
-  const v = state.rainView;
-  const entries = v.views[state.rainMode];
+  const entries = rainEntries();
   const i = entries.findIndex((e) => e.code === code);
   state.rainSel = i < 0 ? null : code;
   document.querySelectorAll("#rm-over .rp").forEach((b) => {
@@ -983,7 +1054,7 @@ function selectRain(code, { fromList = false } = {}) {
     b.classList.toggle("sel", on);
     b.setAttribute("aria-pressed", String(on));
   });
-  if (i >= RM_ROWS && !state.rainAll) {
+  if (i >= RM_ROWS && !state.rainAll && !plain(state.rainQ)) {
     state.rainAll = true;
     drawRainList();
   } else {
@@ -1039,6 +1110,15 @@ function renderRain(data) {
   }
   if (!modes[mode] || !modes[mode].ok) mode = modes.day.ok ? "day" : "hour";
   setRainMode(mode, false);
+  // Con la primera carga, la zona que pide el enlace (lluvia.html#zona={id}) y el mapa a la vista.
+  if (!state.rainHash) {
+    state.rainHash = true;
+    const zone = zoneFromHash(location.hash);
+    if (zone) {
+      setRainZone(zone, false);
+      $("rain-body").scrollIntoView({ block: "start" });
+    }
+  }
 }
 
 // ---------- Carga ----------
