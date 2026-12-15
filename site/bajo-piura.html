@@ -9,12 +9,12 @@
 </head>
 <body class="page">
 <!--@include header.html-->
-<div class="wrap">
+<div class="wrap bp-wrap">
   <nav class="breadcrumb" aria-label="Ruta"><a href="./">Mapa</a> <span aria-hidden="true">›</span> Bajo Piura</nav>
 </div>
 <main id="contenido" class="bp">
   <section class="band band-top">
-    <div class="wrap">
+    <div class="wrap bp-wrap">
       <h1>Bajo Piura</h1>
       <div class="banner" id="stale" role="alert" hidden></div>
       <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
@@ -50,8 +50,9 @@
               <h2 class="bp-up-h" id="h-up">Viene de aguas arriba</h2>
               <div id="bajo-up"></div>
             </section>
-            <!-- La caja tiene la proporción del dibujo (viewBox 0 -50 400 633 de site/_inc/mapa-bajo.svg): las etiquetas
-                 en % caen donde deben. «124 km…» va a mitad del tramo sin estación, a la derecha del río. -->
+            <!-- La caja tiene la proporción de la parte del dibujo que se ve (viewBox 24 -50 364 633 de site/_inc/mapa-bajo.svg;
+                 entero, 0 -50 400 633, hasta 600 px; style.css, --vbx y --vbw): las etiquetas en % caen donde deben.
+                 «124 km…» va a mitad del tramo sin estación, a la derecha del río. -->
             <figure class="bp-map">
               <!--@include mapa-bajo.svg-->
               <span class="bp-val" id="bajo-val" aria-hidden="true" hidden></span>

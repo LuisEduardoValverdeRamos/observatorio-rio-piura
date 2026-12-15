@@ -57,12 +57,14 @@ def test_towns_are_on_the_map_and_the_rest_say_there_is_no_fact():
     doc = towns_doc()
     assert {t["name"] for t in doc["towns"]} == {"Catacaos", "Cura Mori", "El Tallán", "Pedregal Grande", "Narihualá", "Simbilá"}
     assert {t["name"] for t in doc["towns"]} <= set(on_map)
-    assert doc["none"] == "Sin hecho de 2017 o 2023 en el archivo del observatorio."
+    assert doc["none"] == "Sin registro de 2017 ni 2023 en el archivo del observatorio. ¿Sabe qué pasó aquí en esas crecidas?"
+    assert doc["ask"] == "Escriba al autor"
 
 
 def test_lower_piura_svg_has_the_extended_canvas_and_no_old_labels():
     svg = SVG.read_text(encoding="utf-8")
-    assert 'viewBox="0 -50 400 633"' in svg and '<rect class="m-sea" x="0" y="-50" width="400" height="633"/>' in svg
+    # El lienzo, recortado al oeste (tests/test_bajo_escala.py); el mar cubre el marco entero.
+    assert 'viewBox="24 -50 364 633"' in svg and '<rect class="m-sea" x="0" y="-50" width="400" height="633"/>' in svg
     assert "Viene de Tambogrande" not in svg and "124 km" not in svg.split("<desc")[0] + svg.split("</desc>")[1]
     # El río en capas (corredor, flujo, tramo de la ciudad), el conector de las tarjetas y el punto de la estación.
     for part in ('class="m-corr"', 'class="m-flow"', 'id="bajo-reach"', 'class="m-link"', 'id="bajo-station"'):

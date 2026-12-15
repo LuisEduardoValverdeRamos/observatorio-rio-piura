@@ -192,9 +192,10 @@ test("tarjetas de aguas arriba: caudal, estado y tendencia; la hora solo si no v
   const card = (i, withTime) => c.with({ data, i, withTime }, "upstreamCard(data.stations[i], data, withTime)");
   const tambo = card(1, false);
   assert.match(tambo, /data-tone="amarillo"/);
-  assert.match(tambo, new RegExp(`<span><strong>Tambogrande</strong></span><span class="bp-chip-v">843${NB}m³/s · amarillo · <span class="trend">subiendo<svg`));
+  // En color, la etiqueta del estado con su ícono en lugar de la palabra (tests/js/bajo-fichas.test.mjs).
+  assert.match(tambo, new RegExp(`<span><strong>Tambogrande</strong></span><span class="chip s-a bp-badge"><svg[^>]*><use href="#i-circle-alert"/></svg>AMARILLO</span><span class="bp-chip-v">843${NB}m³/s<span class="bp-sep"> · </span><span class="trend">subiendo<svg`));
   assert.doesNotMatch(tambo, /bp-chip-t/);
-  assert.match(card(1, true), /<strong>Tambogrande<\/strong> <span class="bp-chip-t">· 10:00<\/span>/);
+  assert.match(card(1, true), /<strong>Tambogrande<\/strong><span class="bp-sep"> · <\/span><span class="bp-chip-t">dato de las 10:00<\/span>/);
   const nacara = card(0, true);
   assert.match(nacara, new RegExp(`sin dato reciente, último 253${NB}m³/s a las 06:00`));
   assert.match(nacara, /data-tone="none"/);
@@ -204,16 +205,16 @@ test("tarjetas de aguas arriba: caudal, estado y tendencia; la hora solo si no v
 test("notas de aguas arriba: un último dato en color con el plazo vencido dice en qué color estaba (D49)", () => {
   const c = cargarApp();
   const box = { innerHTML: "", hidden: true };
-  const ids = { "h-up": { textContent: "" }, "bajo-up": { innerHTML: "" }, "bajo-notes": box };
+  const ids = { "h-up": { innerHTML: "" }, "bajo-up": { innerHTML: "" }, "bajo-notes": box };
   c.global.document.getElementById = (id) => ids[id] || null;
   const data = datos({ tambo: { value: 1200, status: "naranja", hace: 30 } });
   c.with({ data }, "renderUpstream(Object.fromEntries(data.stations.map((s) => [s.code, s])), data)");
-  assert.equal(ids["h-up"].textContent, "Viene de aguas arriba");
+  assert.equal(ids["h-up"].innerHTML, "Viene de aguas arriba");
   assert.match(ids["bajo-up"].innerHTML, /data-tone="none"><span><strong>Tambogrande<\/strong><\/span><span class="bp-chip-v">sin dato reciente, último 1.200.m³\/s el 14 dic a las 05:00/);
   assert.match(box.innerHTML, /<strong>Tambogrande:<\/strong> El último dato \(14 dic, 05:00\) estaba en naranja; la hora estimada de llegada a la ciudad ya pasó\./);
   assert.equal(box.hidden, false);
   // Con todo al día y tranquilo, sin notas, y la hora en el encabezado.
   c.with({ data: datos() }, "renderUpstream(Object.fromEntries(data.stations.map((s) => [s.code, s])), data)");
-  assert.equal(ids["h-up"].textContent, "Viene de aguas arriba · 10:00");
+  assert.equal(ids["h-up"].innerHTML, 'Viene de aguas arriba<span class="bp-sep"> · </span><span class="bp-up-t">dato de las 10:00</span>');
   assert.equal(box.hidden, true);
 });

@@ -205,15 +205,24 @@ def write_rain_geo(out: Path) -> None:
     page.write_text(text, encoding="utf-8", newline="\n")
 
 
+def author_url() -> str:
+    """Destino de «Escribir al autor» en el pie (site/_inc/footer.html), o "" si el pie ya no lo tiene."""
+    footer = (ROOT / "site" / "_inc" / "footer.html").read_text(encoding="utf-8")
+    m = re.search(r'<a [^>]*href="([^"]+)"[^>]*>Escribir al autor</a>', footer)
+    return m.group(1) if m else ""
+
+
 def write_lower_piura_towns(out: Path) -> None:
     """Las fichas de los pueblos del esquema del Bajo Piura (bajo_pueblos.yml: hechos de 2017 y 2023 de impacts.yml,
-    con su fuente) van dentro de bajo-piura.html: la página no pide otro archivo. Solo lo que muestra la ficha."""
+    con su fuente) van dentro de bajo-piura.html: la página no pide otro archivo. Solo lo que muestra la ficha. Los
+    pueblos sin hecho llevan el enlace de «Escribir al autor» del pie (write) con el texto de ask."""
     doc = yaml.safe_load((CONFIG_DIR / "bajo_pueblos.yml").read_text(encoding="utf-8")) or {}
     towns = [
         {"name": t["name"], "facts": [{k: f[k] for k in ("year", "text", "source", "url")} for f in t.get("facts") or []]}
         for t in doc.get("towns") or []
     ]
-    data = json.dumps({"none": doc.get("none", ""), "towns": towns}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    info = {"none": doc.get("none", ""), "ask": doc.get("ask", ""), "write": author_url(), "towns": towns}
+    data = json.dumps(info, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     page = out / "bajo-piura.html"
     text = page.read_text(encoding="utf-8")
     text = text.replace("<!--BAJO_PUEBLOS-->", f'<script type="application/json" id="bajo-pueblos">{data}</script>')
