@@ -1,5 +1,6 @@
-"""Bajo Piura: el esquema recortado al oeste (analysis/mapa/build_map.py), la proporción de la caja en style.css,
-igual a la del dibujo, y la página más ancha desde 1440 px (15-dic-2026)."""
+"""Bajo Piura, ajustes del 15-dic-2026: el esquema recortado al oeste (analysis/mapa/build_map.py), la proporción de la
+caja en style.css igual a la del dibujo, la página más ancha desde 1440 px y el enlace al autor en las fichas de los
+pueblos sin registro (build_site.py, del pie)."""
 
 from __future__ import annotations
 
@@ -78,3 +79,25 @@ def test_wide_screens_get_a_wider_page_and_rail_only_on_this_page():
     page = (ROOT / "site" / "bajo-piura.html").read_text(encoding="utf-8")
     assert page.count('class="wrap bp-wrap"') == 2
     assert not any("bp-wrap" in p.read_text(encoding="utf-8") for p in (ROOT / "site").glob("*.html") if p.name != "bajo-piura.html")
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory):
+    from pipeline.build_site import build
+
+    return build(tmp_path_factory.mktemp("escala") / "sitio")
+
+
+def test_towns_without_a_record_link_to_the_author_like_the_footer(site):
+    from pipeline.build_site import author_url
+
+    footer = FOOTER.read_text(encoding="utf-8")
+    href = re.search(r'<a [^>]*href="([^"]+)"[^>]*>Escribir al autor</a>', footer).group(1)
+    assert author_url() == href and href.startswith("https://")
+    page = (site / "bajo-piura.html").read_text(encoding="utf-8")
+    raw = re.search(r'<script type="application/json" id="bajo-pueblos">(.*?)</script>', page, re.S).group(1)
+    data = json.loads(raw)
+    assert data["write"] == href and data["ask"] == "Escriba al autor"
+    assert data["none"].endswith("¿Sabe qué pasó aquí en esas crecidas?")
+    # Ninguna dirección de correo en las fichas.
+    assert "@" not in raw and "mailto" not in raw

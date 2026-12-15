@@ -100,3 +100,21 @@ test("píldora de la ciudad: la etiqueta del estado solo fuera de normal (alertB
   assert.match(badge({ value: 1950, status: "rojo", hace: 5 }), /^<span class="chip s-r bp-badge chip-old">/);
   assert.equal(badge({ value: 1950, status: "rojo", hace: 30 }), "", "un color vencido va en gris");
 });
+
+// ---------- Pueblos sin registro ----------
+
+test("ficha sin registro: la pregunta y «Escriba al autor» con el enlace del pie; sin correo", () => {
+  const cfg = {
+    none: "Sin registro de 2017 ni 2023 en el archivo del observatorio. ¿Sabe qué pasó aquí en esas crecidas?",
+    ask: "Escriba al autor", write: "https://luiseduardovalverderamos.github.io/es/",
+    towns: [{ name: "Catacaos", facts: [{ year: "2017", text: "el río se desbordó", source: "INDECI", url: "https://portal.indeci.gob.pe/x.pdf" }] }],
+  };
+  const html = (name) => app.with({ name, cfg }, "townHtml(name, cfg)");
+  assert.equal(html("Vice"), "<strong>Vice.</strong> Sin registro de 2017 ni 2023 en el archivo del observatorio. ¿Sabe qué pasó aquí en esas crecidas? "
+    + '<a href="https://luiseduardovalverderamos.github.io/es/" rel="noopener">Escriba al autor</a>.');
+  assert.doesNotMatch(html("Vice"), /@|mailto/);
+  // Con hechos, sin la pregunta.
+  assert.equal(html("Catacaos"), '<strong>Catacaos.</strong> 2017: el río se desbordó (<a href="https://portal.indeci.gob.pe/x.pdf" rel="noopener">INDECI</a>).');
+  // Sin el enlace (pie sin «Escribir al autor»), solo el texto.
+  assert.equal(app.with({ cfg: { ...cfg, write: "" } }, "townHtml('Vice', cfg)"), `<strong>Vice.</strong> ${cfg.none}`);
+});

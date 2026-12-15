@@ -57,7 +57,8 @@ def test_towns_are_on_the_map_and_the_rest_say_there_is_no_fact():
     doc = towns_doc()
     assert {t["name"] for t in doc["towns"]} == {"Catacaos", "Cura Mori", "El Tallán", "Pedregal Grande", "Narihualá", "Simbilá"}
     assert {t["name"] for t in doc["towns"]} <= set(on_map)
-    assert doc["none"] == "Sin hecho de 2017 o 2023 en el archivo del observatorio."
+    assert doc["none"] == "Sin registro de 2017 ni 2023 en el archivo del observatorio. ¿Sabe qué pasó aquí en esas crecidas?"
+    assert doc["ask"] == "Escriba al autor"
 
 
 def test_lower_piura_svg_has_the_extended_canvas_and_no_old_labels():

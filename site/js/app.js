@@ -403,14 +403,17 @@ function stickRail() {
 
 // Fichas de los pueblos del esquema: qué pasó en 2017 y 2023, con su fuente. Los hechos vienen de
 // pipeline/config/bajo_pueblos.yml (hechos de impacts.yml), que build_site.py inserta en la página (#bajo-pueblos).
+// Un pueblo sin hecho en el archivo pide que escriba quien sepa, con el enlace de «Escribir al autor» del pie
+// (cfg.write, que build_site.py toma de site/_inc/footer.html).
 // Se abren al pasar el mouse, con un toque o con Enter o Espacio, y se cierran con Escape o tocando fuera. En la
 // computadora, junto al pueblo, hacia el mar (a la izquierda); en el celular y la tableta, debajo del mapa.
 function townHtml(name, cfg) {
   const town = (cfg.towns || []).find((t) => t.name === name);
-  const facts = town && town.facts && town.facts.length
-    ? town.facts.map((f) => `${esc(f.year)}: ${esc(f.text)} (<a href="${safeUrl(f.url)}" rel="noopener">${esc(f.source)}</a>).`).join(" ")
-    : esc(cfg.none);
-  return `<strong>${esc(name)}.</strong> ${facts}`;
+  if (town && town.facts && town.facts.length) {
+    return `<strong>${esc(name)}.</strong> ${town.facts.map((f) => `${esc(f.year)}: ${esc(f.text)} (<a href="${safeUrl(f.url)}" rel="noopener">${esc(f.source)}</a>).`).join(" ")}`;
+  }
+  const ask = cfg.write && cfg.ask ? ` <a href="${safeUrl(cfg.write)}" rel="noopener">${esc(cfg.ask)}</a>.` : "";
+  return `<strong>${esc(name)}.</strong> ${esc(cfg.none)}${ask}`;
 }
 
 function setupTowns() {

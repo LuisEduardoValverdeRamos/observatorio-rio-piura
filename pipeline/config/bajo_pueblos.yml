@@ -7,11 +7,13 @@
 # esos trozos. build_site.py inserta este archivo en bajo-piura.html como JSON (sin otra descarga).
 #
 # name: el nombre del pueblo como va en el mapa (data-name de site/_inc/mapa-bajo.svg, de analysis/mapa/build_map.py).
-# Los pueblos del mapa que no están aquí dicen el texto de none.
+# Los pueblos del mapa que no están aquí dicen el texto de none y, después, ask como enlace a la misma página que
+# «Escribir al autor» del pie (build_site.py la toma de site/_inc/footer.html: aquí no va ninguna dirección).
 # La filtración de 2023 fue en el sector Rinconada de Catacaos (Correo, 15-mar-2023, verificado el 15-dic-2026), no en
 # Rinconada Llicuar: va en Catacaos.
 
-none: Sin hecho de 2017 o 2023 en el archivo del observatorio.
+none: Sin registro de 2017 ni 2023 en el archivo del observatorio. ¿Sabe qué pasó aquí en esas crecidas?
+ask: Escriba al autor
 
 towns:
   - name: Catacaos
