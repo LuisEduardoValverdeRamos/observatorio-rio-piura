@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import re
+
 from pipeline.client import Client, FetchError
 from pipeline.settings import SENAMHI_RAVINES_WFS, SENAMHI_WFS
 
 SOURCE = "SENAMHI PHISIS (WFS)"
+# Un mapa de g_aviso:view_aviso: «qry:{aviso}_{mapa}_{año}» (mapa 1 = primer día del aviso).
+VIEWPARAMS = re.compile(r"qry:(\d+)_(\d+)_(\d{4})")
 
 
 def features(client: Client, layer: str, cql_filter: str | None = None) -> list[dict]:

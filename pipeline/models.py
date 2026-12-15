@@ -322,6 +322,14 @@ class HydroWarning(BaseModel):
     source: str
 
 
+class WarningMap(BaseModel):
+    """Un mapa de un aviso meteorológico de SENAMHI: un día de calendario, de 00:00 a 23:59 en Lima."""
+
+    number: int = Field(description="Número del mapa dentro del aviso (1 = primer día).")
+    date: str | None = Field(None, description="Día del mapa (AAAA-MM-DD, Lima); None si SENAMHI no lo dio legible.")
+    viewparams: str | None = Field(None, description="Parámetro de la capa g_aviso:view_aviso, como «qry:519_2_2026».")
+
+
 class WeatherWarning(BaseModel):
     id: int
     number: int | None
@@ -335,6 +343,8 @@ class WeatherWarning(BaseModel):
     points: list[str]
     status: str = "Vigente"
     source: str
+    # Mapas del aviso, uno por día (D61). Los latest.json anteriores al 15-dic-2026 no los traen.
+    maps: list[WarningMap] = []
 
 
 class RavineZone(BaseModel):

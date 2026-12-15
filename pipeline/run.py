@@ -41,7 +41,7 @@ import yaml
 
 from pipeline import files, fmt, runs
 from pipeline.bulletin.image import render_png
-from pipeline.bulletin.text import is_rain_warning, render_bulletin
+from pipeline.bulletin.text import _senamhi_date, is_rain_warning, render_bulletin
 from pipeline.client import Client, FetchError
 from pipeline.models import (
     UNITS,
@@ -62,6 +62,7 @@ from pipeline.models import (
     StationState,
     Thresholds,
     Trend,
+    WarningMap,
     WeatherWarning,
 )
 from pipeline.settings import (
@@ -687,6 +688,38 @@ def attach_pechp_refs(states: list[StationState], now: datetime) -> None:
             s.pechp_ref = next((ref for date, rows in reports if (ref := derive.pechp_ref(rows, label, date))), None)
 
 
+def map_date(value: object) -> str | None:
+    """Día de un mapa de aviso como lo da la API (maps[].date), en AAAA-MM-DD de Lima. Acepta ISO 8601 (con zona,
+    se pasa a Lima), «16/12/2026» y el texto de SENAMHI («miércoles, 16 de diciembre de 2026»). None si no se entiende:
+    el día del mapa sale entonces de la capa (fech_ini)."""
+    text = str(value or "").strip()
+    match = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})", text)
+    try:
+        if re.match(r"\d{4}-\d{2}-\d{2}", text):
+            day = senamhi_api.parse_local(text).date()
+        elif match:
+            day = datetime(int(match.group(3)), int(match.group(2)), int(match.group(1))).date()
+        else:
+            day = _senamhi_date(text)
+    except ValueError:
+        return None
+    return day.isoformat() if day else None
+
+
+def warning_maps(item: dict) -> list[WarningMap]:
+    """Mapas de un aviso de la API (maps[]): número, día y viewparams de la capa g_aviso:view_aviso (D61). Un
+    viewparams que no tiene la forma «qry:{aviso}_{mapa}_{año}» queda en None: ese mapa no se consulta."""
+    result = []
+    for m in item.get("maps") or []:
+        if not isinstance(m, dict) or not str(m.get("mapNumber", "")).isdigit():
+            continue
+        params = m.get("wmsParameters") if isinstance(m.get("wmsParameters"), dict) else {}
+        raw = next((str(v) for k, v in params.items() if str(k).lower() == "viewparams"), "")
+        found = senamhi_wfs.VIEWPARAMS.search(raw)
+        result.append(WarningMap(number=int(m["mapNumber"]), date=map_date(m.get("date")), viewparams=found.group() if found else None))
+    return sorted(result, key=lambda m: m.number)
+
+
 def complete_with_national(client: Client, known: dict[int, WeatherWarning]) -> dict[int, WeatherWarning]:
     """Corrige el estado de los avisos con la lista nacional y agrega los de lluvia próximos para Piura.
 
@@ -729,6 +762,7 @@ def complete_with_national(client: Client, known: dict[int, WeatherWarning]) -> 
             points=["Departamento de Piura"],
             status="Próximo",
             source=senamhi_api.SOURCE,
+            maps=warning_maps(w),
         )
     return found
 
@@ -770,6 +804,7 @@ def fetch_weather_warnings(
                 published=w.get("publicationDate", ""),
                 points=[point.label],
                 source=senamhi_api.SOURCE,
+                maps=warning_maps(w),
             )
     if len(failures) == len(cfg.warning_points):
         tracker.record("senamhi_api_avisos_meteo", False, "; ".join(failures))
