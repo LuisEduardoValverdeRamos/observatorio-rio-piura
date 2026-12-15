@@ -181,8 +181,13 @@ const RM_ANIM = 350;
 const RM_TOWN_DX = 15;
 // En grados (unos 300 m): estaciones a menos de esto son el mismo lugar en el mapa de la red.
 const RM_SITE = 0.003;
+// En px (D60): margen interno del mapa. Entre el borde y el ícono de la estación más alejada quedan RM_EDGE px, y ningún
+// número ni nombre de pueblo se acerca más que eso al borde.
+const RM_EDGE = 16;
+// El mapa no pasa del 85 % del alto de la ventana (sin desplazamiento propio): si no cabe, se angosta y va centrado.
+const RM_MAX_VH = 0.85;
 
-Object.assign(state, { rainMode: null, rainSel: null, rainAll: false, rainView: null, rainZone: "all" });
+Object.assign(state, { rainMode: null, rainSel: null, rainAll: false, rainView: null, rainZone: "all", rainQ: "", rainHash: false });
 
 // ---------- Íconos ----------
 //
@@ -302,6 +307,20 @@ function zoneView(bbox, all, f, maxZoom = RM_MAX_ZOOM) {
   return [x, y, w, h].map(round1);
 }
 
+// Caja del mapa y su encuadre (D60): el recuadro con información (info: [x, y, ancho, alto] en unidades del dibujo, el
+// «Todo» de rain_zones.yml, sin margen) a lo ancho de la columna (width px), con pad px de margen a cada lado (RM_EDGE
+// más medio ícono: el ícono de la estación más alejada queda a RM_EDGE px del borde) y como mucho maxH px de alto; si con
+// ese ancho pasaría de maxH, el mapa se angosta (va centrado). Devuelve { w, h, view }: la caja en px y la vista, con la
+// misma forma que la caja, en unidades.
+function fitFrame(info, width, maxH, pad) {
+  const [x, y, w, h] = info;
+  let s = (width - 2 * pad) / w;
+  if (maxH && h * s + 2 * pad > maxH) s = (maxH - 2 * pad) / h;
+  if (!(s > 0)) return { w: width, h: maxH || width, view: info.slice() };
+  const m = pad / s;
+  return { w: w * s + 2 * pad, h: h * s + 2 * pad, view: [x - m, y - m, w + 2 * m, h + 2 * m].map(round1) };
+}
+
 // ¿El lugar p cae dentro de la vista? En unidades del dibujo.
 const inView = (p, view, f) => { const [x, y] = toMap(p.lat, p.lon, f); return x >= view[0] && y >= view[1] && x <= view[0] + view[2] && y <= view[1] + view[3]; };
 
@@ -339,15 +358,16 @@ const inkBox = (b) => [b[0] + 1, b[1] + 3, b[2] - 1, b[3] - 3];
 // mayores en «Todo» y el de la estación elegida): ese va donde no pise otro valor ni lo que va en hard (los nombres de
 // los pueblos), aunque tape en parte otro ícono. items: [{x, y, w, h, must}] en px, en orden; blocked y hard: cajas
 // [x0, y0, x1, y1]; size: [ancho, alto] del mapa; r: distancia del valor al centro de su ícono (un item puede traer
-// la suya: la estación elegida, fuera de su anillo). Devuelve, por item, su caja o null.
-function placeValues(items, blocked, size, centers = [], r = RM_ICON.zone / 2 + 2, hard = []) {
+// la suya: la estación elegida, fuera de su anillo); edge: px que deja libres junto a cada borde. Devuelve, por item, su
+// caja o null.
+function placeValues(items, blocked, size, centers = [], r = RM_ICON.zone / 2 + 2, hard = [], edge = 2) {
   const taken = [];
   return items.map(({ x, y, w, h, must, r: own }) => {
     const r1 = own || r, d = r1 * 0.85;
     const spots = [[x + r1, y - h / 2], [x - r1 - w, y - h / 2], [x - w / 2, y - r1 - h], [x - w / 2, y + r1],
       [x + d, y - d - h], [x + d, y + d], [x - d - w, y - d - h], [x - d - w, y + d]]
       .map(([bx, by]) => [bx, by, bx + w, by + h])
-      .filter((b) => b[0] >= 2 && b[1] >= 2 && b[2] <= size[0] - 2 && b[3] <= size[1] - 2);
+      .filter((b) => b[0] >= edge && b[1] >= edge && b[2] <= size[0] - edge && b[3] <= size[1] - edge);
     const clear = (b, list) => !list.some((o) => boxHit(inkBox(b), o));
     const mine = (b) => {
       const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, own = Math.hypot(cx - x, cy - y);
@@ -618,9 +638,12 @@ function rainZoneLinesHtml(day, cfg, other) {
 
 // ---------- Mapas: dibujo, zonas y selección ----------
 
-// frame: proyección del mapa base; bounds: su dibujo; all: el encuadre de «Todo»; view: la vista actual; towns: los
-// pueblos de siempre (rain_zones.yml); extra: otros rótulos de la portada (mapa-datos) que van solo dentro de una zona.
-const rmap = { ready: false, frame: null, bounds: [0, 0, 400, 395], all: null, view: null, towns: [], extra: [], anim: 0, card: "" };
+// frame: proyección del mapa base; bounds: su dibujo; info: el recuadro con información de «Todo» (rain_zones.yml); all:
+// el encuadre de «Todo», con su margen (fitFrame); view: la vista actual; towns: los pueblos de siempre (rain_zones.yml);
+// extra: otros rótulos de la portada (mapa-datos) que van solo dentro de una zona.
+const rmap = { ready: false, frame: null, bounds: [0, 0, 400, 395], info: null, all: null, view: null, towns: [], extra: [], anim: 0, card: "" };
+// Margen de la caja, en px: RM_EDGE más medio ícono.
+const RM_PAD = RM_EDGE + RM_ICON.zone / 2;
 
 // Rótulo de un pueblo: desplazamiento en px desde su punto según su anchor (start, a la derecha; end, a la izquierda;
 // above, arriba) y la parte del ancho que va antes del punto (k).
@@ -636,7 +659,9 @@ function setupRainMap(cfg) {
   let info = {};
   try { info = JSON.parse($("mapa-datos").textContent); } catch (_) { /* sin rótulos de la portada */ }
   if (info.bounds) rmap.bounds = info.bounds;
-  rmap.all = allView(cfg, rmap.frame, rmap.bounds);
+  rmap.info = allView(cfg, rmap.frame, rmap.bounds);
+  // Hasta medir la columna, el encuadre de un mapa de 700 px (lo usa el mapa chico de la red).
+  rmap.all = fitFrame(rmap.info, 700, 0, RM_PAD).view;
   rmap.towns = (cfg.towns || []).map((t) => ({ ...t, cls: "lb-town", fixed: true, ...townLabel(t) }));
   // Dentro de una zona, más pueblos y los ríos de la portada (mapa-datos), donde quepan.
   const fixed = new Set(rmap.towns.map((t) => plain(t.name)));
@@ -646,6 +671,7 @@ function setupRainMap(cfg) {
   $("rm-map").style.aspectRatio = `${rmap.all[2]} / ${rmap.all[3]}`;
   $("rm-map").style.setProperty("--rm-pad", `${(100 * rmap.all[3] / rmap.all[2]).toFixed(2)}%`);
   setView(rmap.all);
+  sizeRainMap();
   $("rm-zones").innerHTML = [{ id: "all", short: (cfg.all && cfg.all.title) || "Todo" }, ...cfg.zones.filter((z) => Array.isArray(z.bbox))]
     .map((z) => `<button type="button" data-zone="${esc(z.id)}" aria-pressed="${z.id === "all"}">${esc(z.short || z.title)}</button>`).join("");
   $("rm-zones").addEventListener("click", (ev) => {
@@ -682,14 +708,33 @@ function setupRainMap(cfg) {
     selectRain(null);
     if (inCard) focusRain(code);
   });
-  let width = 0;
+  // La caja se vuelve a medir con el ancho de su columna y el alto de la ventana (el 85 % como máximo).
+  let size = "";
   const relayout = () => {
-    const w = $("rm-map").clientWidth;
-    if (w && w !== width) { width = w; layoutRainMap(); }
+    const key = `${$("rm-map").parentElement.clientWidth}x${innerHeight}`;
+    if (key === size || !sizeRainMap()) return;
+    size = key;
+    if (!state.rainView) return;
+    setView(state.rainZone === "all" ? rmap.all : zoneTarget(state.rainZone));
+    layoutRainMap();
   };
-  if (window.ResizeObserver) new ResizeObserver(relayout).observe($("rm-map"));
-  else window.addEventListener("resize", relayout);
+  if (window.ResizeObserver) new ResizeObserver(relayout).observe($("rm-map").parentElement);
+  window.addEventListener("resize", relayout);
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => layoutRainMap());
+  // En la computadora, la columna más corta (el mapa o la lista) acompaña el desplazamiento (comun.js).
+  stickShorter(document.querySelector("#rain-body .rm-main"), document.querySelector("#rain-body .rm-side"));
+}
+
+// Tamaño de la caja del mapa (fitFrame) con el ancho de su columna: false si todavía no tiene ancho (sección oculta).
+function sizeRainMap() {
+  const box = $("rm-map");
+  const width = box.parentElement.clientWidth;
+  if (!width) return false;
+  const fit = fitFrame(rmap.info, width, Math.round(innerHeight * RM_MAX_VH), RM_PAD);
+  box.style.width = fit.w < width - 1 ? `${Math.round(fit.w)}px` : "";
+  box.style.height = `${Math.round(fit.h)}px`;
+  rmap.all = fit.view;
+  return true;
 }
 
 function setView(view) {
@@ -830,7 +875,7 @@ function layoutRainMap(quick = false) {
     const lx = x + t.dx, ly = y + t.dy, w = el.offsetWidth;
     return { x, y, b: [lx - t.k * w, ly - 12, lx + (1 - t.k) * w, ly + 4] };
   };
-  const inside = (b) => b[0] >= 2 && b[1] >= 2 && b[2] <= W - 2 && b[3] <= H - 2;
+  const inside = (b) => b[0] >= RM_EDGE && b[1] >= RM_EDGE && b[2] <= W - RM_EDGE && b[3] <= H - RM_EDGE;
   const showLabel = (el, pos, ok) => {
     el.style.visibility = ok ? "" : "hidden";
     if (ok) move(el, pos.b[0], pos.b[1]);
@@ -859,7 +904,7 @@ function layoutRainMap(quick = false) {
   const asked = want.filter((w) => w.show);
   const centers = spots.filter(visible).map((p) => [p.x, p.y]);
   const ring = r + 9; // la estación elegida lleva un anillo de r + 6 px y su borde
-  const boxes = placeValues(asked.map(({ el, p, must }) => ({ x: p.x, y: p.y, w: el.offsetWidth, h: 16, must, r: el.dataset.v === state.rainSel ? ring : 0 })), icons, [W, H], centers, r + 2, names);
+  const boxes = placeValues(asked.map(({ el, p, must }) => ({ x: p.x, y: p.y, w: el.offsetWidth, h: 16, must, r: el.dataset.v === state.rainSel ? ring : 0 })), icons, [W, H], centers, r + 2, names, RM_EDGE);
   const taken = [...icons, ...names];
   want.forEach((w) => { w.el.style.visibility = "hidden"; });
   asked.forEach((w, i) => {

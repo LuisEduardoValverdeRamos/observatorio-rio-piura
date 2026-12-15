@@ -1230,7 +1230,9 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .rm-zones button { min-height: 44px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 22px; background: var(--surface); font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; }
 .rm-zones button:hover { background: var(--surface-2); }
 .rm-zones button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
-.rm-map { position: relative; width: 100%; aspect-ratio: 6 / 5; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--map-sea); --ri: 24px; }
+/* El alto y, si no cabe en el 85 % de la ventana, el ancho los pone lluvia.js (fitFrame, D60); esta proporción es la
+   del recuadro de «Todo», para no saltar al cargar. */
+.rm-map { position: relative; width: 100%; margin: 0 auto; aspect-ratio: 393 / 348; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--map-sea); --ri: 24px; }
 /* Navegadores sin aspect-ratio (Android viejos): el alto sale del relleno, con la forma que pone lluvia.js. */
 @supports not (aspect-ratio: 1 / 1) { .rm-map::before { content: ""; display: block; padding-top: var(--rm-pad, 83.33%); } }
 /* El rayado y el tramo punteado del Bajo Piura son de la portada (sin estación de caudal): aquí, río normal. */

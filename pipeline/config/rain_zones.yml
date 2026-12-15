@@ -23,11 +23,11 @@
 # Mapa de lluvia: encuadre fijo de «Todo» y recuadro de cada zona (bbox: [oeste, sur, este, norte], en
 # grados). Los escribe pipeline/temporada_lluvia.py con las estaciones de la lluvia diaria vistas en el historial
 # de data/latest.json desde el 27-nov y las de la lluvia de cada hora: cada zona con un margen del 10 % de su lado
-# mayor (al menos 0,05°); «Todo», con todas las estaciones y los pueblos de abajo, y un margen del 8 %. El mapa no
-# se ajusta a las estaciones que publicaron ese día. Botón de cada zona: short.
+# mayor (al menos 0,05°); «Todo», con todas las estaciones y los pueblos de abajo, sin margen (el mapa lo pone en
+# px, D60). El mapa no se ajusta a las estaciones que publicaron ese día. Botón de cada zona: short.
 all:
   title: Todo
-  bbox: [-81.362, -5.966, -79.288, -4.135]
+  bbox: [-81.219, -5.840, -79.431, -4.261]
 
 # Pueblos rotulados siempre en el mapa de lluvia, para ubicarse. Coordenadas de OpenStreetMap, las mismas del mapa
 # de la portada (analysis/mapa/geometria.json, de donde sale mapa-datos). anchor: dónde va el nombre respecto del

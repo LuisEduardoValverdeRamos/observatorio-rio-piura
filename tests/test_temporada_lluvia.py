@@ -56,8 +56,9 @@ def test_bbox_has_a_margin_and_is_rounded_outwards():
     assert b == [-80.08, -5.58, -79.12, -4.92]
     # Con un solo punto, el margen mínimo.
     assert tl.bbox([(-5.12345, -80.12345)], 0.10, 0.05) == [-80.174, -5.174, -80.073, -5.073]
-    # «Todo»: 8 % de cada lado.
-    assert tl.all_bbox(pts) == [-80.064, -5.54, -79.136, -4.96]
+    # «Todo»: sin margen (D60: lo pone el mapa, en px); con pad, el pad de cada lado.
+    assert tl.all_bbox(pts) == [-80.0, -5.5, -79.2, -5.0]
+    assert tl.all_bbox(pts, 0.08) == [-80.064, -5.54, -79.136, -4.96]
 
 
 def test_boxes_use_the_season_stations_and_the_hourly_ones_by_basin():
@@ -74,9 +75,8 @@ def test_boxes_use_the_season_stations_and_the_hourly_ones_by_basin():
     assert set(found) == {"piura-alto", "chira-alto", "all"}
     w, s, e, n = found["piura-alto"]
     assert w < -80.2 and e > -79.6 and s < -5.4 and n > -5.1
-    # «Todo» contiene las estaciones y los pueblos.
-    w, s, e, n = found["all"]
-    assert w < -80.6 and e > -79.6 and s < -5.4 and n > -4.6
+    # «Todo» contiene las estaciones y los pueblos, sin margen (D60).
+    assert found["all"] == [-80.6, -5.4, -79.6, -4.6]
 
 
 TEXT = """# comentario que se conserva

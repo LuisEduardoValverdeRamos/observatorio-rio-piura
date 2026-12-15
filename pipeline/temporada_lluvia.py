@@ -44,8 +44,10 @@ BASIN_ZONE = {"PIURA": "piura-alto", "CHIRA": "chira-alto"}
 # borde cabe entero con la zona ampliada.
 ZONE_PAD = 0.10
 ZONE_PAD_MIN = 0.05
-# Margen de «Todo»: el 8 % de cada lado.
-ALL_PAD = 0.08
+# Margen de «Todo»: ninguno (D60). El recuadro es el de la información (estaciones y pueblos); el margen lo pone el
+# mapa en px (lluvia.js, fitFrame: 16 px más medio ícono), para que el mar y la zona sin datos no pasen del 15 %. Antes,
+# el 8 % de cada lado: un cuarto del mapa era margen.
+ALL_PAD = 0.0
 
 
 def plain(text: str | None) -> str:
