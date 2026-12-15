@@ -247,79 +247,293 @@ function warningNote(s, data) {
   return parts.join(" ");
 }
 
-// Una estación de aguas arriba en una oración: caudal, estado, tendencia y, si sube, cuándo llegaría.
-function upstreamLine(s, data) {
-  const head = `<strong>${esc(where(s))}:</strong>`;
-  const arr = arrival(s, data);
-  const note = warningNote(s, data);
-  // El dato que casi no cambia va junto a la estación que da la hora de llegada (como en la portada).
-  const flat = flatNote(s);
-  const warn = (flat ? ` <span class="bajo-warn">${flat}</span>` : "") + (note ? `<span class="bajo-warn">${note}</span>` : "");
-  if (!isLive(s, data)) {
-    let html = `${head} sin dato reciente. ${lastData(s, data)}.`;
-    const text = `Con ese dato, el agua que pasó por ${esc(s.name.replace("Puente ", ""))} ${s.time_local ? atTime(s.time_local) : ""} llegaría a la ciudad ${arr.text} (estimación del observatorio con el último dato).`;
-    if (arr.moving) html += ` ${isOldAlert(s, data) ? `<strong>${text}</strong>` : text}`;
-    else if (arr.passed && !isExpiredAlert(s, data)) html += " Con ese dato, la hora estimada de llegada a la ciudad ya pasó.";
-    return { html: html + warn, moving: arr.moving, old: true };
+// «08:00» si es de hoy; «14 dic, 23:00» si no.
+function shortTime(iso) {
+  return day(iso) === day(Date.now()) ? hour(iso) : dayHour(iso);
+}
+
+// Tarjeta de una estación de aguas arriba (sobre el mapa en la computadora): nombre, «176 m³/s · normal · estable»
+// con el ícono de la tendencia y el borde del color de su estado. withTime: la hora va en la tarjeta porque no es
+// la misma para las dos. Sin dato al día: «sin dato reciente, último 253 m³/s a las 10:00» (D49: un último dato en
+// color conserva el color, con borde punteado).
+function upstreamCard(s, data, withTime) {
+  const tone = toneOf(s, data), old = isOldAlert(s, data);
+  let line;
+  if (isLive(s, data)) {
+    const trend = s.trend && s.trend.label ? ` · <span class="trend">${s.trend.label}${icon(TREND_ICON[s.trend.label], "s")}</span>` : "";
+    line = `${val(s.value, s.unit)} · ${stateOf(s, data).label.toLowerCase()}${trend}`;
+  } else if (s.value !== null && s.time_local) {
+    line = `sin dato reciente, último ${val(s.value, s.unit)} ${atTime(s.time_local)}${old ? `, en ${esc(s.status)}` : ""}`;
+  } else {
+    line = "sin dato en 72 horas";
   }
-  const trend = s.trend.label ? ` y ${s.trend.label}` : "";
-  let html = `${head} ${val(s.value, s.unit)} a las ${hour(s.time_local)}, ${stateOf(s, data).label.toLowerCase()}${trend}.`;
-  const since = passedPeak(s);
-  // En negrita solo si la estación está en amarillo o más: con el río normal, la hora no es una alerta.
-  const eta = `El agua que pasa ahora por ${esc(s.name.replace("Puente ", ""))} llegaría a la ciudad ${arr.text} (estimación del observatorio).`;
-  if (arr.moving) html += ` ${hasThresholds(s) && LEVEL_RANK[s.status] > 0 ? `<strong>${eta}</strong>` : eta}`;
-  else if (arr.passed) html += " La hora estimada de llegada a la ciudad ya pasó.";
-  else if (since !== null) html += ` Pasó una crecida hace ${since} h (máximo de ${val(s.peak_72h.value, s.unit)}): esa agua puede estar en camino a la ciudad (estimación del observatorio).`;
-  return { html: html + warn, moving: arr.moving };
+  // La hora va junto al nombre, como en el encabezado: una línea más por tarjeta tapaba pueblos del mapa.
+  const time = withTime && isLive(s, data) ? ` <span class="bp-chip-t">· ${shortTime(s.time_local)}</span>` : "";
+  return `<p class="bp-chip${old ? " old" : ""}" data-tone="${tone}"><span><strong>${esc(s.name)}</strong>${time}</span><span class="bp-chip-v">${line}</span></p>`;
+}
+
+// El río en la ciudad: caudal, estado, tendencia con su cambio, porcentaje del umbral siguiente y hora del dato. Sin
+// dato al día, sin porcentaje ni tendencia: «Sin dato reciente» con el último valor y su hora (D49).
+function cityCard(city, data) {
+  const senamhi = `Consulte el <a href="${safeUrl((data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>.`;
+  if (!city || city.value === null) return `<p class="bp-small">Sin dato de Puente Eguiguren en las últimas 72 horas. ${senamhi}</p>`;
+  // El aviso de SENAMHI de la estación y la nota del dato que casi no cambia, como en la portada.
+  const notes = [flatNote(city), warningNote(city, data)].filter(Boolean).map((n) => `<p class="bp-small">${n}</p>`).join("");
+  const last = `<p class="bp-small">Es la última estación antes del Bajo Piura.</p>`;
+  if (!isLive(city, data)) {
+    const ref = isOldAlert(city, data) ? thresholdText(city) : "";
+    return `<p class="bp-big">${stationPill(city, data)}</p>
+      <p class="bp-old">${lastData(city, data)} (${ago(city.time_local)}).${ref ? ` Estaba ${ref.startsWith("sobre") ? "" : "al "}${ref}.` : ""} ${senamhi}</p>${notes}${last}`;
+  }
+  const trend = trendText(city);
+  const th = city.thresholds || {};
+  let pct = null, ref = "";
+  if (city.status === "rojo" && th.red !== null && th.red !== undefined) {
+    pct = 100;
+    ref = `sobre el umbral rojo (${val(th.red, city.unit)})`;
+  } else if (city.next_threshold && typeof city.pct_next === "number") {
+    // Hacia abajo, como thresholdText: 899 de 900 es 99 %.
+    pct = Math.min(100, Math.floor(city.pct_next));
+    ref = `${num(pct)}${NBSP}% del umbral ${TH_NAME[city.next_threshold]} (${val(th[city.next_threshold], city.unit)})`;
+  }
+  const tone = toneOf(city, data);
+  return `<p class="bp-big"><span class="num">${num(city.value, decimals(city.unit))}</span> <span class="unit">${unitLabel(city.unit)}</span> ${stationPill(city, data)}</p>
+    ${trend ? `<p class="bp-trend">${icon(TREND_ICON[city.trend.label], "s")}${trend}</p>` : ""}
+    ${pct !== null ? `<div class="bp-bar" data-tone="${tone}" aria-hidden="true"><span style="width: ${pct}%"></span></div>` : ""}
+    <p class="bp-small">${ref ? `${ref} · ` : ""}<span class="nowrap">dato ${ofTime(city.time_local)}</span></p>${notes}${last}`;
+}
+
+// Lo que viene de aguas arriba: una tarjeta por estación, con la hora en el encabezado si es la misma para las dos
+// («Viene de aguas arriba · 08:00»). Las notas de cada estación (aviso de SENAMHI, dato que casi no cambia) y la
+// aclaración de la hora de llegada van aparte (#bajo-notes), fuera del mapa.
+function renderUpstream(by, data) {
+  const list = UPSTREAM.map((c) => by[c]).filter(Boolean);
+  const times = new Set(list.map((s) => (isLive(s, data) ? new Date(s.time_local).getTime() : NaN)));
+  const shared = list.length > 0 && list.every((s) => isLive(s, data)) && times.size === 1 ? list[0].time_local : null;
+  $("h-up").textContent = `Viene de aguas arriba${shared ? ` · ${shortTime(shared)}` : ""}`;
+  $("bajo-up").innerHTML = list.map((s) => upstreamCard(s, data, !shared)).join("");
+
+  const notes = list.map((s) => {
+    // Un último dato en color cuyo plazo venció va en gris en su tarjeta; aquí, en qué color estaba (D49).
+    const expired = isExpiredAlert(s, data) ? `${lastData(s, data)}.` : "";
+    const text = [expired, flatNote(s), warningNote(s, data)].filter(Boolean).join(" ");
+    return text ? `<p><strong>${esc(s.name)}:</strong> ${text}</p>` : "";
+  }).join("");
+  const moving = list.map((s) => arrival(s, data)).filter((a) => a.moving);
+  const fromOld = moving.some((a) => a.old) ? " Para una estación sin dato reciente, se calcula desde la hora de su último dato." : "";
+  const estimate = moving.length ? `<p class="muted"><span class="estimate">Estimación</span>La hora de llegada la calcula el observatorio con las crecidas de 2026.${fromOld} No es un pronóstico oficial. Si llueve en la ciudad, el río puede subir antes.</p>` : "";
+  const box = $("bajo-notes");
+  box.innerHTML = notes + estimate;
+  box.hidden = !box.innerHTML;
 }
 
 function renderBajo(data) {
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
-  const city = by[CITY];
-  // Arriba, la respuesta en una oración, la misma idea que el titular de la portada.
+  // Arriba, el veredicto: si viene una crecida por el río y si rige un aviso de lluvias (bajoVerdict, comun.js).
   const sum = $("bajo-sum");
   if (sum) {
-    sum.innerHTML = `<strong>Hacia el Bajo Piura:</strong> ${esc(bajoSummary(by, data))}`;
+    sum.innerHTML = bajoVerdict(data);
     sum.hidden = false;
   }
-  // Primero, el río en la ciudad: es la última medición antes del Bajo Piura.
-  let cityHtml = `<p>Sin dato de Puente Eguiguren en las últimas 72 horas. Consulte el <a href="${safeUrl((data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>.</p>`;
-  if (city && city.value !== null && isLive(city, data)) {
-    const ref = hasThresholds(city) ? thresholdText(city) : "";
-    cityHtml = `<p class="bajo-state">${stationPill(city, data)} <span class="strong num">${val(city.value, city.unit)}</span> a las ${hour(city.time_local)}${city.trend.label ? `, ${city.trend.label}` : ""}.</p>
-      <p>Medido en Puente Eguiguren, la última estación antes del Bajo Piura.${ref ? ` Está ${ref.startsWith("sobre") ? "" : "al "}${ref}.` : ""}</p>`;
-  } else if (city && city.value !== null) {
-    const ref = isOldAlert(city, data) ? thresholdText(city) : "";
-    cityHtml = `<p class="bajo-state">${stationPill(city, data)}</p>
-      <p>Puente Eguiguren, la última estación antes del Bajo Piura, no tiene dato reciente. ${lastData(city, data)} (${ago(city.time_local)}).${ref ? ` Estaba ${ref.startsWith("sobre") ? "" : "al "}${ref}.` : ""} Consulte el <a href="${safeUrl((data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>.</p>`;
-  }
-  const cityWarn = city ? warningNote(city, data) : "";
-  $("bajo-city").innerHTML = cityHtml + (cityWarn ? `<p class="bajo-warn">${cityWarn}</p>` : "");
-
-  const lines = UPSTREAM.map((c) => by[c]).filter(Boolean).map((s) => upstreamLine(s, data));
-  const fromOld = lines.some((l) => l.moving && l.old) ? " Para una estación sin dato reciente, se calcula desde la hora de su último dato." : "";
-  $("bajo-up").innerHTML = `<ul class="plain-list">${lines.map((l) => `<li>${l.html}</li>`).join("")}</ul>
-    ${lines.some((l) => l.moving) ? `<p class="small muted"><span class="estimate">Estimación</span> Hora calculada por el observatorio con las crecidas de 2026.${fromOld} No es un pronóstico oficial. Si llueve en la ciudad, el río puede subir antes.</p>` : ""}`;
+  // El río en la ciudad: es la última medición antes del Bajo Piura.
+  $("bajo-city").innerHTML = cityCard(by[CITY], data);
+  if ($("bajo-up")) renderUpstream(by, data);
   renderBajoMap(data);
+  stickRail();
 }
 
-// Punto de Puente Eguiguren sobre el mapa del Bajo Piura (site/_inc/mapa-bajo.svg), con su proyección, y la
-// leyenda con solo su estado (como la leyenda de la portada, que lista los estados presentes).
+// Puente Eguiguren sobre el esquema (site/_inc/mapa-bajo.svg): el tramo de la ciudad y el punto con el color de su
+// estado (toneOf: gris sin estado), el punto en su lugar según la proyección del dibujo y, a su izquierda (para no
+// tapar «Puente Eguiguren»), la píldora con el caudal. Un último dato en color va con borde punteado (D49).
 function renderBajoMap(data) {
   const svg = document.querySelector(".bajo-map");
+  const st = $("bajo-station"), pill = $("bajo-val");
+  if (!svg || !st) return;
   const s = data.stations.find((x) => x.code === CITY);
-  if (!svg || !s || !$("bajo-station")) return;
+  const tone = s ? toneOf(s, data) : "none";
+  const old = !!s && isOldAlert(s, data);
+  if ($("bajo-reach")) $("bajo-reach").setAttribute("data-tone", tone);
+  st.setAttribute("data-tone", tone);
+  st.classList.toggle("old", old);
+  if (!s || typeof s.lat !== "number" || typeof s.lon !== "number") {
+    if (pill) pill.hidden = true;
+    return;
+  }
   const { lon0, lat0, kx, ky } = svg.dataset;
-  const x = ((s.lon - lon0) * kx).toFixed(1), y = ((lat0 - s.lat) * ky).toFixed(1);
-  const tone = toneOf(s, data), old = isOldAlert(s, data);
-  $("bajo-station").innerHTML = `<g class="m-city"><circle class="ring" cx="${x}" cy="${y}" r="10.5"/><circle class="dot m-${tone}${old ? " old" : ""}" cx="${x}" cy="${y}" r="7"/></g>`;
-  const key = $("bajo-key");
-  if (!key) return;
-  const st = stateOf(s, data);
-  const label = old ? `${capitalize(s.status)} en el último dato (borde punteado): sin dato reciente`
-    : tone !== "none" ? capitalize(tone) : capitalize(st.label.toLowerCase());
-  key.innerHTML = `<span class="dot s-${tone === "none" ? "none" : tone}${old ? " old" : ""}"></span>${label}`;
-  key.hidden = false;
+  const x = (s.lon - lon0) * kx, y = (lat0 - s.lat) * ky;
+  st.querySelectorAll("circle").forEach((c) => { c.setAttribute("cx", x.toFixed(1)); c.setAttribute("cy", y.toFixed(1)); });
+  if (!pill) return;
+  pill.hidden = s.value === null;
+  if (s.value === null) return;
+  // Sin dato al día, el último valor con borde punteado; su hora la dice la tarjeta de la ciudad (con la hora, la
+  // píldora quedaba debajo de las tarjetas de aguas arriba).
+  pill.textContent = val(s.value, s.unit);
+  pill.dataset.tone = tone;
+  pill.classList.toggle("old", !isLive(s, data));
+  const vb = svg.viewBox.baseVal;
+  pill.style.right = `${((vb.x + vb.width - x + 12) / vb.width * 100).toFixed(2)}%`;
+  pill.style.top = `${((y - vb.y) / vb.height * 100).toFixed(2)}%`;
+}
+
+// El riel de la izquierda acompaña el desplazamiento solo en la computadora, si cabe en la pantalla y el mapa es
+// más alto que él.
+function stickRail() {
+  const rail = document.querySelector(".bp-rail"), wrap = document.querySelector(".bp-mapwrap");
+  if (!rail || !wrap) return;
+  rail.classList.toggle("sticky", matchMedia("(min-width: 900px)").matches && rail.offsetHeight < innerHeight - 32 && wrap.offsetHeight > rail.offsetHeight);
+}
+
+// Fichas de los pueblos del esquema: qué pasó en 2017 y 2023, con su fuente. Los hechos vienen de
+// pipeline/config/bajo_pueblos.yml (hechos de impacts.yml), que build_site.py inserta en la página (#bajo-pueblos).
+// Se abren al pasar el mouse, con un toque o con Enter o Espacio, y se cierran con Escape o tocando fuera. En la
+// computadora, junto al pueblo, hacia el mar (a la izquierda); en el celular y la tableta, debajo del mapa.
+function townHtml(name, cfg) {
+  const town = (cfg.towns || []).find((t) => t.name === name);
+  const facts = town && town.facts && town.facts.length
+    ? town.facts.map((f) => `${esc(f.year)}: ${esc(f.text)} (<a href="${safeUrl(f.url)}" rel="noopener">${esc(f.source)}</a>).`).join(" ")
+    : esc(cfg.none);
+  return `<strong>${esc(name)}.</strong> ${facts}`;
+}
+
+function setupTowns() {
+  let cfg = null;
+  try { cfg = JSON.parse($("bajo-pueblos").textContent); } catch (_) { return; }
+  const svg = document.querySelector(".bajo-map"), fig = document.querySelector(".bp-map");
+  const tip = $("bp-tip"), tipM = $("bp-tip-m");
+  const towns = svg ? [...svg.querySelectorAll(".m-town-g[data-name]")] : [];
+  if (!cfg || !fig || !tip || !tipM || !towns.length) return;
+  // Con botones adentro, el dibujo deja de ser una sola imagen para los lectores de pantalla: es un grupo con su
+  // nombre y su descripción, y los rótulos que no son botones van ocultos (build_map.py).
+  svg.setAttribute("role", "group");
+  const narrow = matchMedia("(max-width: 899px)");
+  let current = null, pinned = false, leaving = 0;
+
+  // Área de toque y foco de cada pueblo: el rectángulo del punto y su nombre, con aire. Se rehace cuando cambia la
+  // letra (al cargar Inter y bajo 600 px, donde los nombres son más grandes).
+  const hits = () => towns.forEach((g) => {
+    let r = g.querySelector(".m-hit");
+    if (!r) {
+      r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      r.setAttribute("class", "m-hit");
+      g.insertBefore(r, g.firstChild);
+    }
+    const [c, t] = [g.querySelector("circle").getBBox(), g.querySelector("text").getBBox()];
+    const x0 = Math.min(c.x, t.x), y0 = Math.min(c.y, t.y);
+    const x1 = Math.max(c.x + c.width, t.x + t.width), y1 = Math.max(c.y + c.height, t.y + t.height);
+    r.setAttribute("x", (x0 - 3).toFixed(1));
+    r.setAttribute("y", (y0 - 3).toFixed(1));
+    r.setAttribute("width", (x1 - x0 + 6).toFixed(1));
+    r.setAttribute("height", (y1 - y0 + 6).toFixed(1));
+    r.setAttribute("rx", "3");
+  });
+  hits();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(hits);
+  const small = matchMedia("(max-width: 600px)");
+  if (small.addEventListener) small.addEventListener("change", hits);
+
+  function close() {
+    clearTimeout(leaving);
+    tip.hidden = true;
+    tipM.hidden = true;
+    if (current) {
+      current.classList.remove("on");
+      current.setAttribute("aria-expanded", "false");
+    }
+    current = null;
+    pinned = false;
+  }
+  // Junto al pueblo, del lado del mar: a la izquierda del punto y su nombre; si no cabe, a la izquierda del punto
+  // contra el borde; si así tapa el punto, debajo (o encima, si no cabe debajo).
+  function place(g) {
+    const f = fig.getBoundingClientRect(), dot = g.querySelector(".m-town").getBoundingClientRect(), all = g.getBoundingClientRect();
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    const cx = dot.left + dot.width / 2 - f.left, cy = dot.top + dot.height / 2 - f.top;
+    let left = all.left - f.left - 8 - w;
+    let top = cy - h / 2;
+    if (left < 4) left = Math.max(4, cx - 10 - w);
+    if (left + w > cx - 6) {
+      left = Math.max(4, Math.min(cx - w / 2, f.width - w - 4));
+      top = cy + 12 + h <= f.height - 4 ? cy + 12 : cy - 12 - h;
+    }
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(Math.max(4, Math.min(top, f.height - h - 4)))}px`;
+  }
+  function open(g, pin) {
+    clearTimeout(leaving);
+    if (current && current !== g) {
+      current.classList.remove("on");
+      current.setAttribute("aria-expanded", "false");
+    }
+    current = g;
+    pinned = pin;
+    g.classList.add("on");
+    g.setAttribute("aria-expanded", "true");
+    const box = narrow.matches ? tipM : tip;
+    (narrow.matches ? tip : tipM).hidden = true;
+    g.setAttribute("aria-controls", box.id);
+    box.innerHTML = townHtml(g.dataset.name, cfg);
+    box.hidden = false;
+    if (!narrow.matches) place(g);
+    else if (pin) {
+      // En el celular la ficha va debajo del mapa: se acerca a la vista solo si quedó fuera.
+      const r = box.getBoundingClientRect();
+      if (r.bottom > innerHeight || r.top < 0) box.scrollIntoView({ block: "nearest", behavior: SMOOTH });
+    }
+  }
+  const toggle = (g) => (current === g && pinned ? close() : open(g, true));
+  const leave = () => { if (!pinned) leaving = setTimeout(close, 200); };
+
+  for (const g of towns) {
+    g.setAttribute("tabindex", "0");
+    g.setAttribute("role", "button");
+    g.setAttribute("aria-label", `${g.dataset.name}: qué pasó en 2017 y 2023`);
+    g.setAttribute("aria-expanded", "false");
+    // El mouse abre la ficha al pasar; el dedo, al tocar (click).
+    g.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !pinned) open(g, false); });
+    g.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") leave(); });
+    g.addEventListener("click", (e) => { e.stopPropagation(); toggle(g); });
+    g.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggle(g);
+      }
+    });
+  }
+  // El foco que pasa a otro pueblo o fuera de la ficha la cierra (con el teclado; un clic fuera, abajo).
+  document.addEventListener("focusin", (e) => {
+    if (current && e.target !== current && !tip.contains(e.target) && !tipM.contains(e.target)) close();
+  });
+  // Con el mouse sobre la ficha, no se cierra (para poder abrir su fuente).
+  tip.addEventListener("pointerenter", () => clearTimeout(leaving));
+  tip.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") leave(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !current) return;
+    const g = current;
+    const inside = tip.contains(document.activeElement) || tipM.contains(document.activeElement);
+    close();
+    if (inside) g.focus();
+  });
+  document.addEventListener("click", (e) => {
+    if (current && !e.target.closest(".m-town-g") && !tip.contains(e.target) && !tipM.contains(e.target)) close();
+  });
+  if (narrow.addEventListener) narrow.addEventListener("change", close);
+  $("bp-tap").hidden = false;
+}
+
+// La animación del flujo del río se detiene cuando el esquema no está a la vista.
+function setupFlow() {
+  const fig = document.querySelector(".bp-map");
+  if (!fig || !window.IntersectionObserver) return;
+  new IntersectionObserver(([e]) => fig.classList.toggle("paused", !e.isIntersecting)).observe(fig);
+}
+
+function setupLowerPiura() {
+  setupTowns();
+  setupFlow();
+  // El riel cambia de alto al abrir una pregunta y al cargar los datos; la pantalla, al girar el teléfono.
+  document.querySelectorAll(".bp-acc details").forEach((d) => d.addEventListener("toggle", stickRail));
+  window.addEventListener("resize", stickRail);
+  stickRail();
 }
 
 // ---------- Avisos ----------
@@ -1072,4 +1286,8 @@ window.addEventListener("hashchange", () => {
 });
 // Mientras llega el primer dato, la línea de la hora de la barra superior lo dice.
 document.querySelectorAll("[data-updated]").forEach((el) => { el.textContent = "Cargando datos…"; });
+// Las fichas y el riel no deben cortar la carga de los datos si algo del navegador falta.
+if ($("bajo-city")) {
+  try { setupLowerPiura(); } catch (err) { console.error(err); }
+}
 startData({ render, failed });

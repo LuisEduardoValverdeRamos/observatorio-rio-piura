@@ -147,3 +147,73 @@ test("aviso de lluvias: el color de su nivel (moderado amarillo, fuerte naranja,
   // Con varios, el color del de mayor nivel, que es el que nombra la línea.
   assert.match(html([aviso({ level: "Fuerte", code: 3 }), aviso({ number: 2 })]), /^<div class="notice rain-rojo">.*nivel extremo\./);
 });
+
+// ---------- Tarjetas (app.js) ----------
+
+// comun.js y app.js con lo mínimo del navegador que app.js toca al cargarse (como graficos.test.mjs).
+function cargarApp() {
+  const c = cargar({ ahora: AHORA });
+  Object.assign(c.global, {
+    matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+    addEventListener: () => {},
+    innerWidth: 360,
+    document: { querySelectorAll: () => [], getElementById: () => null, addEventListener: () => {} },
+  });
+  c.global.startData = () => {};
+  c.run(readFileSync(new URL("../../site/js/app.js", import.meta.url), "utf8"));
+  return c;
+}
+
+test("tarjeta de la ciudad: caudal, estado, tendencia con su cambio, porcentaje del umbral siguiente y hora", () => {
+  const c = cargarApp();
+  const card = (ciudad) => {
+    const data = datos({ ciudad });
+    return c.with({ data }, "cityCard(data.stations[2], data)");
+  };
+  const html = card({ pct_next: 16.43 });
+  assert.match(html, /<span class="num">148<\/span> <span class="unit">m³\/s<\/span>/);
+  assert.match(html, /NORMAL/);
+  assert.match(html, new RegExp(`Bajando · −9${NB}m³/s en 6${NB}h`));
+  assert.match(html, new RegExp(`16${NB}% del umbral amarillo \\(900${NB}m³/s\\) · <span class="nowrap">dato de las 10:00</span>`));
+  assert.match(html, /width: 16%/);
+  assert.match(html, /Es la última estación antes del Bajo Piura\./);
+  assert.match(card({ value: 1950, status: "rojo", next_threshold: null, pct_next: null }), new RegExp(`sobre el umbral rojo \\(1${NB}900${NB}m³/s\\)`));
+  // Sin dato reciente: sin porcentaje ni tendencia; el último dato con su hora y, si estaba en color, el color punteado.
+  const old = card({ value: 1402, status: "naranja", hace: 7, next_threshold: "red", pct_next: 73.8 });
+  assert.match(old, /chip-old/);
+  assert.match(old, /SIN DATO RECIENTE/);
+  assert.match(old, new RegExp(`Último dato, 04:00: 1${NB}402${NB}m³/s, NARANJA`));
+  assert.doesNotMatch(old, /bp-bar|en 6/);
+});
+
+test("tarjetas de aguas arriba: caudal, estado y tendencia; la hora solo si no va en el encabezado; dato viejo", () => {
+  const c = cargarApp();
+  const data = datos({ tambo: { value: 843, status: "amarillo", trend: "subiendo" }, nacara: { value: 253, hace: 5 } });
+  const card = (i, withTime) => c.with({ data, i, withTime }, "upstreamCard(data.stations[i], data, withTime)");
+  const tambo = card(1, false);
+  assert.match(tambo, /data-tone="amarillo"/);
+  assert.match(tambo, new RegExp(`<span><strong>Tambogrande</strong></span><span class="bp-chip-v">843${NB}m³/s · amarillo · <span class="trend">subiendo<svg`));
+  assert.doesNotMatch(tambo, /bp-chip-t/);
+  assert.match(card(1, true), /<strong>Tambogrande<\/strong> <span class="bp-chip-t">· 10:00<\/span>/);
+  const nacara = card(0, true);
+  assert.match(nacara, new RegExp(`sin dato reciente, último 253${NB}m³/s a las 06:00`));
+  assert.match(nacara, /data-tone="none"/);
+  assert.doesNotMatch(nacara, /bp-chip-t/);
+});
+
+test("notas de aguas arriba: un último dato en color con el plazo vencido dice en qué color estaba (D49)", () => {
+  const c = cargarApp();
+  const box = { innerHTML: "", hidden: true };
+  const ids = { "h-up": { textContent: "" }, "bajo-up": { innerHTML: "" }, "bajo-notes": box };
+  c.global.document.getElementById = (id) => ids[id] || null;
+  const data = datos({ tambo: { value: 1200, status: "naranja", hace: 30 } });
+  c.with({ data }, "renderUpstream(Object.fromEntries(data.stations.map((s) => [s.code, s])), data)");
+  assert.equal(ids["h-up"].textContent, "Viene de aguas arriba");
+  assert.match(ids["bajo-up"].innerHTML, /data-tone="none"><span><strong>Tambogrande<\/strong><\/span><span class="bp-chip-v">sin dato reciente, último 1.200.m³\/s el 14 dic a las 05:00/);
+  assert.match(box.innerHTML, /<strong>Tambogrande:<\/strong> El último dato \(14 dic, 05:00\) estaba en naranja; la hora estimada de llegada a la ciudad ya pasó\./);
+  assert.equal(box.hidden, false);
+  // Con todo al día y tranquilo, sin notas, y la hora en el encabezado.
+  c.with({ data: datos() }, "renderUpstream(Object.fromEntries(data.stations.map((s) => [s.code, s])), data)");
+  assert.equal(ids["h-up"].textContent, "Viene de aguas arriba · 10:00");
+  assert.equal(box.hidden, true);
+});
