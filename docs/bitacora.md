@@ -310,3 +310,16 @@ Verificado:
 - La capa de la portada y el recuadro de Lluvia, comprobados con el aviso del 13-dic.
 
 Queda: que Luis lo revise en local antes de publicar, y lo pendiente de D59.
+
+## 2026-12-15 (martes, noche) — «Mi zona», parte del pipeline, rama `mizona`
+
+Luis aprobó «Mi zona»: buscar el distrito o el centro poblado y ver el río, la lluvia y los avisos que incluyen ese distrito. Esta rama deja los datos y la configuración (D61). La página y el buscador van aparte. Se trabajó en un worktree aparte (`C:\60_wt\mizona`), sin tocar `main` ni la carpeta donde corre la tarea horaria.
+
+- Configuración: los 65 distritos de INEI simplificados (`distritos_piura.geojson`), 38 lugares con fuente por campo (`places.json`) y cuatro distritos más en la zona Bajo Chira de la lluvia.
+- Cada aviso meteorológico guarda ahora sus mapas por día. El pipeline baja una sola vez cada mapa de aviso de lluvias de la capa `g_aviso:view_aviso`, solo los niveles 2 a 4 y solo lo que toca Piura. Lo cruza con los distritos y los lugares en Python puro: 0,06 s por mapa. La caché queda en `data/avisos/lluvia/`.
+- `latest.json` lleva `rain_warning_areas`: por día, los avisos que cuentan (sin los reemplazados por una actualización) y el nivel de cada distrito y lugar. Con el aviso 519 pesa 0,8 KB comprimido.
+- Sin consultas a SENAMHI desde esta rama: el cruce se probó con una respuesta real guardada del mapa 2 del aviso 519, que quedó recortada como fixture.
+
+Verificado: Python 270 tests (antes 239), JavaScript 160; `run.py --offline` corre sin error.
+
+Queda: lo pendiente de D61. Lo principal: ver en la primera corrida real que la API sigue dando `viewparams` en `maps[]`, y que un mapa no cambia después de emitido.
