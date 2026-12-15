@@ -318,9 +318,13 @@ function setupQb() {
   $("qb-list").addEventListener("click", (e) => {
     const b = e.target.closest("[data-k]");
     if (!b) return;
+    const k = b.dataset.k;
     qb.tip = null;
-    qb.picked = qb.picked === b.dataset.k ? "" : b.dataset.k;
+    qb.picked = qb.picked === k ? "" : k;
     redraw();
+    // La lista se vuelve a dibujar: el foco vuelve a la fila elegida, para seguir con el teclado.
+    const again = [...$("qb-list").querySelectorAll("[data-k]")].find((x) => x.dataset.k === k);
+    if (again) again.focus({ preventScroll: true });
     if (qb.picked) $("qb-tip").scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
   $("qb-more").addEventListener("click", () => { qb.open = !qb.open; renderQbList(); });
