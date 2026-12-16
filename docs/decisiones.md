@@ -703,3 +703,26 @@ La API de SENAMHI (servicios.senamhi.gob.pe) dejó de responder el 15-dic a las 
 - **Sin `sources`.** Un `latest.json` sin la fuente, o con una hora ilegible, se juzga solo por `generated_at_utc`, como antes.
 - **Antecedentes.** En `data/runs.json` (28-nov al 16-dic) la API de caudales falló dos veces, cada una en una sola corrida (30-nov y 1-dic), y nunca en dos seguidas hasta el 15-dic. Con el umbral de 2 horas, ninguna de las dos habría avisado.
 - **Tests.** Python 247 (antes 239).
+
+**D64. «Mi zona» sale de la portada: tablero con filtro y ficha con semáforo y gráficos (16-dic-2026).**
+Luis, al ver D62 en local: «mi zona en portada no creo que sea buena idea, mejor lo pasamos como una ventana extra post lluvia, quebradas […] y ahí que filtre y que tenga gráficos o algo super claro». Eligió quitar también el buscador de la barra, dejar el mapa de distritos solo en Mi zona y los cuatro gráficos. Vio la maqueta en local el 16-dic y pidió publicarla.
+- **Fuera de la portada y de la barra.** Sin buscador en la barra (en el celular vuelve el botón de la guía) ni en el panel de la portada, y sin la capa «Lluvia: aviso por distrito» en el mapa de la portada, liviano o MapLibre. Ninguna página lleva ya el índice de lugares (`#lugares`, unos 1,3 KB). En el menú y en el pie, Mi zona va después de Quebradas.
+- **Tablero (`mi-zona.html` sin lugar).**
+  - Filtro por nombre (el de D62: sin tildes, con alias y con los centros poblados de un distrito) y por provincia. Enter abre el primero de la lista.
+  - El mapa de los 65 distritos con el color del aviso de lluvias de hoy, con las reglas de la capa de D62: si falta un mapa, «no se sabe», nunca «sin aviso». Con una provincia elegida, se acerca a ella; en la computadora, acompaña la lista al bajar. Es una ayuda visual: no entra en el orden del teclado y la lista dice lo mismo en texto.
+  - La lista de los 38 lugares, cada uno con tres etiquetas: río, lluvia hoy y quebradas. Primero, los de aviso de lluvias más alto hoy («no se sabe» antes que «sin aviso»; a igual nivel, el lugar dentro del aviso antes que el centro poblado con solo parte de su distrito dentro); después, el peor río y las quebradas.
+- **Ficha (`mi-zona.html#lugar=…`).**
+  - Arriba, lo de D62: veredicto, WhatsApp y Qué hacer.
+  - Un semáforo de tres filas, cada una con su etiqueta y una frase. El río: su dato, la tendencia, qué es la estación para el lugar, las estaciones de aguas arriba que pasan un umbral y el aviso hidrológico de la estación. El aviso de lluvias: hoy y los días que vienen, con lo que no se sabe. Las quebradas, con la nota fija para la ciudad y el Bajo Piura.
+  - Cuatro gráficos. El río en 72 horas: SVG del ancho del recuadro, con los umbrales que caben (siempre el amarillo) y en gris si el dato es viejo. El aviso de hoy, mañana y pasado, con el nivel escrito. La lluvia del último día publicado en cada estación diaria del lugar, con la de la última hora si tiene estación horaria. La lluvia de los últimos 7 días.
+  - Debajo, Qué pasó aquí, el mapa chico y el mensaje de WhatsApp.
+  - Se quitan las tarjetas de D62 (río con aguas arriba, lluvia y avisos): lo que decían está en el semáforo, los gráficos y el mensaje.
+- **Lluvia de 7 días.** El pipeline guarda la lluvia diaria de cada día en `data/rain_days.json` (`pipeline/rain_days.py`): 14 días, por estación con la clave sin el nombre que SENAMHI pega al código y, si la repite, el mayor valor. Se sembró desde el historial de git con `pipeline/seed_rain_days.py` (del 2 al 15-dic). El gráfico usa la primera estación diaria del lugar con dato en al menos 4 de los 7 días; un día sin dato va con «–». La página lo pide solo al abrir una ficha.
+- **Una estación, varios códigos.** `places.json` repite estaciones con `same_as` (la convencional y su otro código). La lluvia de ayer y la de 7 días buscan el dato con cualquiera de los códigos; la maqueta lo buscaba con uno solo.
+- **Para que Luis confirme.**
+  - El orden de la lista: por el aviso de lluvias de hoy, no por el río.
+  - Que el gráfico de 7 días use una sola estación.
+  - Que la ficha ya no tenga las tarjetas de aguas arriba: quedan en el semáforo solo las que pasan un umbral, y todas en el mensaje de WhatsApp.
+  - La etiqueta «NIVEL n» de un centro poblado fuera del aviso pero con parte de su distrito dentro (la frase lo explica).
+- **Tests.** JS 207 (antes 201); Python 297 (antes 288).
+- **Pendiente.** Probarlo en un teléfono real. Que el archivo de 7 días junte días seguidos: algunos días de diciembre SENAMHI publicó la lluvia diaria con pocas estaciones.

@@ -351,3 +351,7 @@ Verificado:
 - Capturas de Mi zona, la portada (buscador y capa en los dos motores), Lluvia y Quebradas, de 360 a 1920 px, en claro y en oscuro, sin desplazamiento horizontal.
 
 Queda: que Luis revise el paquete completo en local antes de publicar (D60 a D62) y lo pendiente de D62.
+
+## 2026-12-16 (miércoles, tarde) — «Mi zona» fuera de la portada, rama `paquete`
+
+Luis pidió sacar «Mi zona» de la portada y hacerla una página aparte, después de Quebradas, con filtro y gráficos. La maqueta estuvo en local a media mañana; al pedir que se publique, se pasó a `paquete` (D64): tablero con filtro, mapa de distritos y lista; ficha con semáforo y cuatro gráficos; archivo de lluvia diaria (`data/rain_days.json`) sembrado desde el historial. Sin buscador en la barra ni capa de distritos en la portada. Capturas a 360 y 1366 px, en claro y en oscuro, sin desplazamiento horizontal.
