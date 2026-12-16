@@ -9,7 +9,6 @@
 
 🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO (sin dato reciente)*
 • Último dato 15 dic, 18:00: 689 m³/s, AMARILLO; sin dato desde entonces
-• Poechos descargaba 700 m³/s al Chira a las 07:00 del 15 dic (PECHP)
 
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel extremo hasta el 17 dic, y otro hasta el 17 dic
@@ -17,6 +16,6 @@
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
-Datos de SENAMHI y PECHP, provisionales. Tendencias: estimación del observatorio.
+Datos de SENAMHI, provisionales. Tendencias: estimación del observatorio.
 
 Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
