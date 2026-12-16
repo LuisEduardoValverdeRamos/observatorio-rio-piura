@@ -1,20 +1,19 @@
-// Buscador de «Mi zona» (D62, ui.js): searchFold, searchPlaces y searchMeta con el índice real, armado como
-// place_index de build_site.py a partir de pipeline/config/places.json.
+// Filtro por nombre del tablero de «Mi zona» (D62; en la barra hasta D64; mi-zona.js): searchFold, searchPlaces y
+// searchMeta con los lugares reales de pipeline/config/places.json.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { cargar } from "./cargar.mjs";
-import { almacen, navegador } from "./dom-juguete.mjs";
+import { navegador } from "./dom-juguete.mjs";
 
 const PLACES = JSON.parse(readFileSync(new URL("../../pipeline/config/places.json", import.meta.url), "utf8")).places;
-// Lo mismo que place_index (build_site.py): id, nombre, tipo, distrito, provincia y, si los hay, los alias.
+// Lo que usa el filtro: id, nombre, tipo, distrito, provincia y, si los hay, los alias.
 const INDEX = PLACES.map((p) => ({ id: p.id, name: p.name, kind: p.kind, district: p.district, province: p.province, ...(p.aliases.length ? { aliases: p.aliases } : {}) }));
 
 function ui() {
   const c = cargar();
-  // Con la guía ya vista: si no, ui.js la abre sola y el DOM de juguete no tiene sus pantallas.
-  Object.assign(c.global, navegador({ localStorage: almacen({ "observatorio-piura:guia": "1" }) }));
-  c.run(readFileSync(new URL("../../site/js/ui.js", import.meta.url), "utf8"));
+  Object.assign(c.global, navegador());
+  c.run(readFileSync(new URL("../../site/js/mi-zona.js", import.meta.url), "utf8"));
   c.global.INDEX = INDEX;
   return c;
 }

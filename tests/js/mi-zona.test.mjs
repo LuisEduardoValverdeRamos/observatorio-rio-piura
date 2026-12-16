@@ -92,8 +92,9 @@ test("aviso de lluvias: lo que no se sabe va aparte, nunca como «no hay aviso»
   // latest.json anterior a D61 (sin rain_warning_areas) con un aviso de lluvias vigente.
   assert.deepEqual(clausula(c, "catacaos", datos(null)),
     { sure: "", doubt: "Rige un aviso de lluvias de SENAMHI; estos datos todavía no dicen si incluye Catacaos." });
-  assert.ok(llamar(c, "placeRainHtml(P, DATA)", "catacaos", datos(null))
-    .includes("estos datos todavía no traen el aviso de lluvias por distrito: no se sabe si incluye Catacaos."));
+  // En la etiqueta y en el semáforo, «no se sabe».
+  assert.equal(c.with({ P: place("catacaos"), DATA: datos(null) }, "placeRainToday(P, DATA).kind"), "unknown");
+  assert.equal(llamar(c, "rainRowText(P, DATA)", "catacaos", datos(null)), "Rige un aviso de lluvias de SENAMHI; estos datos todavía no dicen si incluye Catacaos.");
   // El mapa de hoy no se pudo bajar: pendiente.
   const pendiente = [dia("2026-11-28", {}, {}, [486])];
   assert.equal(clausula(c, "catacaos", datos(pendiente)).doubt,
@@ -113,18 +114,21 @@ test("nivel de un día en palabras: la fracción del distrito o el punto del cen
   assert.equal(texto("catacaos", { level: 0, share: null, pending: [] }), "el aviso no incluye Catacaos");
 });
 
-test("tarjeta de avisos: hoy, los días que vienen y cómo se calcula, con el color del nivel", () => {
+test("franja del aviso: hoy, mañana y pasado con el nivel escrito y cómo se calcula", () => {
   const c = pagina();
-  const html = llamar(c, "placeRainHtml(P, DATA)", "chulucanas", datos());
-  assert.ok(html.startsWith('<div class="notice rain-rojo">'), html);
-  assert.ok(html.includes("<strong>Lluvias, hoy: nivel 4 (extremo) en el 79 % del distrito.</strong>"));
-  assert.ok(html.includes("Después: 29 nov, nivel 4 (extremo) en el 79 % del distrito."));
-  assert.ok(html.includes("El nivel del distrito es el más alto que cubre al menos el 1 % de su área: cálculo del observatorio con el mapa de SENAMHI (aviso N.° 486)."));
-  const cp = llamar(c, "placeRainHtml(P, DATA)", "narihuala", datos());
-  assert.ok(cp.includes("El nivel es el del punto de Narihualá"));
-  // Sin el distrito en el aviso de hoy: lo dice, sin color de nivel.
-  const fuera = llamar(c, "placeRainHtml(P, DATA)", "sullana", datos([dia("2026-11-28", nivel("catacaos", 3))]));
-  assert.ok(fuera.startsWith("<p><strong>Lluvias, hoy:</strong> el aviso de SENAMHI no incluye Sullana.</p>"), fuera);
+  const html = llamar(c, "warningStripHtml(P, DATA)", "chulucanas", datos());
+  const dias = html.match(/<li class="mz-day[^"]*">.*?<\/li>/g);
+  assert.equal(dias.length, 3);
+  assert.ok(dias[0].startsWith('<li class="mz-day l4"><span class="mz-dname">Hoy<small>28 nov</small></span>'), dias[0]);
+  assert.ok(dias[0].includes("Nivel 4 (extremo) en el 79 % del distrito"));
+  assert.ok(dias[1].includes("Mañana<small>29 nov</small>") && dias[1].includes("mz-day l4"));
+  assert.ok(dias[2].includes("Lun<small>30 nov</small>"), dias[2]);
+  assert.ok(html.includes("El del distrito es el más alto que cubre al menos el 1 % de su área (cálculo del observatorio con el mapa de SENAMHI, aviso N.° 486)."));
+  assert.ok(llamar(c, "warningStripHtml(P, DATA)", "narihuala", datos()).includes("El de Narihualá es el de su punto"));
+  // Sin el distrito en el aviso de hoy: «sin aviso», sin color, y el semáforo lo dice.
+  const fuera = datos([dia("2026-11-28", nivel("catacaos", 3))]);
+  assert.ok(llamar(c, "warningStripHtml(P, DATA)", "sullana", fuera).includes('<li class="mz-day"><span class="mz-dname">Hoy<small>28 nov</small></span><span class="mz-dlvl">Sin aviso</span></li>'));
+  assert.equal(llamar(c, "rainRowText(P, DATA)", "sullana", fuera), "Hoy no hay aviso de lluvias de SENAMHI para Sullana.");
 });
 
 test("texto para compartir: veredicto, estación, aguas arriba, aviso y enlace a la vista del lugar", () => {
@@ -215,7 +219,12 @@ test("lluvia de ayer: las estaciones convencionales llegan con el nombre pegado 
   const d = JSON.parse(c.with({ P: place("piura"), DATA: data }, "JSON.stringify(dailyFor(P, DATA))"));
   assert.equal(d.st.name, "Miraflores");
   assert.equal(d.row.value_mm, 12.4);
-  assert.ok(llamar(c, "rainCardHtml(P, DATA)", "piura", data).includes("Ayer, 27 nov: 12,4 mm en Miraflores, a 2,7 km de Piura."));
+  const ayer = JSON.parse(sin(c.with({ P: place("piura"), DATA: data }, "JSON.stringify(yesterdayHtml(P, DATA))")));
+  assert.equal(ayer.title, "Lluvia en su zona · ayer, 27 nov");
+  assert.ok(ayer.html.includes("Miraflores<small>a 2,7 km</small>") && ayer.html.includes("12,4 mm"), ayer.html);
+  // San Miguel: places.json la tiene con dos códigos (same_as); es una sola barra.
+  assert.equal(ayer.html.split("San Miguel<small>").length - 1, 1);
+  assert.ok(ayer.html.includes('San Miguel<small>a 8,4 km</small></span><span class="mz-btrack"><span class="mz-bfill rc0" style="width: 8.1%"></span></span><span class="mz-bval">1,0 mm'), ayer.html);
 });
 
 test("veredicto de la ciudad: si el río en la ciudad está en color, va primero", () => {
@@ -241,8 +250,9 @@ test("centro poblado fuera del aviso: dice que el aviso cubre parte de su distri
   const cl = clausula(c, "pedregal-grande", datos(areas));
   assert.equal(cl.sure, "");
   assert.equal(cl.doubt, "El aviso no incluye el punto de Pedregal Grande, pero sí el 60 % del distrito de Catacaos, con nivel 4 (extremo).");
-  assert.ok(llamar(c, "placeRainHtml(P, DATA)", "pedregal-grande", datos(areas))
-    .includes("<strong>Lluvias, hoy:</strong> el aviso no incluye el punto de Pedregal Grande, pero sí el 60 % del distrito de Catacaos, con nivel 4 (extremo)."));
+  assert.deepEqual(JSON.parse(c.with({ P: place("pedregal-grande"), DATA: datos(areas) }, "JSON.stringify(placeRainToday(P, DATA))")), { kind: "district", level: 4, share: 0.6 });
+  assert.equal(llamar(c, "rainRowText(P, DATA)", "pedregal-grande", datos(areas)), cl.doubt);
+  assert.ok(llamar(c, "warningStripHtml(P, DATA)", "pedregal-grande", datos(areas)).includes("Nivel 4 (extremo) en parte de su distrito, no en su punto"));
   assert.ok(llamar(c, "placeShareText(P, DATA)", "pedregal-grande", datos(areas))
     .includes("• Aviso de lluvias de SENAMHI para Pedregal Grande: hoy, el aviso no incluye el punto de Pedregal Grande, pero sí el 60 % del distrito de Catacaos"));
 });
@@ -254,24 +264,25 @@ test("si la consulta por punto da el aviso en el distrito y el mapa no, no dice 
   assert.deepEqual(clausula(c, "sullana", data), {
     sure: "", doubt: "SENAMHI da el aviso de lluvias N.° 486 como vigente en Sullana, pero su mapa por distrito no marca Sullana: vea Avisos.",
   });
-  const card = llamar(c, "placeRainHtml(P, DATA)", "sullana", data);
-  assert.ok(card.includes("SENAMHI da el aviso N.° 486 como vigente en Sullana, pero su mapa por distrito no marca Sullana: no se sabe con certeza."), card);
-  assert.ok(!card.includes("hoy:</strong> el aviso de SENAMHI no incluye"));
+  assert.equal(c.with({ P: place("sullana"), DATA: data }, "placeRainToday(P, DATA).kind"), "unknown");
+  assert.equal(llamar(c, "rainRowText(P, DATA)", "sullana", data), "SENAMHI da el aviso de lluvias N.° 486 como vigente en Sullana, pero su mapa por distrito no marca Sullana: vea Avisos.");
 });
 
-test("un aviso que rige hoy sin mapa de hoy: «no se sabe», en la tarjeta y una sola vez en WhatsApp", () => {
+test("un aviso que rige hoy sin mapa de hoy: «no se sabe», en el semáforo y una sola vez en WhatsApp", () => {
   const c = pagina();
   // Solo el mapa de mañana (el día de sus mapas pudo venir corrido).
   const areas = [dia("2026-11-29", nivel("catacaos", 2))];
-  const card = llamar(c, "placeRainHtml(P, DATA)", "catacaos", datos(areas));
-  assert.ok(card.includes("<strong>Lluvias, hoy:</strong> rige el aviso N.° 486, pero sin mapa por distrito para hoy: no se sabe si incluye Catacaos."), card);
-  assert.ok(!card.includes("SENAMHI no tiene un aviso"));
+  assert.equal(c.with({ P: place("catacaos"), DATA: datos(areas) }, "placeRainToday(P, DATA).kind"), "unknown");
+  assert.equal(llamar(c, "rainRowText(P, DATA)", "catacaos", datos(areas)), "SENAMHI tiene un aviso de lluvias de nivel moderado para el 29 nov. "
+    + "El aviso de lluvias N.° 486 de SENAMHI rige hoy, pero no trae mapa por distrito para hoy: no se sabe si incluye Catacaos.");
+  const franja = llamar(c, "warningStripHtml(P, DATA)", "catacaos", datos(areas));
+  assert.ok(franja.includes("No se sabe: vea el resumen de arriba") && franja.includes('<li class="mz-day l2"><span class="mz-dname">Mañana'), franja);
   const t = llamar(c, "placeShareText(P, DATA)", "catacaos", datos(null));
   assert.equal(t.split("no se sabe").length - 1 + t.split("todavía no dicen").length - 1, 1, t);
   // Sin ningún aviso de lluvias que cubra hoy, sí: SENAMHI no tiene uno.
   const data = datos([]);
   data.weather_warnings = data.weather_warnings.filter((w) => w.number !== 486);
-  assert.ok(llamar(c, "placeRainHtml(P, DATA)", "catacaos", data).includes("SENAMHI no tiene un aviso de lluvias por distrito para hoy en Piura."));
+  assert.equal(llamar(c, "rainRowText(P, DATA)", "catacaos", data), "Hoy no hay aviso de lluvias de SENAMHI para Catacaos.");
 });
 
 test("si la estación de referencia no vino en los datos, no dice que no la tiene", () => {
@@ -281,9 +292,8 @@ test("si la estación de referencia no vino en los datos, no dice que no la tien
   assert.ok(llamar(c, "placeVerdict(P, DATA)", "chulucanas", data).startsWith("Esta actualización no trae el dato de la estación de río de referencia de Chulucanas."));
 });
 
-test("capa de distritos de la portada: sin color no es «sin aviso» si falta un mapa", async () => {
-  const { cargarPortada } = await import("./dom-juguete.mjs");
-  const c = cargarPortada({ ahora: AHORA });
+test("mapa de distritos del tablero: sin color no es «sin aviso» si falta un mapa", () => {
+  const c = pagina();
   const capa = (data) => JSON.parse(sin(c.with({ DATA: data }, "JSON.stringify(districtLevels(DATA))")));
   // Mapa de hoy pendiente.
   const pend = capa(datos([dia("2026-11-28", {}, {}, [486])]));
@@ -293,8 +303,108 @@ test("capa de distritos de la portada: sin color no es «sin aviso» si falta un
   assert.equal(capa(datos(null)).text, "Estos datos todavía no traen el aviso de lluvias por distrito: no se sabe qué distritos incluye el aviso N.° 486.");
   // Con niveles: cuántos distritos de cada nivel.
   assert.equal(capa(datos()).text, "Hoy, aviso de lluvias de SENAMHI: nivel 4 (extremo) en 1 distrito y nivel 3 (fuerte) en 1 distrito (cálculo del observatorio).");
-  const ficha = (state) => sin(c.with({ S: state }, "Object.assign(map.dist, S); districtTipLevel('200101')"));
-  assert.equal(ficha({ levels: {}, unknown: [486], computed: true }), "Lluvia, hoy: no se sabe si el aviso N.° 486 incluye este distrito (falta su mapa por distrito).");
-  assert.equal(ficha({ levels: {}, unknown: [], computed: true }), "Lluvia, hoy: el aviso de lluvias de SENAMHI no incluye este distrito.");
-  assert.equal(ficha({ levels: { 200101: { level: 4, share: 0.79 } }, unknown: [], computed: true }), "Lluvia, hoy: nivel 4 (extremo) en el 79 % del distrito.");
+  const ficha = (dist) => sin(c.with({ D: dist }, "districtTipLevel(D, '200101')"));
+  assert.equal(ficha({ levels: {}, unknown: [486], computed: true }), "No se sabe si el aviso N.° 486 lo incluye (falta su mapa por distrito).");
+  assert.equal(ficha({ levels: {}, unknown: [], computed: true }), "El aviso de lluvias de SENAMHI no lo incluye.");
+  assert.equal(ficha({ levels: { 200101: { level: 4, share: 0.79 } }, unknown: [], computed: true }), "Nivel 4 (extremo) en el 79 % del distrito.");
+});
+
+// ---------- Tablero y ficha (D64) ----------
+
+const ids = (c, data, filtro) => JSON.parse(c.with({ DATA: data, F: filtro }, "JSON.stringify(boardPlaces(DATA, F).map((p) => p.id))"));
+
+test("tablero: primero el aviso de lluvias más alto de hoy; filtro por provincia y por nombre", () => {
+  const c = pagina();
+  const todos = ids(c, datos(), { prov: "", text: "" });
+  assert.equal(todos.length, PLACES.length);
+  // Chulucanas en nivel 4; después, en nivel 3, Catacaos, Narihualá (en su punto) y los centros poblados de Catacaos
+  // (en parte de su distrito); Sullana, sin aviso, después.
+  assert.equal(todos[0], "chulucanas");
+  assert.deepEqual(todos.slice(1, 3).sort(), ["catacaos", "narihuala"]);
+  assert.ok(todos.indexOf("pedregal-grande") < todos.indexOf("sullana"));
+  // Con el aviso sin mapa de hoy, todos «no se sabe»: quedan por el río, las quebradas y el nombre.
+  assert.equal(ids(c, datos([]), { prov: "", text: "" }).length, PLACES.length);
+  // Por provincia y por nombre (los centros poblados de un distrito que empieza así también).
+  const sullana = ids(c, datos(), { prov: "Sullana", text: "" });
+  assert.ok(sullana.length > 0 && sullana.every((id) => place(id).province === "Sullana"));
+  const cata = ids(c, datos(), { prov: "", text: "cata" });
+  assert.ok(cata.includes("catacaos") && cata.includes("narihuala") && !cata.includes("piura"), cata.join());
+  assert.deepEqual(ids(c, datos(), { prov: "Paita", text: "cata" }), []);
+  // Sin datos todavía: todos, por nombre.
+  assert.equal(ids(c, null, { prov: "", text: "" }).length, PLACES.length);
+});
+
+test("tablero: cada fila con sus tres etiquetas", () => {
+  const c = pagina();
+  const fila = (id, data) => sin(c.with({ P: place(id), DATA: data }, "boardRowHtml(P, DATA, byCode(DATA))"));
+  const cat = fila("catacaos", datos());
+  assert.ok(cat.startsWith('<li><a class="mz-row" href="#lugar=catacaos"><span class="mz-rname"><b>Catacaos</b><small>distrito · provincia de Piura</small></span>'), cat);
+  assert.ok(cat.includes('<small>Río</small><span class="chip s-n">') && cat.includes("NIVEL 3</span>"), cat);
+  // La consulta de quebradas no está en el latest.json de prueba (anterior a D59).
+  assert.ok(cat.includes("SIN CONSULTA"));
+  assert.ok(fila("paita", datos()).includes("SIN ESTACIÓN"));
+  assert.ok(fila("sullana", datos([])).includes("NO SE SABE"));
+  // Sin datos todavía, solo el nombre.
+  assert.ok(!fila("catacaos", null).includes("mz-cells"));
+});
+
+test("semáforo: el río con su relación con el lugar, el aviso de lluvias y las quebradas, cada uno con su etiqueta", () => {
+  const c = pagina();
+  const html = sin(c.with({ P: place("chulucanas"), DATA: datos() }, "semaphoreHtml(P, DATA, byCode(DATA))"));
+  assert.equal(html.match(/<div class="mz-srow">/g).length, 3);
+  assert.ok(html.includes('<p class="mz-stitle">El río Piura · Puente Ñácara</p><p class="mz-stext">200 m³/s, bajando. La estación está en Chulucanas.</p>'), html);
+  assert.ok(html.includes('<p class="mz-stitle">Aviso de lluvias</p><p class="mz-stext">Rige un aviso de lluvias de nivel extremo en el 79 % del distrito hasta el 29 nov. <a href="avisos.html">Ver avisos</a></p>'), html);
+  assert.ok(html.includes("No pudimos consultar el aviso de quebradas"), html);
+  // Paita: sin estación de referencia.
+  assert.ok(sin(c.with({ P: place("paita"), DATA: datos() }, "semaphoreHtml(P, DATA, byCode(DATA))")).includes("El observatorio no tiene una estación de río de referencia para Paita."));
+});
+
+test("quebradas sin zonas: en la ciudad y el Bajo Piura, con la nota fija; nunca «ninguna»", () => {
+  const c = pagina();
+  const data = datos();
+  data.sources = [...data.sources, { source: "senamhi_wfs_quebradas", ok: true, last_success_utc: "2026-11-28T21:20:00Z" }];
+  data.ravine_warnings = null;
+  const piura = llamar(c, "ravineText(P, DATA)", "piura", data);
+  assert.ok(piura.startsWith("El aviso de SENAMHI no marca zonas en Piura. Es un aviso para huaicos:"), piura);
+  assert.equal(llamar(c, "ravineText(P, DATA)", "chulucanas", data), "El aviso de SENAMHI no marca zonas en Chulucanas.");
+  assert.ok(sin(c.with({ P: place("chulucanas"), DATA: data }, "ravineChip(placeRavines(P, DATA))")).includes("SIN ZONAS"));
+});
+
+test("gráfico del río: 72 horas con el umbral amarillo; sin dato reciente, en gris", () => {
+  const c = pagina();
+  const svg = (id, data, w = 640) => sin(c.with({ P: place(id), DATA: data, W: w }, "riverChartHtml(P, DATA, byCode(DATA), W)"));
+  const html = svg("chulucanas", datos());
+  assert.ok(html.startsWith('<svg class="mz-chart" viewBox="0 0 640 240" role="img" aria-label="Puente Ñácara: caudal de las últimas 72 horas; el último dato, 200 m³/s · 15:00">'), html.slice(0, 200));
+  assert.ok(html.includes('class="mz-th th-y"') && html.includes(">amarillo 647</text>"));
+  assert.ok(html.includes("Líneas: umbrales de SENAMHI."));
+  // En el celular, más bajo; nunca más angosto que 300.
+  assert.ok(svg("chulucanas", datos(), 200).startsWith('<svg class="mz-chart" viewBox="0 0 300 200"'));
+  const viejo = datos();
+  viejo.stations.find((s) => s.code === "47E0415A").quality = "stale";
+  assert.ok(svg("chulucanas", viejo).startsWith('<svg class="mz-chart old"'));
+  assert.equal(svg("paita", datos()), '<p class="muted">Este lugar no tiene una estación de río de referencia.</p>');
+});
+
+test("lluvia de 7 días: días seguidos, «–» sin dato, la primera estación con al menos 4 días", () => {
+  const c = pagina();
+  const semana = (id, archivo) => sin(c.with({ P: place(id), A: archivo }, "weekHtml(P, A)"));
+  const dia7 = (date, stations) => ({ date, stations });
+  // Miraflores (la más cercana de Piura) con 3 días; San Miguel con 5, uno bajo su otro código. Falta el 24 nov.
+  const archivo = { days: [
+    dia7("2026-11-21", { "105063": 0 }),
+    dia7("2026-11-22", { "P-5.1753_-80.6165": 2, "105063": 4.5 }),
+    dia7("2026-11-23", { "P-5.2462_-80.6844": 12.4 }),
+    dia7("2026-11-25", { "P-5.1753_-80.6165": 1 }),
+    dia7("2026-11-26", { "105063": 0.3, "P-5.1753_-80.6165": 7 }),
+    dia7("2026-11-27", { "105063": 30 }),
+  ] };
+  const html = semana("piura", archivo);
+  assert.equal(html.match(/<li class="mz-wcol">/g).length, 7);
+  assert.ok(html.includes("en San Miguel (a 8,4 km)"), html);
+  assert.ok(html.includes('<span class="mz-wv">12,4</span>') && html.includes('<span class="mz-wv">–</span>'));
+  assert.ok(html.includes("<small>21</small>") && html.includes("<small>27</small>"));
+  assert.ok(html.includes("24 nov, sin dato"));
+  assert.equal(semana("piura", null), '<p class="muted">Cargando…</p>');
+  assert.ok(semana("piura", false).includes("No se pudo cargar"));
+  assert.ok(semana("piura", { days: archivo.days.slice(-2) }).includes("no tienen datos de suficientes días"));
 });

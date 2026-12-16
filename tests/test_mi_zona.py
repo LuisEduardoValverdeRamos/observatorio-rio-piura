@@ -1,5 +1,5 @@
-"""«Mi zona» en el sitio armado (D62, build_site.write_places): el índice del buscador en todas las páginas, la vista de
-cada lugar dentro de mi-zona.html y la geometría de los distritos en un archivo aparte, que sw.js guarda."""
+"""«Mi zona» en el sitio armado (D62 y D64, build_site.write_places): la vista de cada lugar dentro de mi-zona.html y
+la geometría de los distritos en un archivo aparte, que sw.js guarda."""
 
 from __future__ import annotations
 
@@ -30,23 +30,12 @@ def embedded(page: str, element_id: str):
     return json.loads(m.group(1))
 
 
-def test_every_page_carries_the_search_index_and_no_marker_is_left(site):
-    expected = [p["id"] for p in places()]
+def test_no_page_carries_a_search_box_or_a_marker(site):
+    # D64: sin buscador en la barra ni en la portada; en Mi zona, el filtro del tablero usa la vista de los lugares.
     for page_path in sorted(site.glob("*.html")):
         page = page_path.read_text(encoding="utf-8")
         assert "<!--PLACES_INDEX-->" not in page and "<!--MZ_CFG-->" not in page, page_path.name
-        if 'id="hs"' not in page:
-            continue
-        index = embedded(page, "lugares")
-        assert [p["id"] for p in index] == expected, page_path.name
-        # Solo lo que usa el buscador: nada de coordenadas, estaciones ni fuentes.
-        assert all(set(p) <= {"id", "name", "kind", "district", "province", "aliases"} for p in index)
-        assert all(p.get("aliases") != [] for p in index), "un lugar sin alias no lleva la clave"
-
-
-def test_search_index_is_small(site):
-    index = re.search(r'<script type="application/json" id="lugares">.*?</script>', (site / "lluvia.html").read_text(encoding="utf-8"), re.S).group(0)
-    assert len(gzip.compress(index.encode("utf-8"), 9)) < 1500
+        assert 'id="lugares"' not in page and "data-place-search" not in page and 'id="hs"' not in page, page_path.name
 
 
 def test_mi_zona_page_has_the_view_of_every_place(site):

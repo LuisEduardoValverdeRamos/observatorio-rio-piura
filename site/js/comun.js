@@ -1156,7 +1156,7 @@ function warningPoints(list) {
   return listJoin(points.map((p) => String(p).replace(/^(Cuenca|Departamento)\b/, (m) => m.toLowerCase())));
 }
 
-// ---------- Avisos de lluvias por distrito (D61; Mi zona y capa de la portada, D62) ----------
+// ---------- Avisos de lluvias por distrito (D61; Mi zona, D62 y D64) ----------
 
 // Niveles de los avisos de lluvias de SENAMHI: 2 moderado (amarillo), 3 fuerte (naranja), 4 extremo (rojo).
 const RAIN_LEVEL = { 2: "moderado", 3: "fuerte", 4: "extremo" };
@@ -1217,8 +1217,8 @@ function rainWarningsToday(data) {
 
 // Números de los avisos de lluvias de hoy de los que no se sabe qué distritos incluyen, en orden: los del mapa de hoy
 // pendiente y los que cubren hoy sin estar en el día de hoy calculado (latest.json anterior a D61, aviso sin mapa por
-// distrito o con el día de sus mapas corrido). [] si de hoy se sabe todo. Con alguno, la capa de distritos y Mi zona
-// dicen «no se sabe», nunca «no incluye».
+// distrito o con el día de sus mapas corrido). [] si de hoy se sabe todo. Con alguno, el mapa de distritos y la ficha de
+// Mi zona dicen «no se sabe», nunca «no incluye».
 function rainTodayUnknown(data) {
   const areas = rainAreas(data);
   const today = areas ? areas.days.find((d) => d.date === todayLima()) : null;

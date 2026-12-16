@@ -498,7 +498,7 @@ function rainCalmText(mode, entries, list) {
   return `Sin lluvia ${/^(hoy|ayer)/.test(rel) ? `${rel},` : rel ? `el ${rel},` : "en el día"} en ${n}`;
 }
 
-// lluvia.html#zona={id} abre el mapa en esa zona (los id de rain_zones.yml), para el buscador de «Mi zona». null si el
+// lluvia.html#zona={id} abre el mapa en esa zona (los id de rain_zones.yml), para el enlace de «Mi zona». null si el
 // enlace no lo pide.
 function zoneFromHash(hash) {
   const m = /^#zona=([\w-]+)$/.exec(String(hash || ""));

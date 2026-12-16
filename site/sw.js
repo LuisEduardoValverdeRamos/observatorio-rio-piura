@@ -20,8 +20,8 @@ const VERSION = "__VERSION__";
 const PREFIX = "observatorio-piura-";
 const CACHE = PREFIX + VERSION;
 const COPY_HEADER = "X-Observatorio-Copia";
-// Los distritos de INEI (geo/distritos.json, D62) sí se guardan: el mapa chico de «Mi zona» y la capa de distritos de
-// la portada funcionan sin conexión si se abrieron antes.
+// Los distritos de INEI (geo/distritos.json, D62) sí se guardan: los mapas de «Mi zona» funcionan sin conexión si se
+// abrieron antes. La lluvia de los últimos días (data/rain_days.json, D64) también, como todo lo de data/.
 const SKIP = /\/(vendor\/maplibre-[^/]+\/|geo\/cuencas\.json$|js\/mapa-interactivo\.js$|data\/history\/)/;
 // Carpeta del sitio: «/observatorio-rio-piura/» en GitHub Pages, «/» en un servidor local.
 const SCOPE = new URL(self.registration.scope).pathname;

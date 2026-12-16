@@ -34,7 +34,7 @@ from pipeline.models import PlacesConfig
 from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, LATEST_PATH, LIMA, PUBLIC_URL, REPO_URL, ROOT, load_config
 from pipeline.sources import reportes
 
-PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "status.json", "runs.json", "schema.md", "avisos", "history", "pechp", "reportes"]
+PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "status.json", "runs.json", "rain_days.json", "schema.md", "avisos", "history", "pechp", "reportes"]
 MARKER = "<!--SNAPSHOT-->"
 OG_MARKER = "<!--OPENGRAPH-->"
 INCLUDE = re.compile(r"<!--@include ([\w.-]+)-->")
@@ -269,13 +269,12 @@ def write_ravines(out: Path) -> None:
 # ---------- Mi zona (D62) ----------
 PLACES_PATH = CONFIG_DIR / "places.json"
 DISTRICTS_PATH = CONFIG_DIR / "distritos_piura.geojson"
-PLACES_MARKER = "<!--PLACES_INDEX-->"
 MZ_MARKER = "<!--MZ_CFG-->"
 # Lo que usa la vista de cada lugar en mi-zona.html (sin sources, inei, pechp ni reservoir) y de cada estación de lluvia.
 PLACE_VIEW = ("id", "name", "kind", "district", "province", "ubigeo", "aliases", "rain_zone", "river_station", "upstream",
               "rain_stations", "ravines", "impacts_anchor", "bajo_piura_card", "lat", "lon")
 RAIN_STATION_VIEW = ("code", "name", "network", "scope", "km", "same_as")
-# Geometría de los distritos para el sitio: solo lo que usan el mapa chico de Mi zona y la capa de la portada.
+# Geometría de los distritos para el sitio: solo lo que usan los mapas de Mi zona.
 DISTRICT_PROPS = ("ubigeo", "name", "province")
 
 
@@ -290,18 +289,6 @@ def load_places() -> list[dict]:
     """Los lugares de «Mi zona» (pipeline/config/places.json), validados con PlacesConfig."""
     doc = PlacesConfig.model_validate_json(PLACES_PATH.read_text(encoding="utf-8"))
     return [p.model_dump(mode="json") for p in doc.places]
-
-
-def place_index(places: list[dict]) -> list[dict]:
-    """Índice del buscador (D62), dentro de todas las páginas: de cada lugar, solo su id (para el enlace), nombre, alias,
-    distrito, provincia y tipo. Los alias van solo si los hay."""
-    index = []
-    for p in places:
-        item = {k: p[k] for k in ("id", "name", "kind", "district", "province")}
-        if p["aliases"]:
-            item["aliases"] = p["aliases"]
-        index.append(item)
-    return index
 
 
 def map_frame() -> dict[str, float]:
@@ -321,19 +308,12 @@ def place_view(p: dict) -> dict:
 
 
 def write_places(out: Path) -> None:
-    """«Mi zona» (D62), sin otra descarga en la carga inicial:
-    - el índice del buscador en todas las páginas (<!--PLACES_INDEX--> de site/_inc/header.html);
+    """«Mi zona» (D62 y D64), sin otra descarga en la carga inicial:
     - en mi-zona.html, la vista de cada lugar, los títulos de las zonas de lluvia (rain_zones.yml), los hechos de los
       pueblos del Bajo Piura (bajo_pueblos.yml), la proyección del mapa, «Escribir al autor» del pie y la dirección de
       docs/quebradas.md (fuente de las quebradas de cada lugar);
-    - la geometría de los distritos de INEI en geo/distritos.json, aparte: se pide solo al abrir Mi zona o al encender la
-      capa de distritos de la portada."""
+    - la geometría de los distritos de INEI en geo/distritos.json, aparte: se pide solo al abrir Mi zona."""
     places = load_places()
-    index = json_script("lugares", place_index(places))
-    for page in out.glob("*.html"):
-        text = page.read_text(encoding="utf-8")
-        if PLACES_MARKER in text:
-            page.write_text(text.replace(PLACES_MARKER, index), encoding="utf-8", newline="\n")
 
     zones = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8")) or {}
     towns = yaml.safe_load((CONFIG_DIR / "bajo_pueblos.yml").read_text(encoding="utf-8")) or {}

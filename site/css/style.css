@@ -324,45 +324,16 @@ html:not(.js) .guide-btn { display: none; }
   .brand-name { font-size: 12px; line-height: 16px; max-width: 6.4em; }
 }
 
-/* ---------- Buscador de «Mi zona» (D62): en la barra, en la portada y en Mi zona ---------- */
-/* Combobox (ui.js): campo con lupa y, debajo, la lista de lugares. 16 px de letra en el campo: el iPhone no acerca la
-   página al tocarlo. */
+/* ---------- Filtro del tablero de «Mi zona» (D64) ---------- */
+/* Campo con lupa. 16 px de letra: el iPhone no acerca la página al tocarlo. */
 .pc { position: relative; }
 .pc > .i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .pc-in { display: block; width: 100%; min-height: 44px; margin: 0; padding: 8px 12px 8px 36px; font: inherit; font-size: 16px; line-height: 24px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; }
 .pc-in::placeholder { color: var(--muted); opacity: 1; }
 .pc-in:focus { outline: 3px solid var(--focus); outline-offset: 1px; }
-.pc-opts { position: absolute; z-index: 60; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow); max-height: min(360px, 60vh); overflow-y: auto; text-align: left; }
-.pc-opts li { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 15px; line-height: 20px; color: var(--ink); }
-.pc-opts li:hover { background: var(--surface-2); }
-/* El resultado elegido: fondo y una franja a la izquierda, no solo el color. */
-.pc-opts li[aria-selected="true"] { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--brand); }
-.pc-name { font-weight: 600; }
-.pc-meta { font-size: 13px; line-height: 18px; color: var(--ink-2); }
-.pc-opts li.pc-none { cursor: default; font-size: 13px; line-height: 18px; color: var(--ink-2); }
 .pc-form { margin: 0; }
 .pc-block { display: flex; flex-direction: column; gap: 4px; }
 .pc-label { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--ink); }
-/* En la barra: un campo desde 1 100 px; con menos, la lupa lo abre debajo de la barra, a lo ancho. Sin JavaScript no
-   va: Mi zona necesita JavaScript. */
-.hs { display: none; }
-html:not(.js) .hs-btn { display: none; }
-@media (min-width: 1100px) {
-  .js .hs { display: block; flex: 0 1 300px; min-width: 200px; }
-  .hs .pc-in { min-height: 40px; padding-top: 7px; padding-bottom: 7px; font-size: 14px; line-height: 24px; }
-  .hs-btn { display: none; }
-}
-@media (max-width: 1099px) {
-  .js .hs.open { display: block; position: absolute; left: 0; right: 0; top: calc(100% + 2px); padding: 8px 16px 12px; background: var(--surface); border-bottom: 1px solid var(--line-2); box-shadow: var(--shadow); }
-}
-/* En el celular angosto, la guía va en el menú, como el modo oscuro: en la barra queda lugar para la lupa (a 360 px
-   caben la marca, «EN VIVO», la lupa, el teléfono y el menú). */
-.guide-in-menu { display: none; width: 100%; margin-top: 8px; justify-content: flex-start; }
-@media (max-width: 479px) {
-  .guide-btn { display: none; }
-  .js .guide-in-menu { display: inline-flex; }
-  .hs-btn { border: 0; }
-}
 
 /* ---------- Guía de uso (primera visita y botón «?») ---------- */
 .guide { width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); overflow-y: auto; overscroll-behavior: contain; }
@@ -459,19 +430,6 @@ footer li a:hover { text-decoration: underline; }
 .mb-gap { fill: none; stroke: var(--map-river); stroke-width: 2.2px; stroke-dasharray: 5 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .mb-band { fill: none; stroke: url(#mb-hatch); stroke-linecap: round; stroke-linejoin: round; }
 #mb-hatch line { stroke: var(--map-river); stroke-opacity: .55; }
-/* Capa «Lluvia: aviso por distrito» (D62): el borde fino de cada distrito de INEI y, con aviso, un relleno
-   semitransparente del color del nivel de hoy; el nivel en palabras va en la ficha, la leyenda y el panel de capas. */
-.mb-dist path { fill: none; stroke: var(--map-border); stroke-width: .8px; stroke-opacity: .8; vector-effect: non-scaling-stroke; }
-.mb-dist path.l2 { fill: var(--s-amarillo); fill-opacity: .35; }
-.mb-dist path.l3 { fill: var(--s-naranja); fill-opacity: .35; }
-.mb-dist path.l4 { fill: var(--s-rojo); fill-opacity: .3; }
-.lg .sw { width: 16px; height: 12px; border-radius: 2px; flex: none; border: 1px solid var(--ink-2); }
-.lg .sw.l2 { background: var(--s-amarillo); opacity: .7; }
-.lg .sw.l3 { background: var(--s-naranja); opacity: .7; }
-.lg .sw.l4 { background: var(--s-rojo); opacity: .6; }
-.lg-h { margin: 8px 0 0; color: var(--ink); }
-/* Con el mouse sobre un distrito que tiene vista en «Mi zona», la mano: un clic la abre. */
-.map.on-district { cursor: pointer; }
 /* maplibre-gl.css pone position: relative en el contenedor: aquí se fija con más especificidad. */
 .map .ml-box { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s ease; }
 .map.ml-on .ml-box { opacity: 1; }
@@ -1101,22 +1059,113 @@ h3.spaced, h2.spaced { margin-top: 48px; }
   .qb-grid { grid-template-columns: 400px minmax(0, 1fr); }
 }
 
-/* ---------- Mi zona (D62): la cabecera común (D60), las tarjetas y, al costado en la computadora, el mapa chico y el
-   mensaje de WhatsApp; la columna más corta acompaña el desplazamiento (stickShorter). Desde 1 200 px, las tarjetas van
-   en dos columnas equilibradas, sin huecos dentro de las tarjetas. ---------- */
+/* ---------- Mi zona (D62 y D64) ---------- */
+/* Sin lugar, el tablero: el filtro arriba; el mapa de los distritos y la lista de lugares. Con un lugar, la ficha: la
+   cabecera común (D60), el semáforo, los cuatro gráficos y, debajo, qué pasó allí con el mapa chico y el mensaje de
+   WhatsApp al costado (la columna más corta acompaña el desplazamiento, stickShorter). */
 .mz-sub { margin: -8px 0 0; font-size: 15px; line-height: 24px; color: var(--ink-2); }
-.mz-find { display: flex; flex-direction: column; gap: 16px; max-width: 560px; margin: 0 0 32px; }
-.mz-find-msg { margin: 0; }
+.mz-find-msg { margin: 0; max-width: 40em; }
+
+/* Tablero. */
+.mz-board { display: flex; flex-direction: column; gap: 16px; margin: 0 0 32px; }
+.mz-filter { display: grid; gap: 16px; align-items: end; }
+.mz-provs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.mz-prov { min-height: 40px; padding: 6px 14px; font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer; }
+.mz-prov[aria-pressed="true"] { color: var(--surface); background: var(--brand); border-color: var(--brand); font-weight: 600; }
+.mz-prov:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mz-board-grid { display: grid; gap: 16px; align-items: start; }
+.mz-dmap { margin: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--map-sea); }
+.mz-dmap svg { display: block; width: 100%; height: auto; max-height: 72vh; }
+/* El color es el nivel de hoy del aviso de lluvias; el nivel escrito va en la leyenda, en la lista y al pasar el mouse. */
+.mz-dd { fill: var(--map-land); stroke: var(--line-2); stroke-width: .7px; vector-effect: non-scaling-stroke; }
+.mz-dd.l2 { fill: var(--s-amarillo); fill-opacity: .45; }
+.mz-dd.l3 { fill: var(--s-naranja); fill-opacity: .45; }
+.mz-dd.l4 { fill: var(--s-rojo); fill-opacity: .4; }
+.mz-dd.dim { opacity: .25; }
+.mz-dmap a .mz-dd:hover { stroke: var(--ink); stroke-width: 2px; }
+.mz-ddot { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.mz-dlegend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.mz-dlegend span { display: inline-flex; align-items: center; gap: 6px; }
+.mz-dlegend p { flex-basis: 100%; margin: 0; }
+.mz-sw { width: 16px; height: 12px; border: 1px solid var(--line-2); border-radius: 2px; background: var(--map-land); }
+.mz-sw.l2 { background: color-mix(in srgb, var(--s-amarillo) 45%, var(--map-land)); }
+.mz-sw.l3 { background: color-mix(in srgb, var(--s-naranja) 45%, var(--map-land)); }
+.mz-sw.l4 { background: color-mix(in srgb, var(--s-rojo) 40%, var(--map-land)); }
+.mz-count { margin: 0 0 8px; }
+.mz-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.mz-row { display: grid; gap: 8px; padding: 8px 12px; color: var(--ink); text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.mz-row:hover { border-color: var(--line-2); box-shadow: var(--shadow); }
+.mz-row:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mz-rname { display: flex; flex-direction: column; }
+.mz-rname small, .mz-cell small { font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.mz-cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mz-cell { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.mz-cell .chip { font-size: 11px; white-space: normal; }
+
+/* Ficha: semáforo. */
+.mz-back { margin: 0 0 16px; }
+.mz-sema { display: flex; flex-direction: column; margin: 0 0 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.mz-srow { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 12px 16px; }
+.mz-srow + .mz-srow { border-top: 1px solid var(--line); }
+.mz-stitle { margin: 0; font-weight: 700; }
+.mz-stext { margin: 2px 0 0; max-width: 60em; color: var(--ink-2); }
+
+/* Ficha: gráficos. */
+.mz-charts { display: grid; gap: 16px; margin: 0 0 16px; }
+.mz-chart-card { padding: 16px; min-width: 0; }
+.mz-chart-card .bp-small { margin: 8px 0 0; }
+.mz-chart-card p.muted { margin: 0; }
+.mz-chart { display: block; width: 100%; height: auto; }
+.mz-ax { fill: var(--ink-2); font: 12px var(--font); }
+.mz-gl { stroke: var(--line); stroke-width: 1; }
+.mz-area { fill: var(--brand); fill-opacity: .12; }
+.mz-line { fill: none; stroke: var(--brand); stroke-width: 2.5; stroke-linejoin: round; }
+.mz-last { fill: var(--brand); stroke: var(--surface); stroke-width: 2; }
+.mz-lastl { fill: var(--ink); font: 600 13px var(--font); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+/* Sin dato reciente: la serie en gris. */
+.mz-chart.old .mz-line { stroke: var(--s-none-edge); }
+.mz-chart.old .mz-last, .mz-chart.old .mz-area { fill: var(--s-none-edge); }
+.mz-th { stroke-width: 1.5; stroke-dasharray: 6 4; }
+.mz-thl { font: 600 12px var(--font); }
+.mz-th.th-y { stroke: var(--th-yellow); }
+.mz-th.th-o { stroke: var(--th-orange); }
+.mz-th.th-r { stroke: var(--th-red); }
+.mz-thl.th-y { fill: var(--a-ink); }
+.mz-thl.th-o { fill: var(--o-ink); }
+.mz-thl.th-r { fill: var(--r-ink); }
+.mz-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.mz-day { display: flex; flex-direction: column; gap: 6px; min-height: 96px; padding: 10px; border: 1px solid var(--line); border-left-width: 6px; border-radius: 8px; background: var(--surface-2); }
+.mz-day.l2 { background: var(--a-bg); border-left-color: var(--th-yellow); }
+.mz-day.l3 { background: var(--o-bg); border-left-color: var(--th-orange); }
+.mz-day.l4 { background: var(--r-bg); border-left-color: var(--th-red); }
+.mz-dname { display: flex; flex-direction: column; font-weight: 700; }
+.mz-dname small { font-weight: 400; font-size: 12px; color: var(--ink-2); }
+.mz-dlvl { font-size: 14px; line-height: 20px; }
+.mz-hour { margin: 0 0 12px; }
+.mz-bars { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.mz-bars li { display: grid; grid-template-columns: 120px minmax(0, 1fr) 96px; gap: 8px; align-items: center; }
+.mz-bname, .mz-bval { display: flex; flex-direction: column; font-size: 14px; line-height: 18px; }
+.mz-bname small, .mz-bval small { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--ink-2); }
+.mz-bval { font-weight: 600; }
+.mz-btrack { height: 16px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.mz-bfill { display: block; height: 100%; background: var(--rc1); }
+.mz-bfill.rc0 { background: var(--rc0); }
+.mz-bfill.rc2 { background: var(--rc2); }
+.mz-bfill.rc3 { background: var(--rc3); }
+.mz-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; height: 170px; margin: 0; padding: 0; list-style: none; }
+.mz-wcol { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
+.mz-wv { font-size: 13px; font-weight: 600; }
+.mz-wbar { flex: 1; display: flex; align-items: flex-end; width: 70%; background: var(--surface-2); border-radius: 3px 3px 0 0; }
+.mz-wbar > span { display: block; width: 100%; background: var(--rc1); border-radius: 3px 3px 0 0; }
+.mz-wd { display: flex; flex-direction: column; align-items: center; font-size: 12px; line-height: 14px; color: var(--ink-2); }
+
+/* Ficha: qué pasó aquí, el mapa chico y el mensaje de WhatsApp. */
 .mz-grid { display: grid; gap: 16px; }
 .mz-cards { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.mz-card { padding: 16px; break-inside: avoid; }
+.mz-card { padding: 16px; }
 .mz-card p { margin: 0 0 8px; }
 .mz-card > div > :last-child { margin-bottom: 0; }
-.mz .mz-card .notice { width: auto; margin: 0 0 8px; }
-.mz-card .notice > div > p + p { margin-top: 4px; }
 .mz-h3 { margin: 16px 0 8px; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink-2); }
-.mz-up .bp-chip { margin: 0 0 8px; }
-.mz-notes { margin: 8px 0 0; }
 .mz-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 /* order: 0 deshace el orden de Bajo Piura para celular (.bp-credit { order: 7 }), que acá ponía la nota al final. */
 .mz-side .bp-credit { order: 0; margin: 0; }
@@ -1126,7 +1175,7 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .mz-sea { fill: var(--map-sea); }
 .mz-d { fill: var(--map-land); stroke: var(--line-2); stroke-width: .6px; vector-effect: non-scaling-stroke; }
 .mz-d.on { fill: var(--brand); fill-opacity: .2; stroke: var(--brand); stroke-width: 2px; }
-/* Estaciones con el color de su estado, como en la portada; sin estado, gris. El estado escrito va en la tarjeta del río. */
+/* Estaciones con el color de su estado, como en la portada; sin estado, gris. El estado escrito va en el semáforo. */
 .mz-st { fill: var(--s-none-edge); stroke: #ffffff; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 .mz-st.t-normal { fill: var(--s-normal-edge); }
 .mz-st.t-amarillo { fill: var(--s-amarillo); }
@@ -1138,16 +1187,31 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .mz-wa-prev { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; }
 .mz-wa-prev .bp-kicker, .mz-wa-prev p { margin: 0; }
 .mz-wa-prev pre { margin: 0; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/18px var(--font); color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; }
+@media (min-width: 720px) {
+  .mz-filter { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); }
+  .mz-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  /* Columnas a la medida de la etiqueta más larga de cada una, en una sola línea. */
+  .mz-cells { grid-template-columns: 158px 96px 104px; }
+  .mz-cell .chip { white-space: nowrap; }
+}
 @media (min-width: 900px) {
   .mz-grid { grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; }
 }
+@media (min-width: 1000px) {
+  .mz-board-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  /* El mapa acompaña la lista al bajar. */
+  .mz-board-grid > :first-child { position: sticky; top: 96px; }
+  .mz-charts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
 @media (min-width: 1200px) {
   .mz-grid { grid-template-columns: minmax(0, 1fr) 380px; }
-  .mz-cards { display: block; columns: 2; column-gap: 16px; }
-  .mz-cards .mz-card { margin: 0 0 16px; }
 }
 @media (min-width: 1440px) {
   .mz-grid { grid-template-columns: minmax(0, 1fr) 440px; }
+}
+@media (max-width: 479px) {
+  .mz-srow { grid-template-columns: 1fr; gap: 6px; }
+  .mz-bars li { grid-template-columns: 92px minmax(0, 1fr) 72px; }
 }
 
 /* Avisos. */

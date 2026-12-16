@@ -6,7 +6,7 @@
 <meta name="description" content="Cuánta agua traen ahora los ríos Piura y Chira, comparada con los umbrales oficiales de SENAMHI. Datos de cada hora, para Piura y el Bajo Piura.">
 <!--@include head.html-->
 <script>window.obsLatest = fetch("data/latest.json", { cache: "no-cache" }).catch(function () { return null; });</script>
-<noscript><style>#map-ctl, #legend, .hl-share, .hl-find, [data-share="copy"] { display: none; }</style></noscript>
+<noscript><style>#map-ctl, #legend, .hl-share, [data-share="copy"] { display: none; }</style></noscript>
 <!--OPENGRAPH-->
 </head>
 <body class="app-page">
@@ -20,15 +20,6 @@
     <div class="panel-scroll" id="panel-scroll">
       <div class="view" id="view-summary">
         <div class="banner" id="stale" role="alert" hidden></div>
-        <!-- Buscador de «Mi zona» (D62, ui.js): lleva a mi-zona.html#lugar={id}. Sin JavaScript no se muestra. -->
-        <form class="pc-form pc-block hl-find" role="search" autocomplete="off">
-          <label class="pc-label" for="mz-q">¿Cómo está mi zona?</label>
-          <div class="pc">
-            <svg class="i s" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
-            <input class="pc-in" id="mz-q" type="text" placeholder="Escriba su distrito o centro poblado" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mz-opts" autocapitalize="off" spellcheck="false" enterkeyhint="go" data-place-search>
-            <ul class="pc-opts" id="mz-opts" role="listbox" aria-label="Lugares" hidden></ul>
-          </div>
-        </form>
         <div class="view-head headline">
           <!-- Titular: lo arma principal.js con los datos (headline); este texto queda sin JavaScript y mientras cargan. -->
           <h1 id="contenido" tabindex="-1">Ríos Piura y Chira ahora</h1>
@@ -106,8 +97,6 @@
         <p class="b" style="color: var(--ink)">Capas del mapa</p>
         <label><input type="checkbox" id="layer-osm">Mapa detallado (OpenStreetMap)</label>
         <p>Calles, pueblos y relieve de OpenStreetMap. Se piden a los servidores de OpenStreetMap: úselo con buena conexión.</p>
-        <label><input type="checkbox" id="layer-districts">Lluvia: aviso por distrito</label>
-        <p><span id="districts-state">Los distritos de INEI con el nivel de hoy del aviso de lluvias de SENAMHI.</span> Toque un distrito para ver su zona.</p>
         <label><input type="checkbox" id="layer-ravines">Quebradas: aviso de SENAMHI</label>
         <p><span id="ravines-state">Zonas donde SENAMHI prevé que pueden activarse quebradas, con la figura y el color de su nivel.</span> <a href="quebradas.html">Ver quebradas</a></p>
         <p id="ml-state"></p>
@@ -116,7 +105,6 @@
     <button class="btn ml-activate" type="button" id="ml-activate" hidden><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-map"/></svg>Activar mapa interactivo</button>
     <button class="btn ml-activate" type="button" id="ml-hint" hidden><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-map"/></svg><span>Toque el mapa para moverlo y acercarlo</span></button>
     <div class="card tip-card" id="tip" hidden></div>
-    <div class="card tip-card pin" id="dtip" role="tooltip" hidden></div>
     <p class="attr" style="margin: 0">Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a></p>
   </section>
 </div>

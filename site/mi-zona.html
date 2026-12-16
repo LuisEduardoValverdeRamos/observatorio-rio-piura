@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Mi zona · Observatorio Río Piura</title>
-<meta name="description" content="Cómo está su distrito o centro poblado de Piura: el río de su estación, la lluvia, los avisos de SENAMHI que lo incluyen y qué pasó allí antes, para compartir por WhatsApp.">
+<meta name="description" content="Cómo está su distrito o centro poblado de Piura: el río de su estación, el aviso de lluvias y de quebradas de SENAMHI, la lluvia de los últimos días y qué pasó allí antes, para compartir por WhatsApp.">
 <!--@include head.html-->
 <script>window.obsLatest = fetch("data/latest.json", { cache: "no-cache" }).catch(function () { return null; });</script>
 </head>
@@ -16,7 +16,7 @@
   <section class="band band-top">
     <div class="wrap">
       <!-- Cabecera común (D60): título, descripción, veredicto por reglas y los botones. Una sola plantilla para los 38
-           lugares: mi-zona.js la llena según #lugar={id} y la cambia con hashchange (D62). -->
+           lugares: mi-zona.js la llena según #lugar={id} y la cambia con hashchange (D62); sin lugar, el tablero (D64). -->
       <header class="page-head">
         <h1 id="mz-name" tabindex="-1">Mi zona</h1>
         <p class="mz-sub" id="mz-sub" hidden></p>
@@ -28,38 +28,62 @@
           <a class="btn" href="que-hacer.html"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg>Qué hacer y teléfonos</a>
         </div>
       </header>
-      <!-- Sin lugar o con un id que no existe: el buscador y un mensaje. -->
-      <section class="mz-find" id="mz-find" aria-labelledby="mz-find-l" hidden>
+      <!-- Sin lugar o con un id que no existe: el tablero (D64). Arriba, el filtro por nombre y por provincia; debajo, el
+           mapa de los distritos con el color del aviso de lluvias de hoy y la lista de lugares con tres etiquetas. -->
+      <section class="mz-board" id="mz-find" aria-labelledby="mz-find-l" hidden>
         <p class="mz-find-msg" id="mz-find-msg"></p>
-        <form class="pc-form pc-block" role="search" autocomplete="off">
-          <label class="pc-label" id="mz-find-l" for="mz-q">¿Cómo está mi zona?</label>
-          <div class="pc">
-            <svg class="i s" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
-            <input class="pc-in" id="mz-q" type="text" placeholder="Escriba su distrito o centro poblado" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mz-opts" autocapitalize="off" spellcheck="false" enterkeyhint="go" data-place-search>
-            <ul class="pc-opts" id="mz-opts" role="listbox" aria-label="Lugares" hidden></ul>
-          </div>
-        </form>
-      </section>
-      <!-- Las tarjetas y, al costado en la computadora, el mapa chico y el mensaje para WhatsApp. La columna más corta
-           acompaña el desplazamiento (stickShorter). En el celular, una columna en este orden. -->
-      <div class="mz-grid" id="mz-body" hidden>
-        <div class="mz-cards" id="mz-cards">
-          <section class="card mz-card" aria-labelledby="h-mz-rio"><h2 class="bp-kicker" id="h-mz-rio">El río</h2><div id="mz-rio"></div></section>
-          <section class="card mz-card" aria-labelledby="h-mz-lluvia"><h2 class="bp-kicker" id="h-mz-lluvia">Lluvia</h2><div id="mz-lluvia"></div></section>
-          <section class="card mz-card" aria-labelledby="h-mz-avisos"><h2 class="bp-kicker" id="h-mz-avisos">Avisos de SENAMHI vigentes</h2><div id="mz-avisos"></div></section>
-          <section class="card mz-card" aria-labelledby="h-mz-paso"><h2 class="bp-kicker" id="h-mz-paso">Qué pasó aquí</h2><div id="mz-paso"></div></section>
-        </div>
-        <div class="mz-side" id="mz-side">
-          <figure class="mz-map" id="mz-map" role="img" aria-label="Mapa del distrito"><p class="mz-map-msg">Cargando el mapa de distritos…</p></figure>
-          <p class="bp-credit">Límites distritales referenciales de INEI (2023). Puntos de color: estaciones de río de SENAMHI, con su estado; el nombre en negrita es el lugar.</p>
-          <section class="mz-wa-prev" aria-labelledby="h-mz-wa">
-            <h2 class="bp-kicker" id="h-mz-wa">Así sale el mensaje de WhatsApp</h2>
-            <pre id="mz-wa-text"></pre>
-            <div class="share-btns">
-              <button class="btn" data-share="copy" type="button"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Copiar texto</button>
+        <div class="mz-filter">
+          <form class="pc-form pc-block" role="search" autocomplete="off" id="mz-form">
+            <label class="pc-label" id="mz-find-l" for="mz-q">Buscar por nombre</label>
+            <div class="pc">
+              <svg class="i s" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
+              <input class="pc-in" id="mz-q" type="search" placeholder="Distrito o centro poblado" aria-describedby="mz-count" autocapitalize="off" spellcheck="false" enterkeyhint="go">
             </div>
-            <p class="t12 muted" data-share="msg" role="status"></p>
-          </section>
+          </form>
+          <div>
+            <p class="pc-label" id="mz-prov-l" style="margin: 0">Provincia</p>
+            <div class="mz-provs" id="mz-provs" role="group" aria-labelledby="mz-prov-l"></div>
+          </div>
+        </div>
+        <div class="mz-board-grid">
+          <div>
+            <figure class="mz-dmap" id="mz-dmap"><p class="mz-map-msg">Cargando el mapa de distritos…</p></figure>
+            <div class="mz-dlegend" id="mz-dlegend"></div>
+          </div>
+          <div>
+            <p class="bp-small mz-count" id="mz-count" role="status"></p>
+            <ul class="mz-list" id="mz-list"></ul>
+          </div>
+        </div>
+      </section>
+      <!-- Con un lugar, la ficha: el semáforo (río, aviso de lluvias y quebradas), los cuatro gráficos y, debajo, qué pasó
+           allí con el mapa chico y el mensaje de WhatsApp al costado. La columna más corta acompaña el desplazamiento
+           (stickShorter). En el celular, una columna en este orden. -->
+      <div id="mz-body" hidden>
+        <p class="mz-back"><a href="#">← Todos los lugares</a></p>
+        <section class="mz-sema" id="mz-sema" aria-label="Resumen del lugar"></section>
+        <div class="mz-charts">
+          <section class="card mz-chart-card" aria-labelledby="h-mz-rio"><h2 class="bp-kicker" id="h-mz-rio">El río · últimas 72 horas</h2><div id="mz-rio"></div></section>
+          <section class="card mz-chart-card" aria-labelledby="h-mz-aviso"><h2 class="bp-kicker" id="h-mz-aviso">Aviso de lluvias · hoy y los próximos días</h2><div id="mz-aviso"></div></section>
+          <section class="card mz-chart-card" aria-labelledby="h-mz-ayer"><h2 class="bp-kicker" id="h-mz-ayer">Lluvia en su zona</h2><div id="mz-ayer"></div></section>
+          <section class="card mz-chart-card" aria-labelledby="h-mz-7d"><h2 class="bp-kicker" id="h-mz-7d">Lluvia de los últimos 7 días</h2><div id="mz-7d"></div></section>
+        </div>
+        <div class="mz-grid">
+          <div class="mz-cards" id="mz-cards">
+            <section class="card mz-card" aria-labelledby="h-mz-paso"><h2 class="bp-kicker" id="h-mz-paso">Qué pasó aquí</h2><div id="mz-paso"></div></section>
+          </div>
+          <div class="mz-side" id="mz-side">
+            <figure class="mz-map" id="mz-map" role="img" aria-label="Mapa del distrito"><p class="mz-map-msg">Cargando el mapa de distritos…</p></figure>
+            <p class="bp-credit">Límites distritales referenciales de INEI (2023). Puntos de color: estaciones de río de SENAMHI, con su estado; el nombre en negrita es el lugar.</p>
+            <section class="mz-wa-prev" aria-labelledby="h-mz-wa">
+              <h2 class="bp-kicker" id="h-mz-wa">Así sale el mensaje de WhatsApp</h2>
+              <pre id="mz-wa-text"></pre>
+              <div class="share-btns">
+                <button class="btn" data-share="copy" type="button"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Copiar texto</button>
+              </div>
+              <p class="t12 muted" data-share="msg" role="status"></p>
+            </section>
+          </div>
         </div>
       </div>
     </div>
