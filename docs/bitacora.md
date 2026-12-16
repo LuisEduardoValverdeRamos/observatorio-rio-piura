@@ -335,3 +335,15 @@ Luis aprobó «Mi zona»: buscar el distrito o el centro poblado y ver el río, 
 Verificado: Python 270 tests (antes 239), JavaScript 160; `run.py --offline` corre sin error.
 
 Queda: lo pendiente de D61. Lo principal: ver en la primera corrida real que la API sigue dando `viewparams` en `maps[]`, y que un mapa no cambia después de emitido.
+
+## 2026-12-16 (miércoles) — «Mi zona», página y buscador, rama `paquete`
+
+La sesión del 15-dic se cerró mientras un agente construía la página de «Mi zona», el buscador y la capa de distritos: el código estaba escrito, pero sin probar en el navegador, sin tests ni documentación, y sin commit. Se terminó en la misma rama (D62). Se armó el sitio con tres juegos de datos de prueba, sin consultar SENAMHI: el mapa real del aviso 519, niveles mixtos por provincia y un `latest.json` anterior a D61. Las capturas mostraron seis detalles, que se corrigieron: la nota del mapa fuera de lugar en el celular, la letra del mapa chico demasiado chica en Sullana, el color repetido en el mensaje de WhatsApp, el nombre repetido en los centros poblados, un enlace con el nombre de un archivo del repositorio y una nota que no valía en modo oscuro.
+
+Una revisión independiente encontró dos problemas altos: la lluvia de ayer no encontraba las estaciones convencionales (Morropón y Castilla decían «sin dato») y la capa de distritos decía «sin aviso» cuando faltaba el mapa del día. Se corrigieron, junto con seis medios y seis bajos. Queda para Luis el Salitral de Morropón, que no está entre los lugares.
+
+Verificado:
+- Tests: Python 280 (antes 274) y JavaScript 201 (antes 175).
+- Capturas de Mi zona, la portada (buscador y capa en los dos motores), Lluvia y Quebradas, de 360 a 1920 px, en claro y en oscuro, sin desplazamiento horizontal.
+
+Queda: que Luis revise el paquete completo en local antes de publicar (D60 a D62) y lo pendiente de D62.
