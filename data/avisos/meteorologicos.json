@@ -1,23 +1,5 @@
 [
  {
-  "id": 29446,
-  "number": 515,
-  "title": "PRECIPITACIONES EN LA COSTA Y SIERRA NORTE Y CENTRO",
-  "description": "El SENAMHI informa que, desde el martes 15 al jueves 17 de diciembre, continuarán las precipitaciones de moderada a extrema intensidad en la sierra norte, acompañadas de descargas eléctricas y ráfagas de viento con velocidades cercanas a los 45 km/h. Asimismo, se prevé la ocurrencia de granizo en zonas por encima de los 2800 m s. n. m. y nevadas sobre los 3800 m s. n. m. en la sierra centro y sur. En la costa norte, se esperan lluvias de moderada a extrema intensidad, principalmente en Tumbes, Piura y Lambayeque. Además, no se descarta la ocurrencia de lloviznas en distritos cercanos al litoral de la costa.",
-  "level": "Extrema",
-  "level_code": 4,
-  "start": "martes, 15 de diciembre de 2026 a las 00:00 horas",
-  "end": "jueves, 17 de diciembre de 2026 a las 23:59 horas",
-  "published": "12/12/2026 15:27 horas",
-  "points": [
-   "Bajo Piura (Catacaos)",
-   "Cuenca media y alta del Piura (Chulucanas)",
-   "Bajo Chira (Sullana)"
-  ],
-  "status": "Vigente",
-  "source": "SENAMHI"
- },
- {
   "id": 29447,
   "number": 516,
   "title": "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA",
