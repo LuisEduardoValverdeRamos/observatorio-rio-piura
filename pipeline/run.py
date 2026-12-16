@@ -8,7 +8,7 @@ En cada corrida:
 2. Archiva las lecturas en data/history/AAAA-MM/{código}.csv y el CSV del PECHP en data/pechp/.
 3. Con lo archivado calcula estado, tendencia, picos y tiempos de llegada, y escribe
    data/latest.json, data/season.json, data/status.json, data/runs.json (registro de corridas),
-   data/boletin.txt y data/boletin.png.
+   data/rain_days.json (lluvia diaria de los últimos días), data/boletin.txt y data/boletin.png.
 Si una fuente falla o trae datos raros, queda anotada en status.json y se usa su último dato guardado.
 
 Uso:  python pipeline/run.py [--daily] [--offline] [--force]
@@ -40,7 +40,7 @@ from datetime import UTC, datetime, timedelta
 
 import yaml
 
-from pipeline import files, fmt, runs
+from pipeline import files, fmt, rain_days, runs
 from pipeline.bulletin.image import render_png
 from pipeline.bulletin.text import _senamhi_date, is_rain_warning, render_bulletin
 from pipeline.client import Client, FetchError
@@ -1104,6 +1104,11 @@ def main(argv: list[str] | None = None) -> int:
     write_json(STATUS_PATH, {"generated_at_utc": now.isoformat(), "sources": [s.model_dump(mode="json") for s in tracker.all()]})
     runs.record(now, tracker.all(), offline=args.offline)
     write_json(SEASON_PATH, season_overview(cfg, now), compact=True)
+    if not args.offline:  # una corrida --offline no consultó nada: su lluvia de ayer ya quedó archivada
+        try:
+            rain_days.update(rain_day, now)
+        except Exception:  # el archivo de lluvia diaria es secundario: nunca debe impedir publicar los datos
+            log.exception("No se pudo actualizar %s", rain_days.RAIN_DAYS_PATH)
     files.write_text(BULLETIN_TXT, render_bulletin(latest))
     try:
         render_png(latest, BULLETIN_PNG)

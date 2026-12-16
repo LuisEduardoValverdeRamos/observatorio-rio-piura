@@ -74,6 +74,7 @@ Lo que lee el sitio. Un solo archivo por carga (≈65 KB, ≈14 KB comprimido; 4
 ## 3. Otros archivos
 
 - `data/season.json`: máximo horario de cada día para las estaciones clave, desde el inicio del año hidrológico anterior. La página lo carga solo si se abre la vista de temporada.
+- `data/rain_days.json`: lluvia diaria (de 07:00 a 07:00) por estación en los últimos 14 días (`KEEP_DAYS` de `pipeline/rain_days.py`), para el gráfico de lluvia de 7 días de «Mi zona». Formato, en una línea: `{"updated_at_utc": "2026-12-16T15:20:06Z", "days": [{"date": "2026-12-15", "stations": {"P-5.1947_-79.9711": 12.3, …}}, …]}`, con los días en orden de fecha y los mm con un decimal. Cada estación va por su clave sin el nombre (`P-5.1947_-79.9711`, como en `places.json`); si la lista del día la repite con otro nombre (`…_MORROPON` y `…_MORROPON-2`), queda el valor mayor. En cada corrida que consulta (no con `--offline`), `run.py` agrega la lluvia de ayer (`rain_day`) y la une a lo que ya tenga esa fecha; el archivo cambia solo si cambian los datos, y `updated_at_utc` es la hora de ese cambio. Una estación que falta en un día no estaba en la lista de SENAMHI de ese día. Se sembró una vez desde el historial de git de `data/latest.json` con `pipeline/seed_rain_days.py`.
 - `data/boletin.txt`: boletín en texto plano para WhatsApp.
 - `data/boletin.png`: el mismo boletín en imagen (1080 × 1350).
 - `data/status.json`: estado de las fuentes en la última corrida. `run.py` lo lee para no volver a consultar si la última consulta que respondió fue hace menos de 30 minutos.
