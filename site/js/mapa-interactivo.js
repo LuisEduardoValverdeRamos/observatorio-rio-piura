@@ -33,6 +33,21 @@
   }
 
   const kind = (k) => ["==", ["get", "k"], k];
+  // Color por nivel (propiedad level: 2, 3 o 4) para las capas de distritos y de quebradas: relleno (l2…l4) o borde (e2…e4).
+  const byLevel = (c, p) => ["match", ["get", "level"], 2, c[`${p}2`], 3, c[`${p}3`], 4, c[`${p}4`], "rgba(0, 0, 0, 0)"];
+
+  // Una fuente GeoJSON con sus capas, debajo de los lagos y los ríos (before): se crea la primera vez, después solo
+  // cambian los datos; null la quita.
+  function setOverlay(map, id, geo, layers, before) {
+    if (!geo) {
+      for (const l of layers) if (map.getLayer(l.id)) map.removeLayer(l.id);
+      if (map.getSource(id)) map.removeSource(id);
+      return;
+    }
+    if (map.getSource(id)) { map.getSource(id).setData(geo); return; }
+    map.addSource(id, { type: "geojson", data: geo });
+    for (const l of layers) map.addLayer({ ...l, source: id }, map.getLayer(before) ? before : "lake");
+  }
 
   function style(geo, c, detail) {
     return {
@@ -114,9 +129,30 @@
         const offset = box ? [0, -(box.h - box.vh) / 2] : [0, 0];
         map.easeTo({ center: [lon, lat], offset, duration: reduced ? 0 : 500 });
       },
+      // Longitud y latitud de un punto de la pantalla (para el toque en un distrito, D62).
+      unproject(x, y) {
+        const p = map.unproject([x, y]);
+        return [p.lng, p.lat];
+      },
       bounds() {
         const b = map.getBounds();
         return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+      },
+      // Capa «Lluvia: aviso por distrito» (D62): relleno semitransparente del color del nivel de hoy (propiedad level) y
+      // el borde fino de todos los distritos, debajo de los contornos de quebradas. null la quita.
+      setDistricts(geo, c) {
+        setOverlay(map, "dist", geo, [
+          { id: "dist-fill", type: "fill", filter: [">=", ["get", "level"], 2], paint: { "fill-color": byLevel(c || {}, "l"), "fill-opacity": ["match", ["get", "level"], 4, 0.3, 0.35] } },
+          { id: "dist-line", type: "line", paint: { "line-color": (c || {}).border || "#a3adb6", "line-width": 0.8, "line-opacity": 0.8 } },
+        ], "rv-fill");
+      },
+      // Contornos de las zonas grandes del aviso de quebradas (D60): relleno tenue y borde del color del nivel. null los
+      // quita.
+      setRavineOutlines(geo, c) {
+        setOverlay(map, "rv", geo, [
+          { id: "rv-fill", type: "fill", paint: { "fill-color": byLevel(c || {}, "l"), "fill-opacity": 0.3 } },
+          { id: "rv-line", type: "line", layout: { "line-join": "round" }, paint: { "line-color": byLevel(c || {}, "e"), "line-width": 1.2 } },
+        ], "lake");
       },
       jumpTo(view) { map.jumpTo(view); },
       onMove(fn) { map.on("move", fn); },
@@ -134,6 +170,14 @@
         map.setPaintProperty("river", "line-color", c.river);
         map.setPaintProperty("gap", "line-color", c.river);
         map.setPaintProperty("band", "line-color", c.river);
+        if (map.getLayer("dist-fill")) {
+          map.setPaintProperty("dist-fill", "fill-color", byLevel(c, "l"));
+          map.setPaintProperty("dist-line", "line-color", c.border);
+        }
+        if (map.getLayer("rv-fill")) {
+          map.setPaintProperty("rv-fill", "fill-color", byLevel(c, "l"));
+          map.setPaintProperty("rv-line", "line-color", byLevel(c, "e"));
+        }
       },
     };
   }

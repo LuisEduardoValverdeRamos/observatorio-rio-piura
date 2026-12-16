@@ -21,6 +21,11 @@ const DETAIL_KEY = "observatorio-piura:mapa-detallado";
 const ML_KEY = "observatorio-piura:mapa-interactivo";
 // Capa «Quebradas» del mapa (D59): apagada hasta que el usuario la encienda; la elección se recuerda.
 const RAVINES_KEY = "observatorio-piura:capa-quebradas";
+// Capa «Lluvia: aviso por distrito» (D62): apagada hasta que el usuario la encienda; la elección se recuerda. La
+// geometría de los distritos se pide solo al encenderla.
+const DISTRICTS_KEY = "observatorio-piura:capa-distritos";
+const DISTRICTS_URL = "geo/distritos.json";
+const SVG_NS = "http://www.w3.org/2000/svg";
 const LEGEND_KEY = "observatorio-piura:leyenda";
 // Alamor queda casi encima de La Ardilla (confluencia): se corre unos píxeles para poder tocarlo.
 const NUDGE = { "47E0D438": [-12, -9] };
@@ -140,6 +145,11 @@ const map = {
   info: null,       // encuadre, límites, rótulos y estaciones (JSON del armado)
   markers: new Map(),
   ravines: [],      // zonas del aviso de quebradas, si la capa está encendida: { el, lat, lon }
+  ravineShapes: null, // contornos de las zonas grandes de quebradas para MapLibre (GeoJSON), si la capa está encendida
+  // Capa de distritos (D62): geometría (geo/distritos.json), su descarga, el nivel de hoy por ubigeo, el GeoJSON para
+  // MapLibre con ese nivel y el lugar de «Mi zona» de cada distrito.
+  dist: { geo: null, loading: null, levels: {}, unknown: [], computed: false, shapes: null, places: null },
+  onMap: [],        // estaciones dentro del mapa (updateMarkers), para la leyenda
   touched: false,
   ml: null,
   mlLoading: false,
@@ -207,6 +217,11 @@ const svgEngine = {
     const [x, y] = toFrame(lat, lon);
     const r = $("map").getBoundingClientRect();
     return [r.width / 2 + (x - this.cx) * this.s, r.height / 2 + (y - this.cy) * this.s];
+  },
+  // Longitud y latitud de un punto de la pantalla (px dentro de #map): lo contrario de project.
+  unproject(px, py) {
+    const r = $("map").getBoundingClientRect();
+    return toGeo(this.cx + (px - r.width / 2) / this.s, this.cy + (py - r.height / 2) / this.s);
   },
   zoomAt(factor, px, py) {
     const r = $("map").getBoundingClientRect();
@@ -459,6 +474,7 @@ function updateMarkers(data) {
     m.el.setAttribute("aria-label", `${s.name}: ${val(s.value, s.unit)}, ${stateWords(s, data)}, ${when}`);
     m.el.innerHTML = `<span class="h"></span><span class="ring"></span><span class="d">${big ? icon(STATUS[tone].icon) : ""}</span>`;
   }
+  map.onMap = onMap;
   renderLegend(data, onMap);
   layoutOverlay();
 }
@@ -471,6 +487,7 @@ function updateRavines(data) {
   const rw = data && ravineCurrent(data);
   const on = $("layer-ravines").checked;
   $("ravines-state").textContent = !data ? "" : rw ? ravineShort(data) : "Hoy SENAMHI no marca zonas de Piura donde puedan activarse quebradas.";
+  drawRavineOutlines(on && rw ? rw.zones.filter((z) => Array.isArray(z.outline) && z.outline.length > 2) : []);
   if (!on || !rw) return;
   const layer = $("overlay");
   const first = layer.firstChild;
@@ -482,6 +499,181 @@ function updateRavines(data) {
     layer.insertBefore(el, first);
     map.ravines.push({ el, lat: z.lat, lon: z.lon });
   }
+}
+
+// Grupo de trazos dentro del dibujo del mapa liviano (sigue el zoom con el viewBox), debajo de lagos y ríos: los
+// distritos (.mb-dist) y, encima, los contornos de quebradas (.mb-rav). null quita el grupo.
+function basemapGroup(cls, html) {
+  const svg = $("basemap");
+  let g = svg.querySelector(`.${cls}`);
+  if (html === null) {
+    if (g) g.remove();
+    return;
+  }
+  if (!g) {
+    g = document.createElementNS(SVG_NS, "g");
+    g.setAttribute("class", cls);
+    const before = cls === "mb-dist" ? svg.querySelector(".mb-rav") || svg.querySelector(".mb-lake") : svg.querySelector(".mb-lake");
+    svg.insertBefore(g, before);
+  }
+  g.innerHTML = html;
+}
+
+// Contornos de las zonas grandes del aviso de quebradas (outline, D60), debajo de las figuras, con relleno tenue y borde
+// del color del nivel, como en quebradas.html: en el mapa liviano y en MapLibre (pendiente de D60).
+function drawRavineOutlines(zones) {
+  const ring = (z) => z.outline.map(([lon, lat]) => toFrame(lat, lon).map((v) => v.toFixed(2)).join(" ")).join("L");
+  basemapGroup("mb-rav", zones.length ? zones.map((z) => `<path class="qo l${z.level}" d="M${ring(z)}Z"/>`).join("") : null);
+  map.ravineShapes = zones.length ? {
+    type: "FeatureCollection",
+    features: zones.map((z) => ({ type: "Feature", properties: { level: z.level }, geometry: { type: "Polygon", coordinates: [[...z.outline, z.outline[0]]] } })),
+  } : null;
+  if (map.ml) map.ml.setRavineOutlines(map.ravineShapes, mapColors());
+}
+
+// ---------- Capa «Lluvia: aviso por distrito» (D62) ----------
+// Los polígonos de INEI pintados SOLO con el nivel de hoy del aviso de lluvias de SENAMHI (rain_warning_areas, cálculo
+// del observatorio): 2 amarillo, 3 naranja, 4 rojo, con relleno semitransparente. El caudal sigue solo en los puntos de
+// las estaciones. Tocar un distrito de «Mi zona» abre su vista; con el mouse, una ficha dice el nivel en palabras.
+
+// Lugar de «Mi zona» de cada distrito, por nombre y provincia (hay dos Salitral y dos Bellavista), del índice del
+// buscador (#lugares, build_site.py): { "SALITRAL|SULLANA": "salitral-sullana", … }.
+function districtPlaces() {
+  if (!map.dist.places) {
+    let index = [];
+    try { index = JSON.parse($("lugares").textContent); } catch (_) { /* sin índice: los distritos no llevan a Mi zona */ }
+    map.dist.places = Object.fromEntries((index || []).filter((p) => p.kind === "distrito").map((p) => [`${plain(p.district)}|${plain(p.province)}`, p.id]));
+  }
+  return map.dist.places;
+}
+
+const placeOfDistrict = (f) => districtPlaces()[`${plain(f.properties.name)}|${plain(f.properties.province)}`] || null;
+
+// La geometría, una sola vez, con la caja de cada distrito para el toque.
+function loadDistricts() {
+  if (!map.dist.loading) {
+    map.dist.loading = fetch(DISTRICTS_URL)
+      .then((res) => { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+      .then((geo) => {
+        for (const f of geo.features) {
+          const pts = (f.geometry.type === "MultiPolygon" ? f.geometry.coordinates.flat(1) : f.geometry.coordinates).flat(1);
+          const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+          f.box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+          f.path = (f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : [f.geometry.coordinates])
+            .map((rings) => rings.map((r) => `M${r.map(([lon, lat]) => toFrame(lat, lon).map((v) => v.toFixed(2)).join(" ")).join("L")}Z`).join("")).join("");
+        }
+        map.dist.geo = geo;
+        return geo;
+      })
+      .catch((err) => { console.error(err); map.dist.loading = null; return null; });
+  }
+  return map.dist.loading;
+}
+
+// Nivel de hoy de cada distrito (ubigeo → { level, share }), los avisos de hoy de los que no se sabe qué distritos
+// incluyen (unknown, rainTodayUnknown), si hay un día de hoy calculado (computed) y la línea del panel de capas. Con
+// unknown, un distrito sin color no es un distrito sin aviso: la línea y la ficha lo dicen (D61).
+function districtLevels(data) {
+  if (!data) return { levels: {}, unknown: [], computed: false, text: "" };
+  const areas = rainAreas(data);
+  const unknown = rainTodayUnknown(data);
+  const numbers = (list) => `N.° ${listJoin(list.map(String))}`;
+  if (!areas) {
+    return { levels: {}, unknown, computed: false, text: `Estos datos todavía no traen el aviso de lluvias por distrito${unknown.length ? `: no se sabe qué distritos incluye el aviso ${numbers(unknown)}` : ""}.` };
+  }
+  const today = areas.days.find((d) => d.date === todayLima());
+  const levels = (today && today.districts) || {};
+  const counts = [4, 3, 2].map((l) => [l, Object.values(levels).filter((d) => d.level === l).length]).filter(([, n]) => n);
+  let text;
+  if (counts.length) {
+    text = `Hoy, aviso de lluvias de SENAMHI: ${listJoin(counts.map(([l, n]) => `${rainLevelText(l)} en ${n} ${n === 1 ? "distrito" : "distritos"}`))} (cálculo del observatorio).`;
+    if (unknown.length) text += ` Falta el mapa por distrito del aviso ${numbers(unknown)}: puede haber más distritos o un nivel mayor.`;
+  } else if (unknown.length) {
+    text = `No se sabe todavía qué distritos incluye el aviso de lluvias ${numbers(unknown)} de hoy: falta su mapa por distrito.`;
+  } else {
+    text = today ? "Hoy el aviso de lluvias de SENAMHI no incluye distritos de Piura." : "Hoy no rige un aviso de lluvias de SENAMHI con mapa para Piura.";
+  }
+  const missing = areas.missing.filter((w) => w.status !== "Próximo" && !unknown.includes(w.number));
+  if (missing.length) text += ` El aviso ${numbers(missing.map((w) => w.number))} no trae mapa por distrito.`;
+  return { levels, unknown, computed: !!today, text };
+}
+
+// Dibuja o quita la capa en los dos motores: en el liviano, trazos dentro del dibujo; en MapLibre, una fuente GeoJSON con
+// una capa de relleno y otra de borde (mapa-interactivo.js).
+function updateDistricts(data) {
+  const on = $("layer-districts").checked;
+  const { levels, unknown, computed, text } = districtLevels(data);
+  map.dist.levels = levels;
+  map.dist.unknown = unknown;
+  map.dist.computed = computed;
+  $("districts-state").textContent = text || "Los distritos de INEI con el nivel de hoy del aviso de lluvias de SENAMHI.";
+  if (!on) {
+    basemapGroup("mb-dist", null);
+    map.dist.shapes = null;
+    if (map.ml) map.ml.setDistricts(null);
+    $("dtip").hidden = true;
+    return;
+  }
+  loadDistricts().then((geo) => {
+    if (!$("layer-districts").checked) return;
+    if (!geo) {
+      $("districts-state").textContent = `No se pudo cargar el mapa de distritos. ${text}`;
+      return;
+    }
+    const lv = (f) => (map.dist.levels[f.properties.ubigeo] || {}).level || 0;
+    basemapGroup("mb-dist", geo.features.map((f) => `<path${lv(f) ? ` class="l${lv(f)}"` : ""} d="${f.path}"/>`).join(""));
+    map.dist.shapes = { type: "FeatureCollection", features: geo.features.map((f) => ({ type: "Feature", properties: { level: lv(f) }, geometry: f.geometry })) };
+    if (map.ml) map.ml.setDistricts(map.dist.shapes, mapColors());
+  });
+}
+
+// Punto dentro de un anillo [[lon, lat], …] (cruces de un rayo horizontal) y de un polígono con sus huecos.
+function inRing(x, y, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function inGeometry(lon, lat, g) {
+  return (g.type === "MultiPolygon" ? g.coordinates : [g.coordinates]).some((rings) => inRing(lon, lat, rings[0]) && !rings.slice(1).some((h) => inRing(lon, lat, h)));
+}
+
+// Distrito bajo un punto de la pantalla (px dentro de #map), con la capa encendida; null si no hay.
+function districtAt(px, py) {
+  const geo = map.dist.geo;
+  if (!geo || !map.engine || !$("layer-districts").checked) return null;
+  const [lon, lat] = map.engine.unproject(px, py);
+  return geo.features.find((f) => lon >= f.box[0] && lon <= f.box[2] && lat >= f.box[1] && lat <= f.box[3] && inGeometry(lon, lat, f.geometry)) || null;
+}
+
+// El nivel de hoy de un distrito en la ficha. Sin color no siempre es sin aviso: si falta el mapa por distrito de un
+// aviso de hoy, lo dice.
+function districtTipLevel(ubigeo) {
+  const d = map.dist.levels[ubigeo];
+  if (d) return `Lluvia, hoy: ${rainLevelText(d.level)}${rainShareText(d)}.`;
+  const unknown = map.dist.unknown || [];
+  if (unknown.length) return `Lluvia, hoy: no se sabe si el aviso N.° ${listJoin(unknown.map(String))} incluye este distrito (falta su mapa por distrito).`;
+  return map.dist.computed ? "Lluvia, hoy: el aviso de lluvias de SENAMHI no incluye este distrito." : "Lluvia, hoy: sin aviso de lluvias de SENAMHI con mapa para Piura.";
+}
+
+// Ficha de un distrito, al pasar el mouse o, si no tiene vista en «Mi zona», al tocarlo: su nombre, el nivel de hoy en
+// palabras y si tiene vista. Así el nivel también se lee con el dedo, no solo por el color.
+function districtTip(ev) {
+  const tip = $("dtip");
+  const r = $("map").getBoundingClientRect();
+  const f = onControl(ev.target) ? null : districtAt(ev.clientX - r.left, ev.clientY - r.top);
+  $("map").classList.toggle("on-district", !!(f && placeOfDistrict(f)));
+  if (!f) { tip.hidden = true; return; }
+  tip.innerHTML = `<p class="b">${esc(f.properties.name)}</p><p class="t12">${esc(districtTipLevel(f.properties.ubigeo))}</p>`
+    + `<p class="t12 muted">${placeOfDistrict(f) ? "Toque para ver su zona." : "Todavía no tiene vista en «Mi zona»."}</p>`;
+  tip.hidden = false;
+  const x = ev.clientX - r.left, y = ev.clientY - r.top;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  const left = x + 16 + w > r.width - 8 ? x - 16 - w : x + 16;
+  tip.style.transform = `translate(${Math.max(8, left).toFixed(0)}px, ${Math.max(8, Math.min(r.height - h - 8, y + 16)).toFixed(0)}px)`;
 }
 
 function dropMarker(code) {
@@ -511,6 +703,12 @@ function renderLegend(data, list = []) {
       rows.push(`<div class="lg"><span class="d t-${TONE[worst]} old">${icon(STATUS[worst].icon)}</span>Borde punteado: color del último dato, sin dato reciente</div>`);
     }
     if (list.some((s) => MAIN.has(s.code))) rows.push(`<div class="lg"><span class="d main"></span>Punto mayor: estación principal del río Piura</div>`);
+    // Capa de distritos encendida (D62): los niveles de hoy que hay, con su nombre.
+    const levels = new Set(Object.values(map.dist.levels).map((d) => d.level));
+    if ($("layer-districts").checked && levels.size) {
+      rows.push(`<p class="t12 b lg-h">Lluvia hoy, aviso de SENAMHI por distrito</p>`);
+      for (const l of [2, 3, 4]) if (levels.has(l)) rows.push(`<div class="lg"><span class="sw l${l}"></span>${capitalize(rainLevelText(l))}</div>`);
+    }
   }
   const html = rows.join("");
   if (map.legendHtml === html) return;
@@ -588,9 +786,15 @@ function focusMap(code) {
   if (!DESK.matches || x < 64 || y < 64 || x > box.w - 64 || y > box.vh - 64) map.engine.centerOn(m.lon, m.lat, box);
 }
 
+// Colores del mapa interactivo y, para las capas de distritos y de quebradas, los de cada nivel (relleno l2…l4 y borde
+// e2…e4).
 function mapColors() {
   const names = ["sea", "land", "lake", "lake-edge", "border", "trib", "river", "canal"];
-  return Object.fromEntries(names.map((n) => [n, cssVar(`--map-${n}`)]));
+  return {
+    ...Object.fromEntries(names.map((n) => [n, cssVar(`--map-${n}`)])),
+    l2: cssVar("--s-amarillo"), l3: cssVar("--s-naranja"), l4: cssVar("--s-rojo"),
+    e2: cssVar("--th-yellow"), e3: cssVar("--th-orange"), e4: cssVar("--th-red"),
+  };
 }
 
 function setupMapControls() {
@@ -620,6 +824,32 @@ function setupMapControls() {
     updateRavines(state.data);
     layoutOverlay();
   });
+  const districts = $("layer-districts");
+  try { districts.checked = localStorage.getItem(DISTRICTS_KEY) === "1"; } catch (_) { /* apagada */ }
+  districts.addEventListener("change", () => {
+    try { localStorage.setItem(DISTRICTS_KEY, districts.checked ? "1" : "0"); } catch (_) { /* vale para esta visita */ }
+    updateDistricts(state.data);
+    if (state.data) renderLegend(state.data, map.onMap);
+  });
+  // Un toque en un distrito de «Mi zona» abre su vista (antes que el toque que despierta el mapa quieto). En uno sin
+  // vista, muestra su ficha con el nivel. No después de arrastrar el mapa.
+  let down = null;
+  $("map").addEventListener("pointerdown", (ev) => { down = [ev.clientX, ev.clientY]; }, true);
+  $("map").addEventListener("click", (ev) => {
+    if (!districts.checked || onControl(ev.target)) return;
+    if (down && Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 8) return;
+    const r = $("map").getBoundingClientRect();
+    const f = districtAt(ev.clientX - r.left, ev.clientY - r.top);
+    const id = f && placeOfDistrict(f);
+    if (!id) {
+      if (f) districtTip(ev);
+      return;
+    }
+    ev.stopPropagation();
+    location.href = `mi-zona.html#lugar=${encodeURIComponent(id)}`;
+  }, true);
+  $("map").addEventListener("pointermove", (ev) => { if (ev.pointerType === "mouse" && !ev.buttons) districtTip(ev); });
+  $("map").addEventListener("pointerleave", () => { $("dtip").hidden = true; });
   $("ml-activate").addEventListener("click", () => {
     // Se recuerda que el usuario lo pidió: la próxima vez se carga solo.
     try { localStorage.setItem(ML_KEY, "1"); } catch (_) { /* vale para esta visita */ }
@@ -703,6 +933,9 @@ async function startInteractive() {
     engine.jumpTo(svgEngine.view());
     map.ml = engine;
     map.engine = engine;
+    // Las capas encendidas mientras se cargaba: distritos y contornos de quebradas.
+    if (map.dist.shapes) engine.setDistricts(map.dist.shapes, mapColors());
+    if (map.ravineShapes) engine.setRavineOutlines(map.ravineShapes, mapColors());
     engine.onMove(layoutOverlay);
     $("map").classList.add("ml-on");
     layoutOverlay();
@@ -1681,6 +1914,7 @@ function render(data, fromCache) {
   renderHeadline(data);
   redraw($("summary"), () => renderSummary(data));
   updateRavines(data);
+  updateDistricts(data);
   updateMarkers(data);
   if (state.first) {
     state.first = false;
@@ -1749,6 +1983,8 @@ document.addEventListener("obs:tema", () => { if (state.view === "station" && st
 sheet.init();
 initMap();
 setupInfo();
+// En el celular, al tocar «¿Cómo está mi zona?» la hoja sube entera: la lista de lugares queda a la vista (D62).
+$("mz-q").addEventListener("focus", () => { if (!DESK.matches) sheet.set("full"); });
 if (!readCache()) {
   const tag = $("live-tag");
   tag.hidden = false;
