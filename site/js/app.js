@@ -235,98 +235,16 @@ function lineChart(box, o) {
 
 // ---------- Bajo Piura ----------
 
-// Aviso hidrológico de SENAMHI de la estación, con enlace a Avisos («Aviso SENAMHI N.° 1891: naranja») y, si
-// pasó un umbral sin un aviso que lo confirme, la nota de comun.js (overWithoutWarning, noWarningHtml). HTML o "".
-function warningNote(s, data) {
-  const w = warningFor(s, data);
-  const parts = [];
-  if (w) parts.push(`<a href="avisos.html">Aviso SENAMHI N.° ${esc(w.number)}: ${esc(w.level)}${w.status === "Próximo" ? " (próximo)" : ""}</a>`);
-  if (overWithoutWarning(s, data)) parts.push(noWarningHtml(s, data));
-  // Con la lista de avisos sin confirmar, el aviso se da con la consulta de la que viene (noWarningHtml ya lo dice).
-  else if (w && heldSince(data, "hydro")) parts.push(esc(heldText(data, "hydro", true)));
-  return parts.join(" ");
-}
-
-// Etiqueta del estado (ícono y palabra) para la píldora del mapa y las tarjetas de aguas arriba, solo en amarillo,
-// naranja o rojo; con el último dato viejo, punteada, como stationPill. "" con estado normal o sin estado.
-function alertBadge(s, data) {
-  if (!(LEVEL_RANK[toneOf(s, data)] > 0)) return "";
-  return chip(stateOf(s, data), ` bp-badge${isOldAlert(s, data) ? " chip-old" : ""}`);
-}
-
-// Tarjeta de una estación de aguas arriba (sobre el mapa en la computadora): nombre, «176 m³/s · normal · estable»
-// con el ícono de la tendencia y el borde del color de su estado. En amarillo, naranja o rojo, todo el borde de ese
-// color y la etiqueta del estado (alertBadge) en lugar de la palabra. withTime: la hora va en la tarjeta («dato de
-// las 10:00») porque no es la misma para las dos. Sin dato al día: «sin dato reciente, último 253 m³/s a las 10:00»
-// (D49: un último dato en color conserva el color y su etiqueta, con borde punteado).
-function upstreamCard(s, data, withTime) {
-  const tone = toneOf(s, data), old = isOldAlert(s, data), badge = alertBadge(s, data);
-  let line;
-  if (isLive(s, data)) {
-    const trend = s.trend && s.trend.label ? `<span class="bp-sep"> · </span><span class="trend">${s.trend.label}${icon(TREND_ICON[s.trend.label], "s")}</span>` : "";
-    line = `${val(s.value, s.unit)}${badge ? "" : ` · ${stateOf(s, data).label.toLowerCase()}`}${trend}`;
-  } else if (s.value !== null && s.time_local) {
-    line = `sin dato reciente, último ${val(s.value, s.unit)} ${atTime(s.time_local)}`;
-  } else {
-    line = "sin dato en 72 horas";
-  }
-  // La hora va junto al nombre, como en el encabezado: una línea más por tarjeta tapaba pueblos del mapa.
-  const time = withTime && isLive(s, data) ? `<span class="bp-sep"> · </span><span class="bp-chip-t">dato ${ofTime(s.time_local)}</span>` : "";
-  return `<p class="bp-chip${badge ? " alert" : ""}${old ? " old" : ""}" data-tone="${tone}"><span><strong>${esc(s.name)}</strong>${time}</span>${badge}<span class="bp-chip-v">${line}</span></p>`;
-}
-
-// El río en la ciudad: caudal, estado, tendencia con su cambio, porcentaje del umbral siguiente y hora del dato. Sin
-// dato al día, sin porcentaje ni tendencia: «Sin dato reciente» con el último valor y su hora (D49).
-function cityCard(city, data) {
-  const senamhi = `Consulte el <a href="${safeUrl((data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>.`;
-  if (!city || city.value === null) return `<p class="bp-small">Sin dato de Puente Eguiguren en las últimas 72 horas. ${senamhi}</p>`;
-  // El aviso de SENAMHI de la estación y la nota del dato que casi no cambia, como en la portada.
-  const notes = [flatNote(city), warningNote(city, data)].filter(Boolean).map((n) => `<p class="bp-small">${n}</p>`).join("");
-  const last = `<p class="bp-small">Es la última estación antes del Bajo Piura.</p>`;
-  if (!isLive(city, data)) {
-    const ref = isOldAlert(city, data) ? thresholdText(city) : "";
-    return `<p class="bp-big">${stationPill(city, data)}</p>
-      <p class="bp-old">${lastData(city, data)} (${ago(city.time_local)}).${ref ? ` Estaba ${ref.startsWith("sobre") ? "" : "al "}${ref}.` : ""} ${senamhi}</p>${notes}${last}`;
-  }
-  const trend = trendText(city);
-  const th = city.thresholds || {};
-  let pct = null, ref = "";
-  if (city.status === "rojo" && th.red !== null && th.red !== undefined) {
-    pct = 100;
-    ref = `sobre el umbral rojo (${val(th.red, city.unit)})`;
-  } else if (city.next_threshold && typeof city.pct_next === "number") {
-    // Hacia abajo, como thresholdText: 899 de 900 es 99 %.
-    pct = Math.min(100, Math.floor(city.pct_next));
-    ref = `${num(pct)}${NBSP}% del umbral ${TH_NAME[city.next_threshold]} (${val(th[city.next_threshold], city.unit)})`;
-  }
-  const tone = toneOf(city, data);
-  return `<p class="bp-big"><span class="num">${num(city.value, decimals(city.unit))}</span> <span class="unit">${unitLabel(city.unit)}</span> ${stationPill(city, data)}</p>
-    ${trend ? `<p class="bp-trend">${icon(TREND_ICON[city.trend.label], "s")}${trend}</p>` : ""}
-    ${pct !== null ? `<div class="bp-bar" data-tone="${tone}" aria-hidden="true"><span style="width: ${pct}%"></span></div>` : ""}
-    <p class="bp-small">${ref ? `${ref} · ` : ""}<span class="nowrap">dato ${ofTime(city.time_local)}</span></p>${notes}${last}`;
-}
-
-// Lo que viene de aguas arriba: una tarjeta por estación, con la hora en el encabezado si es la misma para las dos
-// («Viene de aguas arriba · dato de las 08:00», como en la tarjeta de la ciudad). Las notas de cada estación (aviso
-// de SENAMHI, dato que casi no cambia) y la aclaración de la hora de llegada van aparte (#bajo-notes), fuera del mapa.
+// Lo que viene de aguas arriba: una tarjeta por estación (upstreamCard), con la hora en el encabezado si es la misma
+// para las dos («Viene de aguas arriba · dato de las 08:00», como en la tarjeta de la ciudad). Las notas de cada estación
+// y la aclaración de la hora de llegada van aparte (#bajo-notes, upstreamNotesHtml), fuera del mapa.
 function renderUpstream(by, data) {
   const list = UPSTREAM.map((c) => by[c]).filter(Boolean);
-  const times = new Set(list.map((s) => (isLive(s, data) ? new Date(s.time_local).getTime() : NaN)));
-  const shared = list.length > 0 && list.every((s) => isLive(s, data)) && times.size === 1 ? list[0].time_local : null;
+  const shared = upstreamTime(list, data);
   $("h-up").innerHTML = `Viene de aguas arriba${shared ? `<span class="bp-sep"> · </span><span class="bp-up-t">dato ${ofTime(shared)}</span>` : ""}`;
   $("bajo-up").innerHTML = list.map((s) => upstreamCard(s, data, !shared)).join("");
-
-  const notes = list.map((s) => {
-    // Un último dato en color cuyo plazo venció va en gris en su tarjeta; aquí, en qué color estaba (D49).
-    const expired = isExpiredAlert(s, data) ? `${lastData(s, data)}.` : "";
-    const text = [expired, flatNote(s), warningNote(s, data)].filter(Boolean).join(" ");
-    return text ? `<p><strong>${esc(s.name)}:</strong> ${text}</p>` : "";
-  }).join("");
-  const moving = list.map((s) => arrival(s, data)).filter((a) => a.moving);
-  const fromOld = moving.some((a) => a.old) ? " Para una estación sin dato reciente, se calcula desde la hora de su último dato." : "";
-  const estimate = moving.length ? `<p class="muted"><span class="estimate">Estimación</span>La hora de llegada la calcula el observatorio con las crecidas de 2026.${fromOld} No es un pronóstico oficial. Si llueve en la ciudad, el río puede subir antes.</p>` : "";
   const box = $("bajo-notes");
-  box.innerHTML = notes + estimate;
+  box.innerHTML = upstreamNotesHtml(list, data);
   box.hidden = !box.innerHTML;
 }
 
@@ -342,7 +260,6 @@ function renderBajo(data) {
   $("bajo-city").innerHTML = cityCard(by[CITY], data);
   if ($("bajo-up")) renderUpstream(by, data);
   renderBajoMap(data);
-  stickRail();
 }
 
 // La parte del dibujo que se ve sale de style.css (--vbx y --vbw de .bp-mapcol, que dan la proporción de la caja):
@@ -391,14 +308,6 @@ function renderBajoMap(data) {
   const vb = svg.viewBox.baseVal;
   pill.style.right = `${((vb.x + vb.width - x + 12) / vb.width * 100).toFixed(2)}%`;
   pill.style.top = `${((y - vb.y) / vb.height * 100).toFixed(2)}%`;
-}
-
-// El riel de la izquierda acompaña el desplazamiento solo en la computadora, si cabe en la pantalla y el mapa es
-// más alto que él.
-function stickRail() {
-  const rail = document.querySelector(".bp-rail"), wrap = document.querySelector(".bp-mapwrap");
-  if (!rail || !wrap) return;
-  rail.classList.toggle("sticky", matchMedia("(min-width: 900px)").matches && rail.offsetHeight < innerHeight - 32 && wrap.offsetHeight > rail.offsetHeight);
 }
 
 // Fichas de los pueblos del esquema: qué pasó en 2017 y 2023, con su fuente. Los hechos vienen de
@@ -648,10 +557,9 @@ function setupLowerPiura() {
   }
   setupTowns();
   setupFlow();
-  // El riel cambia de alto al abrir una pregunta y al cargar los datos; la pantalla, al girar el teléfono.
-  document.querySelectorAll(".bp-acc details").forEach((d) => d.addEventListener("toggle", stickRail));
-  window.addEventListener("resize", stickRail);
-  stickRail();
+  // En la computadora, la columna más corta (el riel o el mapa, según las preguntas abiertas) acompaña el
+  // desplazamiento (stickShorter, comun.js; antes, solo el riel).
+  stickShorter(document.querySelector(".bp-rail"), document.querySelector(".bp-mapcol"));
 }
 
 // ---------- Avisos ----------
@@ -706,6 +614,8 @@ function hydroCard({ w, river }) {
 }
 
 function renderWarnings(data) {
+  // La columna más corta (ríos o lluvia) acompaña el desplazamiento en la computadora (D60).
+  if (!state.warnStick) state.warnStick = stickShorter($("hydro-warnings"), $("weather-warnings"));
   $("unwarned").innerHTML = unwarnedBlock(data);
   // En el celular la columna de lluvia va después de todos los avisos de ríos: la línea de lluvia lleva hasta ella.
   const toRain = (data.weather_warnings || []).some((w) => isRain(w.title)) ? ` <a href="#h-lluvia">Ver los avisos de lluvia</a>` : "";
@@ -1372,6 +1282,7 @@ function render(data, fromCache) {
   if ($("rain-notice")) $("rain-notice").innerHTML = rainNoticeHtml(data);
   if ($("bajo-city")) renderBajo(data);
   if ($("hydro-warnings")) renderWarnings(data);
+  if ($("rios-verdict")) renderRiversVerdict(data);
   if ($("cards")) { renderStations(data); renderFlow(data); }
   if ($("res-body")) renderReservoirs(data);
   // Se baja a un ancla solo con todo dibujado, también la tarjeta de Poechos: si no, el destino se corría.
@@ -1379,6 +1290,15 @@ function render(data, fromCache) {
   if (anchor) keepAnchor(anchor);
   if (atJump) { state.jumpY = scrollY; rejump(); }
   jumpToHash();
+}
+
+// Veredicto de Gráficos por río (cabecera común, D60): el titular de la portada sin la hora, que ya va en la franja
+// de arriba (headline, comun.js). La base de la llegada va sin negrita, como en la portada.
+function renderRiversVerdict(data) {
+  const h = headline(data);
+  const el = $("rios-verdict");
+  el.innerHTML = [h.bajo, h.river].filter(Boolean).map(esc).join(" ").replace(/\(estimación del observatorio[^)]*\)/g, '<span class="hl-note">$&</span>');
+  el.hidden = false;
 }
 
 // Sin datos ni copia guardada: la línea de la hora queda vacía y el recuadro de arriba lo dice.

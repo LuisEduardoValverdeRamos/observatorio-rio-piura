@@ -21,6 +21,7 @@ const DETAIL_KEY = "observatorio-piura:mapa-detallado";
 const ML_KEY = "observatorio-piura:mapa-interactivo";
 // Capa «Quebradas» del mapa (D59): apagada hasta que el usuario la encienda; la elección se recuerda.
 const RAVINES_KEY = "observatorio-piura:capa-quebradas";
+const SVG_NS = "http://www.w3.org/2000/svg";
 const LEGEND_KEY = "observatorio-piura:leyenda";
 // Alamor queda casi encima de La Ardilla (confluencia): se corre unos píxeles para poder tocarlo.
 const NUDGE = { "47E0D438": [-12, -9] };
@@ -140,6 +141,7 @@ const map = {
   info: null,       // encuadre, límites, rótulos y estaciones (JSON del armado)
   markers: new Map(),
   ravines: [],      // zonas del aviso de quebradas, si la capa está encendida: { el, lat, lon }
+  ravineShapes: null, // contornos de las zonas grandes de quebradas para MapLibre (GeoJSON), si la capa está encendida
   touched: false,
   ml: null,
   mlLoading: false,
@@ -471,6 +473,7 @@ function updateRavines(data) {
   const rw = data && ravineCurrent(data);
   const on = $("layer-ravines").checked;
   $("ravines-state").textContent = !data ? "" : rw ? ravineShort(data) : "Hoy SENAMHI no marca zonas de Piura donde puedan activarse quebradas.";
+  drawRavineOutlines(on && rw ? rw.zones.filter((z) => Array.isArray(z.outline) && z.outline.length > 2) : []);
   if (!on || !rw) return;
   const layer = $("overlay");
   const first = layer.firstChild;
@@ -482,6 +485,35 @@ function updateRavines(data) {
     layer.insertBefore(el, first);
     map.ravines.push({ el, lat: z.lat, lon: z.lon });
   }
+}
+
+// Grupo de trazos dentro del dibujo del mapa liviano (sigue el zoom con el viewBox), debajo de lagos y ríos: los
+// contornos de quebradas (.mb-rav). null quita el grupo.
+function basemapGroup(cls, html) {
+  const svg = $("basemap");
+  let g = svg.querySelector(`.${cls}`);
+  if (html === null) {
+    if (g) g.remove();
+    return;
+  }
+  if (!g) {
+    g = document.createElementNS(SVG_NS, "g");
+    g.setAttribute("class", cls);
+    svg.insertBefore(g, svg.querySelector(".mb-lake"));
+  }
+  g.innerHTML = html;
+}
+
+// Contornos de las zonas grandes del aviso de quebradas (outline, D60), debajo de las figuras, con relleno tenue y borde
+// del color del nivel, como en quebradas.html: en el mapa liviano y en MapLibre (pendiente de D60).
+function drawRavineOutlines(zones) {
+  const ring = (z) => z.outline.map(([lon, lat]) => toFrame(lat, lon).map((v) => v.toFixed(2)).join(" ")).join("L");
+  basemapGroup("mb-rav", zones.length ? zones.map((z) => `<path class="qo l${z.level}" d="M${ring(z)}Z"/>`).join("") : null);
+  map.ravineShapes = zones.length ? {
+    type: "FeatureCollection",
+    features: zones.map((z) => ({ type: "Feature", properties: { level: z.level }, geometry: { type: "Polygon", coordinates: [[...z.outline, z.outline[0]]] } })),
+  } : null;
+  if (map.ml) map.ml.setRavineOutlines(map.ravineShapes, mapColors());
 }
 
 function dropMarker(code) {
@@ -588,9 +620,14 @@ function focusMap(code) {
   if (!DESK.matches || x < 64 || y < 64 || x > box.w - 64 || y > box.vh - 64) map.engine.centerOn(m.lon, m.lat, box);
 }
 
+// Colores del mapa interactivo y, para la capa de quebradas, los de cada nivel (relleno l2…l4 y borde e2…e4).
 function mapColors() {
   const names = ["sea", "land", "lake", "lake-edge", "border", "trib", "river", "canal"];
-  return Object.fromEntries(names.map((n) => [n, cssVar(`--map-${n}`)]));
+  return {
+    ...Object.fromEntries(names.map((n) => [n, cssVar(`--map-${n}`)])),
+    l2: cssVar("--s-amarillo"), l3: cssVar("--s-naranja"), l4: cssVar("--s-rojo"),
+    e2: cssVar("--th-yellow"), e3: cssVar("--th-orange"), e4: cssVar("--th-red"),
+  };
 }
 
 function setupMapControls() {
@@ -703,6 +740,8 @@ async function startInteractive() {
     engine.jumpTo(svgEngine.view());
     map.ml = engine;
     map.engine = engine;
+    // Los contornos de quebradas, si la capa se encendió mientras se cargaba.
+    if (map.ravineShapes) engine.setRavineOutlines(map.ravineShapes, mapColors());
     engine.onMove(layoutOverlay);
     $("map").classList.add("ml-on");
     layoutOverlay();
@@ -747,61 +786,7 @@ function initMap() {
 
 // ---------- Titular ----------
 
-// Peor estación de un río según toneOf (cuenta un último dato en color mientras no venza su plazo, D49). A
-// igual color, la que tiene dato al día y, entre ellas, la de más aguas abajo. null si ninguna pasa un umbral.
-function worstStation(list, data) {
-  const rank = (s) => LEVEL_RANK[toneOf(s, data)] || 0;
-  const live = (s) => (isLive(s, data) ? 1 : 0);
-  return list.filter((s) => rank(s) > 0).sort((a, b) => rank(b) - rank(a) || live(b) - live(a) || b.order - a.order)[0] || null;
-}
-
-// Titular del panel, armado solo con reglas que ya usa el sitio: una oración sobre lo que viene hacia el Bajo
-// Piura (bajoSummary, con sus tiempos rotulados como estimación del observatorio), el estado de los ríos
-// Piura y Chira en su cauce principal y la hora de la actualización. Un dato viejo se dice como viejo. Con todo
-// normal (aguas arriba sin nada que decir y el cauce principal al día y bajo los umbrales), una sola oración.
-// El boletín de WhatsApp lo arma con las mismas reglas (text.headline en pipeline/bulletin/text.py).
-// Devuelve texto plano: { bajo, river, time }; bajo puede ir vacío.
-function headline(data) {
-  const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
-  let bajo = `Hacia el Bajo Piura: ${bajoSummary(by, data)}`;
-  const all = riverGroups(data).filter((g) => g.rid === "piura" || g.rid === "chira").flatMap((g) => g.list);
-  const main = all.filter((s) => s.key);
-  const rank = (s) => (s ? LEVEL_RANK[toneOf(s, data)] || 0 : 0);
-  const since = (s) => (isLive(s, data) ? "" : ` ${atTime(s.time_local)}; sin dato desde entonces`);
-  // Cauce principal. La ciudad va siempre que pase un umbral, aunque Ñácara o Tambogrande estén peor: esas
-  // dos ya van, con su color, en la oración del Bajo Piura. En el Chira, su estación con el peor color.
-  const clauses = [];
-  const city = by[CITY];
-  if (rank(city) > 0) clauses.push([rank(city), `Río Piura en la ciudad: ${city.status} en ${city.name}${since(city)}.`]);
-  const chira = worstStation(main.filter((s) => s.river_id === "chira"), data);
-  if (chira) clauses.push([rank(chira), `Río Chira: ${chira.status} en ${where(chira)}${since(chira)}.`]);
-  const upstream = UPSTREAM.some((c) => rank(by[c]) > 0);
-  // Un afluente en color se nombra aparte, y solo si el cauce principal no pasa ningún umbral.
-  const trib = worstStation(all.filter((s) => !s.key), data);
-  const tribText = trib ? ` Afluente del ${trib.river_id === "piura" ? "Piura" : "Chira"}: ${trib.status} en ${where(trib)}${since(trib)}.` : "";
-  let river;
-  if (clauses.length) river = clauses.sort((a, b) => b[0] - a[0]).map(([, t]) => t).join(" ");
-  else if (upstream) river = "";
-  else if (!all.some((s) => isLive(s, data))) river = "Ríos Piura y Chira: sin dato reciente de SENAMHI.";
-  else if (trib) river = `Ríos Piura y Chira: ninguna estación del cauce principal sobre un umbral de SENAMHI.${tribText}`;
-  else if (all.filter(hasThresholds).every((s) => isLive(s, data))) {
-    river = "Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI.";
-    if (upstreamQuiet(by, data)) [bajo, river] = ["", "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI."];
-  } else {
-    const n = all.filter((s) => hasThresholds(s) && !isLive(s, data)).length;
-    river = `Ríos Piura y Chira: ninguna estación con dato reciente sobre un umbral de SENAMHI; ${n} sin dato reciente.`;
-  }
-  const gen = data.generated_at_utc;
-  const lastIso = all.filter((s) => s.value !== null && s.time_local).map((s) => s.time_local)
-    .sort((a, b) => new Date(a) - new Date(b)).pop();
-  let time;
-  // Con la actualización vieja, el recuadro de arriba ya dice «Datos desactualizados»: aquí, solo la hora.
-  if (isStale(gen, data)) time = `Última actualización ${atTime(gen)}, hora de Perú.`;
-  else if (all.some((s) => isLive(s, data))) time = `Actualizado ${atTime(gen)}, hora de Perú.`;
-  else if (lastIso) time = `Actualizado ${atTime(gen)}, hora de Perú, pero el último dato de SENAMHI es ${atTime(lastIso).replace(/^a las/, "de las").replace(/^el /, "del ")}.`;
-  else time = `Actualizado ${atTime(gen)}, hora de Perú, pero SENAMHI no tiene datos de estos ríos en las últimas 72 horas.`;
-  return { bajo, river, time };
-}
+// headline (las reglas del titular) está en comun.js: la usa también Gráficos por río (D60).
 
 // Titular en el h1 del panel (id="contenido", destino de «Ir al contenido»). Solo se reescribe si cambió. El
 // paréntesis de la llegada («(estimación del observatorio: …)») va sin negrita: es la base, no la noticia.

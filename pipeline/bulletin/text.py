@@ -1,7 +1,7 @@
 """Boletín en texto plano para WhatsApp (acordado con Luis línea por línea el 13-dic-2026).
 
 Encabezado con el día y la hora del dato de la ciudad; un veredicto en negrita que sale de las mismas reglas que el
-titular de la portada (headline en site/js/principal.js, portado aquí), para que el sitio y el boletín no se
+titular de la portada (headline en site/js/comun.js, portado aquí), para que el sitio y el boletín no se
 contradigan; un bloque por río (el Piura con lo que viene de aguas arriba y el Bajo Piura; el Chira); la lluvia; y
 un pie de tres líneas. Las dos primeras líneas se entienden solas, porque son las que muestra la vista previa de
 WhatsApp.
@@ -303,7 +303,7 @@ def flat_note(s: StationState, now: datetime) -> str:
     return text
 
 
-# ---------- Titular de la portada, portado (headline en site/js/principal.js, D52) ----------
+# ---------- Titular de la portada, portado (headline en site/js/comun.js, D52) ----------
 # Mismas reglas y mismas frases que el sitio, para que el veredicto del boletín no contradiga a la portada. Si se
 # cambia una, hay que cambiar la otra: lo comprueba tests/test_paridad_js.py con los escenarios del titular.
 

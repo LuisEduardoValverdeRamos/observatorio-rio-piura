@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_serializer
 
 Variable = Literal["flow", "level", "rain", "volume"]
 Quality = Literal["ok", "stale", "missing", "suspect"]
@@ -68,6 +68,72 @@ class RainStationConfig(BaseModel):
     basin: str
     lat: float
     lon: float
+
+
+class PlaceRainStation(BaseModel):
+    """Estación de lluvia de un lugar de «Mi zona». scope: «distrito» si está en el distrito; «zona», si es de su zona
+    de rain_zones.yml. km: distancia en línea recta al punto del lugar (cálculo propio)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: str
+    name: str
+    network: Literal["horaria", "diaria"]
+    scope: Literal["distrito", "zona"]
+    km: float
+    senamhi_district: str | None = None
+    same_as: str | None = Field(None, description="Código de otra estación del mismo sitio: no contar dos veces su lluvia.")
+
+
+class PlaceRavine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    fact: str
+    source: str
+
+
+class PlaceINEI(BaseModel):
+    """Registro de INEI del lugar: la capital del distrito o el centro poblado (capa ig_centropoblado)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    code: str = Field(pattern=r"^\d{10}$")
+
+
+class Place(BaseModel):
+    """Un lugar de «Mi zona» (pipeline/config/places.json, D61). sources: la fuente de cada campo."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    name: str
+    kind: Literal["distrito", "centro poblado"]
+    district: str
+    province: str
+    ubigeo: str = Field(pattern=r"^20\d{4}$", description="Ubigeo de INEI del distrito (el del lugar o el que lo contiene).")
+    aliases: list[str] = []
+    inei: PlaceINEI
+    rain_zone: str | None
+    river_station: str | None
+    upstream: list[str] = []
+    reservoir: str | None = None
+    pechp: list[str] = []
+    rain_stations: list[PlaceRainStation] = []
+    ravines: list[PlaceRavine] = []
+    impacts_anchor: str | None = None
+    bajo_piura_card: bool = False
+    lat: float = Field(ge=-6.4, le=-4.0)
+    lon: float = Field(ge=-81.4, le=-79.1)
+    sources: dict[str, str]
+
+
+class PlacesConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    note: str
+    places: list[Place]
 
 
 class Config(BaseModel):
@@ -256,6 +322,14 @@ class HydroWarning(BaseModel):
     source: str
 
 
+class WarningMap(BaseModel):
+    """Un mapa de un aviso meteorológico de SENAMHI: un día de calendario, de 00:00 a 23:59 en Lima."""
+
+    number: int = Field(description="Número del mapa dentro del aviso (1 = primer día).")
+    date: str | None = Field(None, description="Día del mapa (AAAA-MM-DD, Lima); None si SENAMHI no lo dio legible.")
+    viewparams: str | None = Field(None, description="Parámetro de la capa g_aviso:view_aviso, como «qry:519_2_2026».")
+
+
 class WeatherWarning(BaseModel):
     id: int
     number: int | None
@@ -269,10 +343,13 @@ class WeatherWarning(BaseModel):
     points: list[str]
     status: str = "Vigente"
     source: str
+    # Mapas del aviso, uno por día (D61). Los latest.json anteriores al 15-dic-2026 no los traen.
+    maps: list[WarningMap] = []
 
 
 class RavineZone(BaseModel):
-    """Una zona del aviso de activación de quebradas de SENAMHI: el centro de su polígono (de 1 a 2 km)."""
+    """Una zona del aviso de activación de quebradas de SENAMHI: el centro de su polígono (la mitad mide menos de 2 km)
+    y, si es grande, su contorno simplificado (D60)."""
 
     lat: float
     lon: float
@@ -280,6 +357,19 @@ class RavineZone(BaseModel):
     province: str
     district: str
     city_or_lower: bool = Field(description="En la ciudad de Piura o el Bajo Piura (zona ciudad-bajo-piura de rain_zones.yml).")
+    outline: list[list[float]] | None = Field(
+        default=None,
+        description="Solo en las zonas de más de 3 km de lado: el anillo exterior simplificado, [[lon, lat], …], con 3 "
+        "decimales y sin repetir el primer punto al final (transform/ravines.py).",
+    )
+
+    @model_serializer(mode="wrap")
+    def _without_empty_outline(self, handler):
+        """Las zonas chicas no llevan «outline» en latest.json (ni como null): son la mayoría y no pesan de más."""
+        data = handler(self)
+        if isinstance(data, dict) and data.get("outline") is None:
+            data.pop("outline", None)
+        return data
 
 
 class RavineLevelText(BaseModel):
@@ -297,6 +387,60 @@ class RavineWarnings(BaseModel):
     texts: list[RavineLevelText]
     source: str
     fetched_at_utc: datetime
+
+
+class RainMapDistrict(BaseModel):
+    """Un distrito en un mapa de aviso de lluvias (D61): su nivel, la fracción de su área bajo cada nivel y los puntos
+    de muestreo en orden, comprimidos como pares [nivel, cantidad]."""
+
+    level: int = Field(description="El nivel más alto que cubre al menos el 1 % del área (0: ninguno).")
+    shares: dict[str, float] = Field(description="Fracción del área bajo cada nivel (2 a 4), como {\"4\": 0.79}.")
+    cells: list[tuple[int, int]] = Field(description="Nivel de cada punto de muestreo, en tramos [nivel, cantidad].")
+
+
+class RainMapArea(BaseModel):
+    """Lo calculado con un mapa de un aviso de lluvias (data/avisos/lluvia/{año}_{aviso}_{mapa}.json, D61). No guarda
+    la geometría de SENAMHI ni el usuario del analista (respons)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    viewparams: str
+    year: int
+    warning: int
+    map: int
+    date: str | None = Field(description="Día del mapa (AAAA-MM-DD, Lima), de fech_ini; si no hay polígonos, el de la API.")
+    issued: str | None = Field(description="Fecha de emisión (fecha_emi).")
+    grid: str = Field(description="Huella de los distritos y lugares con que se calculó; si cambian, se recalcula.")
+    empty_answers: int = Field(0, description="Respuestas vacías seguidas: una vacía se confirma con una segunda.")
+    polygons: dict[str, int] = Field(description="Polígonos de nivel 2 a 4 que trajo la consulta, por nivel.")
+    districts: dict[str, RainMapDistrict] = Field(description="Por ubigeo, los distritos con algún punto de nivel 2 o más.")
+    places: dict[str, int] = Field(description="Por id de places.json, los lugares con nivel 2 o más en su punto.")
+    source: str
+    fetched_at_utc: datetime
+
+
+class RainAreaWarning(BaseModel):
+    number: int
+    title: str
+    level: int | None = Field(description="Nivel del aviso según SENAMHI (el más alto del aviso), no el de Piura.")
+
+
+class RainDistrictLevel(BaseModel):
+    level: int
+    share: float = Field(description="Fracción del área del distrito bajo ese nivel.")
+
+
+class RainWarningDay(BaseModel):
+    """Avisos de lluvias de SENAMHI de un día, por distrito de Piura y por lugar (D61)."""
+
+    date: str
+    warnings: list[RainAreaWarning]
+    districts: dict[str, RainDistrictLevel] = Field(description="Por ubigeo, solo los distritos con nivel 2 o más.")
+    places: dict[str, int] = Field(description="Por id de places.json, nivel en el punto del lugar; solo 2 o más.")
+    pending: list[int] = Field(
+        default_factory=list,
+        description="Avisos cuyo mapa de ese día todavía no se tiene: la consulta falló o vino vacía una sola vez.",
+    )
 
 
 class SourceStatus(BaseModel):
@@ -422,6 +566,8 @@ class Latest(BaseModel):
     ravine_warnings: RavineWarnings | None = None
     ravine_warnings_unconfirmed: bool = False
     ravine_warnings_confirmed_utc: datetime | None = None
+    # Nivel de los avisos de lluvias por distrito y lugar, de hoy en adelante (D61). None: nunca se calculó.
+    rain_warning_areas: list[RainWarningDay] | None = None
     sources: list[SourceStatus]
     contacts: list[Contact] = []
     actions: list[Action] = []

@@ -508,6 +508,192 @@ Luis pidió quebradas en el bloque de lluvia con una propuesta propia: una pági
   - Una capa de cuencas ciegas: la ANIN contó 730, pero no hay mapa público.
   - Probar en un teléfono el toque en el mapa.
 
+**D60. Paquete de diseño, fase A: contenedor y cabecera comunes, sin columnas muertas, mapas ajustados, Lluvia y Quebradas (15-dic-2026).**
+Luis pidió un paquete de 19 puntos. Esta fase hace los puntos 15 a 18 (diseño general) y 1 a 9 (Lluvia y Quebradas); «Mi zona» (10 a 14) va aparte. Se trabajó en la rama `paquete` (worktree `C:\60_wt\paquete`), sin consultar SENAMHI: el aviso de quebradas se probó con dos respuestas guardadas (15-dic, 7 zonas; 13-dic, 249) y con copias de `latest.json` con la fuente caída.
+- **Contenedor (punto 16).** Todas las páginas salvo la portada usan `.page .wrap`: 1 200 px y, desde una ventana de 1 440 px, 1 360 px, centrado y con los mismos márgenes (16 px en el celular, 32 desde 720). Salen los 820 px de las páginas de lectura y la fórmula de Bajo Piura (D58), que crecía de 1 080 a 1 360 según el alto de la pantalla: en una ventana de 1440 × 900 medía 1 080. El texto no pasa de unos 70 caracteres por línea: párrafos y listas con `--measure: 32em`. Se midió en el navegador: la línea más larga tiene 71 caracteres (con 37em eran 82). Los avisos y las notas se angostan a su texto.
+- **Bajo Piura (puntos 16 y 17).** El mapa sigue ajustado al alto de la pantalla (D58) y ahora va centrado en su columna. A 1440 × 900 mide 403 × 700 px en un contenedor de 1 360, con aire a los lados. No se tocó el esquema (viewBox, tarjetas, rótulos).
+- **Cabecera (punto 18).** Ruta, título, veredicto por reglas y, si los hay, avisos o botones, con 16 px entre uno y otro (`.page-head`, `.page-verdict`).
+  - Avisos usa su resumen de dos líneas (`avisosLines`).
+  - Gráficos por río usa el titular de la portada sin la hora: `headline` pasa de principal.js a comun.js.
+  - En Bajo Piura y Quebradas el veredicto abre el riel, justo debajo del título. Subirlo a lo ancho bajaba el mapa de Bajo Piura unos 100 px y lo sacaba de la primera pantalla (D58).
+  - Ninguna página tenía botones de acción en la cabecera; no se agregaron.
+- **Sin columnas muertas (punto 15).** `stickShorter` (comun.js): en la computadora, la más corta de dos columnas acompaña el desplazamiento si cabe en la pantalla.
+  - Lo usan Lluvia (mapa o lista), Quebradas (riel, o mapa y lista), Bajo Piura (antes solo el riel) y Avisos (ríos o lluvia).
+  - Lo que seguía en el riel de Quebradas (lluvia medida, preguntas, enlaces) y lo plegado de Lluvia van debajo, a lo ancho.
+  - Cómo funciona el río, desde 1 100 px: cada esquema va a la derecha de las secciones que explica y las acompaña al bajar; las fuentes, en dos columnas.
+  - Qué pasó en cada zona, desde 1 100 px: el índice de zonas va a la derecha.
+- **Mapas (punto 17).**
+  - Lluvia. El «Todo» deja el 8 % de margen de cada lado: un cuarto del mapa era margen. El recuadro es el de las estaciones y los pueblos (`ALL_PAD = 0` en `temporada_lluvia.py`, `rain_zones.yml`). El mapa pone 16 px más medio ícono de margen (`fitFrame`) y mide hasta el 85 % del alto de la ventana, sin desplazamiento propio; si no cabe, se angosta y va centrado. Los números y los nombres quedan a 16 px o más del borde.
+  - Cuánto contexto queda: el mar es el 7 % del recuadro (antes, 12 %). La tierra a más de 30 km de una estación o un pueblo, otro 14 %: el departamento va en diagonal y las estaciones no llenan un rectángulo. Recortar más dejaría estaciones afuera.
+  - Quebradas usa el mismo encuadre, agrandado si un pueblo o una zona quedan afuera: Talara, al oeste, y el 13-dic las zonas del sur de Huarmaca.
+  - Esquemas de rio.html: 18 unidades de margen alrededor del dibujo (el del río Piura tocaba el borde izquierdo) y hasta el 85 % del alto.
+  - El mapa de la portada no cambia.
+- **Lluvia (puntos 1 a 5).**
+  - Orden: veredicto, avisos, el mapa con su lista, «Por zona» y, plegados al final, «¿Cómo se lee el mapa?» y «¿Dónde se mide la lluvia?». Cambia el orden de D56, a pedido de Luis. Sale «En resumen»: lo dice el veredicto.
+  - Veredicto, con las reglas que ya había:
+    - «Ahora: …», con la regla de 3 horas y la intensidad de AEMET;
+    - «Ayer: máximo {mm} en {estación}», con la calificación de SENAMHI y, como pide D54, lo de la ciudad y el Bajo Piura;
+    - en negrita, el aviso de lluvias que rige (`rainInForce`: nivel fuerte o más, para el Piura).
+  - Botones: «Total del día · ayer, 14 dic» y «Última hora · 16:00» (`relDay`, hora de Lima).
+  - Buscador: la caja «Toque una estación…» pasa a ser un campo que filtra el mapa y la lista por el nombre de la estación o de su distrito, sin tildes. La ficha aparece al elegir una estación.
+  - Sin lluvia en ninguna estación con dato: «Sin lluvia en la última hora en estas 8 estaciones», sobre el mar, abajo a la izquierda. También con el total del día.
+  - `lluvia.html#zona={id}` (los id de `rain_zones.yml`) abre el mapa en esa zona y lo pone a la vista, también con la página abierta.
+- **Quebradas (puntos 6 a 9).**
+  - Estados (`ravineState`, comun.js), con la fuente `senamhi_wfs_quebradas` de `sources`:
+    - (a) «Sin aviso de activación de quebradas vigente · consultado a las {hora}», si respondió sin zonas o si el aviso venció; debajo dice cuál venció;
+    - (b) «No pudimos consultar el aviso de quebradas desde las {hora}», con la hora de su último éxito, si falló;
+    - si con la falla queda un aviso guardado vigente, se muestra con esa advertencia.
+  - Un latest.json sin la fuente (anterior a D59) cuenta como (b), sin hora. El pipeline ya distinguía los casos (`ok` y `last_success_utc`): solo se agregó un test.
+  - Veredicto en un solo bloque: el estado, el aviso de lluvias, la cita literal de INDECI (actions.yml, Nota de Prensa N.° 219-2026) y la nota fija de D59. La frase que propuso Luis («Nunca cruce un cauce con agua, a pie ni en vehículo») es una paráfrasis: no va entre comillas ni atribuida a INDECI. Con zonas, el bloque lleva el color y la etiqueta del nivel mayor.
+  - Sin zonas: «Sin zonas con aviso en este momento» sobre el mapa y la leyenda atenuada. Con la fuente caída, «No pudimos consultar el aviso: el mapa no muestra zonas». Con zonas, la leyenda dice cuántas hay de cada nivel (sale la tarjeta del conteo).
+  - Tooltip de cada zona, con el nivel, el distrito, el texto de SENAMHI y la vigencia. Sigue al mouse; un toque o un clic lo fija y abre la ficha del distrito. Con el teclado, la lista abre la misma ficha, que ahora dice la vigencia, y el foco vuelve a la fila (antes se perdía al redibujar la lista).
+  - Contornos (decisión de Luis, «figuras + polígono grande»): las zonas de más de 3 km de lado en su rectángulo envolvente llevan en latest.json el campo `outline`. Es el anillo exterior simplificado con Douglas-Peucker en Python puro: tolerancia de 0,003° (unos 330 m, menos de 1,5 px en el mapa), 3 decimales y sin repetir el primer punto. En un MultiPolygon va la parte mayor; el 13-dic ninguna zona de Piura tenía más de una. Se dibujan debajo de las figuras, con relleno tenue y borde del color del nivel; la figura sigue diciendo el nivel. Las zonas chicas no llevan el campo, ni como null.
+  - Peso de los contornos: con las 249 zonas del 13-dic, 110 contornos y 7,8 KB comprimidos más en latest.json (24,0 contra 16,2 KB).
+- **Peso de la carga inicial (gzip -9).**
+  - lluvia.html: 151,2 KB (antes 144,2).
+  - quebradas.html: 136,8 KB (antes 128,6); 147,0 KB con las 249 zonas del 13-dic y sus contornos.
+  - Portada: 158,1 KB (antes 154,5). bajo-piura.html: 144,9 KB (antes 139,9).
+  - comun.js pasa de 21,6 a 24,4 KB: `headline`, `fitFrame`, los estados de quebradas y `stickShorter`.
+- **Verificación.**
+  - Tests: Python 243 (antes 239) y JavaScript 175 (antes 160).
+  - Capturas a 360, 1366 y 1920 px, en claro y en oscuro: Lluvia, y Quebradas con zonas, sin zonas y con la fuente caída. Simulación con las 249 zonas del 13-dic: mouse, toque y teclado. Bajo Piura a 1440.
+  - Sin desplazamiento horizontal ni errores de consola.
+- **Para que Luis confirme.**
+  - En Bajo Piura y Quebradas, el veredicto en el riel, debajo del título, y no a lo ancho.
+  - El mapa de Bajo Piura centrado en su columna, con aire a los dos lados en pantallas anchas. La otra opción es pegarlo al riel, como en D58.
+  - En el veredicto de Lluvia, lo de la ciudad y el Bajo Piura («en la ciudad y el Bajo Piura no llovió»), que no estaba en el patrón pedido; viene de D54.
+  - El rótulo «sin lluvia» también en el total del día.
+  - El umbral de 3 km y la tolerancia de 0,003° de los contornos.
+- **Pendiente.**
+  - La capa «Quebradas» de la portada sigue solo con las figuras. Los contornos piden una capa GeoJSON en MapLibre y, en el mapa liviano, trazados que sigan el zoom.
+  - `data/schema.md` no describe `outline` (desde esta rama no se hacen commits de `data/`). Falta agregar: «`outline`: solo en las zonas de más de 3 km de lado, el anillo exterior simplificado ([[lon, lat], …], 3 decimales, sin repetir el primer punto)».
+  - Probar el tooltip con un dedo en un teléfono real y con lector de pantalla.
+
+**D61. «Mi zona», parte del pipeline: nivel de los avisos de lluvias de SENAMHI por distrito y por lugar (15-dic-2026).**
+Luis aprobó «Mi zona»: la persona busca su distrito o su centro poblado y ve el estado de su río, su lluvia y los avisos vigentes que incluyen su distrito. Hasta ahora el sitio solo sabía si un aviso de lluvias regía en tres puntos (Catacaos, Chulucanas y Sullana). Esta entrada cubre el pipeline: los datos y la configuración. La página y el buscador van aparte. La base es una investigación previa del mismo día: límites de INEI, método de cruce comparado en 7 días de avisos, código de Alertas FEN y borrador de lugares.
+- **Decisiones de Luis (15-dic).**
+  1. El nivel de un distrito es el más alto que cubre al menos el 1 % de su área. Es un umbral del observatorio, no de SENAMHI, y se dice así. Se guarda también la fracción del área bajo cada nivel.
+  2. Si un aviso es «ACTUALIZACIÓN DEL AVISO N», el N se descarta en los días que cubre la actualización. SENAMHI retira el N de su lista, aunque la API por ubicación lo siga dando como vigente (el 515 el 15-dic).
+  3. Lluvia y quebradas, por separado: las quebradas siguen en `ravine_warnings` (D59).
+  4. A la zona `bajo-chira` de `rain_zones.yml` se suman Bellavista, Salitral, Miguel Checa y Arenal. Paita queda fuera.
+  5. El río de referencia de Morropón es Salitral (47E067B6).
+  6. Pedregal Grande usa el punto del mapa del sitio (`analysis/mapa/geometria.json`), no «Nuevo Pedregal» de INEI.
+- **Configuración.**
+  - `pipeline/config/distritos_piura.geojson`: los 65 distritos de INEI («Límite distrital, actualizado al 2023»), simplificados a 0,002° sin huecos ni solapes (83 KB). El encabezado dice «Fuente: INEI» y cómo se procesaron. INEI no declara licencia: se cita la fuente. Son límites censales referenciales, no los legales.
+  - `pipeline/config/places.json`: 38 lugares (32 distritos y 6 centros poblados del Bajo Piura), con la fuente de cada campo en `sources`. Sale del borrador de la investigación, sin los campos de control (distancia al río, «dentro del polígono», notas). Los centros poblados llevan el ubigeo de su distrito. El reservorio va con el nombre que usa `latest.json`.
+  - Las claves van en inglés, como en el resto de `config/` y en `latest.json` (el borrador las tenía en castellano). Lo mismo en el GeoJSON: `ubigeo`, `id`, `name`, `name_inei` y `province`.
+  - El esquema lo valida `PlacesConfig` (`pipeline/models.py`). Un test comprueba las referencias (estaciones, zonas, reservorios, anclas de impactos) y que cada lugar caiga en el polígono de su distrito: caen los 38, sin excepciones.
+  - `rain_zones.yml`: los cuatro distritos de la decisión 4. Hoy no cambia la página de Lluvia: de las estaciones de la temporada (`rain_geo.json`, 27-nov a 12-dic), las únicas de esos distritos son las dos del Salitral de Morropón, que entran en `piura-alto` por código. Ojo: SENAMHI publica solo el nombre del distrito, y hay dos Salitral. Una estación nueva del Salitral de Morropón que no esté en esa lista caería en el Bajo Chira (nota en el YAML y test).
+- **Fuente.** Capa `g_aviso:view_aviso` del GeoServer de SENAMHI. Cada mapa (un día del aviso) se pide con su `viewparams`, solo los niveles 2 a 4 y solo los polígonos que tocan Piura (`senamhi_wfs.rain_warning_map`; consulta exacta en `docs/fuentes-datos-rio-piura.md` §4). `viewparams` viene en la API de avisos (`maps[]`). Ahora `WeatherWarning` guarda sus mapas (`maps`: número, día en Lima y `viewparams`), tanto de la consulta por punto como del detalle de los avisos próximos. No se sabe si la lista nacional trae `maps[]`: el pipeline no la usa para eso.
+- **Cruce** (`pipeline/transform/rain_districts.py`, Python puro).
+  - Cada distrito se muestrea con una rejilla de centros de celdas cuadradas: al menos 400 puntos por distrito (de 475 a 499; 31 292 en total), más fina en los distritos chicos.
+  - Cada anillo reparte sus lados en franjas horizontales: un punto solo mira los lados de su franja. Contra el punto en polígono ingenuo de la investigación: 0 diferencias en 18 000 pruebas.
+  - Por distrito, la fracción del área bajo cada nivel y el nivel según la decisión 1. Por lugar, el nivel en su punto.
+  - La caché guarda el nivel de cada punto en orden (tramos `[nivel, cantidad]`). Así, si dos avisos distintos cubren el mismo día, se toma en cada punto el más alto, sin volver a bajar nada.
+  - **Tiempo**, medido en el laptop con el mapa 2 del aviso 519 (3 polígonos, 11 537 vértices): 0,08 s para armar la grilla (una vez por corrida, solo si hay un mapa nuevo) y 0,06 s por mapa. Memoria pico: unos 6 MB.
+  - Con ese mapa, los 65 distritos quedan en nivel 4; Sechura, con 40 % en nivel 4 y 60 % en nivel 3. El Carmen de la Frontera tiene una astilla de nivel 2 de 0,8 %, que la regla del 1 % deja fuera.
+- **Caché y consultas.**
+  - Cada mapa se baja una sola vez. Lo calculado queda en `data/avisos/lluvia/{año}_{aviso}_{mapa}.json`, de unos 5,6 KB, sin la geometría ni `respons` (`data/schema.md` §3).
+  - Solo se piden los mapas de ayer en adelante. Ayer, como margen: el formato de `maps[].date` no se ve desde el 28-nov y un día corrido dejaría fuera el mapa de hoy. El día que cuenta es el de `fech_ini` en la capa.
+  - Los mapas de un aviso reemplazado por una actualización no se piden.
+  - Un mapa que falla se pide de nuevo en la corrida siguiente. Uno que vuelve sin polígonos, también: se acepta con dos respuestas vacías seguidas, como «no hay avisos» en D53. Nunca más de una consulta por mapa por corrida.
+  - Si cambian los distritos, los puntos de los lugares o el muestreo, cambia la huella de la grilla y el mapa se vuelve a pedir una vez.
+  - **Cuántas consultas por hora:** 0 en una hora sin aviso nuevo. 3 o 4 en la hora en que sale un aviso de lluvias, una por día del aviso; una más por cada mapa que vuelva vacío. En diciembre salió un aviso de lluvias cada 2 o 3 días (501, 506, 510, 515, 519 y 520): unas 1,5 consultas al día, menos de 0,1 por hora en promedio. Como comparación, Alertas FEN hace de 170 a 215 consultas al día al mismo servidor (cálculo de la investigación sobre su código).
+- **En `latest.json`: `rain_warning_areas`.** Va un elemento por día, de hoy en adelante, con algún aviso de lluvias con mapa. Cada día trae `date`; `warnings` (los avisos que cuentan, ya sin los reemplazados); `districts` (por ubigeo, `{level, share}`, solo con nivel 2 o más); `places` (por id, solo con nivel 2 o más); y `pending`. Con el aviso 519 (el mapa 2 real en sus tres días) pesa 8,7 KB, 0,8 KB comprimido. `latest.json` pasa de 14,4 a 15,1 KB comprimidos.
+- **Si la fuente falla.** No se usó `hold_warnings` tal cual.
+  - Esa regla protege una lista que vuelve vacía, y la lista de avisos ya pasa por ella (`weather_warnings`). Lo que puede fallar aquí es bajar un mapa.
+  - Por eso la regla es por mapa y por día. Un aviso cuyo mapa del día no se pudo bajar, o vino vacío una sola vez, queda en `pending`. El día se calcula con los mapas que sí hay. Si no hay ninguno y la corrida anterior tenía ese día, se conserva el de la corrida anterior, con `pending`. Si no, `districts` va vacío: la página no debe leerlo como «sin aviso».
+  - No hay límite de 6 horas: el día conservado sigue mientras SENAMHI liste el aviso y el día no haya pasado, siempre marcado.
+  - Un error inesperado en todo el cálculo conserva los días de la corrida anterior de hoy en adelante (`run.safely`). Sin conexión (`--offline`) se usa solo la caché.
+- **Fuentes y actualización.** `senamhi_wfs_avisos_lluvia`, «SENAMHI: avisos de lluvia por distrito», con un detalle como «3 mapas del aviso 519: 1 consultado, 2 en caché».
+- **Tests.** Python 270 (antes 239), con el mapa real recortado a 31 KB en `tests/fixtures/aviso_lluvia_519_2.json`, sin `respons`. JavaScript 160, sin cambios.
+- **Para que Luis confirme.**
+  - El `level` de cada aviso en `warnings` es el de SENAMHI: el más alto del aviso en todo el país, como en `weather_warnings`, no el de Piura.
+  - `latest.json` lleva por distrito solo el nivel y su fracción. La fracción de cada nivel queda en la caché. Para decir «nivel 4 en el 38 %; en el resto, nivel 3», habría que llevar también `shares`: con el aviso 519, unos 0,1 KB comprimidos más.
+  - Un día con aviso de lluvias pero sin distritos de nivel 2 o más se lista igual, con `districts` vacío.
+  - Las claves en inglés de `places.json` y del GeoJSON.
+  - Paita queda sin zona ni río de referencia. Su lista de estaciones de lluvia queda vacía, como en el borrador.
+- **Pendiente.**
+  - Un aviso de lluvias vigente que alcance Piura sin tocar los tres puntos de consulta no se ve. `complete_with_national` solo agrega los próximos. Con una respuesta real, ver si conviene pedir también el detalle de los vigentes, guardándolo para no repetir la consulta.
+  - Confirmar con una respuesta real que la API sigue dando `maps[].wmsParameters.viewparams` (el dato es del 28-nov) y el formato de `maps[].date`. Si falta, el detalle de la fuente lo dice («la API no dio mapas del aviso N»).
+  - Confirmar que un mapa no cambia después de emitido: bajarlo dos veces, con horas de diferencia. Si cambia, revisar cada mapa vigente una vez al día (de 3 a 6 consultas más al día).
+  - Averiguar qué es `cod_even` = 13 y cuál es la licencia de los límites de INEI.
+  - La página «Mi zona» y el buscador.
+  - La primera consulta real a `g_aviso` desde el pipeline: no se corrió en línea en esta rama.
+
+**D62. «Mi zona»: la vista de cada lugar, el buscador y la capa de distritos (15 y 16-dic-2026).**
+Puntos 10 a 14 del paquete (D60), sobre los datos de D61. Luis aprobó la maqueta el 15-dic, junto con las seis decisiones de D61. Un agente la construyó esa noche en la rama `paquete`, pero la sesión se cerró antes de probarla en el navegador, de escribir sus tests y su documentación, y quedó sin commit. Se terminó el 16-dic. Se probó con cuatro juegos de datos armados sin consultar SENAMHI: el mapa real del aviso 519, niveles mixtos por provincia, el mapa de hoy pendiente y un `latest.json` anterior a D61. Se corrigieron seis detalles, se agregaron los tests y una revisión independiente encontró catorce problemas más, corregidos salvo uno.
+- **Datos en el sitio (punto 10).** `build_site.write_places`:
+  - el índice del buscador va dentro de todas las páginas (`<script type="application/json" id="lugares">`): de los 38 lugares, solo id, nombre, tipo, distrito, provincia y alias. Pesa 0,9 KB comprimido;
+  - `mi-zona.html` lleva `#mz-cfg`: la vista de cada lugar (sin `sources`, `inei`, `pechp` ni `reservoir`), los títulos de las zonas de lluvia, los hechos de `bajo_pueblos.yml`, la proyección del mapa de la portada, «Escribir al autor» y el enlace a `docs/quebradas.md`;
+  - la geometría de los 65 distritos va aparte, en `geo/distritos.json` (solo ubigeo, nombre y provincia; 18,6 KB comprimidos). Se pide al abrir Mi zona o al encender la capa de distritos. `sw.js` la guarda: funciona sin conexión si se abrió antes. `cuencas.json` sigue sin guardarse;
+  - `json_script` escapa «</» para que ningún dato cierre su `<script>`.
+- **Buscador (punto 11).** En `ui.js`:
+  - `searchFold` ignora tildes, mayúsculas y signos (la ñ cuenta como n);
+  - `searchPlaces` ordena así: lo que empieza como lo escrito (el nombre antes que un alias), lo que tiene una palabra que empieza así, lo que lo contiene y, al final, los centros poblados de un distrito que empieza así. A igual parecido, los distritos van antes que los centros poblados;
+  - es un combobox WAI-ARIA 1.2 (flechas, Enter, Escape y Tab), con un aviso de cuántos lugares coinciden para lectores de pantalla. Sin coincidencias, dice cuántos lugares tiene el observatorio y propone probar con el distrito. Sin geolocalización.
+  - En la barra es un campo desde 1 100 px. Con menos ancho, una lupa lo abre debajo de la barra. Bajo 480 px, la guía de uso pasa al menú para dejar lugar a la lupa.
+  - En la portada va arriba del panel: «¿Cómo está mi zona?». En el celular, al tocarlo, la hoja sube entera.
+- **Vista `mi-zona.html#lugar={id}` (punto 12).** Es una sola plantilla, que cambia con `hashchange`. Un id que no existe muestra el buscador y un mensaje. Lleva la cabecera de D60: ruta, título, descripción (tipo, provincia y zona de lluvia), veredicto y botones.
+  - **Veredicto.** La ciudad y el Bajo Piura (estación de referencia Puente Eguiguren) usan el de Bajo Piura (`bajoVerdict`, D58), con el aviso de lluvias de su distrito. Los demás lugares dicen el estado de su estación y, en negrita, el aviso de su distrito. Paita no tiene estación de referencia, y lo dice. Lo que no se sabe va en una oración aparte, nunca como «no hay aviso»: un `latest.json` anterior a D61, el mapa de hoy pendiente o un aviso sin mapa por distrito.
+  - **El río.** `stationCard` (pasa a `comun.js`), con lo que la estación es para el lugar: el Bajo Piura no tiene estación; en el Bajo Chira, el lugar queda aguas arriba de Amotape o junto a la estación o aguas abajo. Un test comprueba que la lista `CHIRA_ABOVE` coincida con lo que dice `places.json`. Debajo, lo que viene de aguas arriba (`upstreamCard`).
+  - **Lluvia.** La última hora, solo si el lugar tiene una estación horaria; si no, lo dice, sin mostrar un cero. Después, la lluvia de ayer en la primera de sus estaciones diarias con dato, con la distancia si queda fuera del distrito y la calificación de SENAMHI. Enlace a `lluvia.html#zona=`.
+  - **Avisos.** El de lluvias por distrito: el nivel de hoy, «en el 79 % del distrito» si no lo cubre entero, los días que vienen, el color del nivel y cómo se calcula. El aviso de ríos de su estación. Las quebradas de su distrito, comparando distrito y provincia (hay dos Bellavista), con la nota fija de D59 en la ciudad y el Bajo Piura.
+  - **Qué pasó aquí.** Los hechos de `bajo_pueblos.yml`, las quebradas de `places.json` con su fuente y el enlace a `impactos.html`. Sin registro, invita a escribir al autor.
+  - **Mapa chico (SVG).** Los distritos de INEI con el del lugar resaltado, las estaciones con el color de su estado y nombres que no se pisan (`placeLabels`).
+- **WhatsApp (punto 13).** `placeShareText` arma el mensaje: veredicto, estación, aguas arriba, lluvia de ayer, el aviso de lluvias por día, las quebradas si hay zonas, los teléfonos, que no es una fuente oficial y el enlace `mi-zona.html#lugar={id}`. La página muestra cómo sale y tiene «Copiar texto» (`bindShare` acepta un texto propio).
+- **Capa de la portada (punto 14).** «Lluvia: aviso por distrito», apagada al inicio; el sitio recuerda la elección.
+  - Los distritos de INEI se rellenan con el color del nivel de hoy: 2 amarillo, 3 naranja y 4 rojo. La leyenda escribe cada nivel con su nombre.
+  - El tooltip dice el distrito, su nivel y «Toque para ver su zona». Los 33 distritos que no están en `places.json` dicen «Todavía no tiene vista en Mi zona».
+  - Funciona en el mapa liviano (SVG) y en MapLibre (fuente GeoJSON y capa `fill`). Va aparte de la capa de quebradas (D61, decisión 3). El caudal sigue solo en los puntos de las estaciones.
+  - De paso, la capa «Quebradas» dibuja los contornos de las zonas grandes (`outline`, D60) en los dos motores. Con eso se cierra ese pendiente de D60. `data/schema.md` ya describe `outline`.
+- **Correcciones del 16-dic**, después de verla en el navegador:
+  1. En el celular, la nota del mapa chico quedaba al final, debajo del mensaje de WhatsApp. Heredaba el orden de Bajo Piura (`.bp-credit { order: 7 }`).
+  2. El mapa chico achicaba la letra cuando las estaciones están lejos (en Sullana, unos 9 px). Ahora el tamaño se recalcula con el encuadre final, hasta que cambie menos de 2 %.
+  3. Con la estación sin dato reciente, el mensaje de WhatsApp repetía el color: «AMARILLO (amarillo, sin dato reciente)». Ahora dice «sin dato reciente; el último, 689 m³/s (amarillo), es del 15 dic, 18:00».
+  4. En un centro poblado, la línea del aviso repetía el nombre: «para Narihualá: hoy, nivel 3 (fuerte) en Narihualá».
+  5. Los hechos de quebradas enlazaban con el texto «verificado en docs/quebradas.md §3.3», que solo dice algo en el repositorio. Ahora el enlace dice «revisión de fuentes» y lleva al mismo documento.
+  6. La nota del mapa decía «el punto negro es el lugar», pero en modo oscuro ese punto es claro. Ahora dice «el nombre en negrita es el lugar».
+- **Peso de la carga inicial (gzip -9).** Se midió con el `latest.json` de hoy, más el aviso de quebradas de 249 zonas y `rain_warning_areas` del aviso 519:
+  - portada: 181,2 KB, contra 164,6 en `main` con los mismos datos (el límite es 200);
+  - `mi-zona.html`: 142,5 KB;
+  - `lluvia.html`: 170,3 KB (154,4 en `main`);
+  - `bajo-piura.html`: 162,2 KB.
+  - `geo/distritos.json` (18,6 KB) va aparte.
+- **Verificación.**
+  - Tests: Python 280 (antes 274) y JavaScript 201 (antes 175).
+  - Capturas de Mi zona: Catacaos a 360, 1366 y 1920 px, en claro y en oscuro; Sullana y Chulucanas a 1366; un id que no existe; sin `rain_warning_areas`; con el mapa de hoy pendiente.
+  - Capturas de la portada con el buscador y con la capa encendida en los dos motores; de la cabecera con el buscador abierto en el celular; de Lluvia a 1024 y 1180 px, y de Quebradas a 1366. Sin desplazamiento horizontal.
+  - Revisión independiente, el mismo día: 2 altos, 6 medios y 6 bajos. Se corrigieron todos salvo uno, que queda para Luis (abajo).
+    - **Alto 1.** La lluvia de ayer no encontraba las estaciones convencionales: en `rain_day` llevan el nombre pegado al código («P-5.1947_-79.9711_MORROPON») y en `places.json` no. Castilla y Morropón decían «sin dato», y Piura pasaba por alto Miraflores (a 2,7 km) y mostraba San Miguel (a 8,4 km). Ahora se compara con la misma clave que usa Lluvia (`rainKey`) y, si SENAMHI repite la estación, vale la de mayor lluvia.
+    - **Alto 2.** Con el mapa de hoy pendiente o sin mapa por distrito, la capa de distritos decía «no incluye distritos de Piura» y la ficha de cada distrito, «sin aviso». Ahora la línea del panel y la ficha dicen que no se sabe (`rainTodayUnknown`, comun.js).
+    - **Medios.**
+      - La tarjeta afirmaba «SENAMHI no tiene un aviso de lluvias por distrito para hoy» aunque un aviso rigiera hoy sin mapa de hoy.
+      - En la ciudad, el veredicto no nombraba el río en la ciudad cuando estaba en color. Ahora su estado va primero.
+      - Un nivel mayor en los días que vienen solo salía en la tarjeta. Ahora también va en el veredicto: «hoy rige un aviso de lluvias de nivel moderado; el 17 dic, de nivel extremo».
+      - Un centro poblado justo fuera del polígono decía «no incluye» con su distrito en nivel 4. Ahora dice «el aviso no incluye el punto de Pedregal Grande, pero sí el 60 % del distrito de Catacaos, con nivel 4 (extremo)».
+      - Si la consulta por punto de SENAMHI (Catacaos, Chulucanas y Sullana) da el aviso como vigente y el mapa por distrito no lo marca, ya no dice «no incluye»: dice que no se sabe con certeza (`pointRainWarnings`). El cruce con el mapa es del observatorio y todavía no corrió en línea (D61).
+    - **Bajos.**
+      - En WhatsApp, lo que no se sabe iba dos veces.
+      - En el celular, tocar uno de los 33 distritos sin vista no hacía nada, y el nivel solo se leía con el mouse. Ahora el toque muestra la ficha.
+      - `json_script` escapa todo «<», no solo «</».
+      - La tecla «Ir» de algunos teclados de Android envía el formulario sin un Enter: ahora también lleva al lugar.
+      - Si la estación de referencia no vino en los datos, el veredicto decía «no tiene una estación de río de referencia». Ahora dice que esta actualización no trae su dato.
+      - Con la página abierta y sin un latest.json nuevo, «hoy» y el aviso de quebradas vencido no cambiaban al pasar la medianoche. Ahora la página se vuelve a dibujar cuando avanza el reloj (`tick` de `startData`).
+    - Además, «No se pudo copiar» pedía usar «Enviar por WhatsApp», un botón que en Mi zona tiene otro nombre.
+- **Para que Luis confirme.**
+  - El texto «revisión de fuentes» en los hechos de quebradas.
+  - En la ciudad y el Bajo Piura, el veredicto completo de Bajo Piura (habla de Ñácara y Tambogrande) seguido del aviso de su distrito.
+  - Que en la capa se puedan tocar los 33 distritos que no tienen vista, aunque solo muestren su nivel.
+  - El mensaje de WhatsApp de Paita: sin estación ni lluvia, solo lleva el veredicto y los teléfonos.
+  - La lupa en el celular y la guía de uso dentro del menú, bajo 480 px.
+  - «salitral» encuentra solo el Salitral de Sullana: el de Morropón no está en `places.json`. Quien vive allí y pulsa Enter ve Amotape y el Bajo Chira. Hay que agregarlo, con sus fuentes, o avisar en el buscador.
+  - En un centro poblado, el nivel es el de su punto (D61, decisión 1), y ahora se menciona el de su distrito cuando el punto queda fuera.
+- **Pendiente.**
+  - Probar en un teléfono real el buscador con el teclado de pantalla, el toque en la capa de distritos y el mensaje en WhatsApp.
+  - La primera corrida real con `rain_warning_areas` (D61). Hasta entonces, y mientras la API de SENAMHI no dé los mapas de los avisos, Mi zona dice que no se sabe si el aviso incluye el lugar.
+  - Más lugares en `places.json`.
+
 **D63. La vigilancia también avisa si SENAMHI no responde (16-dic-2026).**
 La API de SENAMHI (servicios.senamhi.gob.pe) dejó de responder el 15-dic a las 19:20, también desde el laptop. El GeoServer (avisos, reservorios, quebradas) y el PECHP sí respondían. El laptop siguió publicando cada hora, así que `latest.json` se veía al día y la vigilancia de D53 no avisó, aunque los caudales del sitio eran de las 18:20.
 - **Regla.** `pipeline/vigilancia.py` mira dos horas del `latest.json` publicado: `generated_at_utc` y el `last_success_utc` de `senamhi_api_hydrogram` en `sources`, la misma consulta que mira `run.py` para no repetir consultas. El corte empieza en la más vieja de las dos. Siguen el umbral de 2 horas y el correo único por corte de D53.
@@ -518,3 +704,32 @@ La API de SENAMHI (servicios.senamhi.gob.pe) dejó de responder el 15-dic a las 
 - **Antecedentes.** En `data/runs.json` (28-nov al 16-dic) la API de caudales falló dos veces, cada una en una sola corrida (30-nov y 1-dic), y nunca en dos seguidas hasta el 15-dic. Con el umbral de 2 horas, ninguna de las dos habría avisado.
 - **Tests.** Python 247 (antes 239).
 - **Corrección (16-dic, 14:45).** La causa no fue SENAMHI, sino una VPN activa en el laptop: SENAMHI corta las conexiones que salen por servidores de fuera, como a GitHub (D43). Para el sitio el efecto es el mismo, así que la regla queda; el mensaje ahora pregunta primero por una VPN y pide probar desde otra red, porque con la VPN el navegador del laptop también falla.
+
+**D64. «Mi zona» sale de la portada: tablero con filtro y ficha con semáforo y gráficos (16-dic-2026).**
+Luis, al ver D62 en local: «mi zona en portada no creo que sea buena idea, mejor lo pasamos como una ventana extra post lluvia, quebradas […] y ahí que filtre y que tenga gráficos o algo super claro». Eligió quitar también el buscador de la barra, dejar el mapa de distritos solo en Mi zona y los cuatro gráficos. Vio la maqueta en local el 16-dic y pidió publicarla.
+- **Fuera de la portada y de la barra.** Sin buscador en la barra (en el celular vuelve el botón de la guía) ni en el panel de la portada, y sin la capa «Lluvia: aviso por distrito» en el mapa de la portada, liviano o MapLibre. Ninguna página lleva ya el índice de lugares (`#lugares`, unos 1,3 KB). En el menú y en el pie, Mi zona va después de Quebradas.
+- **Tablero (`mi-zona.html` sin lugar).**
+  - Filtro por nombre (el de D62: sin tildes, con alias y con los centros poblados de un distrito) y por provincia. Enter abre el primero de la lista.
+  - El mapa de los 65 distritos con el color del aviso de lluvias de hoy, con las reglas de la capa de D62: si falta un mapa, «no se sabe», nunca «sin aviso». Con una provincia elegida, se acerca a ella; en la computadora, acompaña la lista al bajar. Es una ayuda visual: no entra en el orden del teclado y la lista dice lo mismo en texto.
+  - La lista de los 38 lugares, cada uno con tres etiquetas: río, lluvia hoy y quebradas. Primero, los de aviso de lluvias más alto hoy («no se sabe» antes que «sin aviso»; a igual nivel, el lugar dentro del aviso antes que el centro poblado con solo parte de su distrito dentro); después, el peor río y las quebradas.
+- **Ficha (`mi-zona.html#lugar=…`).**
+  - Arriba, lo de D62: veredicto, WhatsApp y Qué hacer.
+  - Un semáforo de tres filas, cada una con su etiqueta y una frase. El río: su dato, la tendencia, qué es la estación para el lugar, las estaciones de aguas arriba que pasan un umbral y el aviso hidrológico de la estación. El aviso de lluvias: hoy y los días que vienen, con lo que no se sabe. Las quebradas, con la nota fija para la ciudad y el Bajo Piura.
+  - Cuatro gráficos. El río en 72 horas: SVG del ancho del recuadro, con los umbrales que caben (siempre el amarillo) y en gris si el dato es viejo. El aviso de hoy, mañana y pasado, con el nivel escrito. La lluvia del último día publicado en cada estación diaria del lugar, con la de la última hora si tiene estación horaria. La lluvia de los últimos 7 días.
+  - Debajo, Qué pasó aquí, el mapa chico y el mensaje de WhatsApp.
+  - Se quitan las tarjetas de D62 (río con aguas arriba, lluvia y avisos): lo que decían está en el semáforo, los gráficos y el mensaje.
+- **Lluvia de 7 días.** El pipeline guarda la lluvia diaria de cada día en `data/rain_days.json` (`pipeline/rain_days.py`): 14 días, por estación con la clave sin el nombre que SENAMHI pega al código y, si la repite, el mayor valor. Se sembró desde el historial de git con `pipeline/seed_rain_days.py` (del 2 al 15-dic). El gráfico usa la primera estación diaria del lugar con dato en al menos 4 de los 7 días; un día sin dato va con «–». La página lo pide solo al abrir una ficha.
+- **Una estación, varios códigos.** `places.json` repite estaciones con `same_as` (la convencional y su otro código). La lluvia de ayer y la de 7 días buscan el dato con cualquiera de los códigos; la maqueta lo buscaba con uno solo.
+- **Para que Luis confirme.**
+  - El orden de la lista: por el aviso de lluvias de hoy, no por el río.
+  - Que el gráfico de 7 días use una sola estación.
+  - Que la ficha ya no tenga las tarjetas de aguas arriba: quedan en el semáforo solo las que pasan un umbral, y todas en el mensaje de WhatsApp.
+  - La etiqueta «NIVEL n» de un centro poblado fuera del aviso pero con parte de su distrito dentro (la frase lo explica).
+- **Revisión independiente.** Encontró cuatro problemas de fondo, ya corregidos:
+  - La franja de 3 días y el mapa del tablero podían decir «sin aviso» donde no se sabe: con un aviso sin mapa por distrito o con la consulta por punto de SENAMHI que no coincide con el mapa. Ahora el mapa y su leyenda tienen «No se sabe» (rayado) y la franja dice qué aviso falta.
+  - Con un nivel hoy, se callaba que otro aviso de hoy sin mapa podía subirlo. Ahora el semáforo, la franja, el veredicto y WhatsApp dicen «el nivel puede ser mayor».
+  - Los avisos sin mapa de los días que vienen no se nombraban. Ahora van en el semáforo y en WhatsApp.
+  - Enter abría el primero de la lista (ordenada por el aviso) y no el lugar más parecido a lo escrito: «La Unión» abría Bellavista de la Unión.
+  - Además: el gráfico de 7 días termina el mismo día que la lluvia de ayer aunque el archivo se atrase; `run.py` importa el archivo de lluvia dentro de su `try`; las columnas de la lista son más anchas («NO SE SABE» y «SIN CONSULTA» se salían); los puntos de los centros poblados llevan a su ficha; la lista no se reescribe si no cambió (el foco no se pierde cada 10 minutos).
+- **Tests.** JS 211 (antes 201); Python 297 (antes 288).
+- **Pendiente.** Probarlo en un teléfono real. Que el archivo de 7 días junte días seguidos: algunos días de diciembre SENAMHI publicó la lluvia diaria con pocas estaciones.

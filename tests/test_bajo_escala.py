@@ -70,17 +70,18 @@ def test_labels_drawn_by_build_map_stay_inside_the_crop():
     assert abs(float(link.group(1)) - (x0 + 0.02 * w + 132)) < 2
 
 
-def test_wide_screens_get_a_wider_page_and_rail_only_on_this_page():
+def test_wide_screens_get_the_common_container_and_a_wider_rail():
     css = CSS.read_text(encoding="utf-8")
-    wide = re.search(r"@media \(min-width: 1440px\) \{(.*?)\n\}", css, re.S).group(1)
-    # La página crece solo lo que el mapa necesita, entre 1 080 y 1 360 px.
-    assert re.search(r"\.bp-wrap \{ max-width: clamp\(1080px, calc\(400px \+ 32px \+ \(100vh - 200px\) \* 364 / 633 \+ 64px\), 1360px\); \}", wide)
+    # El contenedor de todas las páginas (D60): 1 200 px y 1 360 desde una ventana de 1 440. Bajo Piura ya no tiene una
+    # fórmula propia (la de D58 crecía solo lo que el mapa necesitaba).
+    assert ".page .wrap { max-width: 1200px; }" in css
+    assert "@media (min-width: 1440px) { .page .wrap { max-width: 1360px; } }" in css
+    assert "bp-wrap" not in css
+    assert not any("bp-wrap" in p.read_text(encoding="utf-8") for p in (ROOT / "site").glob("*.html"))
+    wide = re.search(r"@media \(min-width: 1440px\) \{\n(.*?)\n\}", css, re.S).group(1)
     assert ".bp-grid { grid-template-columns: 400px minmax(0, 1fr); }" in wide
     # El mapa, del mismo alto que con menos de 1440 px: cabe entero en la primera pantalla.
     assert "85vh" not in wide and ".bajo-map .m-name { font-size: 12.65px; }" in wide
-    page = (ROOT / "site" / "bajo-piura.html").read_text(encoding="utf-8")
-    assert page.count('class="wrap bp-wrap"') == 2
-    assert not any("bp-wrap" in p.read_text(encoding="utf-8") for p in (ROOT / "site").glob("*.html") if p.name != "bajo-piura.html")
 
 
 @pytest.fixture(scope="module")

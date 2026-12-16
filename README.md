@@ -10,6 +10,7 @@ Caudal de los ríos Piura y Chira en tiempo casi real, con los umbrales oficiale
 - **Gráficos por río** (`rios.html`): la misma información en tablas: gráfico de cada río, tabla de todas las estaciones y detalle de cada una (72 horas o temporada), con sus umbrales y la descarga en CSV. En la sección del río Chira, la tarjeta de Poechos y los reservorios (`rios.html#poechos`; `poechos.html` lleva allí). `rios.html#e-210503` abre una estación.
 - **Bajo Piura** (`bajo-piura.html`): aguas abajo de la ciudad no hay ninguna estación. Muestra lo que viene de aguas arriba y, si el caudal sube, cuándo llegaría a la ciudad.
 - **Avisos** (`avisos.html`), **Lluvia** (`lluvia.html`) y **Qué hacer** (`que-hacer.html`, con los teléfonos de emergencia).
+- **Mi zona** (`mi-zona.html`, en el menú después de Quebradas): un tablero con los 38 lugares de `pipeline/config/places.json`, filtrables por nombre y por provincia, el mapa de los distritos con el color del aviso de lluvias de hoy y una lista con el río, la lluvia de hoy y las quebradas de cada lugar. Cada lugar tiene su ficha (`mi-zona.html#lugar=catacaos`): un semáforo (río, aviso de lluvias calculado por distrito y quebradas), cuatro gráficos (el río en 72 horas, el aviso de hoy y los dos días siguientes, la lluvia del último día en sus estaciones y la de los últimos 7 días, de `data/rain_days.json`), qué pasó allí y un mensaje para WhatsApp.
 - **Quebradas** (`quebradas.html`): dónde prevé SENAMHI que pueden activarse quebradas, con el nivel de su aviso, en un mapa y por distrito, y qué pasó antes en la ciudad y el Bajo Piura. El aviso es para huaicos en quebradas con pendiente: casi nunca marca zonas en la ciudad ni el Bajo Piura, y la página lo dice. En el mapa de la portada, la capa «Quebradas» (apagada al inicio).
 - **Cómo funciona el río** (`rio.html`): de la lluvia en la sierra al Bajo Piura, cuánto tarda el agua en llegar a la ciudad y por qué Poechos está en el Chira. Con fuentes de la ANA, el PECHP, INDECI e INGEMMET.
 - **Qué pasó en cada zona** (`impactos.html`): 1983, 1998, 2017 y 2023 en cada zona, con qué caudal y con qué fuente. Es un borrador en revisión. Al final, «¿Cuánto aguanta el río?» (`impactos.html#capacidad`): los umbrales de SENAMHI en la ciudad y en Amotape frente a los caudales de 1998 y 2017 y la capacidad del cauce urbano que estimó la UDEP, con fuentes de la CAF, la UDEP y la ANA.
@@ -22,7 +23,8 @@ Las piezas compartidas están en `site/_inc/` (cabecera de `<head>`, barra super
 ## Fuentes
 
 - API del Observatorio SENAMHI: estado de estaciones, series horarias y umbrales.
-- GeoServer PHISIS de SENAMHI: avisos hidrológicos, llenado de reservorios y aviso de activación de quebradas.
+- GeoServer PHISIS de SENAMHI: avisos hidrológicos, llenado de reservorios, aviso de activación de quebradas y los mapas de los avisos de lluvia, con los que se calcula el nivel del aviso en cada distrito de Piura.
+- Límites distritales: INEI (IDE INEI, actualizado al 2023), simplificados por el observatorio. Son límites referenciales, no los legales.
 - Avisos meteorológicos de SENAMHI para Catacaos, Chulucanas y Sullana, y los avisos de lluvia próximos que alcanzan a Piura.
 - Lluvia horaria de 8 estaciones automáticas de SENAMHI en la cuenca alta, y lluvia diaria de ayer en Piura.
 - Informe hidrometeorológico diario del PECHP (Gobierno Regional Piura): Puente Sánchez Cerro y Poechos.

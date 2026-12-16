@@ -3,11 +3,12 @@
 En cada corrida:
 1. Consulta la API de SENAMHI (estado de las estaciones, serie de cada estación, lluvia de la
    última hora, lluvia de ayer y avisos meteorológicos), el WFS de SENAMHI (avisos hidrológicos,
-   reservorios y aviso de activación de quebradas) y el informe diario del PECHP. Una consulta por estación.
+   reservorios, aviso de activación de quebradas y, una sola vez por mapa, los mapas de los avisos de
+   lluvias) y el informe diario del PECHP. Una consulta por estación.
 2. Archiva las lecturas en data/history/AAAA-MM/{código}.csv y el CSV del PECHP en data/pechp/.
 3. Con lo archivado calcula estado, tendencia, picos y tiempos de llegada, y escribe
    data/latest.json, data/season.json, data/status.json, data/runs.json (registro de corridas),
-   data/boletin.txt y data/boletin.png.
+   data/rain_days.json (lluvia diaria de los últimos días), data/boletin.txt y data/boletin.png.
 Si una fuente falla o trae datos raros, queda anotada en status.json y se usa su último dato guardado.
 
 Uso:  python pipeline/run.py [--daily] [--offline] [--force]
@@ -41,7 +42,7 @@ import yaml
 
 from pipeline import files, fmt, runs
 from pipeline.bulletin.image import render_png
-from pipeline.bulletin.text import is_rain_warning, render_bulletin
+from pipeline.bulletin.text import _senamhi_date, is_rain_warning, render_bulletin
 from pipeline.client import Client, FetchError
 from pipeline.models import (
     UNITS,
@@ -52,7 +53,9 @@ from pipeline.models import (
     PechpRow,
     RainDay,
     RainDayStation,
+    RainMapArea,
     RainNow,
+    RainWarningDay,
     RavineWarnings,
     Reading,
     Reservoir,
@@ -62,6 +65,7 @@ from pipeline.models import (
     StationState,
     Thresholds,
     Trend,
+    WarningMap,
     WeatherWarning,
 )
 from pipeline.settings import (
@@ -84,7 +88,7 @@ from pipeline.settings import (
     load_yaml_list,
 )
 from pipeline.sources import pechp, reportes, senamhi_api, senamhi_wfs
-from pipeline.transform import derive, history, ravines
+from pipeline.transform import derive, history, rain_districts, ravines
 from pipeline.transform.normalize import readings_from_hydrogram, thresholds_from_api
 
 log = logging.getLogger("pipeline")
@@ -98,6 +102,7 @@ WARNING_LEVEL = {1: "amarillo", 2: "naranja", 3: "rojo"}
 # Una lista de avisos que vuelve vacía se conserva, sin confirmar, si se confirmó hace menos de esto.
 HOLD_WARNINGS = timedelta(hours=6)
 RAVINES_SOURCE = "senamhi_wfs_quebradas"
+RAIN_AREAS_SOURCE = "senamhi_wfs_avisos_lluvia"
 # Series horarias sin ninguna lectura nueva y con el último dato más viejo que esto: la fuente no queda «OK».
 NO_NEW_DATA = timedelta(hours=2)
 # SENAMHI marca "Próximo" o "Emitido" un aviso publicado que todavía no empieza.
@@ -687,6 +692,38 @@ def attach_pechp_refs(states: list[StationState], now: datetime) -> None:
             s.pechp_ref = next((ref for date, rows in reports if (ref := derive.pechp_ref(rows, label, date))), None)
 
 
+def map_date(value: object) -> str | None:
+    """Día de un mapa de aviso como lo da la API (maps[].date), en AAAA-MM-DD de Lima. Acepta ISO 8601 (con zona,
+    se pasa a Lima), «16/12/2026» y el texto de SENAMHI («miércoles, 16 de diciembre de 2026»). None si no se entiende:
+    el día del mapa sale entonces de la capa (fech_ini)."""
+    text = str(value or "").strip()
+    match = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})", text)
+    try:
+        if re.match(r"\d{4}-\d{2}-\d{2}", text):
+            day = senamhi_api.parse_local(text).date()
+        elif match:
+            day = datetime(int(match.group(3)), int(match.group(2)), int(match.group(1))).date()
+        else:
+            day = _senamhi_date(text)
+    except ValueError:
+        return None
+    return day.isoformat() if day else None
+
+
+def warning_maps(item: dict) -> list[WarningMap]:
+    """Mapas de un aviso de la API (maps[]): número, día y viewparams de la capa g_aviso:view_aviso (D61). Un
+    viewparams que no tiene la forma «qry:{aviso}_{mapa}_{año}» queda en None: ese mapa no se consulta."""
+    result = []
+    for m in item.get("maps") or []:
+        if not isinstance(m, dict) or not str(m.get("mapNumber", "")).isdigit():
+            continue
+        params = m.get("wmsParameters") if isinstance(m.get("wmsParameters"), dict) else {}
+        raw = next((str(v) for k, v in params.items() if str(k).lower() == "viewparams"), "")
+        found = senamhi_wfs.VIEWPARAMS.search(raw)
+        result.append(WarningMap(number=int(m["mapNumber"]), date=map_date(m.get("date")), viewparams=found.group() if found else None))
+    return sorted(result, key=lambda m: m.number)
+
+
 def complete_with_national(client: Client, known: dict[int, WeatherWarning]) -> dict[int, WeatherWarning]:
     """Corrige el estado de los avisos con la lista nacional y agrega los de lluvia próximos para Piura.
 
@@ -729,6 +766,7 @@ def complete_with_national(client: Client, known: dict[int, WeatherWarning]) -> 
             points=["Departamento de Piura"],
             status="Próximo",
             source=senamhi_api.SOURCE,
+            maps=warning_maps(w),
         )
     return found
 
@@ -770,6 +808,7 @@ def fetch_weather_warnings(
                 published=w.get("publicationDate", ""),
                 points=[point.label],
                 source=senamhi_api.SOURCE,
+                maps=warning_maps(w),
             )
     if len(failures) == len(cfg.warning_points):
         tracker.record("senamhi_api_avisos_meteo", False, "; ".join(failures))
@@ -785,6 +824,108 @@ def fetch_weather_warnings(
     )
     write_json(AVISOS_DIR / "meteorologicos.json", [w.model_dump(mode="json") for w in warnings])
     return result
+
+
+def rain_map_path(viewparams: str) -> Path:
+    """data/avisos/lluvia/{año}_{aviso}_{mapa}.json"""
+    warning, number, year = senamhi_wfs.VIEWPARAMS.fullmatch(viewparams).groups()
+    return AVISOS_DIR / "lluvia" / f"{year}_{warning}_{number}.json"
+
+
+def load_rain_map(viewparams: str) -> RainMapArea | None:
+    return next(iter(cached(RainMapArea, [data] if (data := read_json(rain_map_path(viewparams))) else [])), None)
+
+
+def kept_rain_areas(previous: dict, now: datetime) -> list[RainWarningDay] | None:
+    """Los días de la corrida anterior de hoy en adelante; None si la corrida anterior no los tenía."""
+    if previous.get("rain_warning_areas") is None:
+        return None
+    today = now.astimezone(LIMA).strftime("%Y-%m-%d")
+    return [d for d in cached(RainWarningDay, previous["rain_warning_areas"]) if d.date >= today]
+
+
+def fetch_rain_warning_areas(
+    client: Client | None, now: datetime, tracker: SourceTracker, previous: dict, warnings: list[WeatherWarning]
+) -> list[RainWarningDay]:
+    """Nivel de los avisos de lluvias de SENAMHI por distrito de Piura y por lugar, de hoy en adelante (D61).
+
+    Los mapas de cada aviso vienen en la lista de avisos (weather_warnings, maps[]). Cada mapa se baja una sola vez:
+    lo calculado queda en data/avisos/lluvia/{año}_{aviso}_{mapa}.json y no se vuelve a pedir. Un mapa que falla o
+    que vuelve vacío se pide de nuevo en la corrida siguiente (una vacía se acepta con dos respuestas vacías
+    seguidas, como en hold_warnings); nunca más de una consulta por mapa por corrida. Sin client (--offline) solo
+    se usa la caché. Si falta un mapa, el aviso queda en pending del día (build_days).
+    """
+    today = now.astimezone(LIMA).date()
+    rain = [w for w in warnings if is_rain_warning(w.title)]
+    # Un viewparams raro (de un latest.json editado a mano) no se consulta.
+    entries = [(w, m) for w in rain for m in w.maps if m.viewparams and senamhi_wfs.VIEWPARAMS.fullmatch(m.viewparams)]
+    version = rain_districts.grid_version()
+    areas = {m.viewparams: load_rain_map(m.viewparams) for _, m in entries}
+
+    def dated() -> list[rain_districts.MapEntry]:
+        """El día de cada mapa: el de la capa (caché) y, si no se bajó, el de la API."""
+        return [(w, m, a.date if (a := areas.get(m.viewparams)) and a.date else m.date) for w, m in entries]
+
+    # La víspera también: si la API diera el día corrido, el mapa de hoy no debe quedar fuera.
+    wanted = rain_districts.current_maps(dated(), (today - timedelta(days=1)).isoformat())
+    grid = None
+    fetched, failed, empty, errors = [], [], [], []
+    for _, m, _ in wanted:
+        old = areas.get(m.viewparams)
+        if client is None or rain_districts.settled(old, version) or m.viewparams in fetched + failed:
+            continue
+        try:
+            features = senamhi_wfs.rain_warning_map(client, m.viewparams)
+            started = datetime.now(UTC)
+            grid = grid or rain_districts.build_grid()
+            area = rain_districts.map_area(
+                features, grid, m.viewparams, now, f"{senamhi_wfs.SOURCE}, capa g_aviso:view_aviso", m.date,
+                old.empty_answers if old and old.grid == version else 0,
+            )
+            log.info("Mapa %s: %d polígonos, calculado en %.1f s", m.viewparams, len(features), (datetime.now(UTC) - started).total_seconds())
+        except Exception as exc:  # un mapa caído o con datos raros no debe frenar los demás
+            failed.append(m.viewparams)
+            errors.append(f"{m.viewparams}: {exc}")
+            if not isinstance(exc, FetchError):
+                log.exception("Mapa %s: error inesperado", m.viewparams)
+            continue
+        write_json(rain_map_path(m.viewparams), area.model_dump(mode="json"), compact=True)
+        areas[m.viewparams] = area
+        fetched.append(m.viewparams)
+        if not area.polygons and area.empty_answers < 2:
+            empty.append(m.viewparams)
+
+    final = rain_districts.current_maps(dated(), today.isoformat())
+    ready = {vp: a for vp, a in areas.items() if rain_districts.settled(a, version)}
+    previous_days = {d.date: d for d in kept_rain_areas(previous, now) or []}
+    days = rain_districts.build_days(final, ready, previous_days)
+    if client is not None:
+        tracker.record(RAIN_AREAS_SOURCE, not failed, "; ".join(errors) or None, rain_areas_detail(final, ready, fetched, failed, empty, rain))
+    return days
+
+
+def rain_areas_detail(
+    final: list, ready: dict, fetched: list[str], failed: list[str], empty: list[str], rain: list[WeatherWarning]
+) -> str:
+    """«3 mapas del aviso 519: 1 consultado, 2 en caché», con lo que falte."""
+    maps = sorted({m.viewparams for _, m, day in final if day})
+    numbers = ", ".join(str(n) for n in sorted({w.number for w, _, day in final if day and w.number is not None}))
+    if maps:
+        from_cache = sum(1 for vp in maps if vp in ready and vp not in fetched)
+        detail = (
+            f"{len(maps)} {'mapa' if len(maps) == 1 else 'mapas'} {'del aviso' if ',' not in numbers else 'de los avisos'} "
+            f"{numbers}: {len(fetched)} {'consultado' if len(fetched) == 1 else 'consultados'}, {from_cache} en caché"
+        )
+    else:
+        detail = "sin avisos de lluvias con mapas de hoy en adelante"
+    if empty:
+        detail += f"; {len(empty)} vino sin polígonos y se confirma en la próxima corrida"
+    if failed:
+        detail += f"; falló la consulta de {len(failed)}: se reintenta en la próxima corrida"
+    unmapped = [str(w.number) for w in rain if not w.maps]
+    if unmapped:
+        detail += f"; la API no dio mapas del aviso {', '.join(unmapped)}"
+    return detail
 
 
 def season_overview(cfg, now: datetime) -> dict:
@@ -918,6 +1059,10 @@ def main(argv: list[str] | None = None) -> int:
     ravine, ravine_unconfirmed, ravine_confirmed = safely(
         tracker, RAVINES_SOURCE, ravines_kept, fetch_ravine_warnings, client, now, tracker, previous_latest
     )
+    rain_areas = safely(
+        tracker, RAIN_AREAS_SOURCE, kept_rain_areas(previous_latest, now),
+        fetch_rain_warning_areas, client, now, tracker, previous_latest, weather,
+    )
     if args.offline:
         for s in previous_latest.get("sources", []):
             tracker.items[s["source"]] = SourceStatus.model_validate(s)
@@ -949,6 +1094,7 @@ def main(argv: list[str] | None = None) -> int:
         ravine_warnings=ravine,
         ravine_warnings_unconfirmed=ravine_unconfirmed,
         ravine_warnings_confirmed_utc=ravine_confirmed,
+        rain_warning_areas=rain_areas,
         sources=tracker.all(),
         contacts=display_list("contacts.yml", previous_latest.get("contacts", [])),
         actions=display_list("actions.yml", previous_latest.get("actions", [])),
@@ -958,6 +1104,15 @@ def main(argv: list[str] | None = None) -> int:
     write_json(STATUS_PATH, {"generated_at_utc": now.isoformat(), "sources": [s.model_dump(mode="json") for s in tracker.all()]})
     runs.record(now, tracker.all(), offline=args.offline)
     write_json(SEASON_PATH, season_overview(cfg, now), compact=True)
+    if not args.offline:  # una corrida --offline no consultó nada: su lluvia de ayer ya quedó archivada
+        try:
+            # Se importa aquí: un error en el módulo (o en temporada_lluvia, de donde toma site_key) tampoco corta la
+            # corrida.
+            from pipeline import rain_days
+
+            rain_days.update(rain_day, now)
+        except Exception:  # el archivo de lluvia diaria es secundario: nunca debe impedir publicar los datos
+            log.exception("No se pudo actualizar data/rain_days.json")
     files.write_text(BULLETIN_TXT, render_bulletin(latest))
     try:
         render_png(latest, BULLETIN_PNG)

@@ -81,6 +81,48 @@ def test_parse_real_zones_names_levels_and_centers():
     assert "magnitud extrema" in rw.texts[2].description and "Reprogramar actividades" in rw.texts[2].recommendation
 
 
+def test_parse_draws_the_outline_only_of_large_zones():
+    """D60: las zonas de más de 3 km de lado llevan su contorno simplificado; las chicas, solo el centro."""
+    rw, _ = ravines.parse(features(), NOW, SOURCE)
+    big = {z.district: z.outline for z in rw.zones if z.outline}
+    # En la copia del 13-dic, 4 de las 9 zonas pasan de 3 km: La Brea (13 km), Suyo (19), Frías (9) y Sóndor (8).
+    assert set(big) == {"La Brea", "Suyo", "Frías", "Sóndor"}
+    small = [z for z in rw.zones if not z.outline]
+    assert len(small) == 5 and all("outline" not in z.model_dump(mode="json") for z in small)
+    for ring in big.values():
+        # Anillo abierto, con 3 decimales y de menos puntos que el original (539 en Suyo).
+        assert 3 <= len(ring) < 60 and ring[0] != ring[-1]
+        assert all(round(lon, 3) == lon and round(lat, 3) == lat for lon, lat in ring)
+    # El centro de la zona queda dentro de su contorno (ningún punto del contorno se aleja más de la zona).
+    for z in rw.zones:
+        if z.outline:
+            lons, lats = [p[0] for p in z.outline], [p[1] for p in z.outline]
+            assert min(lons) <= z.lon <= max(lons) and min(lats) <= z.lat <= max(lats)
+    # Ida y vuelta por latest.json.
+    again = Latest.model_validate({**json.loads((FIXTURES / "latest_2026-12-13.json").read_text(encoding="utf-8")),
+                                   "ravine_warnings": rw.model_dump(mode="json")})
+    assert [z.outline for z in again.ravine_warnings.zones] == [z.outline for z in rw.zones]
+
+
+def test_outline_of_a_synthetic_polygon():
+    """Un cuadrado de unos 5,5 km con puntos de más en un lado y un hueco: queda el cuadrado, sin el hueco ni el punto
+    final repetido. Uno de 2 km, ninguno. En un MultiPolygon, la parte mayor."""
+    lon, lat, d = -80.0, -5.0, 0.025
+    side = [[lon - d + i * 0.005, lat - d + 0.0004 * (i % 2)] for i in range(11)]
+    square = side + [[lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]]
+    hole = [[lon - 0.001, lat - 0.001], [lon + 0.001, lat - 0.001], [lon + 0.001, lat + 0.001], [lon - 0.001, lat - 0.001]]
+    ring = ravines.outline({"type": "Polygon", "coordinates": [square, hole]})
+    assert ring == [[-80.025, -5.025], [-79.975, -5.025], [-79.975, -4.975], [-80.025, -4.975]]
+    small = [[lon - 0.009, lat - 0.009], [lon + 0.009, lat - 0.009], [lon + 0.009, lat + 0.009], [lon - 0.009, lat - 0.009]]
+    assert ravines.outline({"type": "Polygon", "coordinates": [small]}) is None
+    multi = {"type": "MultiPolygon", "coordinates": [[small], [square]]}
+    assert ravines.outline(multi) == ring
+    assert ravines.outline(None) is None and ravines.outline({"type": "Point", "coordinates": [lon, lat]}) is None
+    # Douglas-Peucker: los puntos a menos de la tolerancia de la recta salen; el que se aparta más, queda.
+    assert ravines.simplify([(0, 0), (1, 0.001), (2, 0)], 0.003) == [(0, 0), (2, 0)]
+    assert ravines.simplify([(0, 0), (1, 0.01), (2, 0)], 0.003) == [(0, 0), (1, 0.01), (2, 0)]
+
+
 def test_parse_marks_city_and_lower_piura_districts():
     rw, _ = ravines.parse([zone("CATACAOS", 3), zone("VEINTISEIS DE OCTUBRE"), zone("SECHURA", province="SECHURA"), zone("LAS LOMAS")], NOW, SOURCE)
     near = {z.district: z.city_or_lower for z in rw.zones}
@@ -138,6 +180,26 @@ def test_failed_query_keeps_the_last_warning(tracker):
     kept = run.fetch_ravine_warnings(client, NOW, tracker, latest_from(first, NOW - timedelta(hours=1)))
     assert len(kept[0].zones) == 9 and kept[1] is False
     assert not tracker.items[run.RAVINES_SOURCE].ok
+
+
+def test_failed_query_keeps_the_hour_of_the_last_success(tmp_path, monkeypatch):
+    """quebradas.html distingue «sin aviso vigente» (la consulta respondió) de «no pudimos consultar desde las…» (D60)
+    con ok y last_success_utc de la fuente: una consulta caída conserva la hora del último éxito, de status.json."""
+    status = tmp_path / "status.json"
+    monkeypatch.setattr(run, "STATUS_PATH", status)
+    monkeypatch.setattr(run, "AVISOS_DIR", tmp_path / "avisos")
+    before = NOW - timedelta(hours=2)
+    status.write_text(json.dumps({"sources": [{"source": run.RAVINES_SOURCE, "ok": True, "last_attempt_utc": before.isoformat(),
+                                               "last_success_utc": before.isoformat()}]}), encoding="utf-8")
+    tracker = run.SourceTracker(NOW)
+    client = FakeClient({"g_acti_quebrada": FetchError("tiempo de espera agotado")})
+    rw, _, _ = run.fetch_ravine_warnings(client, NOW, tracker, {})
+    src = tracker.items[run.RAVINES_SOURCE]
+    assert rw is None and not src.ok and src.last_attempt_utc == NOW and src.last_success_utc == before
+    # Una respuesta sin zonas sí es un éxito: «sin aviso vigente», a la hora de esta consulta.
+    run.fetch_ravine_warnings(wfs(), NOW, tracker, {})
+    src = tracker.items[run.RAVINES_SOURCE]
+    assert src.ok and src.last_success_utc == NOW
 
 
 def test_offline_run_and_old_latest_without_the_field(tracker):
@@ -201,7 +263,9 @@ def test_config_levels_history_and_towns():
         assert re.fullmatch(r"\d{4}", str(h["year"])) and h["text"] and h["source"] and h["url"].startswith("https://")
     rain = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8"))
     w, s, e, n = rain["all"]["bbox"]
-    assert all(w < t["lon"] < e and s < t["lat"] < n for t in doc["towns"])
+    # D60: el encuadre de Lluvia ya no tiene margen y quebradas.js (qbInfo) lo agranda para que entren los pueblos y las
+    # zonas; los pueblos lo agrandan poco (Talara, 0,05° al oeste).
+    assert all(w - 0.1 < t["lon"] < e + 0.1 and s - 0.1 < t["lat"] < n + 0.1 for t in doc["towns"])
 
 
 @pytest.fixture(scope="module")
@@ -223,6 +287,26 @@ def test_page_is_built_with_the_quote_history_and_config(site):
     assert cfg["frame"] and [lv["level"] for lv in cfg["levels"]] == [2, 3, 4] and len(cfg["towns"]) == 9
     assert [lv["severity"] for lv in cfg["levels"]] == ["moderada", "fuerte", "extrema"] and cfg["severity_source"]["url"].startswith("https://")
     assert 'id="basemap"' in page and 'src="js/quebradas.js"' in page
+
+
+def test_verdict_block_keeps_state_rain_quote_and_note_together(site):
+    """D60: un solo bloque arriba, en este orden: el estado del aviso, el aviso de lluvias, la cita literal de INDECI
+    (actions.yml, con su fuente) y la nota fija. La paráfrasis «Nunca cruce un cauce…» no va entre comillas."""
+    page = (site / "quebradas.html").read_text(encoding="utf-8")
+    block = re.search(r'<section class="qb-head" id="qb-head".*?</section>', page, re.S).group(0)
+    order = ['id="qb-verdict"', 'id="rain-notice"', "«Nunca se debe intentar cruzar ríos, quebradas o zonas donde el agua haya "
+             "incrementado su caudal, ya sea caminando o en vehículo.»", "https://www.gob.pe/institucion/indeci/noticias/1449826",
+             "Este aviso es para huaicos"]
+    assert [block.index(x) for x in order] == sorted(block.index(x) for x in order)
+    assert "Nunca cruce" not in page
+    # Nunca «ninguna en la ciudad o el Bajo Piura» ni el ambiguo «todavía no hay dato» (D59, D60).
+    js = (Path(__file__).parent.parent / "site" / "js" / "quebradas.js").read_text(encoding="utf-8")
+    shown = re.sub(r"<!--.*?-->", "", page, flags=re.S).replace("no marcó ninguna zona en la ciudad", "")
+    code = "\n".join(line.split("//")[0] for line in js.splitlines())
+    for text in (shown, code):
+        assert "Todavía no hay dato" not in text and not re.search(r"[Nn]inguna (zona )?en la ciudad", text)
+    # El mapa sin zonas: el rótulo y el tooltip tienen su lugar en la página.
+    assert 'id="qb-empty"' in page and 'id="qb-tt" role="tooltip"' in page
 
 
 def test_menu_and_footer_link_the_page(site):

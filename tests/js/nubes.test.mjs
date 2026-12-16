@@ -176,23 +176,46 @@ test("encuadre fijo de todo el departamento: no depende de las estaciones que pu
     const [px, py] = c.with({ lat, lon, FRAME }, "toMap(lat, lon, FRAME)");
     return px >= x + aire && py >= y + aire && px <= x + w - aire && py <= y + h - aire;
   };
-  // Todas las estaciones de la temporada con lugar y los ocho pueblos, con margen (más de 4 % de cada lado).
+  // Todas las estaciones de la temporada con lugar y los ocho pueblos, adentro (D60: el recuadro no tiene margen; lo pone
+  // el mapa en px, fitFrame) y alguna en cada borde: no sobra nada.
   const codes = GEO_DOC.daily.codes;
   assert.ok(codes.length >= 50);
+  const pts = [];
   for (const code of codes) {
     const p = c.with({ code, GEO }, "placeOf(code, GEO)");
-    if (p) assert.ok(dentro(p.lat, p.lon, 0.04 * Math.min(w, h)), `${code} fuera del encuadre`);
+    if (p) { assert.ok(dentro(p.lat, p.lon, -0.2), `${code} fuera del encuadre`); pts.push(c.with({ p, FRAME }, "toMap(p.lat, p.lon, FRAME)")); }
   }
-  for (const t of CFG.towns) assert.ok(dentro(t.lat, t.lon, 0.04 * Math.min(w, h)), t.name);
+  for (const t of CFG.towns) { assert.ok(dentro(t.lat, t.lon, -0.2), t.name); pts.push(c.with({ t, FRAME }, "toMap(t.lat, t.lon, FRAME)")); }
+  const near = (a, b) => Math.abs(a - b) < 0.6;
+  assert.ok(pts.some(([px]) => near(px, x)) && pts.some(([px]) => near(px, x + w)) && pts.some(([, py]) => near(py, y)) && pts.some(([, py]) => near(py, y + h)));
   // Es el recuadro de rain_zones.yml, el mismo cualquiera sea el dato del día.
   assert.deepEqual([...all], [...c.with({ b: CFG.all.bbox, FRAME }, "bboxToMap(b, FRAME).map(round1)")]);
   // Sin recuadro en la configuración, el dibujo entero.
   assert.deepEqual([...c.with({ FRAME, BOUNDS }, "allView({}, FRAME, BOUNDS)")], BOUNDS);
 });
 
-test("recuadros de zona: la forma del mapa, la zona entera adentro y entre 1,7 y 3 veces más cerca que «Todo»", () => {
+test("caja del mapa: 16 px de margen más medio ícono, a lo ancho de la columna y como mucho el 85 % del alto", () => {
   const c = cargarLluvia();
-  const all = c.with({ CFG, FRAME, BOUNDS }, "allView(CFG, FRAME, BOUNDS)");
+  const info = c.with({ CFG, FRAME, BOUNDS }, "allView(CFG, FRAME, BOUNDS)");
+  assert.equal(c.run("RM_PAD"), 30);
+  // A lo ancho de una columna de 760 px: la caja tiene ese ancho y el recuadro queda a 30 px de cada borde.
+  const fit = c.with({ info }, "fitFrame(info, 760, 765, RM_PAD)");
+  const s = fit.w / fit.view[2];
+  assert.ok(Math.abs(fit.w - 760) < 0.5 && fit.h < 765);
+  assert.ok(Math.abs((info[0] - fit.view[0]) * s - 30) < 0.5 && Math.abs((fit.view[1] + fit.view[3] - info[1] - info[3]) * s - 30) < 0.5);
+  assert.ok(Math.abs(fit.w / fit.h - fit.view[2] / fit.view[3]) < 0.01, "la vista tiene la forma de la caja");
+  // En una ventana baja, el alto manda: 85 % de 600 px y el mapa más angosto que la columna.
+  const low = c.with({ info }, "fitFrame(info, 760, 510, RM_PAD)");
+  assert.ok(Math.abs(low.h - 510) < 0.5 && low.w < 760);
+  // En el celular, a lo ancho.
+  const phone = c.with({ info }, "fitFrame(info, 328, 629, RM_PAD)");
+  assert.ok(Math.abs(phone.w - 328) < 0.5 && phone.h < 629);
+});
+
+test("recuadros de zona: la forma del mapa, la zona entera adentro y entre 1,5 y 3 veces más cerca que «Todo»", () => {
+  const c = cargarLluvia();
+  // «Todo» como lo dibuja el mapa en una columna de 760 px (fitFrame).
+  const all = c.with({ CFG, FRAME, BOUNDS }, "fitFrame(allView(CFG, FRAME, BOUNDS), 760, 0, RM_PAD).view");
   const zoom = {};
   for (const [id, bbox] of Object.entries(ZONAS)) {
     const v = c.with({ bbox, all, FRAME }, "zoneView(bbox, all, FRAME)");
@@ -200,7 +223,8 @@ test("recuadros de zona: la forma del mapa, la zona entera adentro y entre 1,7 y
     assert.ok(Math.abs(v[2] / v[3] - all[2] / all[3]) < 0.01, `${id}: otra forma`);
     assert.ok(v[0] <= b[0] + 0.1 && v[1] <= b[1] + 0.1 && v[0] + v[2] >= b[0] + b[2] - 0.1 && v[1] + v[3] >= b[1] + b[3] - 0.1, `${id}: la zona no cabe`);
     zoom[id] = all[2] / v[2];
-    assert.ok(zoom[id] <= 3.01 && zoom[id] >= 1.7, `${id}: ${zoom[id]}`);
+    // D60: «Todo» ya no lleva un 8 % de margen de cada lado; las zonas grandes se acercan un poco menos que antes (1,7).
+    assert.ok(zoom[id] <= 3.01 && zoom[id] >= 1.5, `${id}: ${zoom[id]}`);
   }
   // La ciudad y el Bajo Piura y el Bajo Chira son chicos: se acercan lo máximo, 3 veces.
   assert.ok(Math.abs(zoom["ciudad-bajo-piura"] - 3) < 0.01 && Math.abs(zoom["bajo-chira"] - 3) < 0.01);
@@ -246,7 +270,8 @@ test("texto de la red: cuántas dan la lluvia de cada hora, cuántas el total de
 test("pestañas: periodo y fecha u hora por separado, para pasar la fecha a la segunda línea en el celular", () => {
   const c = cargarLluvia();
   const m = c.with({ data: datos(), CFG, GEO }, "(() => { const l = rainDayList(data); return rainModes(data, l, rainViews(data, l, CFG, GEO)); })()");
-  assert.deepEqual([m.day.name, m.day.when, m.day.title], ["Total del día", "9 dic", "Total del día · 9 dic"]);
+  // D60: el día con su nombre relativo («ayer», a las 16:20 del 10 dic).
+  assert.deepEqual([m.day.name, m.day.when, m.day.title], ["Total del día", "ayer, 9 dic", "Total del día · ayer, 9 dic"]);
   assert.deepEqual([m.hour.name, m.hour.when, m.hour.title], ["Última hora", "16:00", "Última hora · 16:00"]);
 });
 

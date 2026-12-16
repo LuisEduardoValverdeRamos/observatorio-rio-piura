@@ -311,8 +311,49 @@ Verificado:
 
 Queda: que Luis lo revise en local antes de publicar, y lo pendiente de D59.
 
+## 2026-12-15 (martes, noche) — paquete de diseño, fase A, rama `paquete`
+
+Luis pidió un paquete de 19 puntos. La fase A hizo el diseño general (puntos 15 a 18) y Lluvia y Quebradas (1 a 9), en un worktree aparte (`C:\60_wt\paquete`), sin tocar `main` ni consultar SENAMHI (D60). Todas las páginas, salvo la portada, tienen ahora el mismo contenedor (1 200 px y 1 360 desde una ventana de 1 440), la misma cabecera y el texto en unos 70 caracteres por línea. En las páginas de dos columnas, la más corta acompaña el desplazamiento.
+
+Lluvia abre con un veredicto («Ahora: … Ayer: máximo … en …» y el aviso que rige), tiene un buscador de estaciones, días como «ayer, 14 dic», un rótulo cuando no llueve y el enlace `lluvia.html#zona=` para «Mi zona». Quebradas distingue «sin aviso vigente» de «no pudimos consultar», junta el veredicto en un bloque con la cita literal de INDECI y la nota fija, y su mapa tiene tooltip por zona. A pedido de Luis, las zonas de más de 3 km se dibujan también con su contorno: un campo nuevo en latest.json, 7,8 KB comprimidos más el día de 249 zonas.
+
+Verificado:
+- Tests: Python 243 (antes 239) y JavaScript 175 (antes 160).
+- Capturas a 360, 1366 y 1920 px, en claro y en oscuro, sin desplazamiento horizontal ni errores de consola.
+
+Queda: que Luis revise lo de D60 («Para que Luis confirme»), la línea de `outline` en `data/schema.md` y los contornos en la capa de la portada.
+
+## 2026-12-15 (martes, noche) — «Mi zona», parte del pipeline, rama `mizona`
+
+Luis aprobó «Mi zona»: buscar el distrito o el centro poblado y ver el río, la lluvia y los avisos que incluyen ese distrito. Esta rama deja los datos y la configuración (D61). La página y el buscador van aparte. Se trabajó en un worktree aparte (`C:\60_wt\mizona`), sin tocar `main` ni la carpeta donde corre la tarea horaria.
+
+- Configuración: los 65 distritos de INEI simplificados (`distritos_piura.geojson`), 38 lugares con fuente por campo (`places.json`) y cuatro distritos más en la zona Bajo Chira de la lluvia.
+- Cada aviso meteorológico guarda ahora sus mapas por día. El pipeline baja una sola vez cada mapa de aviso de lluvias de la capa `g_aviso:view_aviso`, solo los niveles 2 a 4 y solo lo que toca Piura. Lo cruza con los distritos y los lugares en Python puro: 0,06 s por mapa. La caché queda en `data/avisos/lluvia/`.
+- `latest.json` lleva `rain_warning_areas`: por día, los avisos que cuentan (sin los reemplazados por una actualización) y el nivel de cada distrito y lugar. Con el aviso 519 pesa 0,8 KB comprimido.
+- Sin consultas a SENAMHI desde esta rama: el cruce se probó con una respuesta real guardada del mapa 2 del aviso 519, que quedó recortada como fixture.
+
+Verificado: Python 270 tests (antes 239), JavaScript 160; `run.py --offline` corre sin error.
+
+Queda: lo pendiente de D61. Lo principal: ver en la primera corrida real que la API sigue dando `viewparams` en `maps[]`, y que un mapa no cambia después de emitido.
+
 ## 2026-12-16 (miércoles) — SENAMHI sin responder y vigilancia, rama `vigilancia-api`
 
 La API de SENAMHI no responde desde las 19:20 del 15-dic, tampoco desde el laptop; el GeoServer y el PECHP sí. El sitio siguió publicándose cada hora con los caudales de las 18:20, y la vigilancia no avisó porque solo miraba la hora de `latest.json`. Ahora mira también la última consulta de caudales que respondió (D63). Aparte, de 21:21 a 06:17 el laptop estuvo dormido, como cada noche.
 
 **Corrección (14:45).** No era una caída de SENAMHI: el laptop tenía una VPN activa. SENAMHI corta las conexiones que salen por servidores de fuera, como hace con GitHub (D43), y eso tumbó su API y también www.senamhi.gob.pe; el GeoServer filtra distinto y por eso respondía. Con la VPN apagada, la corrida de las 14:43 recuperó las 262 lecturas que faltaban. El correo de la vigilancia ahora pregunta primero por una VPN (D63).
+
+## 2026-12-16 (miércoles) — «Mi zona», página y buscador, rama `paquete`
+
+La sesión del 15-dic se cerró mientras un agente construía la página de «Mi zona», el buscador y la capa de distritos: el código estaba escrito, pero sin probar en el navegador, sin tests ni documentación, y sin commit. Se terminó en la misma rama (D62). Se armó el sitio con tres juegos de datos de prueba, sin consultar SENAMHI: el mapa real del aviso 519, niveles mixtos por provincia y un `latest.json` anterior a D61. Las capturas mostraron seis detalles, que se corrigieron: la nota del mapa fuera de lugar en el celular, la letra del mapa chico demasiado chica en Sullana, el color repetido en el mensaje de WhatsApp, el nombre repetido en los centros poblados, un enlace con el nombre de un archivo del repositorio y una nota que no valía en modo oscuro.
+
+Una revisión independiente encontró dos problemas altos: la lluvia de ayer no encontraba las estaciones convencionales (Morropón y Castilla decían «sin dato») y la capa de distritos decía «sin aviso» cuando faltaba el mapa del día. Se corrigieron, junto con seis medios y seis bajos. Queda para Luis el Salitral de Morropón, que no está entre los lugares.
+
+Verificado:
+- Tests: Python 280 (antes 274) y JavaScript 201 (antes 175).
+- Capturas de Mi zona, la portada (buscador y capa en los dos motores), Lluvia y Quebradas, de 360 a 1920 px, en claro y en oscuro, sin desplazamiento horizontal.
+
+Queda: que Luis revise el paquete completo en local antes de publicar (D60 a D62) y lo pendiente de D62.
+
+## 2026-12-16 (miércoles, tarde) — «Mi zona» fuera de la portada, rama `paquete`
+
+Luis pidió sacar «Mi zona» de la portada y hacerla una página aparte, después de Quebradas, con filtro y gráficos. La maqueta estuvo en local a media mañana; al pedir que se publique, se pasó a `paquete` (D64): tablero con filtro, mapa de distritos y lista; ficha con semáforo y cuatro gráficos; archivo de lluvia diaria (`data/rain_days.json`) sembrado desde el historial. Sin buscador en la barra ni capa de distritos en la portada. Una revisión independiente encontró que el mapa y la franja de 3 días podían decir «sin aviso» donde no se sabe, que se callaba un aviso sin mapa que podía subir el nivel y que Enter abría otro lugar; corregido (D64). Tests: JavaScript 211, Python 297. Capturas a 360 y 1366 px, en claro y en oscuro, sin desplazamiento horizontal.

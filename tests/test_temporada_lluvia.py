@@ -49,6 +49,18 @@ def test_zone_rule_is_the_one_of_the_site():
     assert tl.zone_of("P-5.2468_-79.4540", "HUANCABAMBA", cfg) is None
 
 
+def test_new_bajo_chira_districts_do_not_move_known_stations():
+    """Bellavista, Salitral, Miguel Checa y Arenal van al Bajo Chira (D61). Salitral entra por distrito, pero las dos
+    estaciones del Salitral de Morropón siguen en piura-alto por código. Paita queda fuera."""
+    cfg = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8"))
+    for district in ("BELLAVISTA", "SALITRAL", "MIGUEL CHECA", "ARENAL"):
+        assert tl.zone_of("X", district, cfg) == "bajo-chira"
+    assert tl.zone_of("X", "BELLAVISTA DE LA UNION", cfg) == "ciudad-bajo-piura"
+    assert tl.zone_of("X", "PAITA", cfg) is None
+    assert tl.zone_of("47E067B6", "SALITRAL", cfg) == "piura-alto"
+    assert tl.zone_of("P-5.3398_-79.8579_MALACASI", "SALITRAL", cfg) == "piura-alto"
+
+
 def test_bbox_has_a_margin_and_is_rounded_outwards():
     pts = [(-5.0, -80.0), (-5.5, -79.2)]
     b = tl.bbox(pts, 0.10, 0.05)
@@ -56,8 +68,9 @@ def test_bbox_has_a_margin_and_is_rounded_outwards():
     assert b == [-80.08, -5.58, -79.12, -4.92]
     # Con un solo punto, el margen mínimo.
     assert tl.bbox([(-5.12345, -80.12345)], 0.10, 0.05) == [-80.174, -5.174, -80.073, -5.073]
-    # «Todo»: 8 % de cada lado.
-    assert tl.all_bbox(pts) == [-80.064, -5.54, -79.136, -4.96]
+    # «Todo»: sin margen (D60: lo pone el mapa, en px); con pad, el pad de cada lado.
+    assert tl.all_bbox(pts) == [-80.0, -5.5, -79.2, -5.0]
+    assert tl.all_bbox(pts, 0.08) == [-80.064, -5.54, -79.136, -4.96]
 
 
 def test_boxes_use_the_season_stations_and_the_hourly_ones_by_basin():
@@ -74,9 +87,8 @@ def test_boxes_use_the_season_stations_and_the_hourly_ones_by_basin():
     assert set(found) == {"piura-alto", "chira-alto", "all"}
     w, s, e, n = found["piura-alto"]
     assert w < -80.2 and e > -79.6 and s < -5.4 and n > -5.1
-    # «Todo» contiene las estaciones y los pueblos.
-    w, s, e, n = found["all"]
-    assert w < -80.6 and e > -79.6 and s < -5.4 and n > -4.6
+    # «Todo» contiene las estaciones y los pueblos, sin margen (D60).
+    assert found["all"] == [-80.6, -5.4, -79.6, -4.6]
 
 
 TEXT = """# comentario que se conserva
@@ -183,6 +195,8 @@ def test_rain_page_carries_the_network(tmp_path):
     assert net["daily"] == geo_doc["daily"]["codes"]
     # Los distritos y las fechas se quedan en el repositorio: la página no los necesita.
     assert "districts" not in net and "rain_geo.json" not in page
-    # La página dice qué mide antes del mapa, con el h1 de siempre.
-    assert "<h1>Lluvia</h1>" in page and "Lluvia medida por SENAMHI en Piura: el total del día y la última hora." in page
-    assert page.index('id="rain-net-sec"') < page.index('id="rain-body"')
+    # D60: arriba, el título y el veredicto; después, el mapa con su lista y «Por zona»; al final, plegado, dónde se mide.
+    assert "<h1>Lluvia</h1>" in page
+    order = ['id="rain-verdict"', 'id="rain-notice"', 'id="rain-body"', 'id="rm-q"', 'id="rain-zones-sec"', 'id="rain-net-sec"']
+    assert [page.index(x) for x in order] == sorted(page.index(x) for x in order)
+    assert re.search(r'<details class="rnet" id="rain-net-sec" hidden>\s*<summary>¿Dónde se mide la lluvia\?', page)

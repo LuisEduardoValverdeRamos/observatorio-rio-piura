@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Lluvia · Observatorio Río Piura</title>
-<meta name="description" content="Dónde mide SENAMHI la lluvia en Piura, cuánto llovió en el último día con datos y en la última hora en cada estación, y qué implica esa lluvia en cada zona.">
+<meta name="description" content="Cuánto llovió en Piura en la última hora y en el último día con datos, en cada estación de SENAMHI, qué implica esa lluvia en cada zona y dónde se mide.">
 <!--@include head.html-->
 <script>window.obsLatest = fetch("data/latest.json", { cache: "no-cache" }).catch(function () { return null; });</script>
 </head>
@@ -15,19 +15,16 @@
 <main id="contenido">
   <section class="band band-top">
     <div class="wrap">
-      <h1>Lluvia</h1>
-      <p class="lead">Lluvia medida por SENAMHI en Piura: el total del día y la última hora.</p>
-      <div class="banner" id="stale" role="alert" hidden></div>
-      <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
-      <div id="rain-notice"></div>
-      <!-- La red de estaciones y el mapa de lluvia: los llena lluvia.js; sin JavaScript quedan ocultos y vale el aviso de arriba. -->
-      <section class="rnet" id="rain-net-sec" aria-labelledby="h-rnet" hidden>
-        <h2 id="h-rnet">¿Dónde se mide la lluvia?</h2>
-        <div class="rnet-cols">
-          <div class="rm-map rnet-map" id="rnet-map" role="img"><div class="rm-over" id="rnet-over"></div></div>
-          <div class="rnet-text" id="rnet-text"></div>
-        </div>
-      </section>
+      <!-- Cabecera común (D60): el veredicto con el patrón de Bajo Piura y, debajo, los avisos. -->
+      <header class="page-head">
+        <h1>Lluvia</h1>
+        <div class="banner" id="stale" role="alert" hidden></div>
+        <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
+        <p class="page-verdict" id="rain-verdict" hidden></p>
+        <div class="page-notes" id="rain-notice"></div>
+      </header>
+      <!-- El mapa de lluvia con su lista, «Por zona» y, plegados al final, cómo se lee y dónde se mide (D60). Los llena
+           lluvia.js; sin JavaScript quedan ocultos y vale el aviso de arriba. -->
       <section class="rmap" id="rain-body" aria-labelledby="h-rmap" hidden>
         <h2 id="h-rmap">Mapa de lluvia</h2>
         <div class="seg rm-seg" role="group" aria-label="Periodo del mapa">
@@ -41,13 +38,19 @@
             <div class="rm-map" id="rm-map">
 <!--@include mapa-base.html-->
               <div class="rm-over" id="rm-over"></div>
+              <p class="rm-calm" id="rm-calm" hidden></p>
               <p class="rm-zone-note" id="rm-zone-note" role="status" hidden></p>
             </div>
             <div id="rm-key"></div>
-            <details class="fold rm-how"><summary><span>¿Cómo se lee?</span></summary><div id="rm-how-body"></div></details>
           </div>
           <div class="rm-side">
-            <div class="card rm-card" id="rm-card" aria-live="polite"></div>
+            <!-- Filtra el mapa y la lista por el nombre de la estación (o de su distrito). -->
+            <div class="rm-find">
+              <label for="rm-q">Buscar una estación</label>
+              <input type="search" id="rm-q" autocomplete="off" spellcheck="false" placeholder="Nombre de la estación o del distrito" aria-describedby="rm-q-n">
+              <p class="rm-find-n" id="rm-q-n" aria-live="polite"></p>
+            </div>
+            <div class="card rm-card" id="rm-card" aria-live="polite" hidden></div>
             <h3 id="rm-list-h" class="rm-list-h"></h3>
             <ol class="rm-list" id="rm-list" aria-labelledby="rm-list-h"></ol>
             <button type="button" class="btn rm-more" id="rm-more" aria-controls="rm-list" aria-expanded="false" hidden></button>
@@ -55,16 +58,24 @@
           </div>
         </div>
       </section>
-      <!-- El mapa va primero; el resumen en palabras, debajo. -->
-      <section class="rsum" id="rain-summary-sec" aria-labelledby="rs-h" hidden>
-        <h2 id="rs-h">En resumen</h2>
-        <div id="rain-summary"></div>
-      </section>
       <section class="rzones" id="rain-zones-sec" aria-labelledby="rz-h" hidden>
         <h2 id="rz-h">Por zona</h2>
         <ul class="rz-list" id="rz-list"></ul>
         <p class="small muted">Zonas según a dónde va el agua. Qué implica la lluvia en cada zona: en la ficha de cada estación.</p>
       </section>
+      <div class="acc rm-folds">
+        <details class="rm-how" id="rm-how" hidden>
+          <summary>¿Cómo se lee el mapa?<svg class="i s" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>
+          <div id="rm-how-body"></div>
+        </details>
+        <details class="rnet" id="rain-net-sec" hidden>
+          <summary>¿Dónde se mide la lluvia?<svg class="i s" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>
+          <div class="rnet-cols">
+            <div class="rm-map rnet-map" id="rnet-map" role="img"><div class="rm-over" id="rnet-over"></div></div>
+            <div class="rnet-text" id="rnet-text"></div>
+          </div>
+        </details>
+      </div>
       <div class="rain-source" id="rain-source"></div>
     </div>
   </section>

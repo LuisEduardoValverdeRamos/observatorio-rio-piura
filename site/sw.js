@@ -4,7 +4,7 @@
 // guarda una copia; la copia solo se usa si la red falla. Nunca se sirve una copia teniendo red: en una emergencia
 // no debe quedar en pantalla una versión vieja del código ni de los datos. Si no hay copia, queda el error normal
 // del navegador. latest.json servido desde la copia va marcado (COPY_HEADER) y la página lo trata como dato guardado
-// («DATO GUARDADO», startData en comun.js). No se guardan el mapa interactivo (MapLibre y su geometría), las teselas
+// («DATO GUARDADO», startData en comun.js). No se guardan el mapa interactivo (MapLibre y su geometría, cuencas.json), las teselas
 // de OpenStreetMap (otro servidor) ni los CSV del archivo histórico. Lo registra site/js/ui.js.
 //
 // Para desactivarlo: reemplazar este archivo por uno que borre sus copias y se desregistre, y quitar el registro de
@@ -20,7 +20,9 @@ const VERSION = "__VERSION__";
 const PREFIX = "observatorio-piura-";
 const CACHE = PREFIX + VERSION;
 const COPY_HEADER = "X-Observatorio-Copia";
-const SKIP = /\/(vendor\/maplibre-[^/]+\/|geo\/|js\/mapa-interactivo\.js$|data\/history\/)/;
+// Los distritos de INEI (geo/distritos.json, D62) sí se guardan: los mapas de «Mi zona» funcionan sin conexión si se
+// abrieron antes. La lluvia de los últimos días (data/rain_days.json, D64) también, como todo lo de data/.
+const SKIP = /\/(vendor\/maplibre-[^/]+\/|geo\/cuencas\.json$|js\/mapa-interactivo\.js$|data\/history\/)/;
 // Carpeta del sitio: «/observatorio-rio-piura/» en GitHub Pages, «/» en un servidor local.
 const SCOPE = new URL(self.registration.scope).pathname;
 

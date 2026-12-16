@@ -15,9 +15,13 @@
 <main id="contenido">
   <section class="band band-top">
     <div class="wrap">
-      <h1>Gráficos por río</h1>
-      <div class="banner" id="stale" role="alert" hidden></div>
-      <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
+      <header class="page-head">
+        <h1>Gráficos por río</h1>
+        <div class="banner" id="stale" role="alert" hidden></div>
+        <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
+        <!-- El veredicto: el titular de la portada, sin la hora (headline, comun.js). -->
+        <p class="page-verdict" id="rios-verdict" hidden></p>
+      </header>
       <div id="rivers" hidden>
         <h2>Cómo están los ríos</h2>
         <ul class="river-summary" id="river-summary"></ul>

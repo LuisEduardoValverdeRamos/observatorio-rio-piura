@@ -1,12 +1,14 @@
 """Aviso de activación de quebradas de SENAMHI (D59): de las zonas del WFS a RavineWarnings.
 
-SENAMHI publica cada zona como un polígono chico (de 1 a 2 km) con su nivel, provincia, distrito y textos; no da
-el nombre de la quebrada. Aquí cada zona queda como el centro de su polígono, con los nombres como los escribe el
-resto del sitio (tildes de rain_zones.yml y quebradas.yml) y la marca de la ciudad y el Bajo Piura.
+SENAMHI publica cada zona como un polígono (la mitad mide menos de 2 km; las más grandes, más de 20) con su nivel,
+provincia, distrito y textos; no da el nombre de la quebrada. Aquí cada zona queda como el centro de su polígono, con
+los nombres como los escribe el resto del sitio (tildes de rain_zones.yml y quebradas.yml) y la marca de la ciudad y
+el Bajo Piura. Las zonas grandes llevan además su contorno simplificado (D60), para dibujar su extensión real.
 """
 
 from __future__ import annotations
 
+import math
 import re
 import unicodedata
 from collections.abc import Iterator
@@ -20,6 +22,14 @@ from pipeline.settings import CONFIG_DIR
 # Palabras que van en minúscula dentro de un nombre: «El Carmen de la Frontera», «San Miguel de El Faique».
 SMALL_WORDS = {"de", "del", "la", "las", "los", "y"}
 LEVEL = re.compile(r"\d")
+# Contorno (D60): solo para las zonas cuyo rectángulo envolvente mide más de OUTLINE_MIN_KM de lado. Una zona más chica
+# ocupa unos 3 px en el mapa del departamento: basta su figura. El 13-dic-2026 fueron 110 de 249 zonas.
+OUTLINE_MIN_KM = 3.0
+# Tolerancia de la simplificación (Douglas-Peucker), en grados: 0,003° son unos 330 m, menos de 1,5 px en el mapa de
+# quebradas.html (unos 400 a 470 px por grado). Con las 110 zonas grandes del 13-dic, unos 7 KB comprimidos.
+OUTLINE_TOLERANCE = 0.003
+KM_PER_DEG_LAT = 110.57
+KM_PER_DEG_LON = 111.32
 
 
 def plain(text: str | None) -> str:
@@ -56,6 +66,72 @@ def _points(coords: object) -> Iterator[list]:
         yield from _points(c)
 
 
+def _rings(geometry: dict | None) -> list[list[list[float]]]:
+    """Anillos exteriores de un Polygon o MultiPolygon de GeoJSON (sin los huecos)."""
+    g = geometry or {}
+    coords = g.get("coordinates") or []
+    polygons = coords if g.get("type") == "MultiPolygon" else [coords] if g.get("type") == "Polygon" else []
+    return [p[0] for p in polygons if isinstance(p, list) and p and isinstance(p[0], list) and len(p[0]) >= 4]
+
+
+def _ring_area(ring: list[list[float]]) -> float:
+    """Área del anillo en grados², solo para comparar partes de una misma zona."""
+    return abs(sum(ring[i - 1][0] * ring[i][1] - ring[i][0] * ring[i - 1][1] for i in range(len(ring)))) / 2
+
+
+def _span_km(ring: list[list[float]]) -> float:
+    """Lado mayor del rectángulo envolvente del anillo, en km."""
+    lons, lats = [float(p[0]) for p in ring], [float(p[1]) for p in ring]
+    lat0 = (min(lats) + max(lats)) / 2
+    return max((max(lons) - min(lons)) * KM_PER_DEG_LON * math.cos(math.radians(lat0)), (max(lats) - min(lats)) * KM_PER_DEG_LAT)
+
+
+def simplify(points: list[tuple[float, float]], tolerance: float) -> list[tuple[float, float]]:
+    """Douglas-Peucker sin librerías: quita los puntos que se apartan menos de tolerance (en grados) de la recta entre
+    los que quedan. En un anillo cerrado (primero = último), el primer corte es el punto más lejano del primero."""
+    if len(points) < 3:
+        return list(points)
+    keep = [False] * len(points)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(points) - 1)]
+    while stack:
+        a, b = stack.pop()
+        (x1, y1), (x2, y2) = points[a], points[b]
+        dx, dy = x2 - x1, y2 - y1
+        length = math.hypot(dx, dy)
+        far, at = 0.0, None
+        for i in range(a + 1, b):
+            x, y = points[i]
+            d = abs(dy * (x - x1) - dx * (y - y1)) / length if length else math.hypot(x - x1, y - y1)
+            if d > far:
+                far, at = d, i
+        if at is not None and far > tolerance:
+            keep[at] = True
+            stack += [(a, at), (at, b)]
+    return [p for p, k in zip(points, keep) if k]
+
+
+def outline(geometry: dict | None) -> list[list[float]] | None:
+    """Contorno de una zona grande: el anillo exterior de su parte mayor, redondeado a 3 decimales, simplificado y sin
+    repetir el primer punto al final. En un MultiPolygon se dibuja solo la parte mayor (el 13-dic ninguna zona de Piura
+    tenía más de una parte). None si la zona es chica o si el contorno simplificado queda en menos de 3 puntos."""
+    rings = _rings(geometry)
+    if not rings:
+        return None
+    ring = max(rings, key=_ring_area)
+    if _span_km(ring) <= OUTLINE_MIN_KM:
+        return None
+    points = []
+    for p in ring:
+        q = (round(float(p[0]), 3), round(float(p[1]), 3))
+        if not points or q != points[-1]:
+            points.append(q)
+    if points[0] != points[-1]:
+        points.append(points[0])
+    kept = simplify(points, OUTLINE_TOLERANCE)[:-1]
+    return [[lon, lat] for lon, lat in kept] if len(kept) >= 3 else None
+
+
 def parse(features: list[dict], fetched_at: datetime, source: str) -> tuple[RavineWarnings, int]:
     """El aviso del día más reciente que trae la capa y cuántas zonas de otros días se dejaron de lado. Una zona
     sin nivel o sin geometría se descarta."""
@@ -69,7 +145,7 @@ def parse(features: list[dict], fetched_at: datetime, source: str) -> tuple[Ravi
             continue
         lons, lats = [float(pt[0]) for pt in pts], [float(pt[1]) for pt in pts]
         center = ((min(lons) + max(lons)) / 2, (min(lats) + max(lats)) / 2)
-        rows.append((str(p.get("fecha") or "")[:10] or None, int(level.group()), p, center))
+        rows.append((str(p.get("fecha") or "")[:10] or None, int(level.group()), p, center, outline(f.get("geometry"))))
     date = max((r[0] for r in rows if r[0]), default=None)
     kept = [r for r in rows if r[0] == date]
     zones = [
@@ -80,11 +156,12 @@ def parse(features: list[dict], fetched_at: datetime, source: str) -> tuple[Ravi
             province=place_name(p.get("nombprov"), names),
             district=place_name(p.get("nombdist"), names),
             city_or_lower=plain(p.get("nombdist")) in near,
+            outline=shape,
         )
-        for _, lvl, p, (lon, lat) in kept
+        for _, lvl, p, (lon, lat), shape in kept
     ]
     texts: dict[int, RavineLevelText] = {}
-    for _, lvl, p, _ in kept:
+    for _, lvl, p, _, _ in kept:
         texts.setdefault(lvl, RavineLevelText(
             level=lvl,
             description=" ".join(str(p.get("descripcion") or "").split()),

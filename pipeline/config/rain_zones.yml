@@ -14,7 +14,11 @@
 #   pipeline/config/stations.yml (estaciones hidrológicas y rain_stations).
 # - Ciudad de Piura: zona «ciudad» de impacts.yml (Piura, Castilla y Veintiséis de Octubre).
 # - Bajo Piura: CLAUDE.md §3 y los distritos del ámbito de ANA 2014 (docs/tiempos-transito.md §4).
-# - Bajo Chira: CLAUDE.md §3 y la zona «bajo-chira» de impacts.yml.
+# - Bajo Chira: CLAUDE.md §3 y la zona «bajo-chira» de impacts.yml. Bellavista (enclave del distrito de Sullana),
+#   Salitral (CLAUDE.md §3; impacts.yml, 1983 y 2023), Miguel Checa (impacts.yml, 2023) y Arenal (impacts.yml, «El
+#   Arenal», 1998 y 2023) se agregaron por decisión de Luis del 15-dic-2026 para «Mi zona» (D61). Paita queda fuera.
+#   Este Salitral es el de Sullana: el de Morropón entra en piura-alto por código de estación. Una estación nueva del
+#   Salitral de Morropón que no esté en esa lista caería aquí por distrito: hay que agregar su código a piura-alto.
 # - La inundación de la ciudad del 26-28 nov 2026 fue por lluvia, con el río normal en Puente
 #   Eguiguren: docs/fuentes-datos-rio-piura.md §3.
 #
@@ -23,11 +27,11 @@
 # Mapa de lluvia: encuadre fijo de «Todo» y recuadro de cada zona (bbox: [oeste, sur, este, norte], en
 # grados). Los escribe pipeline/temporada_lluvia.py con las estaciones de la lluvia diaria vistas en el historial
 # de data/latest.json desde el 27-nov y las de la lluvia de cada hora: cada zona con un margen del 10 % de su lado
-# mayor (al menos 0,05°); «Todo», con todas las estaciones y los pueblos de abajo, y un margen del 8 %. El mapa no
-# se ajusta a las estaciones que publicaron ese día. Botón de cada zona: short.
+# mayor (al menos 0,05°); «Todo», con todas las estaciones y los pueblos de abajo, sin margen (el mapa lo pone en
+# px, D60). El mapa no se ajusta a las estaciones que publicaron ese día. Botón de cada zona: short.
 all:
   title: Todo
-  bbox: [-81.362, -5.966, -79.288, -4.135]
+  bbox: [-81.219, -5.840, -79.431, -4.261]
 
 # Pueblos rotulados siempre en el mapa de lluvia, para ubicarse. Coordenadas de OpenStreetMap, las mismas del mapa
 # de la portada (analysis/mapa/geometria.json, de donde sale mapa-datos). anchor: dónde va el nombre respecto del
@@ -80,7 +84,7 @@ zones:
     title: Bajo Chira
     bbox: [-81.110, -4.972, -80.685, -4.465]
     meaning: Cae directo en calles y chacras del valle del Chira, después de Poechos.
-    districts: [Sullana, Marcavelica, Querecotillo, Ignacio Escudero, La Huaca, Amotape, Tamarindo, Vichayal, Colán]
+    districts: [Sullana, Bellavista, Marcavelica, Querecotillo, Salitral, Miguel Checa, Ignacio Escudero, La Huaca, Amotape, Arenal, Tamarindo, Vichayal, Colán]
 
 # Nombres de estaciones y distritos como se escriben en el resto del sitio. SENAMHI los publica en
 # mayúsculas y a veces sin tildes; aquí solo se agregan tildes o la forma que ya usa el sitio
