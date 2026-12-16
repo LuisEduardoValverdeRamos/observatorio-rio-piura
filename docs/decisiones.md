@@ -725,5 +725,11 @@ Luis, al ver D62 en local: «mi zona en portada no creo que sea buena idea, mejo
   - Que el gráfico de 7 días use una sola estación.
   - Que la ficha ya no tenga las tarjetas de aguas arriba: quedan en el semáforo solo las que pasan un umbral, y todas en el mensaje de WhatsApp.
   - La etiqueta «NIVEL n» de un centro poblado fuera del aviso pero con parte de su distrito dentro (la frase lo explica).
-- **Tests.** JS 207 (antes 201); Python 297 (antes 288).
+- **Revisión independiente.** Encontró cuatro problemas de fondo, ya corregidos:
+  - La franja de 3 días y el mapa del tablero podían decir «sin aviso» donde no se sabe: con un aviso sin mapa por distrito o con la consulta por punto de SENAMHI que no coincide con el mapa. Ahora el mapa y su leyenda tienen «No se sabe» (rayado) y la franja dice qué aviso falta.
+  - Con un nivel hoy, se callaba que otro aviso de hoy sin mapa podía subirlo. Ahora el semáforo, la franja, el veredicto y WhatsApp dicen «el nivel puede ser mayor».
+  - Los avisos sin mapa de los días que vienen no se nombraban. Ahora van en el semáforo y en WhatsApp.
+  - Enter abría el primero de la lista (ordenada por el aviso) y no el lugar más parecido a lo escrito: «La Unión» abría Bellavista de la Unión.
+  - Además: el gráfico de 7 días termina el mismo día que la lluvia de ayer aunque el archivo se atrase; `run.py` importa el archivo de lluvia dentro de su `try`; las columnas de la lista son más anchas («NO SE SABE» y «SIN CONSULTA» se salían); los puntos de los centros poblados llevan a su ficha; la lista no se reescribe si no cambió (el foco no se pierde cada 10 minutos).
+- **Tests.** JS 211 (antes 201); Python 297 (antes 288).
 - **Pendiente.** Probarlo en un teléfono real. Que el archivo de 7 días junte días seguidos: algunos días de diciembre SENAMHI publicó la lluvia diaria con pocas estaciones.
