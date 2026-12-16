@@ -40,7 +40,7 @@ from datetime import UTC, datetime, timedelta
 
 import yaml
 
-from pipeline import files, fmt, rain_days, runs
+from pipeline import files, fmt, runs
 from pipeline.bulletin.image import render_png
 from pipeline.bulletin.text import _senamhi_date, is_rain_warning, render_bulletin
 from pipeline.client import Client, FetchError
@@ -1106,9 +1106,13 @@ def main(argv: list[str] | None = None) -> int:
     write_json(SEASON_PATH, season_overview(cfg, now), compact=True)
     if not args.offline:  # una corrida --offline no consultó nada: su lluvia de ayer ya quedó archivada
         try:
+            # Se importa aquí: un error en el módulo (o en temporada_lluvia, de donde toma site_key) tampoco corta la
+            # corrida.
+            from pipeline import rain_days
+
             rain_days.update(rain_day, now)
         except Exception:  # el archivo de lluvia diaria es secundario: nunca debe impedir publicar los datos
-            log.exception("No se pudo actualizar %s", rain_days.RAIN_DAYS_PATH)
+            log.exception("No se pudo actualizar data/rain_days.json")
     files.write_text(BULLETIN_TXT, render_bulletin(latest))
     try:
         render_png(latest, BULLETIN_PNG)

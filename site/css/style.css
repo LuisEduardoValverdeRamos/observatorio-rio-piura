@@ -1081,16 +1081,23 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .mz-dd.l2 { fill: var(--s-amarillo); fill-opacity: .45; }
 .mz-dd.l3 { fill: var(--s-naranja); fill-opacity: .45; }
 .mz-dd.l4 { fill: var(--s-rojo); fill-opacity: .4; }
+.mz-dd.unk { fill: url(#mz-unk); }
+.mz-unk-bg { fill: var(--map-land); }
+.mz-unk-line { stroke: var(--ink-2); stroke-width: 1.5; stroke-opacity: .45; }
 .mz-dd.dim { opacity: .25; }
 .mz-dmap a .mz-dd:hover { stroke: var(--ink); stroke-width: 2px; }
 .mz-ddot { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
+/* Área de toque del punto, invisible: el punto mide unos 4 px. */
+.mz-dhit { fill: transparent; cursor: pointer; }
 .mz-dlegend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--ink-2); }
 .mz-dlegend span { display: inline-flex; align-items: center; gap: 6px; }
 .mz-dlegend p { flex-basis: 100%; margin: 0; }
 .mz-sw { width: 16px; height: 12px; border: 1px solid var(--line-2); border-radius: 2px; background: var(--map-land); }
-.mz-sw.l2 { background: color-mix(in srgb, var(--s-amarillo) 45%, var(--map-land)); }
-.mz-sw.l3 { background: color-mix(in srgb, var(--s-naranja) 45%, var(--map-land)); }
-.mz-sw.l4 { background: color-mix(in srgb, var(--s-rojo) 40%, var(--map-land)); }
+/* Sin color-mix (Chrome anterior al 111), el color lleno: las muestras no se confunden con «Sin aviso». */
+.mz-sw.l2 { background: var(--s-amarillo); background: color-mix(in srgb, var(--s-amarillo) 45%, var(--map-land)); }
+.mz-sw.l3 { background: var(--s-naranja); background: color-mix(in srgb, var(--s-naranja) 45%, var(--map-land)); }
+.mz-sw.l4 { background: var(--s-rojo); background: color-mix(in srgb, var(--s-rojo) 40%, var(--map-land)); }
+.mz-sw.unk { background: repeating-linear-gradient(45deg, var(--map-land) 0 3px, var(--line-2) 3px 4.5px); }
 .mz-count { margin: 0 0 8px; }
 .mz-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .mz-row { display: grid; gap: 8px; padding: 8px 12px; color: var(--ink); text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
@@ -1146,6 +1153,8 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .mz-bars li { display: grid; grid-template-columns: 120px minmax(0, 1fr) 96px; gap: 8px; align-items: center; }
 .mz-bname, .mz-bval { display: flex; flex-direction: column; font-size: 14px; line-height: 18px; }
 .mz-bname small, .mz-bval small { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--ink-2); }
+/* «Día extremadamente lluvioso» no cabe en 72 px (celular): se corta la palabra. */
+.mz-bval small { hyphens: auto; overflow-wrap: anywhere; }
 .mz-bval { font-weight: 600; }
 .mz-btrack { height: 16px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
 .mz-bfill { display: block; height: 100%; background: var(--rc1); }
@@ -1190,8 +1199,9 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 @media (min-width: 720px) {
   .mz-filter { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); }
   .mz-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  /* Columnas a la medida de la etiqueta más larga de cada una, en una sola línea. */
-  .mz-cells { grid-template-columns: 158px 96px 104px; }
+  /* Columnas a la medida de la etiqueta más larga de cada una, en una sola línea (medidas con Inter: «SIN DATO
+     RECIENTE», «NO SE SABE» y «SIN CONSULTA»). */
+  .mz-cells { grid-template-columns: 158px 108px 124px; }
   .mz-cell .chip { white-space: nowrap; }
 }
 @media (min-width: 900px) {

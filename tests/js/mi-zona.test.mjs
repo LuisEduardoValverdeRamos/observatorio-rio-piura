@@ -303,10 +303,10 @@ test("mapa de distritos del tablero: sin color no es «sin aviso» si falta un m
   assert.equal(capa(datos(null)).text, "Estos datos todavía no traen el aviso de lluvias por distrito: no se sabe qué distritos incluye el aviso N.° 486.");
   // Con niveles: cuántos distritos de cada nivel.
   assert.equal(capa(datos()).text, "Hoy, aviso de lluvias de SENAMHI: nivel 4 (extremo) en 1 distrito y nivel 3 (fuerte) en 1 distrito (cálculo del observatorio).");
-  const ficha = (dist) => sin(c.with({ D: dist }, "districtTipLevel(D, '200101')"));
-  assert.equal(ficha({ levels: {}, unknown: [486], computed: true }), "No se sabe si el aviso N.° 486 lo incluye (falta su mapa por distrito).");
-  assert.equal(ficha({ levels: {}, unknown: [], computed: true }), "El aviso de lluvias de SENAMHI no lo incluye.");
-  assert.equal(ficha({ levels: { 200101: { level: 4, share: 0.79 } }, unknown: [], computed: true }), "Nivel 4 (extremo) en el 79 % del distrito.");
+  const ficha = (dist) => JSON.parse(sin(c.with({ D: dist, DATA: datos() }, "JSON.stringify(districtToday(DATA, D, { properties: { ubigeo: '200101', name: 'PIURA' } }))")));
+  assert.deepEqual(ficha({ levels: {}, unknown: [486], computed: true }), { kind: "unknown", level: 0, text: "No se sabe si el aviso N.° 486 lo incluye (falta su mapa por distrito)." });
+  assert.deepEqual(ficha({ levels: {}, unknown: [], computed: true }), { kind: "none", level: 0, text: "El aviso de lluvias de SENAMHI no lo incluye." });
+  assert.deepEqual(ficha({ levels: { 200101: { level: 4, share: 0.79 } }, unknown: [], computed: true }), { kind: "level", level: 4, text: "Nivel 4 (extremo) en el 79 % del distrito." });
 });
 
 // ---------- Tablero y ficha (D64) ----------
@@ -407,4 +407,70 @@ test("lluvia de 7 días: días seguidos, «–» sin dato, la primera estación 
   assert.equal(semana("piura", null), '<p class="muted">Cargando…</p>');
   assert.ok(semana("piura", false).includes("No se pudo cargar"));
   assert.ok(semana("piura", { days: archivo.days.slice(-2) }).includes("no tienen datos de suficientes días"));
+});
+
+// ---------- Revisión independiente de D64 ----------
+
+// El aviso 490, extremo, que cubre del 28 al 30-nov sin mapa por distrito; el 486 con los mapas de AREAS.
+const con490 = (areas = AREAS) => {
+  const data = datos(areas);
+  data.weather_warnings = [...data.weather_warnings, { ...data.weather_warnings.find((w) => w.number === 486), number: 490, status: "Próximo",
+    start: "sábado, 28 de noviembre de 2026 a las 00:00 horas", end: "lunes, 30 de noviembre de 2026 a las 23:59 horas", points: [] }];
+  return data;
+};
+
+test("un aviso sin mapa por distrito: la franja dice «no se sabe» o que el nivel puede ser mayor, nunca «sin aviso»", () => {
+  const c = pagina();
+  // Paita no está en los mapas del 486: hoy, mañana y pasado, el 490 lo puede incluir.
+  const paita = llamar(c, "warningStripHtml(P, DATA)", "paita", con490());
+  assert.ok(!paita.includes("Sin aviso"), paita);
+  assert.ok(paita.includes("No se sabe: falta el mapa del aviso N.° 490"), paita);
+  // Chulucanas tiene nivel 4 hoy y mañana por el 486: el 490 puede subirlo... o no, pero se dice.
+  const chu = llamar(c, "warningStripHtml(P, DATA)", "chulucanas", con490());
+  assert.ok(chu.includes("Nivel 4 (extremo) en el 79 % del distrito; falta el mapa del aviso N.° 490: puede ser mayor"), chu);
+  // El veredicto, el semáforo y WhatsApp lo dicen una vez.
+  assert.equal(clausula(c, "chulucanas", con490()).doubt, "Falta el mapa por distrito del aviso de lluvias N.° 490: el nivel puede ser mayor.");
+  assert.ok(llamar(c, "rainRowText(P, DATA)", "chulucanas", con490()).endsWith("Falta el mapa por distrito del aviso de lluvias N.° 490: el nivel puede ser mayor."));
+  assert.ok(llamar(c, "placeShareText(P, DATA)", "chulucanas", con490()).includes("el nivel puede ser mayor"));
+  // Un aviso sin mapa que empieza mañana: el semáforo y WhatsApp lo nombran.
+  const data = con490();
+  data.weather_warnings.find((w) => w.number === 490).start = "domingo, 29 de noviembre de 2026 a las 00:00 horas";
+  assert.ok(llamar(c, "rainRowText(P, DATA)", "paita", data).includes("El aviso de lluvias N.° 490 no trae mapa por distrito: no se sabe si incluye Paita."));
+  assert.ok(llamar(c, "placeShareText(P, DATA)", "paita", data).includes("• El aviso de lluvias N.° 490 no trae mapa por distrito: no se sabe si incluye Paita."));
+});
+
+test("mapa del tablero: un distrito sin color es «no se sabe» si falta un mapa o si la consulta por punto no coincide", () => {
+  const c = pagina();
+  const hoy = (data, name) => JSON.parse(sin(c.with({ DATA: data, F: { properties: { name, ubigeo: "x" } } },
+    "JSON.stringify(districtToday(DATA, districtLevels(DATA), F))")));
+  // El aviso 486 da el punto de Sullana y el mapa no lo marca.
+  const punto = hoy(datos(AREAS, [...PUNTOS, "Bajo Chira (Sullana)"]), "SULLANA");
+  assert.equal(punto.kind, "unknown");
+  assert.equal(punto.text, "SENAMHI da el aviso N.° 486 como vigente en el distrito, pero su mapa por distrito no lo marca: no se sabe.");
+  assert.equal(hoy(datos([]), "PAITA").kind, "unknown");
+  assert.equal(hoy(datos(), "PAITA").kind, "none");
+  // Con nivel y otro aviso de hoy sin mapa.
+  const nivel4 = JSON.parse(sin(c.with({ DATA: con490(), F: { properties: { name: "CHULUCANAS", ubigeo: place("chulucanas").ubigeo } } },
+    "JSON.stringify(districtToday(DATA, districtLevels(DATA), F))")));
+  assert.equal(nivel4.text, "Nivel 4 (extremo) en el 79 % del distrito. Falta el mapa por distrito del aviso de lluvias N.° 490: el nivel puede ser mayor.");
+});
+
+test("Enter abre el lugar más parecido a lo escrito, no el primero de la lista", () => {
+  const c = pagina();
+  const abre = (text, prov = "") => c.with({ F: { text, prov } }, "(bestMatch(F) || {}).id || null");
+  assert.equal(abre("La Unión"), "la-union");
+  assert.equal(abre("cura mori"), "cura-mori");
+  assert.equal(abre("bellavista", "Sullana"), "bellavista");
+  assert.equal(abre("bellavista", "Paita"), null);
+  assert.equal(abre(""), null);
+});
+
+test("lluvia de 7 días: termina el mismo día que «Lluvia en su zona» aunque el archivo esté atrasado", () => {
+  const c = pagina();
+  const data = datos();
+  data.rain_day = { date: "2026-11-27", stations: [{ code: "105063", name: "SAN MIGUEL", value_mm: 22 }] };
+  const archivo = { days: ["2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25"].map((date) => ({ date, stations: { "105063": 1 } })) };
+  const html = sin(c.with({ P: place("catacaos"), A: archivo, DATA: data }, "weekHtml(P, A, DATA)"));
+  assert.ok(html.includes("<small>27</small>") && !html.includes("<small>20</small>"), html);
+  assert.ok(html.includes("27 nov, 22,0 mm") && html.includes("26 nov, sin dato"), html);
 });
