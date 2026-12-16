@@ -30,7 +30,8 @@ import yaml
 
 from pipeline import fmt
 from pipeline.bulletin.text import headlines
-from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, LATEST_PATH, LIMA, PUBLIC_URL, ROOT, load_config
+from pipeline.models import PlacesConfig
+from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, LATEST_PATH, LIMA, PUBLIC_URL, REPO_URL, ROOT, load_config
 from pipeline.sources import reportes
 
 PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "status.json", "runs.json", "schema.md", "avisos", "history", "pechp", "reportes"]
@@ -263,6 +264,102 @@ def write_ravines(out: Path) -> None:
             .replace("<!--QB_HISTORY-->", history)
             .replace("<!--QB_CFG-->", f'<script type="application/json" id="qb-cfg">{data}</script>'))
     page.write_text(text, encoding="utf-8", newline="\n")
+
+
+# ---------- Mi zona (D62) ----------
+PLACES_PATH = CONFIG_DIR / "places.json"
+DISTRICTS_PATH = CONFIG_DIR / "distritos_piura.geojson"
+PLACES_MARKER = "<!--PLACES_INDEX-->"
+MZ_MARKER = "<!--MZ_CFG-->"
+# Lo que usa la vista de cada lugar en mi-zona.html (sin sources, inei, pechp ni reservoir) y de cada estación de lluvia.
+PLACE_VIEW = ("id", "name", "kind", "district", "province", "ubigeo", "aliases", "rain_zone", "river_station", "upstream",
+              "rain_stations", "ravines", "impacts_anchor", "bajo_piura_card", "lat", "lon")
+RAIN_STATION_VIEW = ("code", "name", "network", "scope", "km", "same_as")
+# Geometría de los distritos para el sitio: solo lo que usan el mapa chico de Mi zona y la capa de la portada.
+DISTRICT_PROPS = ("ubigeo", "name", "province")
+
+
+def json_script(element_id: str, data: object) -> str:
+    """Un JSON dentro de la página, como <script type="application/json">. Cada «<» va como \\u003c (JSON válido): ni
+    «</script>» ni «<!--» dentro de un texto pueden cerrar o dejar abierto el <script>."""
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    return f'<script type="application/json" id="{element_id}">{text}</script>'
+
+
+def load_places() -> list[dict]:
+    """Los lugares de «Mi zona» (pipeline/config/places.json), validados con PlacesConfig."""
+    doc = PlacesConfig.model_validate_json(PLACES_PATH.read_text(encoding="utf-8"))
+    return [p.model_dump(mode="json") for p in doc.places]
+
+
+def place_index(places: list[dict]) -> list[dict]:
+    """Índice del buscador (D62), dentro de todas las páginas: de cada lugar, solo su id (para el enlace), nombre, alias,
+    distrito, provincia y tipo. Los alias van solo si los hay."""
+    index = []
+    for p in places:
+        item = {k: p[k] for k in ("id", "name", "kind", "district", "province")}
+        if p["aliases"]:
+            item["aliases"] = p["aliases"]
+        index.append(item)
+    return index
+
+
+def map_frame() -> dict[str, float]:
+    """Proyección del mapa de la portada (data-lon0… de site/_inc/mapa-base.html): el mapa chico de Mi zona usa la
+    misma."""
+    base = (ROOT / "site" / "_inc" / "mapa-base.html").read_text(encoding="utf-8")
+    m = re.search(r'data-lon0="([-\d.]+)" data-lat0="([-\d.]+)" data-kx="([-\d.]+)" data-ky="([-\d.]+)"', base)
+    if not m:
+        raise SystemExit("site/_inc/mapa-base.html: falta la proyección (data-lon0, data-lat0, data-kx, data-ky)")
+    return dict(zip(("lon0", "lat0", "kx", "ky"), map(float, m.groups())))
+
+
+def place_view(p: dict) -> dict:
+    view = {k: p[k] for k in PLACE_VIEW}
+    view["rain_stations"] = [{k: s[k] for k in RAIN_STATION_VIEW if s.get(k) is not None} for s in p["rain_stations"]]
+    return view
+
+
+def write_places(out: Path) -> None:
+    """«Mi zona» (D62), sin otra descarga en la carga inicial:
+    - el índice del buscador en todas las páginas (<!--PLACES_INDEX--> de site/_inc/header.html);
+    - en mi-zona.html, la vista de cada lugar, los títulos de las zonas de lluvia (rain_zones.yml), los hechos de los
+      pueblos del Bajo Piura (bajo_pueblos.yml), la proyección del mapa, «Escribir al autor» del pie y la dirección de
+      docs/quebradas.md (fuente de las quebradas de cada lugar);
+    - la geometría de los distritos de INEI en geo/distritos.json, aparte: se pide solo al abrir Mi zona o al encender la
+      capa de distritos de la portada."""
+    places = load_places()
+    index = json_script("lugares", place_index(places))
+    for page in out.glob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        if PLACES_MARKER in text:
+            page.write_text(text.replace(PLACES_MARKER, index), encoding="utf-8", newline="\n")
+
+    zones = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8")) or {}
+    towns = yaml.safe_load((CONFIG_DIR / "bajo_pueblos.yml").read_text(encoding="utf-8")) or {}
+    cfg = {
+        "frame": map_frame(),
+        "places": [place_view(p) for p in places],
+        "zones": {z["id"]: z["title"] for z in zones.get("zones") or []},
+        "facts": {t["name"]: [{k: f[k] for k in ("year", "text", "source", "url")} for f in t.get("facts") or []] for t in towns.get("towns") or []},
+        "write": author_url(),
+        "ravines_doc": REPO_URL.rstrip("/") + "/blob/main/docs/quebradas.md",
+    }
+    page = out / "mi-zona.html"
+    if page.exists():
+        page.write_text(page.read_text(encoding="utf-8").replace(MZ_MARKER, json_script("mz-cfg", cfg)), encoding="utf-8", newline="\n")
+
+    geo = json.loads(DISTRICTS_PATH.read_text(encoding="utf-8"))
+    slim = {
+        "type": "FeatureCollection",
+        "source": geo.get("source", ""),
+        "features": [
+            {"type": "Feature", "properties": {k: f["properties"][k] for k in DISTRICT_PROPS}, "geometry": f["geometry"]}
+            for f in geo["features"]
+        ],
+    }
+    (out / "geo").mkdir(exist_ok=True)
+    (out / "geo" / "distritos.json").write_text(json.dumps(slim, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
 
 
 # ---------- Qué pasó en cada zona (impactos.html) ----------
@@ -582,6 +679,7 @@ def build(out: Path) -> Path:
     write_rain_geo(out)
     write_lower_piura_towns(out)
     write_ravines(out)
+    write_places(out)
     write_report_page(out)
     write_impacts(out)
     for name in ("rio.html", "glosario.html", "acerca.html"):
