@@ -10,6 +10,18 @@
       <span class="live-tag" id="live-tag" hidden></span>
     </div>
     <div class="grow"></div>
+    <!-- Buscador de «Mi zona» (D62, ui.js): en la computadora, un campo en la barra; en el celular y la tableta, el
+         botón con la lupa lo abre debajo de la barra. Sin JavaScript no se muestra (Mi zona necesita JavaScript). -->
+    <div class="hs" id="hs">
+      <form class="pc-form" role="search" aria-label="Buscar mi zona" autocomplete="off">
+        <div class="pc">
+          <svg class="i s" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
+          <input class="pc-in" id="hs-q" type="text" placeholder="Escriba su distrito o centro poblado" aria-label="Buscar mi zona: escriba su distrito o centro poblado" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hs-opts" autocapitalize="off" spellcheck="false" enterkeyhint="go" data-place-search>
+          <ul class="pc-opts" id="hs-opts" role="listbox" aria-label="Lugares" hidden></ul>
+        </div>
+      </form>
+    </div>
+    <button class="icon-btn hs-btn" type="button" id="hs-btn" aria-label="Buscar mi zona" aria-expanded="false" aria-controls="hs"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-search"/></svg></button>
     <a class="btn primary call" href="que-hacer.html"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg><span class="call-text">Qué hacer y teléfonos</span></a>
     <button class="icon-btn guide-btn" type="button" data-guide-open aria-label="Guía de uso" aria-haspopup="dialog" aria-controls="guide"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-circle-help"/></svg></button>
     <button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label="Usar modo oscuro"><svg class="i i-moon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></button>
@@ -19,6 +31,7 @@
         <p class="nav-h" id="menu-ahora">Ahora</p>
         <ul aria-labelledby="menu-ahora">
           <li><a href="./">Mapa</a></li>
+          <li><a href="mi-zona.html">Mi zona</a></li>
           <li><a href="bajo-piura.html">Bajo Piura</a></li>
           <li><a href="lluvia.html">Lluvia</a></li>
           <li><a href="quebradas.html">Quebradas</a></li>
@@ -31,12 +44,16 @@
           <li><a href="impactos.html">Qué pasó en cada zona</a></li>
           <li><a href="acerca.html">Acerca del observatorio</a></li>
         </ul>
+        <!-- En el celular angosto, la guía va en el menú: en la barra queda lugar para la lupa del buscador (D62). -->
+        <button class="btn guide-in-menu" type="button" data-guide-open aria-haspopup="dialog" aria-controls="guide"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-circle-help"/></svg>Guía de uso</button>
         <button class="btn theme-in-menu" type="button" data-theme-toggle aria-label="Usar modo oscuro"><svg class="i s i-moon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg><svg class="i s i-sun" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg><span data-theme-text>Usar modo oscuro</span></button>
       </nav>
     </details>
   </div>
   <p class="updbar" data-updated></p>
 </header>
+<!-- Índice del buscador (build_site.py, places.json): nombre, alias, distrito, provincia y tipo de cada lugar. -->
+<!--PLACES_INDEX-->
 <!-- Guía de uso: tres pantallas. Se abre sola en la primera visita a la portada y con el botón «?» (ui.js). -->
 <dialog class="guide" id="guide" aria-label="Guía de uso">
   <div class="guide-box">

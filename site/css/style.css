@@ -324,6 +324,46 @@ html:not(.js) .guide-btn { display: none; }
   .brand-name { font-size: 12px; line-height: 16px; max-width: 6.4em; }
 }
 
+/* ---------- Buscador de «Mi zona» (D62): en la barra, en la portada y en Mi zona ---------- */
+/* Combobox (ui.js): campo con lupa y, debajo, la lista de lugares. 16 px de letra en el campo: el iPhone no acerca la
+   página al tocarlo. */
+.pc { position: relative; }
+.pc > .i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.pc-in { display: block; width: 100%; min-height: 44px; margin: 0; padding: 8px 12px 8px 36px; font: inherit; font-size: 16px; line-height: 24px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; }
+.pc-in::placeholder { color: var(--muted); opacity: 1; }
+.pc-in:focus { outline: 3px solid var(--focus); outline-offset: 1px; }
+.pc-opts { position: absolute; z-index: 60; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow); max-height: min(360px, 60vh); overflow-y: auto; text-align: left; }
+.pc-opts li { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 15px; line-height: 20px; color: var(--ink); }
+.pc-opts li:hover { background: var(--surface-2); }
+/* El resultado elegido: fondo y una franja a la izquierda, no solo el color. */
+.pc-opts li[aria-selected="true"] { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--brand); }
+.pc-name { font-weight: 600; }
+.pc-meta { font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.pc-opts li.pc-none { cursor: default; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.pc-form { margin: 0; }
+.pc-block { display: flex; flex-direction: column; gap: 4px; }
+.pc-label { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--ink); }
+/* En la barra: un campo desde 1 100 px; con menos, la lupa lo abre debajo de la barra, a lo ancho. Sin JavaScript no
+   va: Mi zona necesita JavaScript. */
+.hs { display: none; }
+html:not(.js) .hs-btn { display: none; }
+@media (min-width: 1100px) {
+  .js .hs { display: block; flex: 0 1 300px; min-width: 200px; }
+  .hs .pc-in { min-height: 40px; padding-top: 7px; padding-bottom: 7px; font-size: 14px; line-height: 24px; }
+  .hs-btn { display: none; }
+}
+@media (max-width: 1099px) {
+  .js .hs.open { display: block; position: absolute; left: 0; right: 0; top: calc(100% + 2px); padding: 8px 16px 12px; background: var(--surface); border-bottom: 1px solid var(--line-2); box-shadow: var(--shadow); }
+}
+/* En el celular angosto, la guía va en el menú, como el modo oscuro: en la barra queda lugar para la lupa (a 360 px
+   caben la marca, «EN VIVO», la lupa, el teléfono y el menú). */
+.guide-in-menu { display: none; width: 100%; margin-top: 8px; justify-content: flex-start; }
+@media (max-width: 479px) {
+  .guide-btn { display: none; }
+  .js .guide-in-menu { display: inline-flex; }
+  .hs-btn { border: 0; }
+}
+
 /* ---------- Guía de uso (primera visita y botón «?») ---------- */
 .guide { width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); overflow-y: auto; overscroll-behavior: contain; }
 .guide[open] { animation: guide-in .2s ease-out; }

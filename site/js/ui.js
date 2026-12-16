@@ -1,7 +1,175 @@
 "use strict";
 
-// Barra superior de todas las páginas: modo claro u oscuro, menú «Más» y guía de uso. No usa datos ni otras
-// librerías. La elección del modo se guarda en el teléfono; head.html la aplica antes de pintar la página.
+// Barra superior de todas las páginas: modo claro u oscuro, menú «Más», guía de uso y buscador de «Mi zona». No usa
+// datos ni otras librerías. La elección del modo se guarda en el teléfono; head.html la aplica antes de pintar la página.
+
+// ---------- Buscador de «Mi zona» (D62) ----------
+// El índice va dentro de cada página (#lugares, build_site.py): nombre, alias, distrito, provincia y tipo de cada lugar
+// de pipeline/config/places.json. Estas tres funciones no tocan la página (tests/js/buscar.test.mjs).
+
+// Texto para comparar: sin tildes (la ñ cuenta como n), en minúsculas, sin signos y con un solo espacio.
+function searchFold(text) {
+  return String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+// Lugares que coinciden con lo escrito, del más al menos parecido, como mucho max: primero los que empiezan así (el
+// nombre antes que un alias), luego los que tienen una palabra que empieza así, luego los que lo contienen y, al final,
+// los centros poblados de un distrito que empieza así (los de Catacaos al escribir «cata»). A igual parecido, los
+// distritos antes que los centros poblados y en orden alfabético. Cada resultado: { place, alias }, con el alias que
+// coincidió si no fue el nombre (Miguel Checa al escribir «sojo»).
+function searchPlaces(index, query, max = 8) {
+  const q = searchFold(query);
+  if (!q) return [];
+  const rank = (p) => {
+    let best = null;
+    for (const [text, alias] of [[p.name, null], ...(p.aliases || []).map((a) => [a, a])]) {
+      const t = searchFold(text);
+      const s = t.startsWith(q) ? 0 : ` ${t}`.includes(` ${q}`) ? 2 : t.includes(q) ? 4 : null;
+      if (s !== null && (!best || s + (alias ? 1 : 0) < best.score)) best = { score: s + (alias ? 1 : 0), alias };
+    }
+    if (!best && p.kind !== "distrito" && searchFold(p.district).startsWith(q)) best = { score: 6, alias: null };
+    return best;
+  };
+  const kind = (p) => (p.kind === "distrito" ? 0 : 1);
+  return (index || []).map((p) => ({ p, r: rank(p) })).filter((x) => x.r)
+    .sort((a, b) => a.r.score - b.r.score || kind(a.p) - kind(b.p) || a.p.name.localeCompare(b.p.name, "es"))
+    .slice(0, max).map((x) => ({ place: x.p, alias: x.r.alias }));
+}
+
+// «distrito · provincia de Sullana» o «centro poblado · distrito de Catacaos»: lo que distingue a los dos Salitral y
+// a los dos Bellavista.
+function searchMeta(p) {
+  return p.kind === "distrito" ? `distrito · provincia de ${p.province}` : `${p.kind} · distrito de ${p.district}`;
+}
+
+// Combobox con lista (WAI-ARIA 1.2): el primer resultado queda elegido; las flechas cambian de resultado, Enter abre el
+// elegido, Escape cierra la lista y Tab sale. Lleva a mi-zona.html#lugar={id}; en Mi zona, solo cambia el hash
+// (mi-zona.js redibuja con hashchange). Un aviso para lectores de pantalla dice cuántos lugares coinciden.
+function setupPlaceSearch() {
+  let index = null;
+  try { index = JSON.parse(document.getElementById("lugares").textContent); } catch (_) { return; }
+  if (!Array.isArray(index)) return;
+  const escHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const districts = index.filter((p) => p.kind === "distrito").length;
+  const none = `Sin coincidencias entre los ${index.length} lugares que tiene el observatorio por ahora (${districts} distritos y `
+    + `${index.length - districts} centros poblados). Pruebe con el nombre de su distrito.`;
+  const hs = document.getElementById("hs"), hsBtn = document.getElementById("hs-btn");
+  const setPopup = (open) => {
+    if (!hs || !hsBtn) return;
+    hs.classList.toggle("open", open);
+    hsBtn.setAttribute("aria-expanded", String(open));
+  };
+
+  for (const input of document.querySelectorAll("input[data-place-search]")) {
+    const list = document.getElementById(input.getAttribute("aria-controls"));
+    if (!list) continue;
+    const status = document.createElement("p");
+    status.className = "sr-only";
+    status.setAttribute("role", "status");
+    input.parentElement.appendChild(status);
+    let items = [], active = -1;
+    const optId = (i) => `${list.id}-${i}`;
+    const close = () => {
+      list.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+    };
+    const go = (place) => {
+      close();
+      input.value = "";
+      status.textContent = "";
+      if (/(^|\/)mi-zona\.html$/.test(location.pathname)) {
+        setPopup(false);
+        location.hash = `lugar=${place.id}`;
+      } else {
+        location.href = `mi-zona.html#lugar=${encodeURIComponent(place.id)}`;
+      }
+    };
+    const paint = () => {
+      list.innerHTML = items.length
+        ? items.map((x, i) => `<li role="option" id="${optId(i)}" data-i="${i}" aria-selected="${i === active}"><span class="pc-name">${escHtml(x.place.name)}</span>`
+          + `<span class="pc-meta">${escHtml(searchMeta(x.place))}${x.alias ? ` · también «${escHtml(x.alias)}»` : ""}</span></li>`).join("")
+        : `<li class="pc-none" role="option" aria-disabled="true" id="${optId(0)}">${escHtml(none)}</li>`;
+      list.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      if (active >= 0) {
+        input.setAttribute("aria-activedescendant", optId(active));
+        const li = document.getElementById(optId(active));
+        if (li && li.scrollIntoView) li.scrollIntoView({ block: "nearest" });
+      } else {
+        input.removeAttribute("aria-activedescendant");
+      }
+    };
+    const search = () => {
+      items = searchPlaces(index, input.value);
+      active = items.length ? 0 : -1;
+      if (!input.value.trim()) { close(); status.textContent = ""; return; }
+      paint();
+      status.textContent = items.length ? `${items.length === 1 ? "1 lugar" : `${items.length} lugares`}. Elija con las flechas y Enter.` : "Sin coincidencias.";
+    };
+    input.addEventListener("input", search);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (list.hidden) { if (input.value.trim()) search(); return; }
+        if (!items.length) return;
+        active = (active + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+        paint();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (!items.length && input.value.trim()) items = searchPlaces(index, input.value);
+        const x = items[active >= 0 ? active : 0];
+        if (x) go(x.place);
+      } else if (e.key === "Escape" && !list.hidden) {
+        // Cierra solo la lista: no la ventana del buscador ni la estación abierta de la portada.
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      } else if (e.key === "Tab") {
+        close();
+      }
+    });
+    // El clic en un resultado no le quita el foco al campo antes de tiempo.
+    list.addEventListener("mousedown", (e) => e.preventDefault());
+    list.addEventListener("click", (e) => {
+      const li = e.target.closest("li[data-i]");
+      if (li && items[Number(li.dataset.i)]) go(items[Number(li.dataset.i)].place);
+    });
+    input.addEventListener("focus", () => { if (input.value.trim()) search(); });
+    input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input) close(); }, 100));
+    // La tecla «Ir» de algunos teclados de Android envía el formulario sin un keydown de Enter: también lleva al lugar.
+    const form = input.closest("form");
+    if (form) {
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!input.value.trim()) return;
+        if (!items.length) items = searchPlaces(index, input.value);
+        const x = items[active >= 0 ? active : 0];
+        if (x) go(x.place);
+      });
+    }
+  }
+
+  // En el celular y la tableta, la lupa abre el campo debajo de la barra; Escape (con la lista cerrada) o un toque fuera
+  // lo cierran y el foco vuelve a la lupa.
+  if (hs && hsBtn) {
+    hsBtn.addEventListener("click", () => {
+      const open = !hs.classList.contains("open");
+      setPopup(open);
+      if (open) document.getElementById("hs-q").focus();
+    });
+    hs.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !hs.classList.contains("open")) return;
+      e.preventDefault();
+      setPopup(false);
+      hsBtn.focus();
+    });
+    document.addEventListener("click", (e) => {
+      if (hs.classList.contains("open") && !hs.contains(e.target) && !hsBtn.contains(e.target)) setPopup(false);
+    });
+  }
+}
+
 (function () {
   const KEY = "observatorio-piura:tema";
   const root = document.documentElement;
@@ -167,5 +335,6 @@
       navigator.serviceWorker.register("sw.js").then(save).catch(() => { /* sin copia: la página sigue igual */ });
     });
   }
+  setupPlaceSearch();
   paint();
 })();
