@@ -1,8 +1,9 @@
 name: Vigilar el sitio
 
-# Cada hora, en el minuto 50 (los datos llegan cerca del minuto 20, D14), mira la hora de la última actualización
-# del latest.json publicado y falla si tiene 2 horas o más y ese corte todavía no se avisó (se compara con la última
-# corrida de este workflow que falló). GitHub avisa por correo de cada corrida programada que falla a quien editó
+# Cada hora, en el minuto 50 (los datos llegan cerca del minuto 20, D14), mira en el latest.json publicado la hora
+# de la última actualización y la de la última consulta de caudales a SENAMHI que respondió (D63), y falla si la más
+# vieja tiene 2 horas o más y ese corte todavía no se avisó (se compara con la última corrida de este workflow que
+# falló). GitHub avisa por correo de cada corrida programada que falla a quien editó
 # por última vez este archivo: llega un correo por corte, aunque GitHub atrase u omita alguna corrida.
 # Lo que se revisa y por qué: pipeline/vigilancia.py.
 on:

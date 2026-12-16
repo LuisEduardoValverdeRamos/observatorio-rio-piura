@@ -1,77 +1,77 @@
 {
- "generated_at_utc": "2026-12-15T22:20:26+00:00",
+ "generated_at_utc": "2026-12-16T11:22:52+00:00",
  "sources": [
   {
    "source": "senamhi_api_stations",
-   "ok": true,
-   "last_attempt_utc": "2026-12-15T22:20:26Z",
-   "last_success_utc": "2026-12-15T22:20:26Z",
-   "error": null,
-   "detail": "145 estaciones"
+   "ok": false,
+   "last_attempt_utc": "2026-12-16T11:22:52Z",
+   "last_success_utc": "2026-12-15T23:20:09Z",
+   "error": "https://servicios.senamhi.gob.pe/api/hydrology/stations: HTTPSConnectionPool(host='servicios.senamhi.gob.pe', port=443): Read timed out. (read timeout=10.0)",
+   "detail": null
   },
   {
    "source": "senamhi_api_hydrogram",
-   "ok": true,
-   "last_attempt_utc": "2026-12-15T22:20:26Z",
-   "last_success_utc": "2026-12-15T22:20:26Z",
-   "error": null,
-   "detail": "14/14 estaciones; 13 lecturas nuevas, 0 revisadas"
+   "ok": false,
+   "last_attempt_utc": "2026-12-16T11:22:52Z",
+   "last_success_utc": "2026-12-15T23:20:09Z",
+   "error": "47E067B6, 47E074C0, 47E08444, 47E0415A, 47E0522C, 210503, 47E0C74E, 47E9177A, 47E0D438, 47E09732, 47E0F2D4, 47E0B1DE, 4724A3F6, 47E01126",
+   "detail": "0/14 estaciones; 0 lecturas nuevas, 0 revisadas"
   },
   {
    "source": "senamhi_wfs_avisos",
    "ok": true,
-   "last_attempt_utc": "2026-12-15T22:20:26Z",
-   "last_success_utc": "2026-12-15T22:20:26Z",
+   "last_attempt_utc": "2026-12-16T11:22:52Z",
+   "last_success_utc": "2026-12-16T11:22:52Z",
    "error": null,
    "detail": "0 avisos vigentes en la DZ01"
   },
   {
    "source": "senamhi_wfs_reservorios",
    "ok": true,
-   "last_attempt_utc": "2026-12-15T22:20:26Z",
-   "last_success_utc": "2026-12-15T22:20:26Z",
+   "last_attempt_utc": "2026-12-16T11:22:52Z",
+   "last_success_utc": "2026-12-16T11:22:52Z",
    "error": null,
    "detail": "2 reservorios"
   },
   {
    "source": "pechp_csv",
    "ok": true,
-   "last_attempt_utc": "2026-12-15T22:20:26Z",
-   "last_success_utc": "2026-12-15T22:20:26Z",
+   "last_attempt_utc": "2026-12-16T11:22:52Z",
+   "last_success_utc": "2026-12-16T11:22:52Z",
    "error": null,
    "detail": "último informe publicado: 2026-12-15"
   },
   {
    "source": "senamhi_api_lluvia",
-   "ok": true,
-   "last_attempt_utc": "2026-12-15T22:20:26Z",
-   "last_success_utc": "2026-12-15T22:20:26Z",
-   "error": null,
-   "detail": "8 estaciones de la cuenca alta"
+   "ok": false,
+   "last_attempt_utc": "2026-12-16T11:22:52Z",
+   "last_success_utc": "2026-12-15T23:20:09Z",
+   "error": "servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta",
+   "detail": null
+  },
+  {
+   "source": "senamhi_api_lluvia_diaria",
+   "ok": false,
+   "last_attempt_utc": "2026-12-16T11:22:52Z",
+   "last_success_utc": "2026-12-15T16:20:06Z",
+   "error": "servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta",
+   "detail": null
   },
   {
    "source": "senamhi_api_avisos_meteo",
-   "ok": true,
-   "last_attempt_utc": "2026-12-15T22:20:26Z",
-   "last_success_utc": "2026-12-15T22:20:26Z",
-   "error": null,
-   "detail": "4 avisos (vigentes y próximos de lluvia)"
+   "ok": false,
+   "last_attempt_utc": "2026-12-16T11:22:52Z",
+   "last_success_utc": "2026-12-15T23:20:09Z",
+   "error": "catacaos: servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta; chulucanas: servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta; sullana: servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta",
+   "detail": null
   },
   {
    "source": "senamhi_wfs_quebradas",
    "ok": true,
-   "last_attempt_utc": "2026-12-15T22:20:26Z",
-   "last_success_utc": "2026-12-15T22:20:26Z",
+   "last_attempt_utc": "2026-12-16T11:22:52Z",
+   "last_success_utc": "2026-12-16T11:22:52Z",
    "error": null,
    "detail": "7 zonas del aviso del 15 dic (nivel 2: 7)"
-  },
-  {
-   "source": "senamhi_api_lluvia_diaria",
-   "ok": true,
-   "last_attempt_utc": "2026-12-15T16:20:06Z",
-   "last_success_utc": "2026-12-15T16:20:06Z",
-   "error": null,
-   "detail": "36 estaciones el 2026-12-14"
   }
  ]
 }

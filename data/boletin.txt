@@ -1,19 +1,19 @@
-*🌊 Observatorio Río Piura* · mar 15 dic · dato de las 17:00
-*Hacia el Bajo Piura: aguas arriba (Ñácara y Tambogrande), caudal normal y sin subir. Río Chira: amarillo en Puente Simón Rodríguez (Amotape). Rige un aviso de lluvias de nivel extremo hasta el 17 dic: la lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · mié 16 dic · último dato de la ciudad: 15 dic, 18:00
+*Hacia el Bajo Piura: sin dato reciente de Puente Ñácara y Tambogrande. Río Chira: amarillo en Puente Simón Rodríguez (Amotape) el 15 dic a las 18:00; sin dato desde entonces. Rige un aviso de lluvias de nivel extremo hasta el 17 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
-🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 153 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 162 m³/s, y Tambogrande, 316 m³/s, a las 16:00. Puente Ñácara en normal y con menos agua que hace 6 horas. Tambogrande en normal y casi igual que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 153 m³/s
+⚪ *Río Piura en la ciudad (Puente Eguiguren): SIN DATO RECIENTE*
+• Sin dato reciente (último: 149 m³/s, 15 dic, 18:00)
+• Aguas arriba, Puente Ñácara (Chulucanas): sin dato reciente (último: 160 m³/s, 15 dic, 17:00)
+• Aguas arriba, Tambogrande: sin dato reciente (último: 318 m³/s, 15 dic, 17:00)
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 149 m³/s a las 18:00 del 15 dic, sin dato reciente
 
-🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO*
-• 689 m³/s. Casi igual que hace 6 horas. El naranja empieza en 1 000 m³/s
-• Pasó el umbral amarillo de SENAMHI y en la consulta de las 17:20 SENAMHI no tenía un aviso de ríos vigente para esta estación
+🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO (sin dato reciente)*
+• Último dato 15 dic, 18:00: 689 m³/s, AMARILLO; sin dato desde entonces
 • Poechos descargaba 700 m³/s al Chira a las 07:00 del 15 dic (PECHP)
 
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel extremo hasta el 17 dic, y otro hasta el 17 dic
-• Ayer (14 dic), 8,4 mm en Hacienda Barrios (San Juan de Bigote): la mayor del día
+• El 14 dic, 8,4 mm en Hacienda Barrios (San Juan de Bigote): la mayor del día
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 

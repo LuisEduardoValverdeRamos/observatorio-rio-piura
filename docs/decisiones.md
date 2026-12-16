@@ -693,3 +693,13 @@ Puntos 10 a 14 del paquete (D60), sobre los datos de D61. Luis aprobó la maquet
   - Probar en un teléfono real el buscador con el teclado de pantalla, el toque en la capa de distritos y el mensaje en WhatsApp.
   - La primera corrida real con `rain_warning_areas` (D61). Hasta entonces, y mientras la API de SENAMHI no dé los mapas de los avisos, Mi zona dice que no se sabe si el aviso incluye el lugar.
   - Más lugares en `places.json`.
+
+**D63. La vigilancia también avisa si SENAMHI no responde (16-dic-2026).**
+La API de SENAMHI (servicios.senamhi.gob.pe) dejó de responder el 15-dic a las 19:20, también desde el laptop. El GeoServer (avisos, reservorios, quebradas) y el PECHP sí respondían. El laptop siguió publicando cada hora, así que `latest.json` se veía al día y la vigilancia de D53 no avisó, aunque los caudales del sitio eran de las 18:20.
+- **Regla.** `pipeline/vigilancia.py` mira dos horas del `latest.json` publicado: `generated_at_utc` y el `last_success_utc` de `senamhi_api_hydrogram` en `sources`, la misma consulta que mira `run.py` para no repetir consultas. El corte empieza en la más vieja de las dos. Siguen el umbral de 2 horas y el correo único por corte de D53.
+- **Un solo corte del dato de los ríos.** Si SENAMHI cae y después se apaga el laptop, o al revés, es el mismo corte: un correo, no dos. Con lo del 15 y 16-dic, el correo habría salido a las 20:50 del 15-dic y ninguno más hasta que SENAMHI vuelva a responder.
+- **Mensaje.** Si el sitio lleva 2 horas sin actualizarse, el de siempre («El sitio no se actualiza…», título «Sitio desactualizado»). Si no, «SENAMHI no responde: el sitio se actualizó hace …, pero la última consulta de caudales que respondió es del …», con las fuentes que fallaron en la última corrida y qué revisar (título «SENAMHI no responde»).
+- **Solo los caudales.** La lluvia y los avisos por punto salen del mismo servidor y caen con los caudales: el mensaje los nombra. Una falla de la lluvia diaria sola (una consulta al día) no avisa.
+- **Sin `sources`.** Un `latest.json` sin la fuente, o con una hora ilegible, se juzga solo por `generated_at_utc`, como antes.
+- **Antecedentes.** En `data/runs.json` (28-nov al 16-dic) la API de caudales falló dos veces, cada una en una sola corrida (30-nov y 1-dic), y nunca en dos seguidas hasta el 15-dic. Con el umbral de 2 horas, ninguna de las dos habría avisado.
+- **Tests.** Python 247 (antes 239).

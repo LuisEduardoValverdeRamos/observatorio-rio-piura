@@ -79,3 +79,82 @@ def test_si_no_se_puede_leer_no_falla(tmp_path, capsys):
     no_field = tmp_path / "sin-campo.json"
     no_field.write_text("{}", encoding="utf-8")
     assert vigilancia.main(["--archivo", str(no_field)]) == 0
+    a_list = tmp_path / "lista.json"
+    a_list.write_text("[]", encoding="utf-8")
+    assert vigilancia.main(["--archivo", str(a_list)]) == 0
+
+
+# ---------- SENAMHI no responde aunque el sitio se actualice (D63) ----------
+
+def with_sources(generated: datetime, fetched: str | None, failing: tuple[str, ...] = ("senamhi_api_stations", "senamhi_api_hydrogram")) -> dict:
+    """Un latest.json como el del 16-dic: el equipo publica cada hora y la API de caudales no responde."""
+    sources = [
+        {"source": "senamhi_api_stations", "ok": "senamhi_api_stations" not in failing, "last_success_utc": fetched},
+        {"source": "senamhi_api_hydrogram", "ok": "senamhi_api_hydrogram" not in failing, "last_success_utc": fetched},
+        {"source": "senamhi_wfs_avisos", "ok": True, "last_success_utc": generated.isoformat()},
+    ]
+    return {"generated_at_utc": generated.isoformat(), "sources": sources}
+
+
+@pytest.mark.parametrize(("hours", "fails"), [(1.0, False), (1.99, False), (2.0, True), (11.0, True)])
+def test_falla_si_los_caudales_no_responden_2_horas_aunque_el_sitio_se_actualice(hours, fails):
+    now = T0 + timedelta(hours=hours)
+    latest = with_sources(now - timedelta(minutes=30), GENERATED)
+    failed, message = vigilancia.verdict(latest, now)
+    assert failed is fails
+    if fails:
+        assert message.startswith("SENAMHI no responde: el sitio se actualizó hace 30 min, pero la última consulta de caudales que respondió es del 10-12-2026 12:20")
+        assert "Fallan en la última corrida del equipo: senamhi_api_stations, senamhi_api_hydrogram." in message
+    else:
+        assert message.startswith("Al día: la última actualización tiene 30 min")
+        assert message.endswith("; la última consulta de caudales, " + vigilancia.span(now - T0) + ".")
+
+
+def test_sin_la_fuente_o_con_una_hora_ilegible_mira_solo_la_actualizacion():
+    now = T0 + timedelta(hours=3)
+    fresh = (now - timedelta(minutes=30)).isoformat()
+    for latest in (
+        {"generated_at_utc": fresh},
+        {"generated_at_utc": fresh, "sources": None},
+        {"generated_at_utc": fresh, "sources": [{"source": "senamhi_api_hydrogram", "ok": False, "last_success_utc": None}]},
+        {"generated_at_utc": fresh, "sources": [{"source": "senamhi_api_hydrogram", "ok": False, "last_success_utc": "ayer"}]},
+        {"generated_at_utc": fresh, "sources": ["senamhi_api_hydrogram"]},
+    ):
+        assert vigilancia.verdict(latest, now) == (False, f"Al día: la última actualización tiene 30 min ({vigilancia.lima(now - timedelta(minutes=30))}, hora de Perú).")
+
+
+def test_un_solo_aviso_si_senamhi_cae_y_despues_se_apaga_el_equipo():
+    """El 15 y 16-dic: SENAMHI dejó de responder a las 19:20 (00:20Z), el laptop siguió publicando hasta las 21:21 y
+    se durmió hasta las 06:17. Es un solo corte del dato de los ríos: un correo, a las 2 horas de la última consulta
+    que respondió, y ninguno al apagarse el equipo ni al volver con SENAMHI todavía caído."""
+    fetched = datetime(2026, 12, 15, 23, 20, 9, tzinfo=timezone.utc)
+    sleep, wake = datetime(2026, 12, 16, 2, 21, tzinfo=timezone.utc), datetime(2026, 12, 16, 11, 22, tzinfo=timezone.utc)
+    alert = None
+    failures = []
+    for h in range(14):
+        run_at = datetime(2026, 12, 15, 23, 50, tzinfo=timezone.utc) + timedelta(hours=h)
+        published = run_at - timedelta(minutes=30)
+        generated = published if published <= sleep else (wake if run_at >= wake else sleep)
+        failed, message = vigilancia.verdict(with_sources(generated, fetched.isoformat()), run_at, alert)
+        if failed:
+            failures.append((run_at, message))
+            alert = run_at
+    assert [t for t, _ in failures] == [datetime(2026, 12, 16, 1, 50, tzinfo=timezone.utc)]
+    assert failures[0][1].startswith("SENAMHI no responde")
+
+
+def test_si_el_equipo_se_apaga_primero_el_aviso_es_del_sitio():
+    generated = T0
+    latest = with_sources(generated, GENERATED, failing=())
+    failed, message = vigilancia.verdict(latest, T0 + timedelta(hours=2, minutes=30))
+    assert failed
+    assert message.startswith("El sitio no se actualiza hace 2 h 30 min")
+
+
+def test_main_titulo_del_aviso_de_senamhi(tmp_path, capsys):
+    path = tmp_path / "latest.json"
+    path.write_text(json.dumps(with_sources(datetime(2026, 12, 10, 19, 20, tzinfo=timezone.utc), GENERATED)), encoding="utf-8")
+    assert vigilancia.main(["--archivo", str(path), "--ahora", "2026-12-10T19:50:00Z"]) == 1
+    assert capsys.readouterr().out.startswith("::error title=SENAMHI no responde::SENAMHI no responde: el sitio se actualizó hace 30 min")
+    assert vigilancia.main(["--archivo", str(path), "--ahora", "2026-12-10T20:50:00Z", "--ultimo-aviso", "2026-12-10T19:50:30Z"]) == 0
+    assert capsys.readouterr().out.startswith("Los caudales siguen sin actualizarse: 3 h 29 min desde el 10-12-2026 12:20")

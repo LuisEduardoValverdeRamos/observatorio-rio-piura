@@ -1,7 +1,10 @@
-"""Vigilancia del sitio publicado: avisa si latest.json dejó de actualizarse.
+"""Vigilancia del sitio publicado: avisa si los caudales del sitio dejaron de actualizarse.
 
-Lo corre cada hora .github/workflows/vigilancia.yml (minuto 50; los datos llegan cerca del minuto 20, D14). Lee
-`generated_at_utc` del latest.json publicado y falla si tiene 2 horas o más y todavía no hubo aviso de ese corte:
+Lo corre cada hora .github/workflows/vigilancia.yml (minuto 50; los datos llegan cerca del minuto 20, D14). Mira dos
+horas del latest.json publicado: `generated_at_utc` (la última vez que el equipo armó y subió los datos) y, en
+`sources`, la última consulta de caudales a SENAMHI que respondió (`senamhi_api_hydrogram`, D63). El corte empieza en
+la más vieja de las dos: el equipo apagado o sin conexión, o SENAMHI que no responde aunque el equipo siga
+publicando (pasó el 15-dic desde las 19:20). Falla si el corte tiene 2 horas o más y todavía no hubo aviso de él:
 GitHub manda un correo por cada corrida programada que falla, y así llega uno por corte y no uno por hora. El
 workflow le pasa la hora de la última corrida de vigilancia que falló (--ultimo-aviso); si es posterior al
 momento en que el corte cumplió 2 horas, el aviso ya salió. Así no importa si GitHub atrasa u omite una
@@ -24,6 +27,8 @@ from datetime import datetime, timedelta, timezone
 
 ALERT_FROM = timedelta(hours=2)
 LIMA = timezone(timedelta(hours=-5))
+# Las series de caudal: la misma consulta que mira run.py para no repetir consultas (minutes_since_last_fetch).
+RIVERS_SOURCE = "senamhi_api_hydrogram"
 
 
 def parse_utc(text: str) -> datetime:
@@ -35,27 +40,66 @@ def age_of(latest: dict, now: datetime) -> timedelta:
     return now - parse_utc(latest["generated_at_utc"])
 
 
+def sources_of(latest: dict) -> list[dict]:
+    sources = latest.get("sources")
+    return [s for s in sources if isinstance(s, dict)] if isinstance(sources, list) else []
+
+
+def rivers_fetched(latest: dict) -> datetime | None:
+    """Hora de la última consulta de caudales que respondió; None si latest.json no la trae o no se lee."""
+    for s in sources_of(latest):
+        if s.get("source") == RIVERS_SOURCE and s.get("last_success_utc"):
+            try:
+                return parse_utc(s["last_success_utc"])
+            except (TypeError, ValueError):
+                return None
+    return None
+
+
 def span(age: timedelta) -> str:
     """«2 h 35 min»."""
     minutes = max(0, int(age.total_seconds() // 60))
     return f"{minutes // 60} h {minutes % 60} min" if minutes >= 60 else f"{minutes} min"
 
 
+def lima(t: datetime) -> str:
+    return t.astimezone(LIMA).strftime("%d-%m-%Y %H:%M")
+
+
 def verdict(latest: dict, now: datetime, last_alert: datetime | None = None) -> tuple[bool, str]:
-    """(falla, mensaje). Falla si la última actualización tiene 2 horas o más y last_alert (la última corrida de
-    vigilancia que falló) no es de este corte."""
-    age = age_of(latest, now)
+    """(falla, mensaje). Falla si el corte (desde la más vieja entre la última actualización y la última consulta de
+    caudales que respondió) tiene 2 horas o más y last_alert (la última corrida de vigilancia que falló) no es de
+    este corte."""
     generated = parse_utc(latest["generated_at_utc"])
-    when = generated.astimezone(LIMA).strftime("%d-%m-%Y %H:%M")
-    if age < ALERT_FROM:
-        return False, f"Al día: la última actualización tiene {span(age)} ({when}, hora de Perú)."
-    if last_alert is not None and last_alert >= generated + ALERT_FROM:
-        sent = last_alert.astimezone(LIMA).strftime("%d-%m-%Y %H:%M")
-        return False, f"Sigue sin actualizarse: {span(age)} desde el {when}, hora de Perú. El aviso de este corte salió el {sent}."
+    fetched = rivers_fetched(latest)
+    start = generated if fetched is None else min(generated, fetched)
+    site_stale = now - generated >= ALERT_FROM
+    if now - start < ALERT_FROM:
+        message = f"Al día: la última actualización tiene {span(now - generated)} ({lima(generated)}, hora de Perú)"
+        if fetched is not None:
+            message += f"; la última consulta de caudales, {span(now - fetched)}"
+        return False, message + "."
+    if last_alert is not None and last_alert >= start + ALERT_FROM:
+        what = "Sigue sin actualizarse" if site_stale else "Los caudales siguen sin actualizarse"
+        return False, (
+            f"{what}: {span(now - start)} desde el {lima(start)}, hora de Perú. "
+            f"El aviso de este corte salió el {lima(last_alert)}."
+        )
+    if site_stale:
+        return True, (
+            f"El sitio no se actualiza hace {span(now - generated)}: la última actualización de latest.json es del "
+            f"{lima(generated)}, hora de Perú. "
+            "Revisar el equipo que corre pipeline/actualizar_local.ps1 (¿apagado, sin conexión, sin sesión?) y la "
+            "pestaña Actions de GitHub (¿falló «Publicar el sitio»?). Este aviso sale una vez por corte."
+        )
+    failing = [s["source"] for s in sources_of(latest) if s.get("ok") is False and s.get("source")]
     return True, (
-        f"El sitio no se actualiza hace {span(age)}: la última actualización de latest.json es del {when}, hora de Perú. "
-        "Revisar el equipo que corre pipeline/actualizar_local.ps1 (¿apagado, sin conexión, sin sesión?) y la "
-        "pestaña Actions de GitHub (¿falló «Publicar el sitio»?). Este aviso sale una vez por corte."
+        f"SENAMHI no responde: el sitio se actualizó hace {span(now - generated)}, pero la última consulta de caudales "
+        f"que respondió es del {lima(fetched)}, hora de Perú (hace {span(now - fetched)}). "
+        + (f"Fallan en la última corrida del equipo: {', '.join(failing)}. " if failing else "")
+        + "Si servicios.senamhi.gob.pe tampoco abre desde un navegador, es una caída de SENAMHI; si abre, revisar la "
+        "conexión del equipo que corre pipeline/actualizar_local.ps1 (data/cache/actualizar_local.log). Este aviso "
+        "sale una vez por corte."
     )
 
 
@@ -92,12 +136,13 @@ def main(argv: list[str] | None = None) -> int:
             with open(args.archivo, encoding="utf-8") as f:
                 latest = json.load(f)
         failed, message = verdict(latest, now, last_alert)
-    except (OSError, ValueError, KeyError, TypeError) as err:
+        title = "Sitio desactualizado" if age_of(latest, now) >= ALERT_FROM else "SENAMHI no responde"
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as err:
         # Formato de anotación de GitHub Actions: queda resaltado en el registro, sin hacer fallar la corrida.
         print(f"::warning title=No se pudo leer latest.json::{args.url or args.archivo}: {err}")
         return 0
     if failed:
-        print(f"::error title=Sitio desactualizado::{message}")
+        print(f"::error title={title}::{message}")
         return 1
     print(message)
     return 0
