@@ -310,3 +310,7 @@ Verificado:
 - La capa de la portada y el recuadro de Lluvia, comprobados con el aviso del 13-dic.
 
 Queda: que Luis lo revise en local antes de publicar, y lo pendiente de D59.
+
+## 2026-12-16 (miércoles) — SENAMHI sin responder y vigilancia, rama `vigilancia-api`
+
+La API de SENAMHI no responde desde las 19:20 del 15-dic, tampoco desde el laptop; el GeoServer y el PECHP sí. El sitio siguió publicándose cada hora con los caudales de las 18:20, y la vigilancia no avisó porque solo miraba la hora de `latest.json`. Ahora mira también la última consulta de caudales que respondió (D63). Aparte, de 21:21 a 06:17 el laptop estuvo dormido, como cada noche.
