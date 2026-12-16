@@ -340,6 +340,8 @@ Queda: lo pendiente de D61. Lo principal: ver en la primera corrida real que la 
 
 La API de SENAMHI no responde desde las 19:20 del 15-dic, tampoco desde el laptop; el GeoServer y el PECHP sí. El sitio siguió publicándose cada hora con los caudales de las 18:20, y la vigilancia no avisó porque solo miraba la hora de `latest.json`. Ahora mira también la última consulta de caudales que respondió (D63). Aparte, de 21:21 a 06:17 el laptop estuvo dormido, como cada noche.
 
+**Corrección (14:45).** No era una caída de SENAMHI: el laptop tenía una VPN activa. SENAMHI corta las conexiones que salen por servidores de fuera, como hace con GitHub (D43), y eso tumbó su API y también www.senamhi.gob.pe; el GeoServer filtra distinto y por eso respondía. Con la VPN apagada, la corrida de las 14:43 recuperó las 262 lecturas que faltaban. El correo de la vigilancia ahora pregunta primero por una VPN (D63).
+
 ## 2026-12-16 (miércoles) — «Mi zona», página y buscador, rama `paquete`
 
 La sesión del 15-dic se cerró mientras un agente construía la página de «Mi zona», el buscador y la capa de distritos: el código estaba escrito, pero sin probar en el navegador, sin tests ni documentación, y sin commit. Se terminó en la misma rama (D62). Se armó el sitio con tres juegos de datos de prueba, sin consultar SENAMHI: el mapa real del aviso 519, niveles mixtos por provincia y un `latest.json` anterior a D61. Las capturas mostraron seis detalles, que se corrigieron: la nota del mapa fuera de lugar en el celular, la letra del mapa chico demasiado chica en Sullana, el color repetido en el mensaje de WhatsApp, el nombre repetido en los centros poblados, un enlace con el nombre de un archivo del repositorio y una nota que no valía en modo oscuro.
