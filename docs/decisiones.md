@@ -517,3 +517,4 @@ La API de SENAMHI (servicios.senamhi.gob.pe) dejó de responder el 15-dic a las 
 - **Sin `sources`.** Un `latest.json` sin la fuente, o con una hora ilegible, se juzga solo por `generated_at_utc`, como antes.
 - **Antecedentes.** En `data/runs.json` (28-nov al 16-dic) la API de caudales falló dos veces, cada una en una sola corrida (30-nov y 1-dic), y nunca en dos seguidas hasta el 15-dic. Con el umbral de 2 horas, ninguna de las dos habría avisado.
 - **Tests.** Python 247 (antes 239).
+- **Corrección (16-dic, 14:45).** La causa no fue SENAMHI, sino una VPN activa en el laptop: SENAMHI corta las conexiones que salen por servidores de fuera, como a GitHub (D43). Para el sitio el efecto es el mismo, así que la regla queda; el mensaje ahora pregunta primero por una VPN y pide probar desde otra red, porque con la VPN el navegador del laptop también falla.

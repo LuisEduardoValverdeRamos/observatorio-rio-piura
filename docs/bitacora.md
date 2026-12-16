@@ -314,3 +314,5 @@ Queda: que Luis lo revise en local antes de publicar, y lo pendiente de D59.
 ## 2026-12-16 (miércoles) — SENAMHI sin responder y vigilancia, rama `vigilancia-api`
 
 La API de SENAMHI no responde desde las 19:20 del 15-dic, tampoco desde el laptop; el GeoServer y el PECHP sí. El sitio siguió publicándose cada hora con los caudales de las 18:20, y la vigilancia no avisó porque solo miraba la hora de `latest.json`. Ahora mira también la última consulta de caudales que respondió (D63). Aparte, de 21:21 a 06:17 el laptop estuvo dormido, como cada noche.
+
+**Corrección (14:45).** No era una caída de SENAMHI: el laptop tenía una VPN activa. SENAMHI corta las conexiones que salen por servidores de fuera, como hace con GitHub (D43), y eso tumbó su API y también www.senamhi.gob.pe; el GeoServer filtra distinto y por eso respondía. Con la VPN apagada, la corrida de las 14:43 recuperó las 262 lecturas que faltaban. El correo de la vigilancia ahora pregunta primero por una VPN (D63).

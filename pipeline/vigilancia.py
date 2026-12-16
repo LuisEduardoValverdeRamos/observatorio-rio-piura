@@ -97,9 +97,10 @@ def verdict(latest: dict, now: datetime, last_alert: datetime | None = None) -> 
         f"SENAMHI no responde: el sitio se actualizó hace {span(now - generated)}, pero la última consulta de caudales "
         f"que respondió es del {lima(fetched)}, hora de Perú (hace {span(now - fetched)}). "
         + (f"Fallan en la última corrida del equipo: {', '.join(failing)}. " if failing else "")
-        + "Si servicios.senamhi.gob.pe tampoco abre desde un navegador, es una caída de SENAMHI; si abre, revisar la "
-        "conexión del equipo que corre pipeline/actualizar_local.ps1 (data/cache/actualizar_local.log). Este aviso "
-        "sale una vez por corte."
+        + "Primero, ¿hay una VPN activa en el equipo que corre pipeline/actualizar_local.ps1? SENAMHI corta las "
+        "conexiones que salen por servidores de fuera, como las de una VPN (pasó el 15 y 16-dic). Si no hay VPN y "
+        "servicios.senamhi.gob.pe tampoco abre desde otra red (el celular con datos), es una caída de SENAMHI; si "
+        "abre, revisar la conexión del equipo (data/cache/actualizar_local.log). Este aviso sale una vez por corte."
     )
 
 
