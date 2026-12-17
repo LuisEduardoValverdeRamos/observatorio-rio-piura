@@ -1,9 +1,12 @@
-// Página Quebradas (quebradas.html, D59 y D60): el aviso de activación de quebradas de SENAMHI (ravine_warnings de
-// latest.json) en un veredicto integrado (el estado del aviso, el aviso de lluvias que rige, la cita de INDECI y la nota
-// fija), un mapa con la figura del nivel de cada zona y, en las zonas grandes, su contorno, y una lista por distrito;
-// la lluvia de la última hora va como contexto. El observatorio no calcula ni estima nada: todo estado es el del aviso de
-// SENAMHI. Usa comun.js (startData, ravineState, rainNoticeHtml, rainText, ravineDistricts, fitFrame…). Encuadre,
-// pueblos y textos de cada nivel vienen en #qb-cfg (build_site.py, quebradas.yml).
+// Página Quebradas (quebradas.html, D59, D60 y D65): el aviso de activación de quebradas de SENAMHI (ravine_warnings de
+// latest.json). Primero, el veredicto del aviso. Después, un mapa liviano en SVG, sin teselas: los límites de los
+// distritos de INEI, la forma de cada zona del aviso (del archivo del día, data/avisos/quebradas/{fecha}.json) con el
+// color y la figura de su nivel, encuadrado en las zonas que rigen; al lado, la lista por distrito, el aviso de lluvias
+// y las notas. Un toque en una zona o en un distrito abre su ficha, con «Ver mi zona» si el distrito tiene vista. A
+// pedido, el mismo mapa en MapLibre con OpenStreetMap debajo (mapa-interactivo.js). Un aviso vencido no se muestra como
+// vigente: sus zonas van atenuadas y el veredicto dice cuándo venció. El observatorio no calcula ni estima nada: todo
+// nivel es el del aviso de SENAMHI. Usa comun.js (startData, ravineState, rainNoticeHtml, rainText, ravineDistricts,
+// fitFrame…). Encuadre, pueblos, textos de cada nivel y lugares de Mi zona vienen en #qb-cfg (build_site.py).
 
 const QB = (() => {
   try { return JSON.parse($("qb-cfg").textContent) || {}; } catch (_) { return {}; }
@@ -18,8 +21,24 @@ const QB_PAD = 16 + 6;
 const QB_MAX_VH = 0.85;
 // Recuadro de «Todo» de la página de Lluvia, por si #qb-cfg no lo trae: [oeste, sur, este, norte].
 const QB_FRAME = [-81.219, -5.84, -79.431, -4.261];
-// picked: distrito elegido («Distrito|Provincia»); tip: zona del tooltip fijado con un toque o un clic.
-const qb = { open: false, picked: "", proj: null, info: null, view: null, tip: null, zones: [] };
+// Encuadre de las zonas (D65): un margen de 15 % alrededor de su recuadro y al menos 0,35° de lado (unos 39 km), para
+// que una zona chica no se vea como si fuera la región.
+const QB_ZONE_PAD = 0.15;
+const QB_ZONE_MIN = 0.35;
+// Los nombres de todos los distritos, con el encuadre de menos de 1,1° de ancho (zoom medio); los de los distritos con
+// zonas, siempre. En el mapa interactivo, desde el zoom 9.
+const QB_NAMES_SPAN = 1.1;
+const QB_NAMES_ZOOM = 9;
+// Tamaño de las figuras en px de pantalla, a cualquier encuadre (ravineShape las dibuja con un radio de 3,4 a 5).
+const QB_FIGURE_PX = 1.8;
+const QB_GEO_URL = "geo/distritos.json";
+const QB_ML = "js/mapa-interactivo.js";
+// picked: distrito elegido («Distrito|Provincia»); tip: lo fijado con un toque o un clic ({ zone } o { dist, at });
+// region: el usuario pidió ver toda la región; shapes: forma de cada zona por fecha del aviso; ml: el mapa interactivo.
+const qb = {
+  open: false, picked: "", proj: null, info: null, view: null, tip: null, zones: [], old: false, rw: null, region: false,
+  geo: null, shapes: {}, asked: {}, ml: null, mlLoading: false,
+};
 
 // Proyección del mapa base (site/_inc/mapa-base.html).
 function qbProj() {
@@ -31,17 +50,21 @@ function qbXY(lon, lat, f = qb.proj) {
   return [(lon - f.lon0) * f.kx, (f.lat0 - lat) * f.ky];
 }
 
-// Recuadro con información del mapa (D60), en unidades del dibujo: el de «Todo» de Lluvia (estaciones y pueblos), los
-// pueblos de esta página y las zonas que se dibujan, con sus contornos; sin margen (lo pone fitFrame, en px). Casi
-// siempre es el de Lluvia: crece solo si una zona o un pueblo quedan afuera (Talara, al oeste).
-function qbInfo(zones, f = qb.proj, cfg = QB) {
-  const [w, s, e, n] = Array.isArray(cfg.frame) && cfg.frame.length === 4 ? cfg.frame : QB_FRAME;
-  const pts = [[w, n], [e, s], ...(cfg.towns || []).map((t) => [t.lon, t.lat]),
-    ...zones.flatMap((z) => [[z.lon, z.lat], ...(Array.isArray(z.outline) ? z.outline : [])])];
-  const xy = pts.map(([lon, lat]) => qbXY(lon, lat, f));
-  const xs = xy.map((p) => p[0]), ys = xy.map((p) => p[1]);
-  const x0 = Math.min(...xs), y0 = Math.min(...ys);
-  return [x0, y0, Math.max(...xs) - x0, Math.max(...ys) - y0];
+function qbLonLat(x, y, f = qb.proj) {
+  return [f.lon0 + x / f.kx, f.lat0 - y / f.ky];
+}
+
+// ---------- Niveles ----------
+
+// Nombre (severidad según INDECI) y acción de un nivel (quebradas.yml): { severity, action } o {}.
+const qbLevel = (level) => (QB.levels || []).find((t) => t.level === level) || {};
+
+// Etiqueta del nivel con su nombre: «NIVEL 4 · EXTREMA». Nunca el número solo (D65). De un aviso vencido, en gris y
+// con «vencido»: un nivel que ya no rige no lleva el color de uno vigente.
+function qbChip(level, old = false) {
+  const sev = qbLevel(level).severity;
+  const label = `Nivel ${level}${sev ? ` · ${capitalize(sev)}` : ""}`;
+  return old ? chip({ label: `${label} · vencido`, cls: "s-x", icon: "circle-dashed" }) : chip({ ...ravineStatus(level), label });
 }
 
 // Textos de SENAMHI de un nivel: los del aviso del día y, si no vienen, los de quebradas.yml; con el nombre del nivel
@@ -56,6 +79,19 @@ function qbTexts(rw, level) {
 function qbByLevel(d) {
   const levels = Object.keys(d.by).map(Number).sort((a, b) => b - a);
   return levels.length > 1 ? listJoin(levels.map((l) => `${d.by[l]} de nivel ${l}`)) : "";
+}
+
+// Id de «Mi zona» de un distrito (#qb-cfg places), o null.
+const qbPlace = (district, province) => (QB.places || {})[`${plain(district)}|${plain(province)}`] || null;
+
+// ---------- Veredicto ----------
+
+// Las zonas que dibuja la página: las del aviso vigente o, si venció sin uno nuevo, las del vencido (old), atenuadas.
+// Con la fuente caída sin aviso vigente, ninguna. { zones, old, rw }.
+function qbZonesOf(st) {
+  if (st.kind === "zones") return { zones: st.rw.zones, old: false, rw: st.rw };
+  if (st.kind === "none" && st.expired) return { zones: st.expired.zones, old: true, rw: st.expired };
+  return { zones: [], old: false, rw: null };
 }
 
 // Veredicto con zonas (un aviso vigente, ravineState): de lo que dice el aviso de SENAMHI, nunca de la lluvia medida. No
@@ -77,6 +113,11 @@ function qbVerdict(rw) {
   return t.trim();
 }
 
+// Veredicto de un aviso que venció sin otro nuevo (D65): nunca un nivel vigente. Texto plano.
+function qbExpiredVerdict(st) {
+  return `El aviso venció ${ravineAt(ravineSpan(st.expired)[1])}; sin aviso nuevo de SENAMHI (consultado ${atTime(st.at)}).`;
+}
+
 // Consulta que no trajo zonas y se conservan las anteriores sin confirmar (run.hold_warnings). "" si no.
 function qbHeld(data) {
   if (data.ravine_warnings && data.ravine_warnings_unconfirmed && data.ravine_warnings_confirmed_utc) {
@@ -86,7 +127,7 @@ function qbHeld(data) {
 }
 
 // La línea chica bajo el veredicto: la vigencia y la hora de la consulta; con la fuente caída, que se muestra el aviso
-// guardado; con un aviso vencido, cuándo venció; sin consulta, dónde ver el aviso oficial. HTML.
+// guardado; con un aviso vencido, qué muestra el mapa; sin consulta, dónde ver el aviso oficial. HTML.
 function qbWhenHtml(st, data) {
   const iso = (ms) => new Date(ms).toISOString();
   if (st.kind === "zones") {
@@ -95,33 +136,135 @@ function qbWhenHtml(st, data) {
     const held = qbHeld(data);
     return `${failed}Aviso de corto plazo: rige 24 horas, del ${dayHour(iso(from))} al ${dayHour(iso(to))}. Consultado ${atTime(st.rw.fetched_at_utc)}.${held ? ` ${esc(held)}` : ""}`;
   }
-  if (st.kind === "none") return st.expired ? `El aviso del ${dateLabel(st.expired.date)}, con ${zonesText(st.expired.zones.length)}, venció ${ravineAt(ravineSpan(st.expired)[1])}.` : "";
+  if (st.kind === "none") return st.expired ? `En el mapa, atenuadas, las ${zonesText(st.expired.zones.length)} del aviso del ${dateLabel(st.expired.date)}: ya no rigen.` : "";
   return `Mientras tanto, vea el <a href="https://www.senamhi.gob.pe/?p=aviso-activacion-quebrada" rel="noopener">aviso oficial de SENAMHI</a>.`;
 }
 
-// Veredicto integrado (D60): el estado (con zonas, la etiqueta del nivel mayor), su línea chica y el aviso de lluvias;
-// la cita de INDECI y la nota fija van en el HTML. El borde del bloque toma el color del nivel mayor.
+// Veredicto (D60 y D65): el estado (con zonas, la etiqueta del nivel mayor) y su línea chica. El borde del bloque toma
+// el color del nivel mayor; con el aviso vencido, ninguno.
 function renderQbHead(data, st) {
   const head = $("qb-head");
   const zones = st.kind === "zones" ? st.rw.zones : [];
   const max = zones.length ? Math.max(...zones.map((z) => z.level)) : 0;
-  head.dataset.state = st.kind;
+  head.dataset.state = st.kind === "none" && st.expired ? "expired" : st.kind;
   head.dataset.tone = max ? RAVINE_TONE[max] || "" : "";
-  $("qb-verdict").innerHTML = st.kind === "zones" ? `${chip(ravineStatus(max))} ${esc(qbVerdict(st.rw))}` : esc(ravineStateText(st));
+  $("qb-verdict").innerHTML = st.kind === "zones" ? `${qbChip(max)} ${esc(qbVerdict(st.rw))}`
+    : st.kind === "none" && st.expired ? esc(qbExpiredVerdict(st)) : esc(ravineStateText(st));
   const when = qbWhenHtml(st, data);
   $("qb-when").innerHTML = when;
   $("qb-when").hidden = !when;
   $("rain-notice").innerHTML = rainNoticeHtml(data);
 }
 
-// ---------- Mapa ----------
+// ---------- Formas: distritos y zonas ----------
 
-// Contorno de una zona grande (outline de latest.json, D60) como trazado del dibujo, con el color de su nivel. "" si
-// la zona no lo trae (las de 3 km o menos: basta su figura).
-function qbOutline(z, cls = "") {
-  if (!Array.isArray(z.outline) || z.outline.length < 3) return "";
-  const d = z.outline.map(([lon, lat], i) => { const [x, y] = qbXY(lon, lat); return `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`; }).join("");
-  return `<path class="qo l${z.level}${cls}" d="${d}Z"/>`;
+// Área y centro de un anillo [[lon, lat], …] (fórmula del polígono).
+function qbRingStats(ring) {
+  let a = 0, cx = 0, cy = 0;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [x0, y0] = ring[j], [x1, y1] = ring[i];
+    const k = x0 * y1 - x1 * y0;
+    a += k;
+    cx += (x0 + x1) * k;
+    cy += (y0 + y1) * k;
+  }
+  return a ? { area: Math.abs(a / 2), at: [cx / (3 * a), cy / (3 * a)] } : { area: 0, at: ring[0] };
+}
+
+// Los distritos, una sola vez: anillos exteriores (lon, lat) y el punto del nombre (centro de su parte mayor).
+async function qbLoadGeo() {
+  try {
+    const res = await fetch(QB_GEO_URL);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const geo = await res.json();
+    qb.geo = (geo.features || []).map((f) => {
+      const rings = (f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : [f.geometry.coordinates]).map((p) => p[0]);
+      const main = rings.map(qbRingStats).sort((a, b) => b.area - a.area)[0];
+      return { name: f.properties.name, province: f.properties.province, rings, label: main.at, feature: f };
+    });
+  } catch (err) {
+    console.error(err);
+    qb.geo = [];
+  }
+  if (state.data) drawQb(state.data);
+}
+
+// La forma de cada zona del aviso de una fecha (el archivo del día, D65), una vez por fecha. Sin el archivo, quedan el
+// contorno de las zonas grandes (outline) y la figura de cada una.
+async function qbLoadShapes(date) {
+  if (!date || qb.asked[date]) return;
+  qb.asked[date] = true;
+  try {
+    const res = await fetch(`data/avisos/quebradas/${encodeURIComponent(date)}.json`);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const doc = await res.json();
+    qb.shapes[date] = new Map((doc.zones || []).filter((z) => Array.isArray(z.shape)).map((z) => [qbKey(z), z.shape]));
+  } catch (err) {
+    console.error(err);
+    qb.shapes[date] = new Map();
+  }
+  if (state.data) drawQb(state.data);
+}
+
+const qbKey = (z) => `${z.lat}|${z.lon}|${z.level}`;
+
+// Anillos (lon, lat) de una zona: su forma del archivo del día o su contorno. [] si no hay ninguno.
+function qbRings(z) {
+  const shape = qb.rw && qb.shapes[qb.rw.date] ? qb.shapes[qb.rw.date].get(qbKey(z)) : null;
+  if (Array.isArray(shape) && shape.length) return shape;
+  return Array.isArray(z.outline) && z.outline.length > 2 ? [z.outline] : [];
+}
+
+function qbPath(rings) {
+  return rings.map((r) => `M${r.map(([lon, lat]) => qbXY(lon, lat).map((v) => v.toFixed(2)).join(" ")).join("L")}Z`).join("");
+}
+
+// ¿El punto (lon, lat) cae dentro de alguno de los anillos?
+function qbInRings(rings, lon, lat) {
+  return rings.some((ring) => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i], [xj, yj] = ring[j];
+      if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  });
+}
+
+// ---------- Encuadre ----------
+
+// Recuadro [oeste, sur, este, norte] de las zonas, con margen y lado mínimo (D65). null sin zonas.
+function qbZoneBox(zones) {
+  if (!zones.length) return null;
+  const pts = zones.flatMap((z) => [[z.lon, z.lat], ...qbRings(z).flat()]);
+  let [w, s, e, n] = [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))];
+  const grow = (lo, hi) => {
+    const span = Math.max(QB_ZONE_MIN, (hi - lo) * (1 + 2 * QB_ZONE_PAD));
+    const mid = (lo + hi) / 2;
+    return [mid - span / 2, mid + span / 2];
+  };
+  [w, e] = grow(w, e);
+  [s, n] = grow(s, n);
+  return [w, s, e, n];
+}
+
+// Recuadro de la región, en grados: el de «Todo» de Lluvia, con los pueblos de esta página y las zonas (Talara, al
+// oeste, puede quedar afuera).
+function qbRegionBox(zones, cfg = QB) {
+  const [w, s, e, n] = Array.isArray(cfg.frame) && cfg.frame.length === 4 ? cfg.frame : QB_FRAME;
+  const pts = [[w, n], [e, s], ...(cfg.towns || []).map((t) => [t.lon, t.lat]), ...zones.map((z) => [z.lon, z.lat])];
+  return [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))];
+}
+
+// El recuadro que se muestra: el de las zonas o, sin zonas o si el usuario lo pidió, el de la región.
+function qbBox(zones) {
+  return (!qb.region && qbZoneBox(zones)) || qbRegionBox(zones);
+}
+
+// Recuadro en grados → [x, y, ancho, alto] en unidades del dibujo.
+function qbInfo(box, f = qb.proj) {
+  const [x0, y0] = qbXY(box[0], box[3], f), [x1, y1] = qbXY(box[2], box[1], f);
+  return [x0, y0, x1 - x0, y1 - y0];
 }
 
 // Tamaño de la caja del mapa y su encuadre (fitFrame, comun.js) con el ancho de su columna. false si todavía no tiene
@@ -141,40 +284,6 @@ function qbSize() {
   return true;
 }
 
-// Zonas del mapa y de la lista: las del aviso vigente; con la fuente caída sin aviso vigente o sin aviso, ninguna.
-function renderQbMap(st) {
-  const zones = st.kind === "zones" ? st.rw.zones.slice().sort((a, b) => a.level - b.level) : [];
-  qb.zones = zones;
-  qb.info = qbInfo(zones);
-  qbSize();
-  const [vx, vy, vw, vh] = qb.view || qb.info;
-  const pos = (x, y) => [((x - vx) / vw) * 100, ((y - vy) / vh) * 100];
-  const on = (z) => (qb.picked === `${z.district}|${z.province}` ? " on" : "");
-  // Primero los contornos (de menor a mayor nivel) y encima las figuras: la figura dice el nivel, no solo el color.
-  $("qb-dots").innerHTML = `<g class="qo-layer">${zones.map((z) => qbOutline(z, on(z))).join("")}</g>`
-    + zones.map((z) => { const [x, y] = qbXY(z.lon, z.lat); return ravineShape(z.level, x, y, `qd l${z.level}${on(z)}`); }).join("");
-  $("qb-over").innerHTML = (QB.towns || []).map((t) => {
-    const [px, py] = pos(...qbXY(t.lon, t.lat));
-    return `<span class="qb-town a-${esc(t.anchor || "start")}" style="left:${px.toFixed(2)}%;top:${py.toFixed(2)}%"><i></i>${esc(t.name)}</span>`;
-  }).join("");
-  const ds = ravineDistricts(zones);
-  $("qb-map").setAttribute("aria-label", zones.length
-    ? `Mapa de Piura con ${zonesText(zones.length)} del aviso de quebradas de SENAMHI, en ${ds.length === 1 ? "1 distrito" : `${ds.length} distritos`}. La lista por distrito está debajo.`
-    : st.kind === "failed" ? "Mapa de Piura sin zonas: no se pudo consultar el aviso de quebradas de SENAMHI." : "Mapa de Piura sin zonas con aviso de quebradas de SENAMHI.");
-  // Sin zonas, un rótulo sobre el mapa y la leyenda atenuada (D60); con la fuente caída, no se dice «sin zonas».
-  const empty = st.kind === "failed" ? "No pudimos consultar el aviso: el mapa no muestra zonas" : zones.length ? "" : "Sin zonas con aviso en este momento";
-  $("qb-empty").textContent = empty;
-  $("qb-empty").hidden = !empty;
-  $("qb-key").classList.toggle("off", !zones.length);
-  $("qb-key").innerHTML = [2, 3, 4].map((l) => {
-    const n = zones.filter((z) => z.level === l).length;
-    return `<li${n ? "" : ' class="zero"'}><svg viewBox="-6 -6 12 12" aria-hidden="true" focusable="false">${ravineShape(l, 0, 0, `qd l${l}`)}</svg>Nivel ${l}${n ? ` · ${zonesText(n)}` : ""}</li>`;
-  }).join("") + (zones.some((z) => z.outline) ? `<li><svg viewBox="0 0 14 10" aria-hidden="true" focusable="false"><path class="qo lk" d="M1 5L5 1L13 3L11 9L3 9Z"/></svg>Contorno de las zonas de más de 3 km</li>` : "");
-  $("qb-credit-t").textContent = st.kind === "zones" ? `, consultado ${atTime(st.rw.fetched_at_utc)}` : st.kind === "none" ? `, consultado ${atTime(st.at)}` : "";
-}
-
-// ---------- Tooltip de cada zona (D60) ----------
-
 // En px dentro del mapa: escala y desplazamiento del dibujo (preserveAspectRatio «xMidYMid meet»).
 function qbScreen() {
   const box = $("qb-map");
@@ -184,58 +293,191 @@ function qbScreen() {
   return { box, s, ox: (W - vw * s) / 2 - vx * s, oy: (H - vh * s) / 2 - vy * s };
 }
 
-// ¿El punto (x, y), en unidades del dibujo, cae dentro del contorno de la zona?
-function qbInside(z, x, y) {
-  if (!Array.isArray(z.outline) || z.outline.length < 3) return false;
-  const pts = z.outline.map(([lon, lat]) => qbXY(lon, lat));
-  let inside = false;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const [xi, yi] = pts[i], [xj, yj] = pts[j];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+// ---------- Mapa liviano ----------
+
+// Nombres sobre el mapa: los pueblos y, sin taparse, los de los distritos (D65): siempre los que tienen zonas; los demás,
+// solo de cerca (near). at(lon, lat) → [px, py] dentro del mapa, o null si cae afuera; W y H, el tamaño del mapa. HTML.
+function qbLabels(at, near, zoneDistricts, W, H) {
+  const boxes = [];
+  const free = (b) => b[0] >= 2 && b[1] >= 2 && b[2] <= W - 2 && b[3] <= H - 2
+    && !boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+  const out = [];
+  for (const t of QB.towns || []) {
+    const p = at(t.lon, t.lat);
+    if (!p) continue;
+    const w = t.name.length * 7 + 10;
+    const b = t.anchor === "end" ? [p[0] - w, p[1] - 8, p[0], p[1] + 8] : t.anchor === "above" ? [p[0] - w / 2, p[1] - 18, p[0] + w / 2, p[1]] : [p[0], p[1] - 8, p[0] + w, p[1] + 8];
+    boxes.push(b);
+    out.push(`<span class="qb-town a-${esc(t.anchor || "start")}" style="left:${p[0].toFixed(1)}px;top:${p[1].toFixed(1)}px"><i></i>${esc(t.name)}</span>`);
   }
-  return inside;
+  const has = (d) => zoneDistricts.has(`${plain(d.name)}|${plain(d.province)}`);
+  const ds = (qb.geo || []).filter((d) => near || has(d)).sort((a, b) => Number(has(b)) - Number(has(a)));
+  for (const d of ds) {
+    const p = at(d.label[0], d.label[1]);
+    if (!p) continue;
+    const on = has(d);
+    const w = d.name.length * (on ? 6.6 : 6) + 4;
+    const b = [p[0] - w / 2, p[1] - 7, p[0] + w / 2, p[1] + 7];
+    if (!free(b)) continue;
+    boxes.push(b);
+    out.push(`<span class="qb-dn${on ? " on" : ""}" style="left:${p[0].toFixed(1)}px;top:${p[1].toFixed(1)}px">${esc(d.name)}</span>`);
+  }
+  return out.join("");
 }
 
-// La zona en un punto de la pantalla: la de figura más cercana (hasta QB_HIT px; a igual distancia, la de nivel mayor)
-// o, si no hay, la de mayor nivel cuyo contorno lo contiene. null si ninguna.
-function qbZoneAt(clientX, clientY) {
-  if (!qb.zones.length) return null;
-  const { box, s, ox, oy } = qbScreen();
-  const r = box.getBoundingClientRect();
+// Ubicación del encuadre en la región (D65): un recuadro chico con los distritos y el rectángulo de lo que se ve. Solo
+// si el mapa no muestra toda la región. HTML.
+function qbInsetHtml(zones) {
+  if (qb.region || !qbZoneBox(zones) || !qb.geo || !qb.geo.length) return "";
+  const [x, y, w, h] = qbInfo(qbRegionBox(zones));
+  const [vx, vy, vw, vh] = qb.view || qb.info;
+  const n = (v) => v.toFixed(1);
+  return `<svg class="qb-inset" viewBox="${n(x)} ${n(y)} ${n(w)} ${n(h)}" aria-hidden="true" focusable="false">`
+    + `<path class="qb-inset-land" d="${qb.geo.map((d) => qbPath(d.rings)).join("")}"/>`
+    + `<rect class="qb-inset-view" x="${n(vx)}" y="${n(vy)}" width="${n(vw)}" height="${n(vh)}"/></svg>`;
+}
+
+// La leyenda (D65): cada nivel con su nombre y la acción que recomienda SENAMHI, y cuántas zonas tiene; con el aviso
+// vencido, qué es lo atenuado. HTML.
+function qbKeyHtml(zones, old) {
+  return [2, 3, 4].map((l) => {
+    const n = zones.filter((z) => z.level === l).length;
+    const { severity, action } = qbLevel(l);
+    return `<li${n ? "" : ' class="zero"'}><svg viewBox="-7 -7 14 14" aria-hidden="true" focusable="false"><rect class="qo l${l}" x="-6.5" y="-6.5" width="13" height="13" rx="2"/>${ravineShape(l, 0, 0, `qd l${l}`)}</svg>`
+      + `<span><strong>Nivel ${l}${severity ? ` · ${esc(capitalize(severity))}` : ""}</strong>${action ? `: ${esc(action)}` : ""}${n ? ` <span class="muted">(${zonesText(n)})</span>` : ""}</span></li>`;
+  }).join("") + (old ? `<li><svg viewBox="-7 -7 14 14" aria-hidden="true" focusable="false"><rect class="qo l3 old" x="-6.5" y="-6.5" width="13" height="13" rx="2"/></svg><span>Atenuado: aviso vencido, ya no rige</span></li>` : "");
+}
+
+// Zonas del mapa, la leyenda y los rótulos.
+function renderQbMap(st) {
+  const { zones, old, rw } = qbZonesOf(st);
+  qb.rw = rw;
+  qb.old = old;
+  if (rw) qbLoadShapes(rw.date);
+  qb.zones = zones.slice().sort((a, b) => a.level - b.level);
+  qb.info = qbInfo(qbBox(qb.zones));
+  qbSize();
+  const { s } = qbScreen();
+  const k = s > 0 ? QB_FIGURE_PX / s : 1;
+  const on = (z) => (qb.picked === `${z.district}|${z.province}` ? " on" : "");
+  const dim = old ? " old" : "";
+  const [pd, pp] = qb.picked.split("|");
+  const dist = (qb.geo || []).map((d) => `<path class="qb-d${qb.picked && plain(d.name) === plain(pd) && plain(d.province) === plain(pp) ? " on" : ""}" d="${qbPath(d.rings)}"/>`).join("");
+  // Debajo, los distritos; encima, las formas de las zonas (de menor a mayor nivel) y, arriba de todo, la figura de cada
+  // zona, del mismo tamaño en pantalla a cualquier encuadre: la figura dice el nivel, no solo el color.
+  $("qb-dots").innerHTML = `<g class="qb-dists">${dist}</g>`
+    + `<g class="qo-layer">${qb.zones.map((z) => { const r = qbRings(z); return r.length ? `<path class="qo l${z.level}${dim}${on(z)}" d="${qbPath(r)}"/>` : ""; }).join("")}</g>`
+    + qb.zones.map((z) => { const [x, y] = qbXY(z.lon, z.lat); return `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${k.toFixed(4)})">${ravineShape(z.level, 0, 0, `qd l${z.level}${dim}${on(z)}`)}</g>`; }).join("");
+  qbDrawLabels();
+  $("qb-inset").innerHTML = qbInsetHtml(qb.zones);
+  const ds = ravineDistricts(qb.zones);
+  $("qb-map").setAttribute("aria-label", zones.length
+    ? `Mapa de Piura con ${zonesText(zones.length)} del aviso de quebradas de SENAMHI${old ? ", ya vencido," : ""} en ${ds.length === 1 ? "1 distrito" : `${ds.length} distritos`}. La lista por distrito está al lado.`
+    : st.kind === "failed" ? "Mapa de Piura sin zonas: no se pudo consultar el aviso de quebradas de SENAMHI." : "Mapa de Piura sin zonas con aviso de quebradas de SENAMHI.");
+  // Un rótulo sobre el mapa sin zonas o con el aviso vencido (D60 y D65); con la fuente caída, no se dice «sin zonas».
+  const empty = st.kind === "failed" ? "No pudimos consultar el aviso: el mapa no muestra zonas"
+    : old ? `Aviso vencido: zonas del aviso del ${dateLabel(rw.date)}, que venció ${ravineAt(ravineSpan(rw)[1])}`
+    : zones.length ? "" : "Sin zonas con aviso en este momento";
+  $("qb-empty").textContent = empty;
+  $("qb-empty").hidden = !empty;
+  $("qb-empty").classList.toggle("old", old);
+  $("h-qb-map").textContent = old ? "Zonas del aviso vencido" : "Zonas con aviso";
+  $("qb-key").innerHTML = qbKeyHtml(zones, old);
+  $("qb-key").classList.toggle("off", !zones.length);
+  $("qb-region").hidden = !zones.length;
+  $("qb-region").textContent = qb.region ? "Acercar a las zonas" : "Ver toda la región";
+  $("qb-credit-t").textContent = rw ? `, consultado ${atTime(rw.fetched_at_utc || st.at)}` : st.kind === "none" ? `, consultado ${atTime(st.at)}` : "";
+  if (qb.ml) qbMlData();
+}
+
+// Los rótulos del mapa liviano (o, con el mapa interactivo, sobre él).
+function qbDrawLabels() {
+  const zoneDistricts = new Set(qb.zones.map((z) => `${plain(z.district)}|${plain(z.province)}`));
+  const W = $("qb-map").clientWidth, H = $("qb-map").clientHeight;
+  const inside = (p) => (p[0] >= 0 && p[1] >= 0 && p[0] <= W && p[1] <= H ? p : null);
+  let at, near;
+  if (qb.ml) {
+    at = (lon, lat) => inside(qb.ml.project(lon, lat));
+    near = qb.ml.zoom() >= QB_NAMES_ZOOM;
+  } else {
+    const { s, ox, oy } = qbScreen();
+    at = (lon, lat) => { const [x, y] = qbXY(lon, lat); return inside([ox + x * s, oy + y * s]); };
+    near = !!qb.view && qb.view[2] / qb.proj.kx < QB_NAMES_SPAN;
+  }
+  $("qb-over").innerHTML = qbLabels(at, near, zoneDistricts, W, H);
+}
+
+// ---------- Fichas sobre el mapa (D60 y D65) ----------
+
+// [lon, lat, px, py] de un punto de la pantalla (clientX, clientY); px y py, dentro del mapa.
+function qbAt(clientX, clientY) {
+  const r = $("qb-map").getBoundingClientRect();
   const px = clientX - r.left, py = clientY - r.top;
+  const { s, ox, oy } = qbScreen();
+  return [...qbLonLat((px - ox) / s, (py - oy) / s), px, py];
+}
+
+// La zona en un punto: la de figura más cercana (hasta QB_HIT px; a igual distancia, la de nivel mayor) o, si no hay,
+// la de mayor nivel cuya forma lo contiene. null si ninguna.
+function qbZoneAt(lon, lat, px, py) {
+  if (!qb.zones.length) return null;
+  const sc = qbScreen();
+  const screen = (z) => {
+    if (qb.ml) return qb.ml.project(z.lon, z.lat);
+    const [x, y] = qbXY(z.lon, z.lat);
+    return [sc.ox + x * sc.s, sc.oy + y * sc.s];
+  };
   let best = null;
   for (const z of qb.zones) {
-    const [x, y] = qbXY(z.lon, z.lat);
-    const dist = Math.hypot(ox + x * s - px, oy + y * s - py);
+    const [x, y] = screen(z);
+    const dist = Math.hypot(x - px, y - py);
     if (dist < QB_HIT && (!best || dist < best.dist - 4 || (dist - best.dist < 4 && z.level > best.z.level))) best = { dist, z };
   }
   if (best) return best.z;
-  const ux = (px - ox) / s, uy = (py - oy) / s;
-  return qb.zones.filter((z) => qbInside(z, ux, uy)).sort((a, b) => b.level - a.level)[0] || null;
+  return qb.zones.filter((z) => qbInRings(qbRings(z), lon, lat)).sort((a, b) => b.level - a.level)[0] || null;
 }
 
-// Contenido del tooltip: el nivel, el distrito, el texto de SENAMHI y la vigencia. HTML.
-function qbTipHtml(z, rw) {
+function qbDistrictAt(lon, lat) {
+  return (qb.geo || []).find((d) => qbInRings(d.rings, lon, lat)) || null;
+}
+
+// «Ver mi zona», si el distrito tiene vista. HTML o "".
+function qbPlaceLink(district, province) {
+  const id = qbPlace(district, province);
+  return id ? `<a class="qb-mz" href="mi-zona.html#lugar=${encodeURIComponent(id)}">Ver mi zona: ${esc(district)}</a>` : "";
+}
+
+// Ficha de una zona: el nivel con su nombre, el distrito, el texto de SENAMHI y la vigencia (o cuándo venció). HTML.
+function qbZoneTipHtml(z, rw, old) {
   const t = qbTexts(rw, z.level);
-  return `<p class="qb-tt-h">${chip(ravineStatus(z.level))} <strong>${esc(z.district)}</strong> <span class="muted">(${esc(z.province)})</span></p>`
+  return `<p class="qb-tt-h">${qbChip(z.level, old)} <strong>${esc(z.district)}</strong> <span class="muted">(${esc(z.province)})</span></p>`
     + (t ? `<p>SENAMHI: «${esc(t.description)}»</p>` : "")
-    + `<p class="qb-tt-when">Rige ${esc(ravineWhen(rw))}.</p>`;
+    + `<p class="qb-tt-when">${old ? `Este aviso venció ${esc(ravineAt(ravineSpan(rw)[1]))}: ya no rige.` : `Rige ${esc(ravineWhen(rw))}.`}</p>`;
 }
 
-// Muestra el tooltip de la zona z junto a su figura (o al puntero: at, [clientX, clientY]), dentro del mapa; null lo
-// oculta.
-function qbShowTip(z, at) {
+// Ficha de un distrito, tocado fuera de una zona: cuántas zonas tiene en el aviso. HTML.
+function qbDistrictTipHtml(d) {
+  const ds = ravineDistricts(qb.zones).find((x) => plain(x.name) === plain(d.name) && plain(x.province) === plain(d.province));
+  const what = !qb.rw ? "No hay un aviso de quebradas vigente."
+    : ds ? `${capitalize(zonesText(ds.n))} del aviso${qb.old ? " vencido" : ""} en el distrito.`
+    : `El aviso${qb.old ? " vencido" : ""} no marca zonas en este distrito.`;
+  return `<p class="qb-tt-h"><strong>${esc(d.name)}</strong> <span class="muted">(${esc(d.province)})</span></p><p>${what}</p>`;
+}
+
+// Muestra la ficha junto al punto [px, py] del mapa; fija (con un toque o un clic), con «Ver mi zona» y «Cerrar». Sin
+// ficha o sin punto, la oculta.
+function qbShowTip(tip, at, pinned) {
   const tt = $("qb-tt");
-  const st = state.data ? ravineState(state.data) : null;
-  if (!z || !st || st.kind !== "zones") { tt.hidden = true; tt.innerHTML = ""; return; }
-  const { box, s, ox, oy } = qbScreen();
-  const [x, y] = qbXY(z.lon, z.lat);
-  const r = box.getBoundingClientRect();
-  const [px, py] = at ? [at[0] - r.left, at[1] - r.top] : [ox + x * s, oy + y * s];
-  const html = qbTipHtml(z, st.rw);
+  if (!tip || !at) { tt.hidden = true; tt.innerHTML = ""; return; }
+  const place = tip.zone ? qbPlaceLink(tip.zone.district, tip.zone.province) : qbPlaceLink(tip.dist.name, tip.dist.province);
+  const body = tip.zone ? qbZoneTipHtml(tip.zone, qb.rw, qb.old) : qbDistrictTipHtml(tip.dist);
+  const html = body + (pinned ? `${place ? `<p>${place}</p>` : ""}<button type="button" class="btn qb-tt-x" data-close>Cerrar</button>` : "");
   if (tt.innerHTML !== html) tt.innerHTML = html;
   tt.hidden = false;
+  tt.classList.toggle("pin", !!pinned);
   // A la derecha y abajo del punto; si no cabe, del otro lado. Nunca fuera del mapa.
+  const box = $("qb-map");
+  const [px, py] = at;
   const W = box.clientWidth, H = box.clientHeight, w = tt.offsetWidth, h = tt.offsetHeight;
   const left = px + 14 + w <= W - 8 ? px + 14 : Math.max(8, px - 14 - w);
   const top = py + 14 + h <= H - 8 ? py + 14 : Math.max(8, py - 14 - h);
@@ -243,16 +485,122 @@ function qbShowTip(z, at) {
   tt.style.top = `${Math.round(top)}px`;
 }
 
+// Dónde va la ficha fijada después de redibujar: junto a la figura de su zona o al punto tocado del distrito.
+function qbTipAt(tip) {
+  if (!tip) return null;
+  const [lon, lat] = tip.zone ? [tip.zone.lon, tip.zone.lat] : tip.at;
+  if (qb.ml) return qb.ml.project(lon, lat);
+  const { s, ox, oy } = qbScreen();
+  const [x, y] = qbXY(lon, lat);
+  return [ox + x * s, oy + y * s];
+}
+
+// Un toque o un clic en el mapa: la zona (y su distrito queda elegido en la lista) o, si no hay, el distrito; fuera
+// de los dos, cierra la ficha.
+function qbClick(lon, lat, px, py) {
+  const z = qbZoneAt(lon, lat, px, py);
+  const d = z ? null : qbDistrictAt(lon, lat);
+  qb.tip = z ? { zone: z } : d ? { dist: d, at: [lon, lat] } : null;
+  qb.picked = z ? `${z.district}|${z.province}` : "";
+  if (state.data) drawQb(state.data);
+}
+
+// ---------- Mapa interactivo (D65) ----------
+
+function qbCss(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+// Colores del mapa interactivo, los mismos de la portada (mapColors de principal.js).
+function qbColors() {
+  const names = ["sea", "land", "lake", "lake-edge", "border", "trib", "river", "canal"];
+  return {
+    ...Object.fromEntries(names.map((n) => [n, qbCss(`--map-${n}`)])),
+    l2: qbCss("--s-amarillo"), l3: qbCss("--s-naranja"), l4: qbCss("--s-rojo"),
+    e2: qbCss("--th-yellow"), e3: qbCss("--th-orange"), e4: qbCss("--th-red"),
+  };
+}
+
+// Las zonas como GeoJSON, con su nivel y si son de un aviso vencido.
+function qbZonesGeo() {
+  return {
+    type: "FeatureCollection",
+    features: qb.zones.map((z) => ({ z, r: qbRings(z) })).filter((x) => x.r.length).map(({ z, r }) => ({
+      type: "Feature", properties: { level: z.level, old: qb.old }, geometry: { type: "MultiPolygon", coordinates: r.map((ring) => [[...ring, ring[0]]]) },
+    })),
+  };
+}
+
+function qbMlData() {
+  qb.ml.setLines("qb-dist", qb.geo && qb.geo.length ? { type: "FeatureCollection", features: qb.geo.map((d) => d.feature) } : null, qbCss("--map-border"));
+  qb.ml.setRavineOutlines(qbZonesGeo(), qbColors());
+}
+
+function qbLoadScript(src) {
+  return new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = src;
+    el.async = true;
+    el.onload = resolve;
+    el.onerror = () => reject(new Error("No se pudo cargar " + src));
+    document.head.appendChild(el);
+  });
+}
+
+function qbWebGL() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl")));
+  } catch (_) {
+    return false;
+  }
+}
+
+// Al pedirlo: MapLibre con las teselas de OpenStreetMap, los distritos y las zonas, en el mismo encuadre. No se baja
+// solo: en una conexión lenta queda el mapa liviano, que ya muestra todo (D65).
+async function qbStartInteractive() {
+  if (qb.ml || qb.mlLoading) return;
+  const note = $("qb-ml-note");
+  if (!qbWebGL()) { note.textContent = "Este navegador no puede mostrar el mapa interactivo: queda el mapa liviano."; return; }
+  qb.mlLoading = true;
+  $("qb-ml").disabled = true;
+  note.textContent = "Cargando el mapa interactivo…";
+  try {
+    if (!window.ObsMapa) await qbLoadScript(QB_ML);
+    const [w, s, e, n] = qbBox(qb.zones);
+    const engine = await window.ObsMapa.create($("qb-ml-box"), {
+      center: [(w + e) / 2, (s + n) / 2], zoom: 8, detail: true, colors: qbColors(), cooperative: matchMedia("(pointer: coarse)").matches,
+    });
+    qb.ml = engine;
+    $("qb-map").classList.add("ml-on");
+    engine.resize();
+    engine.fitBounds([w, s, e, n], 16);
+    qbMlData();
+    engine.onMove(() => { qbDrawLabels(); if (qb.tip) qbShowTip(qb.tip, qbTipAt(qb.tip), true); });
+    engine.onClick((lon, lat, x, y) => qbClick(lon, lat, x, y));
+    note.textContent = "";
+    $("qb-ml").hidden = true;
+    qbDrawLabels();
+  } catch (err) {
+    console.error(err);
+    note.textContent = "No se pudo cargar el mapa interactivo: queda el mapa liviano.";
+    $("qb-ml").disabled = false;
+  }
+  qb.mlLoading = false;
+}
+
 // ---------- Lista y ficha ----------
 
 function renderQbList() {
   const ds = ravineDistricts(qb.zones);
   $("qb-list-sec").hidden = !ds.length;
+  $("qb-list-note").textContent = qb.old ? "Aviso vencido: estas zonas ya no rigen. Elija un distrito para ver qué decía."
+    : "Elija un distrito para ver el texto de SENAMHI y la vigencia (también con el teclado).";
   $("qb-list").innerHTML = (qb.open ? ds : ds.slice(0, QB_FIRST)).map((d) => {
     const k = `${d.name}|${d.province}`;
     const by = qbByLevel(d);
     return `<li><button type="button" class="qb-row${qb.picked === k ? " on" : ""}" data-k="${esc(k)}" aria-pressed="${qb.picked === k}">`
-      + `${chip(ravineStatus(d.max))}<span class="qb-row-t"><strong>${esc(d.name)}</strong> <span class="muted">(${esc(d.province)})</span>`
+      + `${qbChip(d.max, qb.old)}<span class="qb-row-t"><strong>${esc(d.name)}</strong> <span class="muted">(${esc(d.province)})</span>`
       + `<span class="qb-row-n">${zonesText(d.n)}${by ? `: ${by}` : ""}${d.near ? " · ciudad o Bajo Piura" : ""}</span></span></button></li>`;
   }).join("");
   $("qb-more").hidden = ds.length <= QB_FIRST;
@@ -260,42 +608,45 @@ function renderQbList() {
   $("qb-more").setAttribute("aria-expanded", String(qb.open));
 }
 
-// Ficha del distrito elegido (con el mouse, el dedo o, desde la lista, el teclado): sus zonas, la vigencia y el texto
-// de SENAMHI del nivel mayor.
-function renderQbTip(st) {
+// Ficha del distrito elegido (con el mouse, el dedo o, desde la lista, el teclado): sus zonas, la vigencia, el texto
+// de SENAMHI del nivel mayor y «Ver mi zona».
+function renderQbTip() {
   const tip = $("qb-tip");
   const d = ravineDistricts(qb.zones).find((x) => `${x.name}|${x.province}` === qb.picked);
   tip.hidden = !d;
   if (!d) { tip.innerHTML = ""; return; }
-  const t = qbTexts(st.rw, d.max);
+  const t = qbTexts(qb.rw, d.max);
   const by = qbByLevel(d);
-  tip.innerHTML = `<p class="qb-tip-h">${chip(ravineStatus(d.max))} <strong>${esc(d.name)}</strong> <span class="muted">(${esc(d.province)})</span></p>`
-    + `<p>${zonesText(d.n)}${by ? `: ${by}` : ""}. Rige ${esc(ravineWhen(st.rw))}.</p>`
+  const place = qbPlaceLink(d.name, d.province);
+  tip.innerHTML = `<p class="qb-tip-h">${qbChip(d.max, qb.old)} <strong>${esc(d.name)}</strong> <span class="muted">(${esc(d.province)})</span></p>`
+    + `<p>${zonesText(d.n)}${by ? `: ${by}` : ""}. ${qb.old ? `El aviso venció ${esc(ravineAt(ravineSpan(qb.rw)[1]))}: ya no rige.` : `Rige ${esc(ravineWhen(qb.rw))}.`}</p>`
     + (t ? `<p><strong>SENAMHI:</strong> «${esc(t.description)}»</p><p><strong>Recomendación:</strong> «${esc(t.recommendation)}»</p>` : "")
-    + `<button type="button" class="btn qb-tip-x" data-close>Cerrar</button>`;
+    + `${place ? `<p>${place}</p>` : ""}<button type="button" class="btn qb-tip-x" data-close>Cerrar</button>`;
 }
 
 function renderQbTexts(data) {
   const levels = [...new Set([...(QB.levels || []).map((t) => t.level), ...((data.ravine_warnings || {}).texts || []).map((t) => t.level)])].sort((a, b) => a - b);
   $("qb-texts").innerHTML = levels.map((l) => {
     const t = qbTexts(data.ravine_warnings, l);
-    const sev = t.severity ? ` <strong>Severidad ${esc(t.severity)}.</strong>` : "";
-    return `<div class="qb-text">${chip(ravineStatus(l))}${sev}<p>«${esc(t.description)}»</p><p><strong>Recomendación:</strong> «${esc(t.recommendation)}»</p></div>`;
-  }).join("") + `<p class="bp-small">Entre comillas, los textos del aviso de SENAMHI, tal como vienen en cada zona. El nombre de cada nivel, según ${
+    return `<div class="qb-text">${qbChip(l)}<p>«${esc(t.description)}»</p><p><strong>Recomendación:</strong> «${esc(t.recommendation)}»</p></div>`;
+  }).join("") + `<p class="bp-small">Entre comillas, los textos del aviso de SENAMHI, tal como vienen en cada zona (el del nivel 3 dice «magnitud moderada», como el del 2). El nombre de cada nivel, según ${
     QB.severity_source && QB.severity_source.url ? `<a href="${safeUrl(QB.severity_source.url)}" rel="noopener">${esc(QB.severity_source.label)}</a>` : "INDECI"}.</p>`;
 }
 
 function drawQb(data) {
   const st = ravineState(data);
-  if (st.kind !== "zones" || !st.rw.zones.some((z) => `${z.district}|${z.province}` === qb.picked)) qb.picked = "";
+  const { zones } = qbZonesOf(st);
+  if (!zones.some((z) => `${z.district}|${z.province}` === qb.picked)) qb.picked = "";
   renderQbHead(data, st);
   renderQbMap(st);
   renderQbList();
-  renderQbTip(st);
-  // El tooltip fijado sigue en su zona si la zona sigue en el aviso (se compara por lugar y nivel: el dato es nuevo).
-  const same = (a, b) => a && b && a.lat === b.lat && a.lon === b.lon && a.level === b.level;
-  qb.tip = qb.tip ? qb.zones.find((z) => same(z, qb.tip)) || null : null;
-  qbShowTip(qb.tip);
+  renderQbTip();
+  // La ficha fijada sigue en su zona si la zona sigue en el aviso (se compara por lugar y nivel: el dato es nuevo).
+  if (qb.tip && qb.tip.zone) {
+    const z = qb.zones.find((x) => qbKey(x) === qbKey(qb.tip.zone));
+    qb.tip = z ? { zone: z } : null;
+  }
+  qbShowTip(qb.tip, qbTipAt(qb.tip), true);
 }
 
 function renderQuebradas(data, fromCache) {
@@ -312,7 +663,7 @@ function qbFailed() {
 
 function setupQb() {
   qb.proj = qbProj();
-  qb.info = qbInfo([]);
+  qb.info = qbInfo(qbRegionBox([]));
   qbSize();
   const redraw = () => state.data && drawQb(state.data);
   $("qb-list").addEventListener("click", (e) => {
@@ -329,22 +680,30 @@ function setupQb() {
   });
   $("qb-more").addEventListener("click", () => { qb.open = !qb.open; renderQbList(); });
   $("qb-tip").addEventListener("click", (e) => { if (e.target.closest("[data-close]")) { qb.picked = ""; qb.tip = null; redraw(); } });
-  // Con el mouse, el tooltip sigue al puntero sobre las zonas. Un toque o un clic lo deja fijo en la zona y abre la
-  // ficha de su distrito; fuera de las zonas, los cierra. Con el teclado, la lista por distrito abre la misma ficha (las
-  // zonas no toman el foco una por una).
+  $("qb-tt").addEventListener("click", (e) => { if (e.target.closest("[data-close]")) { e.stopPropagation(); qb.picked = ""; qb.tip = null; redraw(); } });
+  $("qb-region").addEventListener("click", () => {
+    qb.region = !qb.region;
+    qb.tip = null;
+    redraw();
+    if (qb.ml) qb.ml.fitBounds(qbBox(qb.zones), 16);
+  });
+  $("qb-ml").addEventListener("click", qbStartInteractive);
+  // Con el mouse, la ficha de la zona sigue al puntero. Un toque o un clic la deja fija (con «Ver mi zona») y elige su
+  // distrito en la lista; en un distrito sin zona ahí, su ficha; fuera, las cierra. Con el teclado, la lista por
+  // distrito abre la misma ficha (las zonas no toman el foco una por una). Con el mapa interactivo, el clic lo da
+  // MapLibre (no al arrastrar).
   const map = $("qb-map");
   map.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse" || qb.tip) return;
-    const z = qbZoneAt(e.clientX, e.clientY);
+    if (e.pointerType !== "mouse" || qb.tip || qb.ml || e.target.closest(".qb-tt, .qb-ctl")) return;
+    const [lon, lat, px, py] = qbAt(e.clientX, e.clientY);
+    const z = qbZoneAt(lon, lat, px, py);
     map.classList.toggle("over-zone", !!z);
-    qbShowTip(z, z ? [e.clientX, e.clientY] : null);
+    qbShowTip(z ? { zone: z } : null, [px, py], false);
   });
   map.addEventListener("pointerleave", () => { if (!qb.tip) qbShowTip(null); });
   map.addEventListener("click", (e) => {
-    const z = qbZoneAt(e.clientX, e.clientY);
-    qb.tip = z;
-    qb.picked = z ? `${z.district}|${z.province}` : "";
-    redraw();
+    if (qb.ml || e.target.closest(".qb-tt, .qb-ctl")) return;
+    qbClick(...qbAt(e.clientX, e.clientY));
   });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || (!qb.tip && !qb.picked) || document.querySelector("#menu[open]")) return;
@@ -360,11 +719,13 @@ function setupQb() {
     size = key;
     if (state.data) drawQb(state.data);
     else qbSize();
+    if (qb.ml) qb.ml.resize();
   };
   if (window.ResizeObserver) new ResizeObserver(relayout).observe(map.parentElement);
   window.addEventListener("resize", relayout);
-  // En la computadora, la columna más corta (el riel o el mapa con la lista) acompaña el desplazamiento.
-  stickShorter(document.querySelector(".qb-rail"), document.querySelector(".qb-mapcol"));
+  // En la computadora, la columna más corta (el mapa o la lista con las notas) acompaña el desplazamiento.
+  stickShorter(document.querySelector(".qb-mapcol"), document.querySelector(".qb-side"));
+  qbLoadGeo();
 }
 
 setupQb();

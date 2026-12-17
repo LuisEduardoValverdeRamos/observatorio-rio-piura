@@ -917,6 +917,9 @@ function renderHeader(data, fromCache) {
   let msg = "";
   if (isStale(gen, data)) {
     msg = `Datos desactualizados: la última actualización fue ${ago(gen)}. Consulte el ${senamhi}.`;
+  } else if (stale.length && $("stale").dataset.compact === "rios") {
+    // En Quebradas (D65) el caudal es contexto: una sola línea, con el detalle en Fuentes y actualización.
+    msg = `Ríos: ${stale.length === 1 ? "1 estación" : `${stale.length} estaciones`} sin dato reciente de SENAMHI. <a href="estado.html">Ver fuentes y actualización</a>`;
   } else if (stale.length) {
     msg = `Sin dato reciente de ${listJoin(stale.map((s) => `${esc(s.name)} (${s.time_local ? `último dato ${ago(s.time_local)}` : "sin dato en 72 horas"})`))}.`;
   }

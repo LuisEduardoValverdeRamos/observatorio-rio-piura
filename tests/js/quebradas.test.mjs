@@ -89,7 +89,7 @@ test("estado con la fuente caída y un aviso guardado que sigue vigente: se mues
   assert.doesNotMatch(c.with({ data: ok }, "qbWhenHtml(ravineState(data), data)"), /No pudimos/);
   // Sin aviso vigente: cuál venció; sin consulta: dónde ver el aviso oficial.
   const vencido = { ravine_warnings: aviso(HOY.zones, "2026-12-14"), sources: fuente(true) };
-  assert.equal(c.with({ data: vencido }, "qbWhenHtml(ravineState(data), data)"), "El aviso del 14 dic, con 7 zonas, venció hoy a las 13:00.");
+  assert.equal(c.with({ data: vencido }, "qbWhenHtml(ravineState(data), data)"), "En el mapa, atenuadas, las 7 zonas del aviso del 14 dic: ya no rigen.");
   assert.match(c.with({ data: { sources: fuente(false) } }, "qbWhenHtml(ravineState(data), data)"), /aviso oficial de SENAMHI/);
 });
 
@@ -105,43 +105,88 @@ test("el veredicto cambia solo: con zonas, la etiqueta del nivel mayor y el text
   const con = pintar({ ravine_warnings: FUERTE, sources: fuente(true) });
   assert.equal(con.state, "zones");
   assert.equal(con.tone, "rojo");
-  assert.match(con.v, /^<span class="chip s-r.*NIVEL 4.*<\/span> SENAMHI marca 8 zonas/);
+  assert.match(con.v, /^<span class="chip s-r.*Nivel 4.*<\/span> SENAMHI marca 8 zonas/);
   const sin = pintar({ ravine_warnings: aviso([], null), sources: fuente(true) });
   assert.equal(sin.state, "none");
   assert.equal(sin.tone, "");
   assert.equal(sin.v, "Sin aviso de activación de quebradas vigente · consultado a las 15:22");
   assert.equal(pintar({ sources: fuente(false) }).state, "failed");
+  // Vencido sin aviso nuevo (D65): nunca un nivel vigente; el veredicto dice cuándo venció y cuándo se consultó.
+  const vencido = pintar({ ravine_warnings: aviso(FUERTE.zones, "2026-12-14"), sources: fuente(true) });
+  assert.deepEqual(vencido, { v: "El aviso venció hoy a las 13:00; sin aviso nuevo de SENAMHI (consultado a las 15:22).", tone: "", state: "expired" });
 });
 
-test("tooltip de una zona: nivel con su nombre, distrito, texto de SENAMHI y vigencia", () => {
+test("ficha de una zona: nivel con su nombre, distrito, texto de SENAMHI y vigencia; vencida, en gris", () => {
   const c = pagina();
   const rw = { ...HOY, texts: [{ level: 2, description: "Ante el pronóstico de lluvias es probable…", recommendation: "Atentos." }] };
-  const html = c.with({ rw }, "qbTipHtml(rw.zones[0], rw)");
-  assert.match(html, /NIVEL 2/);
+  const html = c.with({ rw }, "qbZoneTipHtml(rw.zones[0], rw, false)");
+  assert.match(html, /chip s-a.*Nivel 2/);
   assert.match(html, /<strong>La Brea<\/strong> <span class="muted">\(Talara\)<\/span>/);
   assert.match(html, /SENAMHI: «Ante el pronóstico de lluvias es probable…»/);
   assert.match(html, /Rige hasta el 16 dic a las 13:00\./);
+  const old = c.with({ rw }, "qbZoneTipHtml(rw.zones[0], rw, true)");
+  assert.match(old, /chip s-x.*Nivel 2 · vencido/);
+  assert.match(old, /Este aviso venció el 16 dic a las 13:00: ya no rige\./);
 });
 
-test("contorno de una zona grande: un trazado cerrado con el color de su nivel; sin contorno, nada", () => {
+test("forma de una zona: la del archivo del día; si no viene, el contorno; sin ninguno, nada (D65)", () => {
   const c = pagina();
   c.run("qb.proj = { lon0: -81.24, lat0: -4.14, kx: 100, ky: 100 }");
   const zona = { ...z("Suyo", 3, "Ayabaca"), outline: [[-80.5, -4.5], [-80.4, -4.5], [-80.4, -4.6]] };
-  assert.equal(c.with({ zona }, "qbOutline(zona)"), '<path class="qo l3" d="M74.0 36.0L84.0 36.0L84.0 46.0Z"/>');
-  assert.equal(c.with({ zona }, "qbOutline(zona, ' on')"), '<path class="qo l3 on" d="M74.0 36.0L84.0 36.0L84.0 46.0Z"/>');
-  assert.equal(c.with({ zona: z("Paimas") }, "qbOutline(zona)"), "");
+  assert.equal(c.with({ zona }, "qbPath(qbRings(zona))"), "M74.00 36.00L84.00 36.00L84.00 46.00Z");
+  assert.equal(c.with({ zona: z("Paimas") }, "qbRings(zona).length"), 0);
+  // Con el archivo del día, su forma; una zona que quedó sin forma (una astilla, shape: []), su contorno o nada.
+  c.run("qb.rw = { date: '2026-12-15' }");
+  c.with({ zona }, "qb.shapes['2026-12-15'] = new Map([[qbKey(zona), [[[-80.5, -4.5], [-80.45, -4.5], [-80.45, -4.55]]]]])");
+  assert.equal(c.with({ zona }, "qbPath(qbRings(zona))"), "M74.00 36.00L79.00 36.00L79.00 41.00Z");
+  c.with({ zona }, "qb.shapes['2026-12-15'].set(qbKey(zona), [])");
+  assert.equal(c.with({ zona }, "qbRings(zona).length"), 1);
   // Un punto dentro del triángulo cuenta como la zona; uno afuera, no.
-  assert.ok(c.with({ zona }, "qbInside(zona, 82, 40)"));
-  assert.ok(!c.with({ zona }, "qbInside(zona, 76, 44)"));
+  c.run("qb.rw = null");
+  assert.ok(c.with({ zona }, "qbInRings(qbRings(zona), -80.42, -4.54)"));
+  assert.ok(!c.with({ zona }, "qbInRings(qbRings(zona), -80.48, -4.58)"));
 });
 
-test("el encuadre de Quebradas es el de Lluvia y crece si un pueblo o una zona quedan afuera", () => {
+test("encuadre: el de las zonas, con margen y al menos 0,35°; el de la región, el de Lluvia con lo que quede afuera", () => {
   const c = pagina();
   const f = { lon0: -81.24, lat0: -4.14, kx: 100, ky: 100 };
   const cfg = { frame: [-81.0, -5.0, -80.0, -4.5], towns: [] };
-  assert.equal(c.with({ f, cfg }, "JSON.stringify(qbInfo([], f, cfg).map((v) => Math.round(v)))"), "[24,36,100,50]");
-  const lejos = [{ ...z("Máncora"), lon: -81.1, lat: -4.1, outline: [[-81.2, -4.05], [-81.1, -4.05], [-81.1, -4.1]] }];
-  assert.equal(c.with({ f, cfg, lejos }, "JSON.stringify(qbInfo(lejos, f, cfg).map((v) => Math.round(v)))"), "[4,-9,120,95]");
+  const r = (expr, v) => JSON.stringify(c.with({ f, cfg, ...v }, expr).map((x) => Math.round(x * 1000) / 1000));
+  assert.equal(r("qbInfo(qbRegionBox([], cfg), f)", {}), "[24,36,100,50]");
+  const lejos = [{ ...z("Máncora"), lon: -81.1, lat: -4.1 }];
+  assert.equal(r("qbInfo(qbRegionBox(lejos, cfg), f)", { lejos }), "[14,-4,110,90]");
+  // Una sola zona: un recuadro de 0,35° centrado en ella.
+  const una = [{ ...z("Suyo", 3, "Ayabaca"), lon: -80.5, lat: -4.5 }];
+  assert.equal(r("qbZoneBox(una)", { una }), "[-80.675,-4.675,-80.325,-4.325]");
+  assert.equal(c.run("qbZoneBox([])"), null);
+  // Con «Ver toda la región», el de la región aunque haya zonas.
+  c.run("qb.region = true");
+  assert.equal(r("qbBox(una)", { una }), r("qbRegionBox(una)", { una }));
+});
+
+test("etiquetas y leyenda: cada nivel con su nombre y la acción de SENAMHI, nunca el número solo (D65)", () => {
+  const c = pagina();
+  c.run(`QB.levels = [{ level: 2, severity: "moderada", action: "esté atento a la información oficial" },
+    { level: 3, severity: "fuerte", action: "evite actividades en áreas expuestas a las quebradas" },
+    { level: 4, severity: "extrema", action: "reprograme actividades en áreas expuestas a las quebradas y proteja su vivienda" }]`);
+  assert.match(c.run("qbChip(4)"), /^<span class="chip s-r">.*Nivel 4 · Extrema<\/span>$/);
+  assert.match(c.run("qbChip(3, true)"), /^<span class="chip s-x">.*Nivel 3 · Fuerte · vencido<\/span>$/);
+  const key = c.with({ zones: FUERTE.zones }, "qbKeyHtml(zones, false)");
+  assert.ok(key.includes("<strong>Nivel 4 · Extrema</strong>: reprograme actividades en áreas expuestas a las quebradas y proteja su vivienda <span class=\"muted\">(3 zonas)</span>"), key);
+  assert.ok(key.includes('<li class="zero">') === false && !key.includes("Atenuado"));
+  assert.ok(c.with({ zones: HOY.zones }, "qbKeyHtml(zones, true)").includes("Atenuado: aviso vencido, ya no rige"));
+});
+
+test("ficha de un distrito y «Ver mi zona»: solo si el distrito tiene vista", () => {
+  const c = pagina();
+  c.run(`QB.places = { "LA BREA|TALARA": "la-brea" }`);
+  assert.equal(c.run("qbPlaceLink('La Brea', 'Talara')"), '<a class="qb-mz" href="mi-zona.html#lugar=la-brea">Ver mi zona: La Brea</a>');
+  assert.equal(c.run("qbPlaceLink('Lancones', 'Sullana')"), "");
+  c.with({ rw: HOY }, "Object.assign(qb, { rw, zones: rw.zones, old: false })");
+  assert.ok(c.run("qbDistrictTipHtml({ name: 'La Brea', province: 'Talara' })").includes("4 zonas del aviso en el distrito."));
+  assert.ok(c.run("qbDistrictTipHtml({ name: 'Lancones', province: 'Sullana' })").includes("El aviso no marca zonas en este distrito."));
+  c.run("qb.old = true");
+  assert.ok(c.run("qbDistrictTipHtml({ name: 'Lancones', province: 'Sullana' })").includes("El aviso vencido no marca zonas en este distrito."));
 });
 
 test("un aviso que vuelve vacío se dice sin confirmar, con las dos horas", () => {
