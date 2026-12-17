@@ -1,9 +1,11 @@
-"""Siembra data/rain_days.json con la lluvia diaria de los últimos días, leída del historial de git (una sola vez).
+"""Siembra o completa data/rain_days.json con la lluvia diaria de los últimos días, con la calificación de SENAMHI y
+el nombre y el distrito de cada estación, leídos del historial de git.
 
 Cada corrida que publicó datos dejó un commit que cambia data/latest.json, con la lluvia de ayer en rain_day. Se
 leen esos commits del más nuevo al más viejo y, de cada fecha, queda la lista con más estaciones (la de la mañana
 puede traer muchas menos: run.fetch_rain_day). Se deja de leer al tener KEEP_DAYS fechas. Lo que ya tenga
 data/rain_days.json se conserva en las fechas que el historial no trae; en las demás se une como en cada corrida.
+Se puede volver a correr: así un archivo del formato anterior (sin levels ni places) queda completo.
 
 Uso, desde la raíz del repositorio:
     python pipeline/seed_rain_days.py [--rev main] [--out data/rain_days.json] [--commits 400]
@@ -48,10 +50,11 @@ def snapshots(rev: str, max_commits: int) -> Iterator[dict]:
                 yield doc
 
 
-def best_days(docs: Iterable[dict], want: int = rain_days.KEEP_DAYS) -> rain_days.Days:
-    """Lluvia de cada fecha en los latest.json dados, del más nuevo al más viejo: de cada fecha, la lista con más
-    estaciones (a igual número, la más nueva). Con `want` fechas, se deja de leer al aparecer otra."""
-    best: dict[str, tuple[int, dict[str, float]]] = {}
+def best_days(docs: Iterable[dict], want: int = rain_days.KEEP_DAYS) -> dict[str, tuple[rain_days.Day, rain_days.Places]]:
+    """Lista de cada fecha en los latest.json dados, del más nuevo al más viejo, leída con rain_days.read_list: de
+    cada fecha, la que tiene más estaciones (a igual número, la más nueva). Con `want` fechas, se deja de leer al
+    aparecer otra."""
+    best: dict[str, tuple[int, tuple[rain_days.Day, rain_days.Places]]] = {}
     for doc in docs:
         day = doc.get("rain_day")
         day = day if isinstance(day, dict) else {}
@@ -61,9 +64,8 @@ def best_days(docs: Iterable[dict], want: int = rain_days.KEEP_DAYS) -> rain_day
         if date not in best and len(best) >= want:
             break
         if date not in best or len(stations) > best[date][0]:
-            pairs = ((s.get("code"), s.get("value_mm")) for s in stations if isinstance(s, dict))
-            best[date] = (len(stations), rain_days.values(pairs))
-    return {d: v for d, (_, v) in best.items() if v}
+            best[date] = (len(stations), rain_days.read_list(stations))
+    return {d: v for d, (_, v) in best.items() if v[0]["stations"]}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -73,11 +75,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--commits", type=int, default=400, help="máximo de commits de data/latest.json que se leen")
     args = parser.parse_args(argv)
     out = Path(args.out)
-    days = rain_days.days_of(rain_days.load(out))
-    for date, values in sorted(best_days(snapshots(args.rev, args.commits)).items()):
-        days = rain_days.merge(days, date, values)
-    files.write_text(out, rain_days.dumps(rain_days.document(runs.stamp(datetime.now(UTC)), days)))
-    print(f"{out}: {len(days)} fechas" + "".join(f"\n  {d}: {len(v)} estaciones" for d, v in days.items()))
+    days, places = rain_days.unpack(rain_days.load(out))
+    for date, (day, day_places) in sorted(best_days(snapshots(args.rev, args.commits)).items()):
+        days, places = rain_days.merge(days, places, date, day, day_places)
+    files.write_text(out, rain_days.dumps(rain_days.document(runs.stamp(datetime.now(UTC)), days, places)))
+    print(f"{out}: {len(days)} fechas, {len(places)} estaciones con nombre" + "".join(
+        f"\n  {d}: {len(v['stations'])} estaciones, {len(v['levels'])} con calificación" for d, v in days.items()))
     return 0
 
 
