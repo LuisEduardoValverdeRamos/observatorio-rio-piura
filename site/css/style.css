@@ -1715,29 +1715,21 @@ details.raw code { display: block; font-size: 12px; line-height: 16px; overflow-
 .prose dd { margin: 8px 0 0; }
 .zone-places { display: block; margin-top: 4px; font-size: 15px; font-weight: 400; color: var(--muted); }
 
-/* Esquemas del río (rio.html): el río va en el azul de los gráficos; el resto, en el color del texto. Como mucho el
-   85 % del alto de la ventana (D60). */
-.basin { margin: 24px 0; }
+/* Esquema de Poechos y el río Chira (rio.html, plegado en la tarjeta de Poechos): el río va en el azul de los gráficos;
+   el resto, en el color del texto. */
+.basin { margin: 16px 0 0; }
 .basin svg { display: block; width: 100%; max-width: 440px; height: auto; max-height: 85vh; margin: 0 auto; color: var(--ink); }
-/* Cómo funciona el río en la computadora ancha (D60): el texto a la izquierda, en su medida, y el esquema a la derecha,
-   junto a las secciones que explica, acompañando el desplazamiento; en el celular, cada esquema en su lugar del texto.
-   Las fuentes, en dos columnas a lo ancho. */
-main.wrap > .rio-pair { margin-top: 32px; }
-.prose > .rio-pair { max-width: none; }
-.rio-pair > section > * { max-width: var(--measure); }
-.rio-pair > section > .basin { max-width: none; }
-.rio-pair > section + section { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
-.rio-pair > section:first-child { padding-top: 24px; border-top: 1px solid var(--line); }
+.basin figcaption { font-size: 12px; line-height: 16px; color: var(--muted); margin: 8px auto 0; max-width: 34em; text-align: center; }
+.basin text { fill: currentColor; font-family: var(--font); font-size: 12.5px; }
+.basin .b-name { font-weight: 700; font-size: 13px; }
+.basin .b-note { fill: var(--muted); font-size: 11.5px; }
+.b-river { fill: none; stroke: var(--chart); stroke-width: 5; stroke-linecap: round; }
+.b-canal { fill: none; stroke: var(--chart); stroke-width: 2; stroke-dasharray: 6 4; }
+.b-arrow { fill: var(--chart); }
+.b-sea { fill: none; stroke: var(--chart); stroke-width: 2; }
+.b-dam { fill: var(--chart); fill-opacity: .2; stroke: var(--chart); stroke-width: 1.5; }
+.b-node { fill: var(--surface); stroke: currentColor; stroke-width: 2.5; }
 @media (min-width: 1100px) {
-  .rio-pair { display: grid; grid-template-columns: minmax(0, var(--measure)) minmax(0, 1fr); column-gap: 64px; }
-  .rio-pair > section, .rio-pair > section + section, .rio-pair > section:first-child { display: contents; }
-  .rio-pair > section > * { grid-column: 1; }
-  .rio-pair > section > h2 { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
-  .rio-pair > section:first-child > h2 { margin-top: 0; }
-  .rio-pair .basin { grid-column: 2; grid-row: 1 / span 60; position: sticky; top: 16px; align-self: start; margin: 0; }
-  .prose > .sources-wide { max-width: none; }
-  .sources-wide ul { columns: 2; column-gap: 48px; }
-  .sources-wide li { break-inside: avoid; }
   /* Qué pasó en cada zona: las tablas en su medida y el índice de zonas a la derecha, acompañando el desplazamiento. */
   main.imp { display: grid; grid-template-columns: minmax(0, 46em) minmax(180px, 1fr); column-gap: 64px; align-items: start; }
   main.imp > * { grid-column: 1; }
@@ -1745,21 +1737,115 @@ main.wrap > .rio-pair { margin-top: 32px; }
   main.imp > .toc::before { content: "En esta página"; display: block; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
   main.imp > .toc a { display: flex; font-size: 15px; line-height: 24px; }
 }
-.basin figcaption { font-size: 12px; line-height: 16px; color: var(--muted); margin: 8px auto 0; max-width: 34em; text-align: center; }
-.basin text { fill: currentColor; font-family: var(--font); font-size: 12.5px; }
-.basin .b-name { font-weight: 700; font-size: 13px; }
-.basin .b-note { fill: var(--muted); font-size: 11.5px; }
-.basin .b-key { font-weight: 700; font-size: 15px; }
-.b-river { fill: none; stroke: var(--chart); stroke-width: 5; stroke-linecap: round; }
-.b-trib { fill: none; stroke: var(--chart); stroke-width: 2.5; stroke-linecap: round; }
-.b-occasional { fill: none; stroke: var(--chart); stroke-width: 2.5; stroke-dasharray: 2 5; stroke-linecap: round; }
-.b-canal { fill: none; stroke: var(--chart); stroke-width: 2; stroke-dasharray: 6 4; }
-.b-arrow { fill: var(--chart); }
-.b-sea { fill: none; stroke: var(--chart); stroke-width: 2; }
-.b-lake, .b-dam { fill: var(--chart); fill-opacity: .2; stroke: var(--chart); stroke-width: 1.5; }
-.b-node { fill: var(--surface); stroke: currentColor; stroke-width: 2.5; }
-.b-rain line { stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; }
-.b-bracket { fill: none; stroke: currentColor; stroke-width: 1.2; }
+
+/* Cómo funciona el río: la página es el río (D69). Una espina vertical continua es el cauce, de la lluvia al mar, y cada
+   etapa cuelga de ella con su nodo. A la izquierda, el riel de altitudes (aproximadas; sus fuentes, en la nota del
+   final); en el celular no va y la espina pasa a la izquierda. Entre los nodos, los tiempos de tránsito en píldoras. El
+   tramo sin estaciones va punteado y sobre una trama rayada. El único movimiento de la página es el del agua por la
+   espina, lento, y se detiene con prefers-reduced-motion. Todo va en un bloque centrado: el riel, la espina y la
+   columna de lectura. --rio-x es el eje de la espina; --rio-in, donde empieza el texto. */
+.rio-page, .rio-crumb { --rio-alt: 96px; --rio-sp: 48px; --rio-x: calc(var(--rio-alt) + var(--rio-sp) / 2); --rio-in: calc(var(--rio-alt) + var(--rio-sp)); --rio-glint: rgba(255, 255, 255, .45); --rio-hatch: rgba(15, 46, 68, .08); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rio-page { --rio-glint: rgba(255, 255, 255, .4); --rio-hatch: rgba(182, 218, 250, .08); } }
+:root[data-theme="dark"] .rio-page { --rio-glint: rgba(255, 255, 255, .4); --rio-hatch: rgba(182, 218, 250, .08); }
+/* Más específico que .page .wrap (1 200 y 1 360 px). La ruta de arriba, alineada con la columna. */
+.page main.rio-page, .page .rio-crumb { max-width: calc(var(--rio-in) + var(--measure) + 32px); }
+.rio-page > h1 { margin-top: 8px; }
+
+/* Las fichas de qué mirar: una por etapa, en el orden del agua, con enlace a su etapa. */
+.rio-anchors { margin-top: 24px; }
+.rio-kicker { margin: 0 0 8px; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.rio-anchors ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rio-anchors li { margin: 0; }
+.rio-anchors a { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.rio-anchors a:hover { border-color: var(--link); color: var(--ink); }
+.rio-anchors a strong { font-size: 15px; line-height: 20px; font-weight: 600; }
+.rio-anchors a > span:last-child { font-size: 12px; line-height: 16px; color: var(--muted); }
+.rio-n { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brand); color: var(--brand-ink); font-size: 12px; line-height: 1; font-weight: 700; }
+
+/* La espina: el azul del río y, encima, un brillo que baja despacio. */
+.rio { position: relative; margin-top: 56px; }
+.rio::before, .rio::after { content: ""; position: absolute; left: calc(var(--rio-x) - 3px); width: 6px; top: 12px; bottom: 64px; border-radius: 3px; }
+.rio::before { background: var(--chart); }
+.rio::after { background: repeating-linear-gradient(180deg, transparent 0 32px, var(--rio-glint) 32px 40px); animation: rio-flow 5s linear infinite; }
+@keyframes rio-flow { to { background-position: 0 40px; } }
+.rio > * { position: relative; padding-left: var(--rio-in); }
+.rio h2 { margin: 0; }
+.rio-stage { padding-bottom: 8px; scroll-margin-top: 16px; }
+.rio-stage > p, .rio-gap > p, .rio-card > p { margin: 8px 0 0; }
+.rio .rio-sub { margin-top: 0; color: var(--muted); }
+.rio-now { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.rio-alt { position: absolute; left: 0; top: 2px; width: calc(var(--rio-alt) - 16px); margin: 0; text-align: right; font-size: 15px; line-height: 24px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rio-alt-h { position: absolute; right: 0; bottom: 100%; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--muted); }
+
+/* Nodos: la lluvia, punteada (no es una estación); las estaciones, con el borde del color de su estado (rio.js); sin
+   dato, neutras. La laguna, centrada en la espina. */
+.rio-node { position: absolute; z-index: 2; left: calc(var(--rio-x) - 11px); top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); border: 4px solid var(--ink-2); }
+.rio-node-rain { border: 3px dotted var(--chart); }
+.rio-node[data-tone="normal"] { border-color: var(--s-normal-edge); }
+.rio-node[data-tone="amarillo"] { border-color: var(--s-amarillo); }
+.rio-node[data-tone="naranja"] { border-color: var(--s-naranja); }
+.rio-node[data-tone="rojo"] { border-color: var(--s-rojo); }
+.rio-node[data-old] { border-style: dashed; }
+.rio-lake { padding-left: calc(var(--rio-x) + 42px); }
+.rio-node-lake { left: calc(var(--rio-x) - 30px); top: 2px; width: 60px; height: 24px; background: var(--map-lake); border: 2px solid var(--chart); }
+.rio-node-dot { left: calc(var(--rio-x) - 8px); top: 4px; width: 16px; height: 16px; background: var(--chart); border: 3px solid var(--bg); }
+
+/* Tiempos de tránsito entre los nodos. */
+.rio-leg { padding-top: 16px; padding-bottom: 24px; }
+.rio-leg-h { margin: 0 0 8px; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.rio-pills { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.rio-pills li { margin: 0; padding: 4px 12px; border-radius: 999px; background: var(--n-bg); color: var(--n-ink); }
+.rio-leg-note { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+
+/* Poechos, desde el costado: el canal entra a la espina con un conector punteado; la tarjeta va 16 px debajo. */
+.rio-branch { padding-left: calc(var(--rio-in) + 32px); padding-bottom: 32px; }
+.rio-branch-l { position: relative; margin: 0 0 16px; color: var(--ink-2); }
+.rio-branch-l::before { content: ""; position: absolute; top: 11px; right: calc(100% + 6px); width: calc(var(--rio-sp) / 2 + 26px); border-top: 2px dashed var(--chart); }
+.rio-card { padding: 16px 20px 8px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); scroll-margin-top: 16px; }
+.rio-more { margin-top: 8px; }
+.rio-more summary { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; list-style: none; color: var(--link); font-weight: 600; cursor: pointer; }
+.rio-more summary::-webkit-details-marker { display: none; }
+.rio-more[open] summary .i { transform: rotate(180deg); }
+
+/* ¿Cuánto aguanta el río?, dentro de la ciudad. */
+.rio-inset { margin-top: 16px; padding: 12px 16px; border-left: 4px solid var(--brand); border-radius: 0 8px 8px 0; background: var(--surface); scroll-margin-top: 16px; }
+.rio-inset h3 { font-size: 15px; line-height: 24px; font-weight: 700; }
+.rio-inset p { margin: 4px 0 0; }
+.rio-inset:target { box-shadow: 0 0 0 3px var(--focus); }
+
+/* El tramo sin estaciones: la espina punteada (tapa la continua) y una trama rayada desde la espina. */
+.rio-gap { margin: 16px 0 24px; padding-top: 24px; padding-bottom: 24px; padding-right: 16px; border-radius: 0 12px 12px 0; scroll-margin-top: 16px;
+  background: repeating-linear-gradient(135deg, var(--rio-hatch) 0 2px, transparent 2px 10px) right top / calc(100% - var(--rio-x)) 100% no-repeat; }
+.rio-gap::before { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: calc(var(--rio-x) - 6px); width: 12px;
+  background: repeating-linear-gradient(180deg, var(--chart) 0 12px, transparent 12px 20px) center 0 / 6px 20px repeat-y, var(--bg); animation: rio-dash 2.5s linear infinite; }
+@keyframes rio-dash { to { background-position: center 20px, 0 0; } }
+/* Sobre la trama, el gris más oscuro: el contraste no depende de las rayas. */
+.rio-gap .rio-sub { color: var(--ink-2); }
+.rio-big { display: block; font-size: 36px; line-height: 44px; font-weight: 700; }
+
+/* El mar: la ola, donde termina la espina. */
+.rio-sea { height: 72px; }
+.rio-wave { position: absolute; left: calc(var(--rio-x) - 16px); top: 0; width: 192px; height: 16px; fill: none; stroke: var(--chart); stroke-width: 2.5; overflow: visible; }
+.rio-sea .rio-sub { padding-top: 24px; }
+.rio-sea .rio-alt { top: -4px; }
+@media (prefers-reduced-motion: reduce) {
+  .rio::after { display: none; }
+  .rio-gap::before { animation: none; }
+}
+
+/* La cola, plana: videos, la nota de los tiempos y las altitudes, y las fuentes en una columna. */
+.rio-tail, .rio-page > .sources-wide { margin-top: 48px; }
+.rio-tail ul, .rio-page > .sources-wide ul { padding-left: 24px; }
+.rio-tail li, .rio-page > .sources-wide li { margin: 0 0 8px; }
+@media (max-width: 700px) {
+  .rio-page { --rio-alt: 0px; --rio-sp: 36px; }
+  .rio-alt { display: none; }
+  .rio { margin-top: 40px; }
+  .rio-anchors ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rio-branch { padding-left: calc(var(--rio-in) + 12px); }
+  .rio-branch-l::before { width: calc(var(--rio-sp) / 2 + 6px); }
+  .rio-wave { left: calc(var(--rio-x) - 16px); width: 160px; }
+}
 
 /* Reportar (reportar.html, D50). Colores neutros: el amarillo, el naranja y el rojo quedan para SENAMHI,
    también en los errores. */

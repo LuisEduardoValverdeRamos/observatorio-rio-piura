@@ -203,7 +203,8 @@ def test_capacity_is_a_paragraph_in_rio(tmp_path):
     # de Cómo funciona el río, sin tabla, con sus dos fuentes.
     assert 'id="capacidad"' not in impacts and "Cuánto aguanta" not in impacts
     river = (out / "rio.html").read_text(encoding="utf-8")
-    paragraph = re.search(r'<p id="capacidad">.*?</p>', river, re.S).group(0)
+    # D69: va dentro de la ciudad, en la espina del río.
+    paragraph = re.search(r'<div class="rio-inset" id="capacidad">.*?</div>', river, re.S).group(0)
     assert "No hay una cifra oficial" in paragraph and "«probable desborde del río»" in paragraph
     assert re.search(r"4\s000\sm³/s después de 1983", paragraph) and re.search(r"unos 2\s000\sm³/s", paragraph)
     assert "Para el Chira no hay cifra publicada." in paragraph
