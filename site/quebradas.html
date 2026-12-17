@@ -15,52 +15,63 @@
 <main id="contenido" class="qb">
   <section class="band band-top">
     <div class="wrap">
-      <!-- Cabecera común (D60). Como en Bajo Piura, el veredicto abre el riel, justo debajo del título. -->
-      <header class="page-head rail-next">
+      <header class="page-head">
         <h1>Quebradas</h1>
-        <div class="banner" id="stale" role="alert" hidden></div>
         <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://www.senamhi.gob.pe/?p=aviso-activacion-quebrada">aviso de activación de quebradas de SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
       </header>
-      <!-- En la computadora, el riel (el veredicto) a la izquierda y el mapa y la lista a la derecha; la columna más corta
-           acompaña el desplazamiento. En el celular y la tableta, un solo orden de lectura (style.css). Lo demás va a lo
-           ancho, debajo de las dos. -->
-      <div class="qb-grid">
-        <div class="qb-rail">
-          <!-- Veredicto integrado (D60), en un solo bloque: el estado del aviso de quebradas, el aviso de lluvias que rige,
-               la cita de INDECI (actions.yml) y la nota fija de D59. -->
-          <section class="qb-head" id="qb-head" aria-label="Aviso de quebradas: estado">
-            <div class="qb-state">
-              <p class="page-verdict qb-verdict" id="qb-verdict">Cargando el aviso de quebradas…</p>
-              <p class="qb-when" id="qb-when" hidden></p>
-            </div>
-            <div class="qb-rain" id="rain-notice"></div>
-            <!--QB_SAFETY-->
-            <!-- Nota fija (D59): en los avisos revisados, ninguna zona en la ciudad ni el Bajo Piura (docs/quebradas.md,
-                 §1.5). Sin ella, un «no hay zonas» se leería como que allí no hay peligro. -->
-            <div class="notice qb-scope"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><p><strong>Este aviso es para huaicos, no para la lluvia en la ciudad.</strong> SENAMHI lo define como «flujos de agua y movimientos en masa rápidos en quebradas o cuencas pequeñas» (<a href="https://www.senamhi.gob.pe/?p=aviso-activacion-quebrada" rel="noopener">SENAMHI</a>). En sus avisos del 26 de noviembre y del 10, 13 y 15 de diciembre no marcó ninguna zona en la ciudad de Piura ni en el Bajo Piura, ni siquiera el 26 de noviembre, cuando la lluvia inundó la ciudad. Ahí inundan la lluvia, las cuencas ciegas y los drenes: para eso está el aviso de lluvias de SENAMHI.</p></div>
-          </section>
+      <!-- D65: el veredicto del aviso va siempre primero; si los ríos no tienen dato reciente, una línea debajo (aquí el
+           caudal es contexto). -->
+      <section class="qb-head" id="qb-head" aria-label="Aviso de quebradas: estado">
+        <div class="qb-state">
+          <p class="page-verdict qb-verdict" id="qb-verdict">Cargando el aviso de quebradas…</p>
+          <p class="qb-when" id="qb-when" hidden></p>
         </div>
+      </section>
+      <div class="banner thin" id="stale" data-compact="rios" role="alert" hidden></div>
+      <!-- En la computadora, el mapa a la izquierda y, al lado, la lista por distrito, el aviso de lluvias y las notas; la
+           columna más corta acompaña el desplazamiento. En el celular y la tableta, una columna en este orden. -->
+      <div class="qb-grid">
         <div class="qb-mapcol">
           <section class="qb-mapsec" aria-labelledby="h-qb-map">
             <h2 class="qb-h" id="h-qb-map">Zonas con aviso</h2>
-            <ul class="qb-key off" id="qb-key"></ul>
-            <!-- La caja toma la forma del encuadre (quebradas.js, fitFrame): los nombres en % caen donde deben. Las zonas
-                 grandes llevan su contorno y todas, la figura de su nivel en el centro. -->
-            <div class="qb-map" id="qb-map" role="img" aria-label="Mapa de Piura con las zonas del aviso de quebradas de SENAMHI.">
+            <!-- Mapa liviano (D65): la caja toma la forma del encuadre (quebradas.js, fitFrame) en las zonas que rigen. Los
+                 distritos y las zonas van en SVG; los nombres, encima, en HTML. «Mapa interactivo» lo pasa a MapLibre
+                 con OpenStreetMap (mapa-interactivo.js), solo si se pide. -->
+            <div class="qb-map" id="qb-map" role="group" aria-label="Mapa de Piura con las zonas del aviso de quebradas de SENAMHI.">
 <!--@include mapa-base.html-->
               <svg class="qb-dots" id="qb-dots" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"></svg>
+              <div class="ml-box" id="qb-ml-box" aria-hidden="true"></div>
               <div class="qb-over" id="qb-over" aria-hidden="true"></div>
+              <div class="qb-inset-box" id="qb-inset" aria-hidden="true"></div>
+              <div class="qb-ctl">
+                <button type="button" class="btn qb-btn" id="qb-region" hidden>Ver toda la región</button>
+                <button type="button" class="btn qb-btn" id="qb-ml"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-map"/></svg>Mapa interactivo</button>
+              </div>
               <p class="qb-empty" id="qb-empty" hidden></p>
-              <div class="qb-tt" id="qb-tt" role="tooltip" hidden></div>
+              <div class="qb-tt" id="qb-tt" hidden></div>
             </div>
-            <p class="bp-credit">Zonas: aviso de activación de quebradas de SENAMHI<span id="qb-credit-t"></span>. Mapa base: © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>. Rayado: el Bajo Piura.</p>
-            <div class="card qb-tip" id="qb-tip" role="status" hidden></div>
+            <p class="qb-ml-note" id="qb-ml-note" role="status"></p>
+            <ul class="qb-key off" id="qb-key"></ul>
+            <p class="bp-credit">Zonas: aviso de activación de quebradas de SENAMHI<span id="qb-credit-t"></span>. Límites distritales referenciales de INEI (2023). Mapa base: © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>. Rayado: el Bajo Piura.</p>
           </section>
+        </div>
+        <div class="qb-side">
           <section class="qb-list-sec" id="qb-list-sec" aria-labelledby="h-qb-list" hidden>
             <h2 class="qb-h" id="h-qb-list">Por distrito</h2>
-            <p class="qb-list-note">Elija un distrito para ver el texto de SENAMHI y la vigencia (también con el teclado).</p>
+            <p class="qb-list-note" id="qb-list-note">Elija un distrito para ver el texto de SENAMHI y la vigencia (también con el teclado).</p>
             <ol class="qb-list" id="qb-list"></ol>
             <button type="button" class="btn qb-more" id="qb-more" aria-controls="qb-list" aria-expanded="false" hidden></button>
+            <div class="card qb-tip" id="qb-tip" role="status" hidden></div>
+          </section>
+          <div class="qb-rain" id="rain-notice"></div>
+          <!--QB_SAFETY-->
+          <!-- Nota fija (D59): en los avisos revisados, ninguna zona en la ciudad ni el Bajo Piura (docs/quebradas.md,
+               §1.5). Sin ella, un «no hay zonas» se leería como que allí no hay peligro. -->
+          <div class="notice qb-scope"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><p><strong>Este aviso es para huaicos, no para la lluvia en la ciudad.</strong> SENAMHI lo define como «flujos de agua y movimientos en masa rápidos en quebradas o cuencas pequeñas» (<a href="https://www.senamhi.gob.pe/?p=aviso-activacion-quebrada" rel="noopener">SENAMHI</a>). En sus avisos del 26 de noviembre y del 10, 13 y 15 de diciembre no marcó ninguna zona en la ciudad de Piura ni en el Bajo Piura, ni siquiera el 26 de noviembre, cuando la lluvia inundó la ciudad. Ahí inundan la lluvia, las cuencas ciegas y los drenes: para eso está el aviso de lluvias de SENAMHI.</p></div>
+          <section class="card qb-now" aria-labelledby="h-qb-now">
+            <h2 class="bp-kicker" id="h-qb-now">Lluvia medida en la última hora</h2>
+            <p class="qb-now-t" id="qb-now">Cargando…</p>
+            <p class="bp-small">Es lo que ya llovió, no un pronóstico: el aviso de quebradas es de SENAMHI y el observatorio no lo calcula. <a href="lluvia.html">Lluvia por estación</a></p>
           </section>
         </div>
       </div>
@@ -68,11 +79,6 @@
            sin JavaScript (salvo los textos de cada nivel, que vienen del aviso del día o, si falta un nivel, de
            quebradas.yml). -->
       <div class="qb-after">
-        <section class="card qb-now" aria-labelledby="h-qb-now">
-          <h2 class="bp-kicker" id="h-qb-now">Lluvia medida en la última hora</h2>
-          <p class="qb-now-t" id="qb-now">Cargando…</p>
-          <p class="bp-small">Es lo que ya llovió, no un pronóstico: el aviso de quebradas es de SENAMHI y el observatorio no lo calcula. <a href="lluvia.html">Lluvia por estación</a></p>
-        </section>
         <div class="bp-acc qb-acc">
           <details>
             <summary>¿Qué dice SENAMHI en cada nivel?<svg class="i s" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>
@@ -85,7 +91,7 @@
           </details>
           <details>
             <summary>¿Por qué no se dibuja cada quebrada?<svg class="i s" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>
-            <p>Cada figura del mapa es una zona que marca SENAMHI en su aviso; la mitad mide menos de 2 km. Las zonas de más de 3 km llevan además su contorno, simplificado del que publica SENAMHI. SENAMHI no publica el nombre ni el trazado de cada quebrada. El observatorio solo dibujará quebradas y drenes con un trazado de una fuente oficial que se pueda citar; no los dibuja a mano.</p>
+            <p>Cada mancha del mapa es una zona que marca SENAMHI en su aviso, con la forma que publica, simplificada a unos 50 m; la figura del centro dice su nivel. La mitad de las zonas mide menos de 2 km. SENAMHI no publica el nombre ni el trazado de cada quebrada. El observatorio solo dibujará quebradas y drenes con un trazado de una fuente oficial que se pueda citar; no los dibuja a mano.</p>
           </details>
         </div>
         <p class="bp-links"><a href="lluvia.html">Lluvia</a> <a href="avisos.html">Avisos de SENAMHI</a> <a href="que-hacer.html">Qué hacer y teléfonos</a> <a href="https://www.senamhi.gob.pe/?p=aviso-activacion-quebrada" rel="noopener">Aviso oficial de SENAMHI</a></p>

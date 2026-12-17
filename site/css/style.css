@@ -962,58 +962,58 @@ h3.spaced, h2.spaced { margin-top: 48px; }
   .bajo-map .m-town { transform: scale(1.15); transform-box: fill-box; transform-origin: center; }
 }
 
-/* Quebradas (D59, D60): el patrón de Bajo Piura. Celular y tableta, en una columna: el veredicto integrado, el mapa y
-   la lista por distrito. Computadora: el riel con el veredicto a la izquierda y el mapa y la lista a la derecha; la
-   columna más corta acompaña el desplazamiento (stickShorter). La lluvia medida, las preguntas y los enlaces van
-   debajo, a lo ancho. */
-.qb-grid { display: flex; flex-direction: column; gap: 16px; }
-.qb-rail, .qb-mapcol { display: contents; }
-.qb-head { order: 1; }
-.qb-mapsec { order: 2; }
-.qb-list-sec { order: 3; }
-.qb .notice { margin: 0; gap: 8px; padding: 12px 16px; font-size: 14px; line-height: 20px; }
-/* Veredicto integrado, en un solo bloque (D60): el estado del aviso (con el color y la etiqueta del nivel mayor), el
-   aviso de lluvias, la cita de INDECI y la nota fija, en filas separadas por una línea. Con la consulta caída, el borde
-   va punteado. */
-.qb-head { border: 1px solid var(--line); border-left: 6px solid var(--line-2); border-radius: 8px; background: var(--surface); overflow: hidden; }
+/* Quebradas (D59, D60 y D65). Primero, a lo ancho, el veredicto del aviso y, si hace falta, una línea sobre los ríos.
+   Celular y tableta, en una columna: el mapa con su leyenda, la lista por distrito, el aviso de lluvias, las notas y la
+   lluvia medida. Computadora: el mapa a la izquierda y lo demás al lado; la columna más corta acompaña el
+   desplazamiento (stickShorter). Las preguntas y los enlaces van debajo, a lo ancho. */
+.qb-grid { display: flex; flex-direction: column; gap: 24px; }
+.qb-mapcol, .qb-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.qb .notice { margin: 0; gap: 8px; padding: 12px 16px; font-size: 14px; line-height: 20px; width: auto; }
+.qb .banner.thin { margin: 0 0 16px; padding: 8px 12px; font-size: 14px; line-height: 20px; font-weight: 400; }
+/* El veredicto (D60 y D65): el estado del aviso, con el color y la etiqueta del nivel mayor. Con la consulta caída, el
+   borde va punteado; con el aviso vencido, sin color. */
+.qb-head { margin: 0 0 16px; border: 1px solid var(--line); border-left: 6px solid var(--line-2); border-radius: 8px; background: var(--surface); }
 .qb-head[data-tone="amarillo"] { border-left-color: var(--th-yellow); }
 .qb-head[data-tone="naranja"] { border-left-color: var(--th-orange); }
 .qb-head[data-tone="rojo"] { border-left-color: var(--th-red); }
 .qb-head[data-state="failed"] { border-left-style: dashed; border-left-color: var(--ink-2); }
-.qb-head > * { border-top: 1px solid var(--line); }
-.qb-head > :first-child { border-top: 0; }
 .qb-state { padding: 16px; }
+.qb-verdict { max-width: 56em; }
 .qb-verdict .chip { margin-right: 4px; vertical-align: 3px; }
 .qb-when { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
 .qb-rain:empty { display: none; }
-.qb-head .notice { width: auto; border: 0; border-radius: 0; }
-.qb-head .notice:not([class*="rain-"]) { background: none; }
 .qb-safe > .i { color: var(--ink-2); }
 .qb-text { margin: 0 0 12px; }
 .qb-text p { margin: 4px 0 0; font-size: 14px; line-height: 20px; }
 .qb-h { font-size: 15px; line-height: 20px; margin: 0 0 8px; }
-/* Leyenda con el número de zonas de cada nivel; atenuada mientras no hay zonas (D60). */
-.qb-key { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; padding: 0; font-size: 13px; }
-.qb-key li { display: inline-flex; align-items: center; gap: 4px; }
-.qb-key svg { width: 14px; height: 14px; overflow: visible; }
-.qb-key.off { opacity: .5; }
+/* Leyenda (D65): cada nivel con su nombre y la acción que recomienda SENAMHI; atenuada mientras no hay zonas. */
+.qb-key { list-style: none; display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; padding: 0; font-size: 14px; line-height: 20px; }
+.qb-key li { display: flex; align-items: flex-start; gap: 8px; }
+.qb-key li.zero { color: var(--ink-2); }
+.qb-key svg { flex: none; width: 16px; height: 16px; margin-top: 2px; overflow: visible; }
+.qb-key.off { opacity: .6; }
 /* La caja toma la forma del encuadre (quebradas.js, fitFrame); esta es la del recuadro de «Todo», para no saltar al
    cargar. */
 .qb-map { position: relative; width: 100%; margin: 0 auto; aspect-ratio: 400 / 348; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--map-sea); container-type: inline-size; cursor: pointer; }
 .qb-map .basemap, .qb-dots { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Límites de los distritos de INEI (D65): líneas finas; el del distrito elegido, más marcado. */
+.qb-d { fill: none; stroke: var(--map-border); stroke-width: .8px; stroke-opacity: .9; vector-effect: non-scaling-stroke; }
+.qb-d.on { stroke: var(--ink); stroke-width: 2px; }
 /* Zonas: color del nivel con borde, y una figura por nivel (quebradas.js), no solo el color. */
 .qd { stroke: var(--ink-2); stroke-width: .8px; vector-effect: non-scaling-stroke; }
 .qd.l2 { fill: var(--s-amarillo); }
 .qd.l3 { fill: var(--s-naranja); }
 .qd.l4 { fill: var(--s-rojo); }
 .qd.on { stroke: var(--ink); stroke-width: 2.5px; }
-/* Contorno de las zonas de más de 3 km (D60), debajo de las figuras: relleno tenue y borde del color del nivel. */
+/* Forma de cada zona (D65; en la portada, el contorno de las grandes, D60): relleno tenue y borde del color del nivel. */
 .qo { fill-opacity: .3; stroke-width: 1.2px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .qo.l2 { fill: var(--s-amarillo); stroke: var(--th-yellow); }
 .qo.l3 { fill: var(--s-naranja); stroke: var(--th-orange); }
 .qo.l4 { fill: var(--s-rojo); stroke: var(--th-red); }
 .qo.on { fill-opacity: .5; stroke-width: 2.5px; }
-.qo.lk { fill: var(--line-2); stroke: var(--ink-2); }
+/* Aviso vencido (D65): las zonas atenuadas y con borde punteado; la figura, gris. */
+.qo.old { fill-opacity: .12; stroke-dasharray: 3 2; stroke-opacity: .6; }
+.qd.old { fill: var(--s-none-edge); }
 /* Capa «Quebradas» de la portada: la figura de cada zona en 10 px, debajo de las estaciones. */
 .qz { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; }
 .qz svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -1023,14 +1023,37 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .qb-town.a-end { flex-direction: row-reverse; transform: translate(-100%, -50%); margin-left: 2.5px; }
 .qb-town.a-start { margin-left: -2.5px; }
 .qb-town.a-above { flex-direction: column-reverse; transform: translate(-50%, -100%); margin-top: 2.5px; }
-/* Sin zonas (o sin consulta), un rótulo sobre el mar, abajo a la izquierda (D60). */
+/* Nombres de los distritos (D65): en gris; los que tienen zonas, más marcados. */
+.qb-dn { position: absolute; transform: translate(-50%, -50%); font-size: 11px; line-height: 14px; letter-spacing: .02em; color: var(--ink-2); white-space: nowrap; text-shadow: 0 0 3px var(--map-land), 0 0 3px var(--map-land), 0 0 2px var(--map-land); }
+.qb-dn.on { font-size: 12px; font-weight: 700; color: var(--ink); }
+/* Dónde está lo que se ve (D65): la región en chico, abajo a la derecha, con el rectángulo del encuadre. */
+.qb-inset-box { position: absolute; right: 8px; bottom: 8px; width: 84px; pointer-events: none; }
+.qb-inset-box:empty { display: none; }
+.qb-inset { display: block; width: 100%; height: auto; background: var(--surface); border: 1px solid var(--line-2); border-radius: 4px; }
+.qb-inset-land { fill: var(--map-land); stroke: var(--line-2); stroke-width: .5px; vector-effect: non-scaling-stroke; }
+.qb-inset-view { fill: none; stroke: var(--th-red); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+/* Botones sobre el mapa: «Ver toda la región» y «Mapa interactivo». */
+.qb-ctl { position: absolute; top: 8px; right: 8px; z-index: 4; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: calc(100% - 16px); cursor: default; }
+.qb-btn { min-height: 36px; padding: 4px 12px; font-size: 13px; background: var(--surface); box-shadow: var(--shadow); }
+.qb-ml-note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.qb-ml-note:empty { display: none; }
+/* El mapa interactivo (MapLibre), a pedido: tapa el liviano. */
+.qb-map .ml-box { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .4s ease; }
+.qb-map.ml-on .ml-box { opacity: 1; pointer-events: auto; }
+.qb-map.ml-on .basemap, .qb-map.ml-on .qb-dots, .qb-map.ml-on .qb-inset-box { display: none; }
+/* Sin zonas, sin consulta o con el aviso vencido, un rótulo sobre el mar, abajo a la izquierda (D60 y D65). */
 .qb-empty { position: absolute; left: 16px; bottom: 16px; max-width: min(60%, 22em); margin: 0; padding: 4px 12px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink); pointer-events: none; }
-/* Tooltip de una zona (D60): con el mouse sigue al puntero; con un toque o un clic queda fijo en la zona. */
-.qb-tt { position: absolute; z-index: 5; width: min(300px, calc(100% - 16px)); padding: 8px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow); font-size: 13px; line-height: 18px; pointer-events: none; }
+.qb-empty.old { border-style: dashed; }
+/* Ficha de una zona o un distrito (D60 y D65): con el mouse sigue al puntero; con un toque o un clic queda fija, con
+   «Ver mi zona» y «Cerrar». */
+.qb-tt { position: absolute; z-index: 5; width: min(300px, calc(100% - 16px)); padding: 8px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow); font-size: 13px; line-height: 18px; pointer-events: none; cursor: default; }
+.qb-tt.pin { pointer-events: auto; }
 .qb-tt p { margin: 0 0 4px; }
 .qb-tt p:last-child { margin: 0; }
 .qb-tt-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .qb-tt-when { color: var(--ink-2); }
+.qb-tt-x { min-height: 32px; margin-top: 4px; padding: 2px 10px; font-size: 13px; }
+.qb-mz { font-weight: 600; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .qb-tt { border: 2px solid var(--ink-2); } }
 :root[data-theme="dark"] .qb-tt { border: 2px solid var(--ink-2); }
 .qb-tip { margin: 12px 0 0; padding: 12px 16px; font-size: 14px; line-height: 20px; }
@@ -1041,22 +1064,21 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .qb-list li { border-bottom: 1px solid var(--line); }
 .qb-row { display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 44px; padding: 8px 4px; background: none; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .qb-row:hover, .qb-row.on { background: var(--surface-2); }
-.qb-row .chip { flex: none; min-width: 92px; }
+.qb-row .chip { flex: none; min-width: 140px; }
 .qb-row-t { display: flex; flex-wrap: wrap; gap: 0 4px; font-size: 15px; line-height: 20px; }
 .qb-row-n { flex-basis: 100%; font-size: 13px; color: var(--ink-2); }
 .qb-more { margin: 8px 0 0; }
-/* Debajo de las dos columnas, a lo ancho: la lluvia medida, las preguntas y los enlaces. */
-.qb-after { display: flex; flex-direction: column; gap: 24px; margin-top: 32px; }
-.qb-now { padding: 16px; width: fit-content; max-width: 100%; }
+.qb-now { padding: 16px; }
 .qb-now-t { margin: 0; font-size: 15px; }
+/* Debajo de las dos columnas, a lo ancho: las preguntas y los enlaces. */
+.qb-after { display: flex; flex-direction: column; gap: 24px; margin-top: 32px; }
 .qb-acc summary { max-width: var(--measure); }
-@media (min-width: 900px) {
-  .qb-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 32px; align-items: start; }
-  .qb-rail { display: flex; flex-direction: column; gap: 16px; }
-  .qb-mapcol { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+@media (min-width: 1000px) {
+  .qb-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; }
 }
-@media (min-width: 1440px) {
-  .qb-grid { grid-template-columns: 400px minmax(0, 1fr); }
+@media (max-width: 479px) {
+  .qb-row .chip { min-width: 0; }
+  .qb-inset-box { width: 64px; }
 }
 
 /* ---------- Mi zona (D62 y D64) ---------- */

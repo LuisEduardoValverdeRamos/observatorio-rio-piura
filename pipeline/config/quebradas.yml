@@ -16,8 +16,9 @@ names:
 # Niveles del aviso. description y recommendation: los textos de SENAMHI del aviso del 13-dic-2026, el último con los
 # tres niveles; la página usa los del aviso del día cuando vienen en latest.json y estos para los niveles que faltan.
 # El nivel 3 dice «magnitud moderada», igual que el 2: es el texto de SENAMHI y se muestra tal cual. severity: el
-# nombre de cada nivel según INDECI/COEN (severity_source), que reproduce a SENAMHI. El color de cada nivel está en
-# site/js/comun.js (RAVINE_TONE).
+# nombre de cada nivel según INDECI/COEN (severity_source), que reproduce a SENAMHI. action (D65): la recomendación
+# de SENAMHI de ese nivel, abreviada para la leyenda del mapa: la acción que la distingue de la del nivel de abajo,
+# con sus palabras. El color de cada nivel está en site/js/comun.js (RAVINE_TONE).
 severity_source:
   label: INDECI/COEN, Boletín de aviso de corto plazo ante posible activación de quebradas N.° 074-2023, p. 1
   url: https://sinia.minam.gob.pe/sites/default/files/siar-puno/archivos/public/docs/boletin_informativo_de_aviso_de_corto_plazo_ante_posible_activacion_de_quebradas_ndeg074_16-03-2023.pdf
@@ -30,6 +31,7 @@ levels:
       quebradas.
     recommendation: >-
       Estar atentos a la información oficial y seguir las instrucciones de las autoridades competentes.
+    action: esté atento a la información oficial
   - level: 3
     severity: fuerte
     description: >-
@@ -40,6 +42,7 @@ levels:
       Revisar procedimientos de emergencia. Evitar actividades en áreas expuestas al impacto de activacion de
       quebradas. Recomendar proteger bienes y viviendas. Estar atentos a la información oficial y seguir
       instrucciones de las autoridades competentes.
+    action: evite actividades en áreas expuestas a las quebradas
   - level: 4
     severity: extrema
     description: >-
@@ -50,6 +53,7 @@ levels:
       Revisar procedimientos de emergencia. Reprogramar actividades en áreas expuestas al impacto de activacion de
       quebradas. Proteger bienes y viviendas. Estar atentos a la información oficial y seguir instrucciones de las
       autoridades competentes.
+    action: reprograme actividades en áreas expuestas a las quebradas y proteja su vivienda
 
 # Pueblos rotulados en el mapa, para orientarse. anchor: dónde va el nombre respecto del punto (como en
 # rain_zones.yml). Coordenadas de las capitales, de analysis/mapa/geometria.json (OpenStreetMap).

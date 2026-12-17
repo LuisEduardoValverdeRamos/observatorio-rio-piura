@@ -23,6 +23,7 @@ import html
 import json
 import re
 import shutil
+import unicodedata
 import urllib.parse
 from datetime import date, datetime
 
@@ -230,6 +231,11 @@ def write_lower_piura_towns(out: Path) -> None:
     page.write_text(text, encoding="utf-8", newline="\n")
 
 
+def plain_key(text: str) -> str:
+    """Como plain() de comun.js: sin tildes (la ñ queda como n), en mayúsculas y sin espacios al borde."""
+    return unicodedata.normalize("NFD", str(text or "")).encode("ascii", "ignore").decode().upper().strip()
+
+
 def write_ravines(out: Path) -> None:
     """Lo fijo de quebradas.html (D59), sin otra descarga: la cita de INDECI sobre cruzar quebradas (actions.yml),
     los textos de SENAMHI de cada nivel y los hechos con fuente (quebradas.yml), y, para quebradas.js, el encuadre
@@ -245,7 +251,7 @@ def write_ravines(out: Path) -> None:
         f'<p><strong>«{e(flat(quote["quote"]))}»</strong> <a href="{e(quote["url"])}" rel="noopener">{e(quote["source"])}</a></p></div>'
         if quote else ""
     )
-    levels = [{k: flat(lv[k]) if isinstance(lv[k], str) else lv[k] for k in ("level", "severity", "description", "recommendation")} for lv in doc.get("levels") or []]
+    levels = [{k: flat(lv[k]) if isinstance(lv[k], str) else lv[k] for k in ("level", "severity", "description", "recommendation", "action")} for lv in doc.get("levels") or []]
     sev = doc.get("severity_source") or {}
     levels_html = "".join(
         f'<div class="qb-text"><p class="b">Nivel {lv["level"]}: severidad {e(lv["severity"])}</p><p>«{e(lv["description"])}»</p>'
@@ -256,7 +262,10 @@ def write_ravines(out: Path) -> None:
         f'<p><strong>{h["year"]}.</strong> {e(flat(h["text"]).rstrip("."))} (<a href="{e(h["url"])}" rel="noopener">{e(h["source"])}</a>).</p>'
         for h in doc.get("history") or []
     )
-    cfg = {"frame": (rain.get("all") or {}).get("bbox"), "towns": doc.get("towns") or [], "levels": levels, "severity_source": sev}
+    # Distritos con vista en «Mi zona» (D65): el mapa y la lista llevan a ella. «DISTRITO|PROVINCIA» sin tildes → id.
+    places = {f"{plain_key(p['district'])}|{plain_key(p['province'])}": p["id"] for p in load_places() if p["kind"] == "distrito"}
+    cfg = {"frame": (rain.get("all") or {}).get("bbox"), "towns": doc.get("towns") or [], "levels": levels, "severity_source": sev,
+           "places": places}
     data = json.dumps(cfg, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     page = out / "quebradas.html"
     text = page.read_text(encoding="utf-8")

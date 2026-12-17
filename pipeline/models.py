@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_serializer
+from pydantic import BaseModel, ConfigDict, Field, SerializationInfo, model_serializer
 
 Variable = Literal["flow", "level", "rain", "volume"]
 Quality = Literal["ok", "stale", "missing", "suspect"]
@@ -348,8 +348,8 @@ class WeatherWarning(BaseModel):
 
 
 class RavineZone(BaseModel):
-    """Una zona del aviso de activación de quebradas de SENAMHI: el centro de su polígono (la mitad mide menos de 2 km)
-    y, si es grande, su contorno simplificado (D60)."""
+    """Una zona del aviso de activación de quebradas de SENAMHI: el centro de su polígono (la mitad mide menos de 2 km),
+    si es grande, su contorno simplificado (D60) y, solo en el archivo del día, su figura (shape)."""
 
     lat: float
     lon: float
@@ -362,13 +362,26 @@ class RavineZone(BaseModel):
         description="Solo en las zonas de más de 3 km de lado: el anillo exterior simplificado, [[lon, lat], …], con 3 "
         "decimales y sin repetir el primer punto al final (transform/ravines.py).",
     )
+    # Fuera de latest.json, que cargan todas las páginas (el 13-dic-2026 fueron 249 zonas): solo se escribe en el
+    # archivo del día, con model_dump(context={"shape": True}). Las zonas leídas de latest.json no la traen (None).
+    shape: list[list[list[float]]] | None = Field(
+        default=None,
+        exclude=True,
+        description="Solo en data/avisos/quebradas/: el anillo exterior de cada parte del polígono, simplificado, "
+        "[[[lon, lat], …], …], con 4 decimales y sin repetir el primer punto al final; [] en las astillas de pocos metros "
+        "(transform/ravines.py).",
+    )
 
     @model_serializer(mode="wrap")
-    def _without_empty_outline(self, handler):
-        """Las zonas chicas no llevan «outline» en latest.json (ni como null): son la mayoría y no pesan de más."""
+    def _without_empty_outline(self, handler, info: SerializationInfo):
+        """Las zonas chicas no llevan «outline» en latest.json (ni como null): son la mayoría y no pesan de más. La
+        figura va solo si se pide (archivo del día)."""
         data = handler(self)
-        if isinstance(data, dict) and data.get("outline") is None:
-            data.pop("outline", None)
+        if isinstance(data, dict):
+            if data.get("outline") is None:
+                data.pop("outline", None)
+            if (info.context or {}).get("shape") and self.shape is not None:
+                data["shape"] = self.shape
         return data
 
 

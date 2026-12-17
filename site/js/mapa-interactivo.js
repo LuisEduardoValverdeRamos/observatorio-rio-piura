@@ -133,14 +133,25 @@
         const b = map.getBounds();
         return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
       },
-      // Contornos de las zonas grandes del aviso de quebradas (D60): relleno tenue y borde del color del nivel. null los
-      // quita.
+      // Contornos de las zonas del aviso de quebradas (D60; en quebradas.html, todas, D65): relleno tenue y borde del color
+      // del nivel; una zona de un aviso vencido (propiedad old) va más tenue. null los quita.
       setRavineOutlines(geo, c) {
+        const old = ["==", ["get", "old"], true];
         setOverlay(map, "rv", geo, [
-          { id: "rv-fill", type: "fill", paint: { "fill-color": byLevel(c || {}, "l"), "fill-opacity": 0.3 } },
-          { id: "rv-line", type: "line", layout: { "line-join": "round" }, paint: { "line-color": byLevel(c || {}, "e"), "line-width": 1.2 } },
+          { id: "rv-fill", type: "fill", paint: { "fill-color": byLevel(c || {}, "l"), "fill-opacity": ["case", old, 0.12, 0.3] } },
+          { id: "rv-line", type: "line", layout: { "line-join": "round" }, paint: { "line-color": byLevel(c || {}, "e"), "line-width": 1.2, "line-opacity": ["case", old, 0.45, 1] } },
         ], "lake");
       },
+      // Lleva el mapa al recuadro [oeste, sur, este, norte], con pad px de margen (quebradas.html, D65).
+      fitBounds(b, pad) { map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad, duration: reduced ? 0 : 400 }); },
+      // Líneas finas de una capa GeoJSON, debajo de las zonas de quebradas: los límites de los distritos (D65). null las
+      // quita.
+      setLines(id, geo, color) {
+        setOverlay(map, id, geo, [{ id: `${id}-line`, type: "line", paint: { "line-color": color, "line-width": 0.8, "line-opacity": 0.8 } }],
+          map.getLayer("rv-fill") ? "rv-fill" : "lake");
+      },
+      // Un toque o un clic (no al arrastrar): fn(lon, lat, x, y), con x e y en px dentro del mapa.
+      onClick(fn) { map.on("click", (e) => fn(e.lngLat.lng, e.lngLat.lat, e.point.x, e.point.y)); },
       jumpTo(view) { map.jumpTo(view); },
       onMove(fn) { map.on("move", fn); },
       resize() { map.resize(); },
