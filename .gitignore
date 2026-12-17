@@ -7,6 +7,7 @@ _site/
 .venv/
 data/boletin.png
 data/boletin.tmp.png
+data/rio-corredor.tmp.png
 data/cache/*.log
 data/cache/*.lock
 # Fotos de reportes ciudadanos: copia local del pipeline. El público las ve desde el Worker y no deben

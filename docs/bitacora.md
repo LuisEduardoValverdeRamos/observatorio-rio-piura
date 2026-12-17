@@ -379,3 +379,7 @@ Luis pidió podar la página de Lluvia: sin «Por zona», la tabla de la semana 
 ## 2026-12-17 (jueves, tarde) — «¿Cuánto aguanta el río?» a Cómo funciona el río, rama `capacidad`
 
 Luis pidió quitar la sección de `impactos.html` y dejar sus dos ideas únicas en un párrafo de `rio.html#capacidad`: no hay cifra oficial y el rojo es «probable desborde»; diseño de 4 000 m³/s (ANA) frente a unos 2 000 (UDEP, 2023); sin cifra para el Chira. La cifra de CENEPRED para 1998 ya estaba en el detalle de las filas de 4 424. Los enlaces del glosario y de la portada apuntan al párrafo nuevo (D68).
+
+## 2026-12-17 (jueves, tarde) — Cómo funciona el río como un río, rama `rio3`
+
+Luis pidió rehacer `rio.html` con el concepto «la página es el río» (D69). El mockup v3 no estaba en el equipo; se construyó con la especificación. Se verificaron las altitudes: la ANA da 3 250 m para la naciente; SENAMHI, 91 m para Ñácara y 60 m para Tambogrande; el PNUD, 23 m para Sánchez Cerro. Tres no coinciden con el pedido. Hechos también la tarjeta para estados de WhatsApp y el guion de la nota de voz. Capturas a 360, 1366 y 1920 px, en claro y en oscuro, con datos reales y sin datos. Diff de contenido sin pérdidas. Pendiente: que Luis lo compare con su mockup y apruebe.

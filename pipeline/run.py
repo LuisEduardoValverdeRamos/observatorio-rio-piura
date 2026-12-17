@@ -42,6 +42,7 @@ import yaml
 
 from pipeline import files, fmt, runs
 from pipeline.bulletin.image import render_png
+from pipeline.bulletin.story import render_story
 from pipeline.bulletin.text import _senamhi_date, is_rain_warning, render_bulletin
 from pipeline.client import Client, FetchError
 from pipeline.models import (
@@ -84,6 +85,7 @@ from pipeline.settings import (
     SERIES_HOURS,
     STALE_AFTER,
     STATUS_PATH,
+    STORY_PNG,
     load_config,
     load_yaml_list,
 )
@@ -1124,6 +1126,10 @@ def main(argv: list[str] | None = None) -> int:
         render_png(latest, BULLETIN_PNG)
     except Exception:  # la imagen es secundaria: nunca debe impedir publicar los datos
         log.exception("No se pudo generar %s", BULLETIN_PNG)
+    try:
+        render_story(STORY_PNG, latest.project.get("public_url") or latest.project.get("repo_url", ""))
+    except Exception:  # la tarjeta del río es secundaria: nunca debe impedir publicar los datos (D69)
+        log.exception("No se pudo generar %s", STORY_PNG)
     try:
         log.info("Reportes ciudadanos: %s", reportes.update(now, offline=args.offline))
     except Exception:  # los reportes ciudadanos son secundarios: nunca deben impedir publicar los datos (D50)

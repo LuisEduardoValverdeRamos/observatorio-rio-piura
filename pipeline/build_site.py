@@ -35,7 +35,7 @@ from pipeline.models import PlacesConfig
 from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, LATEST_PATH, PUBLIC_URL, REPO_URL, ROOT, load_config
 from pipeline.sources import reportes
 
-PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "status.json", "runs.json", "rain_days.json", "schema.md", "avisos", "history", "pechp", "reportes"]
+PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "rio-corredor.png", "status.json", "runs.json", "rain_days.json", "schema.md", "avisos", "history", "pechp", "reportes"]
 MARKER = "<!--SNAPSHOT-->"
 OG_MARKER = "<!--OPENGRAPH-->"
 INCLUDE = re.compile(r"<!--@include ([\w.-]+)-->")

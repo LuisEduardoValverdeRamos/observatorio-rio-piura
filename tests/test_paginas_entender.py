@@ -151,13 +151,55 @@ def test_river_page_gives_the_sample_and_the_sea(site):
     # Tiempos con su muestra (transit.yml, docs/tiempos-transito.md) y rotulados como estimación del observatorio.
     assert "En 11 crecidas de 2026" in page and "entre 14 y 37 horas" in page and "entre 7 y 18 horas" in page
     assert "unas 10 horas" not in page and "Ninguna institución ha publicado" not in page
-    assert "(estimación)" not in page and "estimación del observatorio" in page
-    assert re.search(r'aria-label="[^"]*Estimación del observatorio[^"]*"', page)
-    # El esquema sigue al mar por Virrilá, como el mapa del Bajo Piura, y lleva el tramo desde Tambogrande.
-    assert "Estuario de Virrilá" in page and "solo en crecidas grandes" not in page and "de Tambogrande" in page
+    assert "(estimación)" not in page and "estimación del observatorio" in page.lower()
+    # El río sigue al mar por Virrilá, como el mapa del Bajo Piura, y lleva el tramo desde Tambogrande.
+    assert "Estuario de Virrilá" in page and "solo en crecidas grandes" not in page and "De Tambogrande a la ciudad" in page
     # Poechos 2023: la cifra con fuente leída (INDECI, Informe 2186) y la cita de 2017 de D49.
     assert "2\u00a0945\u00a0m³/s" in page and "3\u00a0200" not in page and "N.%C2%BA-2186" in page and "2028" not in page
     assert "201708091706381.pdf" in page and "Pte. Simón" not in page
+
+
+def test_river_page_is_the_river(site):
+    import yaml
+
+    page = read(site, "rio.html")
+    main = page[page.index('<main class="wrap rio-page"'):page.index("</main>")]
+    # D69: la espina, de la lluvia al mar, en este orden; el esquema lateral y «Qué mirar en este sitio» ya no van.
+    river = main[main.index('<div class="rio">'):main.index('<section class="rio-tail"')]
+    ids = re.findall(r'<(?:section|div) class="rio-[\w -]+" id="([\w-]+)"', river)
+    assert ids == ["sierra", "nacara", "tambogrande", "poechos", "ciudad", "capacidad", "sin-estaciones", "laguna", "estuario", "mar"]
+    assert re.findall(r'data-station="(\w+)"', river) == ["47E0415A", "47E0522C", "210503"]
+    assert "rio-pair" not in page and "Esquema del río Piura" not in page and "Qué mirar en este sitio" not in page
+    assert 'class="rio-node rio-node-rain"' in river and 'class="rio-node rio-node-lake"' in river
+    # Las fichas de qué mirar llevan a su etapa.
+    anchors = re.search(r'<nav class="rio-anchors".*?</nav>', main, re.S).group(0)
+    hrefs = re.findall(r'href="#([\w-]+)"', anchors)
+    assert hrefs == ["sierra", "nacara", "ciudad", "sin-estaciones"] and all(f'id="{h}"' in river for h in hrefs)
+    # Los tiempos en píldoras, con los mismos rangos que usa el sitio para la hora de llegada (transit.yml).
+    transit = yaml.safe_load((build_site.CONFIG_DIR / "transit.yml").read_text(encoding="utf-8"))
+    eta = {t["from_code"]: t for t in transit if t.get("use_for_eta") and t["to_code"] == "210503"}
+    pills = re.findall(r"<li>(.*?)</li>", "".join(re.findall(r'<ul class="rio-pills">(.*?)</ul>', river, re.S)))
+    nacara, tambo = eta["47E0415A"], eta["47E0522C"]
+    peak = re.search(r"de (\d+) a (\d+) horas", nacara["basis"]).groups()
+    assert pills == [
+        f"la subida empieza: <strong>{nacara['hours_min']}–{nacara['hours_max']}\u00a0h</strong> después",
+        f"el pico llega: <strong>{peak[0]}–{peak[1]}\u00a0h</strong> después",
+        f"el pico llega: <strong>{tambo['hours_min']}–{tambo['hours_max']}\u00a0h</strong> después",
+    ]
+    # ¿Cuánto aguanta el río? va dentro de la ciudad; la tarjeta de Poechos guarda su esquema, plegado.
+    ciudad = river[river.index('id="ciudad"'):river.index('id="sin-estaciones"')]
+    assert 'id="capacidad"' in ciudad and "probable desborde del río" in ciudad
+    poechos = river[river.index('id="poechos"'):river.index('id="ciudad"')]
+    assert re.search(r'<details class="rio-more">.*?aria-label="Esquema del río Chira', poechos, re.S)
+    assert "canal Daniel Escobar, 70\u00a0m³/s · entra en Curumuy" in river
+    # Las altitudes del riel, aproximadas y con su fuente en la nota del final y en las fuentes.
+    alts = [re.sub(r"<[^>]+>", "", a) for a in re.findall(r'<p class="rio-alt">(.*?)</p>', river)]
+    assert [re.sub(r"^.*?: ", "", a) for a in alts] == ["3\u00a0250\u00a0m", "91\u00a0m", "60\u00a0m", "23\u00a0m", "0\u00a0m"]
+    notes = main[main.index('id="tiempos"'):]
+    assert "Las altitudes son aproximadas" in notes and "catálogo de estaciones de SENAMHI" in notes
+    assert "(§2.4, p. 26)" in notes and "stations/actives" in notes and "normativa/204.pdf" in notes
+    # Los nodos vivos: rio.js, después de comun.js.
+    assert page.index('src="js/comun.js"') < page.index('src="js/rio.js"')
 
 
 def test_glossary_terms_have_ids_and_the_map_buttons_link_to_them(site):

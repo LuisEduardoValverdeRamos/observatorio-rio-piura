@@ -21,6 +21,8 @@ PECHP_DIR = DATA_DIR / "pechp"
 LATEST_PATH = DATA_DIR / "latest.json"
 BULLETIN_TXT = DATA_DIR / "boletin.txt"
 BULLETIN_PNG = DATA_DIR / "boletin.png"
+# Tarjeta vertical del río para los estados de WhatsApp (D69): solo cambia si cambian sus textos.
+STORY_PNG = DATA_DIR / "rio-corredor.png"
 STATUS_PATH = DATA_DIR / "status.json"
 SEASON_PATH = DATA_DIR / "season.json"
 
