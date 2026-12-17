@@ -891,3 +891,20 @@ Pedido de Luis, con `impactos-mockup.html` como especificación visual. No cambi
   - en 2017 no se sumó el área inundada (93,7 km² en el mockup): esa suma no está en el relato. Va El Tallán, 33,83 km²;
   - «cinco puntos» del relato va como 5 en las cifras.
 - **Tests.** Python 329 (3 nuevos); JS 221 (los de hoy, el hash, Mi zona y la franja).
+
+**D71. Acerca del observatorio, en una columna de 800 px (17-dic-2026).**
+Pedido de Luis, con los textos de su mensaje. El mockup `acerca-mockup.html` no estaba en el equipo; se construyó con la especificación del mensaje.
+- **Maquetación.** Una columna centrada de 800 px, texto de 17 px y entradilla de 19 px (16 y 18 px en el celular, con 16 px de margen). Sale la columna de 480 px pegada a la izquierda. Los párrafos van a 31em: así ninguna línea pasa de 68 letras, medido en el navegador con estos textos (la más larga tiene 67). Con 68ch salían hasta 93, porque 68ch es el ancho de 68 ceros.
+- **Orden y textos:**
+  - la entradilla y el párrafo de para quién es;
+  - el aviso de que no es una fuente de alerta oficial;
+  - «Qué es oficial y qué calcula el observatorio», con un bloque de dos columnas que en el celular se apilan, y la línea del glosario;
+  - «Cómo se actualiza», con un solo enlace a Fuentes y actualización;
+  - «Quién lo hace», con el nombre enlazado a la página personal y «tesis de licenciatura» al repositorio de la PUCP;
+  - «Usar los datos o avisar de un error»: licencias, la caja «Cómo citar» con la cita de antes, la invitación a aportar y tres botones.
+
+  Salen «Por qué existe», «Qué hace», «Cómo funciona», el crédito de OpenStreetMap (está en el pie), la segunda mención a Fuentes y actualización y las viñetas sueltas.
+- **Zonas del segundo párrafo.** Se contrastaron con los lugares de Mi zona y con los avisos de quebradas. La ciudad de Piura, el Bajo Piura (los seis distritos), Tambogrande, el Bajo Chira y Sullana están en Mi zona. Talara no tiene ningún lugar en Mi zona, pero los avisos de quebradas de SENAMHI que muestra Quebradas incluyen Talara y Pariñas. No se quitó ninguna.
+- **El nombre del autor, enlazado** (`https://luiseduardovalverderamos.github.io/es/`) en `acerca.html` y en las dos menciones de `reportar.html`. El pie ya lo enlazaba. Un test comprueba que no quede ninguna mención sin enlace en las páginas del sitio.
+- **Botones:** «Avisar de un error» lleva a `issues/new`, como el botón del pie; «Escribir al autor», a la página personal, como el pie; «Código y datos», al repositorio.
+- **Tests.** Python 330 (1 nuevo); JS 221.
