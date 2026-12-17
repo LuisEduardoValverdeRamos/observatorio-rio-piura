@@ -803,5 +803,15 @@ Luis mandó un pedido de 20 puntos para la página de Lluvia (orden temporal, es
   - El umbral de la semana seca (1 mm en un día).
   - Que un pueblo sin lugar libre no muestre su nombre.
   - Los cuatro tonos azul gris de las zonas.
+- **Revisión independiente**, corregida:
+  - Salitral (Morropón) caía en «Bajo Chira»: desde el 16-dic SENAMHI lo publica con otro código, que se agregó a la parte alta del Piura en `rain_zones.yml`.
+  - Faltaban en el sombreado Tambogrande («Tambo Grande» en `rain_zones.yml`) y el Salitral de Morropón.
+  - «Semana seca» y «lo más fuerte de la semana» se decían aunque faltaran días: ahora dicen con cuántos días hay dato, y una carga fallida del archivo se vuelve a intentar.
+  - La ficha de las filas de abajo quedaba cortada dentro de la caja que se desliza.
+  - Los nombres de pueblos se ocultaban de más (la mitad en el celular): ahora prueban ocho lugares alrededor de su punto y, si no hay otro, pueden tapar un «0».
+  - El texto de «5 a 20» en modo oscuro no llegaba a AA.
+  - Las homónimas se numeran por su lugar, de oeste a este (SENAMHI les cambió el código el 16-dic), también en el veredicto. La automática se reconoce por su lugar.
+  - En el celular la tabla se abre en el último día.
+  - Un solo lugar del Tab en la tabla, con las flechas para recorrerla.
 - **Tests.** JS 217 (antes 213); Python 322 (antes 303).
-- **Pendiente.** Probarlo en un teléfono real.
+- **Pendiente.** Probarlo en un teléfono real. En la tabla de la semana, las homónimas van sin número.

@@ -56,6 +56,7 @@ zones:
     stations:
       - "47E067B6"           # Salitral (Morropón): hay otro distrito Salitral en Sullana, en la cuenca del Chira
       - "P-5.3398_-79.8579"  # Malacasí, distrito de Salitral (Morropón)
+      - "P-5.3460_-79.8376"  # el mismo Salitral (Morropón): desde el 16-dic SENAMHI lo publica con la ubicación en el código
 
   - id: ciudad-bajo-piura
     short: Ciudad y Bajo Piura

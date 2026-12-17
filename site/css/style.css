@@ -1566,6 +1566,7 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .rv-line + .rv-line { margin-top: 6px; }
 /* Últimos 7 días: una tabla (para los lectores de pantalla, una tabla de verdad), con una celda de color por día. */
 .rweek h2 { margin: 0 0 8px; }
+#rw-body { position: relative; }
 .rw-lead, .rw-dry { margin: 0 0 16px; max-width: 720px; }
 .rw-dry { font-weight: 600; }
 .rw-wrap { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
@@ -1583,6 +1584,9 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .rw-table td.m0, .rw-key i.m0 { background: var(--surface-2); color: var(--ink-2); font-weight: 400; }
 .rw-table td.m1, .rw-key i.m1 { background: var(--rc0); color: var(--ink); }
 .rw-table td.m2, .rw-key i.m2 { background: var(--rc1); color: var(--ink); }
+/* En modo oscuro, «5 a 20» (--rc1) con el texto claro no llega a AA (3,3:1): va el texto oscuro (4,8:1). */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rw-table td.m2 { color: var(--bg); } }
+:root[data-theme="dark"] .rw-table td.m2 { color: var(--bg); }
 .rw-table td.m3, .rw-key i.m3 { background: var(--rc2); color: var(--surface); }
 .rw-table td.m4, .rw-key i.m4 { background: var(--rc3); color: var(--surface); }
 .rw-table td.nd, .rw-key i.nd { background: repeating-linear-gradient(45deg, var(--surface) 0 4px, var(--line) 4px 6px); color: var(--ink-2); font-weight: 400; }
@@ -1613,9 +1617,9 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 :root[data-theme="dark"] .rz-edge { stroke-opacity: .6; }
 @media (max-width: 599px) {
   /* En el celular, celdas de al menos 46 px: la tabla se desliza de lado y la columna de las zonas queda fija. */
-  .rw-table { width: auto; min-width: 100%; border-spacing: 3px; }
-  .rw-table thead th:first-child { width: 96px; }
+  .rw-table { width: auto; min-width: 100%; border-spacing: 3px; table-layout: auto; }
   .rw-table th, .rw-table td.c { min-width: 46px; }
+  .rw-table thead th:first-child, .rw-table tbody th { width: 96px; min-width: 96px; }
   .rw-table tbody th, .rw-table thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); }
   .rw-table tbody th { padding-right: 4px; font-size: 12px; line-height: 15px; }
   .rw-table td.c { font-size: 13px; }

@@ -91,10 +91,19 @@ test("cada celda: el color por milímetros, la nube por la calificación y lo qu
   assert.equal(tip(2, 0), "Ciudad y Bajo Piura · jue 10 dic: no llovió en su estación.");
   assert.equal(tip(3, 0), "Bajo Chira · jue 10 dic: SENAMHI no publicó dato de sus estaciones.");
   const html = c.with({ rows }, "rainWeekHtml(rows)").replace(/[  ]/g, " ");
-  assert.ok(html.startsWith('<p class="rw-lead">Lo más fuerte de la semana: 102,9 mm el 10 dic en Lancones (Alto Chira).</p>'), html.slice(0, 200));
-  assert.match(html, /<td class="c m4" tabindex="0" data-tip="Alto Chira · jue 10 dic: máximo 102,9 mm[^"]*"><span>102,9<\/span><\/td>/);
-  assert.match(html, /<td class="c m3" tabindex="0" data-tip="Alto Piura · mié 16 dic[^"]*"><span>45,8<\/span><svg class="ri rw-ri"[^>]*><use href="#ri-rc3"\/><\/svg><span class="sr-only">, extremadamente lluvioso en alguna estación<\/span><\/td>/);
-  assert.match(html, /<td class="c nd" tabindex="0"[^>]*><span aria-hidden="true">–<\/span><span class="sr-only">sin dato<\/span><\/td>/);
+  // El 13 no tiene lista: lo que se dice de la semana, con los días que tienen dato.
+  assert.ok(html.startsWith('<p class="rw-lead">Lo más fuerte en los 6 días con dato de los últimos 7: 102,9 mm el 10 dic en Lancones (Alto Chira).</p>'), html.slice(0, 200));
+  const lleno = { ...ARCHIVO, days: [...ARCHIVO.days, { date: "2026-12-13", stations: { "105063": 0 } }] };
+  const semanaLlena = semana(c, lleno);
+  assert.ok(c.with({ rows: semanaLlena }, "rainWeekHtml(rows)").startsWith('<p class="rw-lead">Lo más fuerte de la semana: 102,9'));
+  // Un solo lugar del Tab en la tabla: la primera celda; las demás, con las flechas.
+  assert.equal((html.match(/tabindex="0"/g) || []).length, 1);
+  assert.equal((html.match(/tabindex="-1"/g) || []).length, 27);
+  // La ficha va fuera de la caja que se desliza.
+  assert.ok(html.indexOf('id="rw-tt"') > html.indexOf("</table></div>"));
+  assert.match(html, /<td class="c m4" tabindex="-1" data-tip="Alto Chira · jue 10 dic: máximo 102,9 mm[^"]*"><span>102,9<\/span><\/td>/);
+  assert.match(html, /<td class="c m3" tabindex="-1" data-tip="Alto Piura · mié 16 dic[^"]*"><span>45,8<\/span><svg class="ri rw-ri"[^>]*><use href="#ri-rc3"\/><\/svg><span class="sr-only">, extremadamente lluvioso en alguna estación<\/span><\/td>/);
+  assert.match(html, /<td class="c nd" tabindex="-1"[^>]*><span aria-hidden="true">–<\/span><span class="sr-only">sin dato<\/span><\/td>/);
   // Una tabla de verdad, con su título para los lectores de pantalla y los encabezados de fila y de columna.
   assert.match(html, /<table class="rw-table"><caption class="sr-only">/);
   assert.equal((html.match(/<th scope="row">/g) || []).length, 4);
@@ -106,7 +115,12 @@ test("semana seca: una línea y la tabla plegada; sin ningún dato, lo dice", ()
   const seco = { days: ARCHIVO.days.map((d) => ({ ...d, stations: Object.fromEntries(Object.keys(d.stations).map((k) => [k, 0.3])), levels: {} })), places: ARCHIVO.places };
   const rows = semana(c, seco, { rain_day: null });
   const html = c.with({ rows }, "rainWeekHtml(rows)");
-  assert.ok(html.startsWith('<p class="rw-dry">Sin lluvia relevante en los últimos 7 días en las cuatro zonas: ninguna estación pasó de 1 mm en un día.</p><details class="rw-more">'), html.slice(0, 200));
+  assert.ok(html.startsWith('<p class="rw-dry">Sin lluvia relevante en los 5 días con dato de los últimos 7 en las cuatro zonas: ninguna estación pasó de 1 mm en un día.</p><details class="rw-more">'), html.slice(0, 200));
+  // Con los 7 días, «los últimos 7 días».
+  const dias = ["2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16"];
+  const siete = { days: dias.map((date) => ({ date, stations: { "105070": 0.2 } })), places: ARCHIVO.places };
+  const html7 = c.with({ rows: semana(c, siete, { rain_day: null }) }, "rainWeekHtml(rows)");
+  assert.ok(html7.startsWith('<p class="rw-dry">Sin lluvia relevante en los últimos 7 días en las cuatro zonas'), html7.slice(0, 120));
   assert.equal(c.with({ A: { days: [] } }, "rainWeekData(A, { rain_day: null })"), null);
 });
 
@@ -123,4 +137,7 @@ test("contorno de una zona: los tramos que no comparten dos de sus distritos", (
   const f = (name, province) => ({ properties: { name, province } });
   const zona = { districts: ["Salitral", "Sullana"] };
   assert.deepEqual(JSON.parse(c.with({ zona, F: [f("Salitral", "Morropón"), f("Salitral", "Sullana"), f("Sullana", "Sullana")] }, "JSON.stringify(zoneFeatures(zona, F).map((x) => x.properties.province))")), ["Sullana", "Sullana"]);
+  // «Tambo Grande» en rain_zones.yml es «Tambogrande» en INEI; el Salitral de Morropón se sombrea con la parte alta del Piura.
+  const alto = { id: "piura-alto", districts: ["Tambo Grande", "Chulucanas"] };
+  assert.deepEqual(JSON.parse(c.with({ alto, F: [f("Tambogrande", "Piura"), f("Salitral", "Morropón"), f("Salitral", "Sullana")] }, "JSON.stringify(zoneFeatures(alto, F).map((x) => x.properties.name + '|' + x.properties.province))")), ["Tambogrande|Piura", "Salitral|Morropón"]);
 });
