@@ -815,3 +815,19 @@ Luis mandó un pedido de 20 puntos para la página de Lluvia (orden temporal, es
   - Un solo lugar del Tab en la tabla, con las flechas para recorrerla.
 - **Tests.** JS 217 (antes 213); Python 322 (antes 303).
 - **Pendiente.** Probarlo en un teléfono real. En la tabla de la semana, las homónimas van sin número.
+
+**D67. Poda de Lluvia y el pie a todo el ancho (17-dic-2026).**
+Pedido de Luis, con la regla «cada pregunta un bloque; cada dato protagonista una sola vez».
+- **Sin «Por zona, el {fecha}».** Lo que decía es la última columna de la tabla de la semana. Lo único propio, que las zonas son «según a dónde va el agua», pasa a la nota de la tabla. Sale `rainZoneLinesHtml`.
+- **En la tabla de la semana, el color manda.**
+  - El número se ve solo en la columna de ayer y en las celdas de 20 mm o más. En las demás va en la ficha y para los lectores de pantalla.
+  - La columna de ayer va destacada en la cabecera («Ayer · 16 dic»).
+  - Las celdas miden 36 px de alto.
+  - Una sola leyenda, la de milímetros, en una línea. La de la calificación de SENAMHI queda solo en el mapa, una vez en la página; la nube sigue en las celdas.
+  - La nota ocupa dos líneas y lleva el enlace a cómo funciona el río.
+  - Sale la línea «Lo más fuerte de la semana»: lo dicen el color y el veredicto. Si faltan días, una línea dice cuántos tienen dato.
+- **Una sola nota al final**, en la columna de lectura: la de la lista diaria de SENAMHI y la de la lluvia por hora. Que la lluvia de la sierra llega al río horas después queda solo en la nota de la tabla.
+- **El pie, a todo el contenedor.** Desde D60 (15-dic), la regla que limita el texto a unos 70 caracteres (`--measure`) también alcanzaba al pie (`.page footer p`). El aviso y la nota de los botones quedaban en unos 450 px en todas las páginas salvo la portada. Se quitó el pie de esa regla.
+- **Prueba de la tabla:** los días fuertes se reconocen por el color sin leer un número, en claro y en oscuro. En los datos son el 10-dic (los cuatro tramos: 57,3, 102,9, 62,0 y 38,7 mm) y el 16-dic (45,8 y 24,6 mm). El 11-dic solo tuvo 22,9 mm en Alto Chira; el pedido de Luis los nombraba como el 11 y el 16.
+- **No se hizo:** la columna opcional «hoy (parcial)». SENAMHI publica la lluvia del día al día siguiente, y la de cada hora solo la dan 8 estaciones de la sierra.
+- **Tests.** JS 216 (sale la de «Por zona»); Python 322.
