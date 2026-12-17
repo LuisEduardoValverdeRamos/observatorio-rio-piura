@@ -264,10 +264,12 @@ def test_offline_recomputes_as_of_last_run_and_is_repeatable(tmp_path, monkeypat
     for name, path in {
         "LATEST_PATH": latest, "STATUS_PATH": tmp_path / "status.json", "SEASON_PATH": tmp_path / "season.json",
         "BULLETIN_TXT": tmp_path / "boletin.txt", "CACHE_DIR": tmp_path / "cache", "PECHP_DIR": tmp_path / "pechp",
-        "AVISOS_DIR": tmp_path / "avisos",
+        "AVISOS_DIR": tmp_path / "avisos", "STORY_PNG": tmp_path / "rio-corredor.png",
     }.items():
         monkeypatch.setattr(run, name, path)
     monkeypatch.setattr(run, "render_png", lambda latest, path: None)
+    # La tarjeta del río (D69) se escribe aquí, no en data/: sin esto, correr los tests la reescribía con otra dirección.
+    monkeypatch.setattr(run, "render_story", lambda path, url: None)
     monkeypatch.setattr(run, "Client", NoNetwork)
 
     assert run.main(["--offline"]) == 0
