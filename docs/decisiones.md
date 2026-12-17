@@ -733,3 +733,42 @@ Luis, al ver D62 en local: «mi zona en portada no creo que sea buena idea, mejo
   - Además: el gráfico de 7 días termina el mismo día que la lluvia de ayer aunque el archivo se atrase; `run.py` importa el archivo de lluvia dentro de su `try`; las columnas de la lista son más anchas («NO SE SABE» y «SIN CONSULTA» se salían); los puntos de los centros poblados llevan a su ficha; la lista no se reescribe si no cambió (el foco no se pierde cada 10 minutos).
 - **Tests.** JS 211 (antes 201); Python 297 (antes 288).
 - **Pendiente.** Probarlo en un teléfono real. Que el archivo de 7 días junte días seguidos: algunos días de diciembre SENAMHI publicó la lluvia diaria con pocas estaciones.
+
+**D65. Quebradas: el veredicto primero, la forma de cada zona sobre los distritos y el aviso vencido como vencido (17-dic-2026).**
+Luis mandó un pedido de 12 puntos para rediseñar quebradas.html (mapa georreferenciado, niveles con significado, orden y estados), con JMA Kikikuru, Météo-France Vigilance y los avisos de AEMET como referencia.
+- **Mapa liviano primero.**
+  - Sigue siendo el SVG propio, sin teselas, y ya trae todo: los límites de los 65 distritos de INEI (`geo/distritos.json`, el de Mi zona) y la forma de cada zona del aviso, con relleno tenue y borde del color de su nivel. Encima va la figura de cada zona, del mismo tamaño en pantalla con cualquier encuadre.
+  - Se encuadra solo en las zonas que rigen, con 15 % de margen y al menos 0,35° de lado (unos 39 km). El botón «Ver toda la región» cambia al encuadre de la región. Un recuadro chico, abajo a la derecha, dice dónde está lo que se ve.
+  - Lleva los nombres de los distritos con zonas y, con el encuadre de menos de 1,1° de ancho, los de todos, sin taparse. Sin aviso, muestra la región con el rótulo «Sin zonas con aviso en este momento».
+  - El pedido decía «una imagen estática generada por el pipeline»: este SVG cumple ese papel, porque no baja teselas y funciona sin conexión con la copia de sw.js.
+- **Mapa interactivo a pedido.**
+  - El botón «Mapa interactivo» carga MapLibre (el de la portada) con las teselas de OpenStreetMap, los distritos y las zonas. No se baja solo: en una conexión lenta queda el mapa liviano.
+  - `mapa-interactivo.js` suma `fitBounds`, `setLines` y `onClick`, y las zonas de un aviso vencido van más tenues.
+  - Allí no se dibujan las figuras: el nivel se lee por el color y en la ficha.
+- **La forma de cada zona.**
+  - El pipeline guarda en el archivo del día (`data/avisos/quebradas/{fecha}.json`) la forma de cada zona (`shape`): sus anillos, simplificados a 0,0005° (unos 55 m) y con 4 decimales.
+  - `latest.json` no la lleva, porque lo carga cada página. Con las 249 zonas del 13-dic, el archivo pesa unos 172 KB (36 KB comprimido) y solo lo baja esta página.
+  - Una astilla que no llega a 3 puntos queda sin forma (`[]`) y se dibuja solo su figura.
+- **Fichas.**
+  - Un toque o un clic en una zona abre su ficha: el nivel con su nombre, el distrito, el texto de SENAMHI y la vigencia. En un distrito fuera de las zonas, cuántas zonas tiene. Las dos llevan «Ver mi zona» si el distrito tiene vista (`places` en `#qb-cfg`).
+  - Con el teclado, la lista por distrito abre la misma ficha, que también lleva «Ver mi zona».
+- **Niveles con significado.**
+  - Nunca el número solo: «Nivel 2 · Moderada», «Nivel 3 · Fuerte», «Nivel 4 · Extrema», con los nombres de INDECI/COEN, en el veredicto, la lista, las fichas y la leyenda.
+  - La leyenda agrega la acción de la recomendación de SENAMHI para ese nivel, con sus palabras y abreviada (`action` en `quebradas.yml`): «esté atento a la información oficial», «evite actividades en áreas expuestas a las quebradas» y «reprograme actividades en áreas expuestas a las quebradas y proteja su vivienda».
+  - Se quita «Contorno de las zonas de más de 3 km»: ahora todas las zonas tienen su forma.
+- **El nivel 3 dice «magnitud moderada».** Se revisó (punto 6 del pedido): no es un error del pipeline. Es el texto de SENAMHI en sus datos (WFS, campo `descripcion`) del 13 y del 16-dic, y el pipeline lo extrae por nivel. Ya estaba anotado en `quebradas.yml`; ahora también lo dice la página, en «¿Qué dice SENAMHI en cada nivel?».
+- **Orden.**
+  - El veredicto del aviso va primero y solo. Si los ríos no tienen dato reciente, debajo va una sola línea («Ríos: N estaciones sin dato reciente de SENAMHI») con enlace a Fuentes y actualización (`data-compact="rios"`, `renderHeader`).
+  - Al costado del mapa van la lista por distrito, el aviso de lluvias, la cita de INDECI, la nota fija y la lluvia medida; la columna más corta acompaña el desplazamiento. Debajo, a lo ancho, quedan las preguntas.
+- **Aviso vencido.**
+  - Si venció sin uno nuevo, el veredicto dice «El aviso venció hoy a las 13:00; sin aviso nuevo de SENAMHI (consultado a las …)».
+  - Sus zonas van atenuadas y con borde punteado, con el rótulo «Aviso vencido» sobre el mapa.
+  - Las etiquetas de la lista y de las fichas pasan a gris con «vencido»: un nivel que ya no rige no lleva el color de uno vigente.
+- **Mi zona.** El punto 11 del pedido ya estaba (D64): la fila de quebradas del semáforo dice el nivel y la vigencia, con la misma regla del aviso vencido (`ravineState`).
+- **Para que Luis confirme.**
+  - Que el mapa interactivo sea a pedido y no se cargue solo, ni siquiera con 4G.
+  - Las tres acciones abreviadas de la leyenda.
+  - Que en el mapa interactivo no vayan las figuras.
+  - Que la lista de un aviso vencido siga visible, en gris.
+- **Tests.** JS 213 (antes 211); Python 303 (antes 297).
+- **Pendiente.** Probarlo en un teléfono real. El primer archivo del día con forma se escribe en la primera corrida después de publicar; hasta entonces, el mapa usa el contorno de las zonas grandes y la figura de las demás.
