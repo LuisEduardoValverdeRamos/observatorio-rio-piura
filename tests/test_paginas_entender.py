@@ -235,3 +235,32 @@ def test_glossary_terms_have_ids_and_the_map_buttons_link_to_them(site):
     assert 'href="glosario.html#${GLOSS_ID[key]}"' in js
     # Chulucanas está en la cuenca media; los niveles usan 5 cm para la tendencia.
     assert "5\u00a0cm" in page and "cuenca media (Chulucanas" in page
+
+
+def test_about_page_order_and_the_author_link_everywhere(site):
+    page = read(site, "acerca.html")
+    main = page[page.index('<main class="wrap about"'):page.index("</main>")]
+    # D71: entradilla, para quién es, el aviso y cuatro secciones en este orden; lo de antes ya no va.
+    assert re.findall(r"<h2[^>]*>(.*?)</h2>", main) == [
+        "Qué es oficial y qué calcula el observatorio", "Cómo se actualiza", "Quién lo hace", "Usar los datos o avisar de un error"]
+    assert main.index('class="lead"') < main.index("Está pensado para quienes") < main.index('class="about-alert"') < main.index("<h2")
+    for gone in ("Por qué existe", "Qué hace", "Cómo funciona", "Errores y aportes", "openstreetmap.org", "Tesis en el repositorio", "Página personal"):
+        assert gone not in main, gone
+    assert main.count('href="estado.html"') == 1 and main.count('href="glosario.html"') == 1
+    # Un solo bloque con borde y fondo, además del aviso y la cita; sin viñetas sueltas fuera del bloque.
+    assert main.count('class="about-split"') == 1 and main.count('class="about-alert"') == 1 and main.count('class="about-cite"') == 1
+    split = re.search(r'<div class="about-split">.*?</ul>\s*</div>\s*</div>', main, re.S).group(0)
+    assert main.count("<ul") == split.count("<ul") == 2
+    assert "«Observatorio Río Piura, con datos de SENAMHI y del PECHP»" in main
+    actions = re.search(r'<p class="about-actions">(.*?)</p>', main, re.S).group(1)
+    assert re.findall(r'href="([^"]+)"', actions) == [
+        "https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura/issues/new",
+        "https://luiseduardovalverderamos.github.io/es/",
+        "https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura",
+    ]
+    assert 'href="https://hdl.handle.net/20.500.12404/32370" rel="noopener">tesis de licenciatura</a>' in main
+    # El nombre del autor, cada vez que aparece, enlaza a su página personal.
+    for name in INNER + ["index.html"]:
+        text = read(site, name)
+        bare = text.count("Luis Valverde Ramos") - text.count('href="https://luiseduardovalverderamos.github.io/es/" rel="noopener">Luis Valverde Ramos</a>')
+        assert bare == 0, name

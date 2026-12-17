@@ -1773,6 +1773,33 @@ main.wrap > section.imp-zone { margin: 0 0 16px; padding: 24px 24px 8px; border:
   .imp-download { flex-direction: column; align-items: flex-start; }
 }
 .inner h1 { margin-bottom: 16px; }
+/* Acerca del observatorio (D71): una columna de 800 px centrada, texto de 17 px a 68 caracteres por línea y entradilla
+   de 19 px. Un solo bloque con borde y fondo (lo oficial y lo que calcula el observatorio), además de la caja del aviso y
+   la de la cita. Los títulos, con la línea fina de las secciones (main.wrap > section). */
+.page main.about, .page .about-crumb { max-width: 832px; }
+.about { font-size: 17px; line-height: 28px; }
+/* 68 caracteres por línea como máximo, medidos en el navegador con estos textos (68ch es el ancho de 68 ceros: daba hasta
+   93 letras). */
+.page main.about p, .page main.about li { max-width: 31em; }
+.page main.about .lead { font-size: 19px; line-height: 30px; }
+.about-alert { margin: 24px 0 0; padding: 12px 16px; border-left: 4px solid var(--ink); border-radius: 0 8px 8px 0; background: var(--surface-2); }
+.about-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 16px 0; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); }
+.about-split > div { padding: 16px 20px 8px; }
+.about-split > div + div { border-left: 1px solid var(--line-2); }
+.about-split h3 { margin: 0 0 8px; font-size: 15px; line-height: 22px; font-weight: 700; }
+.about-split h3 span { font-weight: 400; color: var(--muted); }
+.about-split ul { margin: 0; padding: 0; list-style: none; }
+.about-split li { margin: 0; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 22px; }
+.about-cite { margin: 16px 0; padding: 12px 16px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface-2); }
+.page main.about .about-cite p { margin: 0; }
+.page main.about .about-cite-h { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--muted); }
+.about-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+@media (max-width: 700px) {
+  .about { font-size: 16px; line-height: 26px; }
+  .page main.about .lead { font-size: 18px; line-height: 28px; }
+  .about-split { grid-template-columns: minmax(0, 1fr); }
+  .about-split > div + div { border-left: 0; border-top: 1px solid var(--line-2); }
+}
 /* Fuentes y actualización (estado.html): bajo 600 px, un bloque por fila, con el nombre de cada dato. */
 .status-table .m-label { display: none; }
 .status-table .ok .i, .status-table .fail .i { vertical-align: -3px; }
