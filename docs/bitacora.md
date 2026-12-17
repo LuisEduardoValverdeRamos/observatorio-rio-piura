@@ -387,3 +387,7 @@ Luis pidió rehacer `rio.html` con el concepto «la página es el río» (D69). 
 ## 2026-12-17 (jueves, noche) — Qué pasó en cada zona por expediente, rama `impactos2`
 
 Luis pidió rehacer `impactos.html` con su mockup (D70): datos en `data/impactos.json`, pestañas por zona, franja de escala, escala de filas plegables, pie único y CSV. Los campos nuevos se llenaron solo con lo escrito: quedaron vacíos el resultado de tres filas del Bajo Chira y la fecha de dos. Capturas a 1366 y 390 px. Pendiente: que Luis revise la clasificación de las 17 filas antes de publicar.
+
+## 2026-12-17 (jueves, noche) — Acerca del observatorio, rama `acerca2`
+
+Luis pidió rehacer `acerca.html` con sus textos (D71): una columna de 800 px, cuatro secciones, un bloque de dos columnas con lo oficial y lo calculado, y el nombre del autor enlazado en todo el sitio. El mockup no estaba en el equipo. Talara no tiene lugar en Mi zona, pero sí avisos de quebradas: queda en el texto. 577 palabras en el cuerpo (antes, 618).
