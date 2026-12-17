@@ -765,7 +765,8 @@ pre.bulletin { white-space: pre-wrap; word-break: break-word; background: var(--
 :root { --measure: 32em; }
 .page .wrap { max-width: 1200px; }
 @media (min-width: 1440px) { .page .wrap { max-width: 1360px; } }
-.page main p, .prose li, .fact-list li, .gap-list li, .page footer p { max-width: var(--measure); }
+/* El pie no: su aviso y sus columnas van a todo el contenedor (D67). */
+.page main p, .prose li, .fact-list li, .gap-list li { max-width: var(--measure); }
 /* Un aviso o una nota no se estira más que su texto. */
 .page main .notice, .page main .banner { width: fit-content; max-width: 100%; }
 .band { padding: 32px 0; }
@@ -1557,9 +1558,9 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 /* Lluvia, D66: lo temporal (la semana), lo espacial (el mapa) y el detalle. El texto va en una columna de 720 px
    centrada; la tabla de la semana y el mapa con su lista, a todo el ancho del contenedor. Secciones separadas por
    56 px. */
-.rain .page-head, .rain .rzones, .rain .rm-folds, .rain .rain-source { max-width: 720px; margin-left: auto; margin-right: auto; }
+.rain .page-head, .rain .rm-folds, .rain .rain-source, .rw-key, .rw-note, .rw-dry { max-width: 720px; margin-left: auto; margin-right: auto; }
 .rain .page-head .notice { width: auto; }
-.rain .rweek, .rain .rmap, .rain .rzones { margin-top: 56px; }
+.rain .rweek, .rain .rmap { margin-top: 56px; }
 .rain .rm-folds { margin-top: 40px; }
 /* El veredicto en tres líneas: «Ahora:», «Ayer:» y el aviso. */
 .rv-line { display: block; }
@@ -1567,7 +1568,8 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 /* Últimos 7 días: una tabla (para los lectores de pantalla, una tabla de verdad), con una celda de color por día. */
 .rweek h2 { margin: 0 0 8px; }
 #rw-body { position: relative; }
-.rw-lead, .rw-dry { margin: 0 0 16px; max-width: 720px; }
+.rw-dry { margin-top: 0; margin-bottom: 16px; }
+.rw-gap { font-weight: 400; color: var(--ink-2); }
 .rw-dry { font-weight: 600; }
 .rw-wrap { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .rw-table { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; font-variant-numeric: tabular-nums; }
@@ -1576,7 +1578,10 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .rw-table thead th span { display: block; font-weight: 400; }
 .rw-table thead th:first-child { width: 168px; }
 .rw-table tbody th { padding: 0 8px 0 0; text-align: left; font-size: 14px; color: var(--ink); }
-.rw-table td.c { position: relative; height: 44px; border-radius: 6px; text-align: center; font-size: 15px; font-weight: 600; cursor: default; }
+.rw-table td.c { position: relative; height: 36px; border-radius: 6px; text-align: center; font-size: 14px; font-weight: 600; cursor: default; }
+/* La columna de ayer, la del veredicto: destacada en la cabecera, con su fecha. */
+.rw-table thead th.rw-ayer { color: var(--ink); box-shadow: inset 0 -3px 0 var(--brand); }
+.rw-table thead th.rw-ayer span { font-weight: 700; }
 .rw-table td.c:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 /* Escala de un solo tono, los azules de la lluvia del sitio, por milímetros: 0 mm casi del color del fondo; en modo
    oscuro, la escala que redefine :root (--rc0…--rc3: más lluvia, más clara), no invertida. El texto va en el tono
@@ -1592,10 +1597,12 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
 .rw-table td.nd, .rw-key i.nd { background: repeating-linear-gradient(45deg, var(--surface) 0 4px, var(--line) 4px 6px); color: var(--ink-2); font-weight: 400; }
 .rw-ri { position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; }
 .rw-ri-k { width: 20px; height: 20px; }
-.rw-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.rw-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px auto 0; padding: 0; list-style: none; font-size: 13px; line-height: 18px; color: var(--ink-2); }
 .rw-key li { display: inline-flex; align-items: center; gap: 6px; }
 .rw-key i { width: 16px; height: 12px; border: 1px solid var(--line-2); border-radius: 2px; }
-.rw-note { max-width: 720px; margin: 8px 0 0; }
+.rw-note { margin-top: 6px; margin-bottom: 0; }
+/* La nota de la semana y la del final llenan la columna de lectura (720 px): la de la semana, en dos líneas. */
+.rain .rw-note, .rain .rw-dry, .rain .rain-source p { max-width: none; }
 .rw-tt { position: absolute; z-index: 5; width: max-content; max-width: min(320px, 100%); padding: 8px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow); font-size: 13px; line-height: 18px; pointer-events: none; }
 .rw-more summary { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; list-style: none; color: var(--link); font-weight: 600; cursor: pointer; }
 .rw-more summary::-webkit-details-marker { display: none; }
@@ -1625,7 +1632,7 @@ table.bars td.r { width: 5.4rem; white-space: nowrap; vertical-align: middle; }
   .rw-table td.c { font-size: 13px; }
   .rw-table td.c > span:first-child { display: block; padding-top: 10px; }
   .rw-ri { left: 50%; top: 2px; width: 14px; height: 14px; transform: translateX(-50%); }
-  .rain .rweek, .rain .rmap, .rain .rzones { margin-top: 48px; }
+  .rain .rweek, .rain .rmap { margin-top: 48px; }
 }
 /* Poechos y reservorios: tarjeta dentro de la sección del Chira, en Gráficos por río. */
 .res-card { margin-top: 32px; padding: 16px; scroll-margin-top: 8px; }

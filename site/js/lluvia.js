@@ -91,13 +91,13 @@ function rainAutomatic(data, unique, geo = {}) {
 }
 
 // «SENAMHI publicó la lluvia del 9 dic de 13 estaciones. Consulta del observatorio: 10 dic, 07:34.» Con un
-// latest.json anterior a la hora de consulta (fetched_at_utc), solo el número. HTML.
+// latest.json anterior a la hora de consulta (fetched_at_utc), solo el número. Texto plano: va en la nota del final.
 function rainDaySource(day, unique) {
   const n = day.reporting || day.stations.length;
   const twice = n - unique.length;
   let text = `SENAMHI publicó la lluvia del ${dateLabel(day.date)} de ${n === 1 ? "1 estación" : `${n} estaciones`}${twice > 0 ? ` (${twice === 1 ? "una viene" : `${twice} vienen`} dos veces con las mismas coordenadas; aquí va una vez)` : ""}.`;
   if (day.fetched_at_utc) text += ` Consulta del observatorio: ${dayHour(day.fetched_at_utc)}. Hasta las 12:00 el observatorio la vuelve a consultar en cada actualización y se queda con la lista con más estaciones.`;
-  return `<p class="small muted">${text}</p>`;
+  return text;
 }
 
 // Lluvia diaria sin estaciones repetidas: SENAMHI publica algunas dos veces con las mismas coordenadas
@@ -687,21 +687,6 @@ function rainListHtml(entries, mode, sel, all) {
   }).join("");
 }
 
-// Una línea por zona, en el orden de rain_zones.yml, con la mayor lluvia del día; «Otras estaciones», solo si tiene
-// alguna. El texto de cada zona va en la ficha. HTML.
-function rainZoneLinesHtml(day, cfg, other) {
-  return [...cfg.zones, other].map((z) => ({ z, items: day.filter((e) => e.zone === z) }))
-    .filter(({ z, items }) => z !== other || items.length)
-    .map(({ z, items }) => {
-      const top = items.find((e) => e.value > 0);
-      const n = items.length;
-      const text = !n ? "sin dato de SENAMHI"
-        : !top ? `no llovió en ${n === 1 ? "su estación" : `sus ${COUNT_WORD[n] || n} estaciones`}`
-          : `hasta ${num(top.value, 1)}${NBSP}mm (${esc(top.name)}${top.c.level ? `, ${classShort(top.c).toLowerCase()}` : ""})`;
-      return `<li><strong>${esc(z.title)}:</strong> ${text}.</li>`;
-    }).join("");
-}
-
 // ---------- Mapas: dibujo, zonas y selección ----------
 
 // frame: proyección del mapa base; bounds: su dibujo; info: el recuadro con información de «Todo» (rain_zones.yml); all:
@@ -1156,13 +1141,8 @@ function renderRain(data) {
   $("rain-verdict").hidden = false;
   const views = rainViews(data, list, cfg, geo);
   const modes = rainModes(data, list, views);
-  $("rain-zones-sec").hidden = !list;
-  if (list) {
-    $("rz-h").textContent = `Por zona, el ${dateLabel(list.day.date)}`;
-    $("rz-list").innerHTML = rainZoneLinesHtml(views.day, cfg, views.other);
-  }
-  $("rain-source").innerHTML = `${list ? rainDaySource(list.day, list.unique) : ""}
-    <p class="small muted">La lluvia por hora es de las estaciones automáticas de SENAMHI, con datos provisionales. La lluvia de la sierra llega al río horas después (<a href="rio.html">cómo funciona el río</a>).</p>`;
+  // Una sola nota al final (D67); que la lluvia de la sierra llega al río horas después va en la nota de la semana.
+  $("rain-source").innerHTML = `<p class="small muted">${list ? `${esc(rainDaySource(list.day, list.unique))} ` : ""}La lluvia por hora es de las estaciones automáticas de SENAMHI, con datos provisionales.</p>`;
   renderRainNet(list, cfg, geo);
   drawRainWeek(data, cfg);
   $("rain-body").hidden = !(modes.day.ok || modes.hour.ok);
@@ -1275,10 +1255,11 @@ function rainZoneHighlight() {
 }
 
 // ---------- Últimos 7 días (D66) ----------
-// Lluvia de cada día por zona: una fila por zona y una celda por día, de 07:00 a 07:00. El número y el color son la
-// mayor lluvia entre las estaciones de la zona; la nube del mapa, la calificación más alta de SENAMHI entre ellas. De
-// data/rain_days.json (el archivo del pipeline, con la calificación y el distrito de cada estación) y, encima, la lista
-// del día de latest.json.
+// Lluvia de cada día por zona: una fila por zona y una celda por día, de 07:00 a 07:00. El color es la mayor lluvia
+// entre las estaciones de la zona; la nube del mapa, la calificación más alta de SENAMHI entre ellas. El color manda
+// (D67): el número se ve solo en la columna de ayer y en las celdas de RW_SHOW_MM o más; en las demás va en la ficha y
+// para los lectores de pantalla. De data/rain_days.json (el archivo del pipeline, con la calificación y el distrito de
+// cada estación) y, encima, la lista del día de latest.json.
 
 const RW_URL = "data/rain_days.json";
 const RW_DAYS = 7;
@@ -1288,6 +1269,8 @@ const RW_ORDER = ["piura-alto", "chira-alto", "ciudad-bajo-piura", "bajo-chira"]
 const RW_BINS = [[5, "m1"], [20, "m2"], [50, "m3"], [Infinity, "m4"]];
 // Una semana «sin lluvia relevante»: ninguna estación pasó de 1 mm en un día.
 const RW_DRY_MM = 1;
+// Desde aquí el número se ve en la celda (el paso «20 a 50» y el de «50 o más»).
+const RW_SHOW_MM = 20;
 const RW_WEEKDAY = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 const rwState = { load: null, html: "", focus: null };
 
@@ -1355,39 +1338,45 @@ function rainWeekTip(zone, c) {
     + (c.level ? ` Calificación más alta de SENAMHI: ${rwClassWord(c.level)} (${c.best}).` : " Ninguna con calificación de SENAMHI.");
 }
 
-// La sección: la línea de lo más fuerte de la semana, la tabla, las leyendas y la nota; con una semana seca, una línea y
-// la tabla plegada. HTML.
+// La sección: la tabla, la leyenda de milímetros en una línea y la nota; con una semana seca, una línea y la tabla
+// plegada. La calificación de SENAMHI se explica una sola vez en la página, en la leyenda del mapa. HTML.
 function rainWeekHtml(rows) {
   const dates = rows[0].cells.map((c) => c.date);
   const day = (iso) => new Date(`${iso}T12:00:00Z`);
-  const head = dates.map((d) => `<th scope="col"><span>${RW_WEEKDAY[day(d).getUTCDay()]}</span>${day(d).getUTCDate()}</th>`).join("");
+  // La última columna, si es la de ayer (la del veredicto), va destacada: «Ayer · 16 dic».
+  const last = dates[dates.length - 1];
+  const ayer = /^ayer/.test(relDay(last));
+  const head = dates.map((d) => (d === last && ayer ? `<th scope="col" class="rw-ayer"><span>Ayer</span>${dateLabel(d)}</th>`
+    : `<th scope="col"><span>${RW_WEEKDAY[day(d).getUTCDay()]}</span>${day(d).getUTCDate()}</th>`)).join("");
   // Un solo lugar del Tab en la tabla (la primera celda); las flechas recorren las demás (rainWeekKeys).
   const body = rows.map(({ zone, cells }, i) => `<tr><th scope="row">${esc(zone.short || zone.title)}</th>${cells.map((c, j) => {
     const tip = esc(rainWeekTip(zone, c));
     const at = `tabindex="${i || j ? -1 : 0}" data-tip="${tip}"`;
-    if (!c.n) return `<td class="c nd" ${at}><span aria-hidden="true">–</span><span class="sr-only">sin dato</span></td>`;
+    if (!c.n) return `<td class="c nd" ${at}><span class="sr-only">sin dato</span></td>`;
     const cloud = c.level ? `${rainIcon(`rc${c.level}`, "rw-ri")}<span class="sr-only">, ${rwClassWord(c.level)} en alguna estación</span>` : "";
-    return `<td class="c ${rwBin(c.mm)}" ${at}><span>${c.mm > 0 ? num(c.mm, 1) : "0"}</span>${cloud}</td>`;
+    const value = `${c.mm > 0 ? num(c.mm, 1) : "0"}<span class="sr-only"> mm</span>`;
+    const shown = c.date === last || c.mm >= RW_SHOW_MM;
+    return `<td class="c ${rwBin(c.mm)}${c.date === last && ayer ? " rw-ayer" : ""}" ${at}><span${shown ? "" : ' class="sr-only"'}>${value}</span>${cloud}</td>`;
   }).join("")}</tr>`).join("");
   const table = `<div class="rw-wrap"><table class="rw-table"><caption class="sr-only">Lluvia de cada día por zona, de 07:00 a 07:00: la mayor lluvia entre sus estaciones, en milímetros, y la calificación más alta de SENAMHI entre ellas</caption>`
     + `<thead><tr><th scope="col"><span class="sr-only">Zona</span></th>${head}</tr></thead><tbody>${body}</tbody></table></div>`
-    + `<ul class="rw-key" aria-label="Leyenda: milímetros"><li><i class="m0"></i>0 mm</li><li><i class="m1"></i>Menos de 5</li><li><i class="m2"></i>5 a 20</li><li><i class="m3"></i>20 a 50</li><li><i class="m4"></i>50 o más</li><li><i class="nd"></i>Sin dato</li></ul>`
-    + `<ul class="rw-key" aria-label="Leyenda: calificación de SENAMHI">${[1, 2, 3].map((l) => `<li>${rainIcon(`rc${l}`, "rw-ri-k")}${capitalize(rwClassWord(l))}</li>`).join("")}<li class="muted">en alguna estación de la zona, según SENAMHI</li></ul>`
-    + `<p class="bp-small rw-note">Lluvia de cada día, de 07:00 a 07:00, por zona: el número y el color son la mayor lluvia entre sus estaciones (mm); la nube, la calificación más alta de SENAMHI entre ellas, que compara cada estación con su propia historia (no califica todas). La lluvia de la sierra llega al río horas después (<a href="rio.html">cómo funciona el río</a>).</p>`;
+    + `<ul class="rw-key" aria-label="Leyenda: milímetros en el día"><li><i class="m0"></i>0 mm</li><li><i class="m1"></i>menos de 5</li><li><i class="m2"></i>5 a 20</li><li><i class="m3"></i>20 a 50</li><li><i class="m4"></i>50 o más</li><li><i class="nd"></i>sin dato</li></ul>`
+    + `<p class="bp-small rw-note">Cada día, de 07:00 a 07:00: el color es la mayor lluvia entre las estaciones de la zona (las zonas, según a dónde va el agua); la nube, la calificación más alta de SENAMHI. La lluvia de la sierra llega al río horas después (<a href="rio.html">cómo funciona el río</a>).</p>`;
   // La ficha de cada celda va fuera de la caja que se desliza: dentro, la cortaba en las filas de abajo.
   const tt = `<div class="rw-tt" id="rw-tt" role="tooltip" hidden></div>`;
   const all = rows.flatMap(({ zone, cells }) => cells.filter((c) => c.n).map((c) => ({ ...c, zone })));
   if (!all.length) return `<p class="muted">SENAMHI no publicó la lluvia diaria de estos días.</p>`;
   // Lo que se afirma de la semana, solo con los días que tienen dato: con alguno sin dato, se dice cuántos.
   const known = new Set(all.map((c) => c.date)).size;
-  const span = known === RW_DAYS ? "los últimos 7 días" : `los ${known === 1 ? "único día" : `${known} días`} con dato de los últimos 7`;
+  const span = known === RW_DAYS ? "los últimos 7 días" : known === 1 ? "el único día con dato de los últimos 7" : `los ${known} días con dato de los últimos 7`;
   const peak = all.filter((c) => c.mm > 0).sort((a, b) => b.mm - a.mm)[0];
   if (!peak || peak.mm < RW_DRY_MM) {
     return `<p class="rw-dry">Sin lluvia relevante en ${span} en las ${rows.length === 4 ? "cuatro" : rows.length} zonas: ninguna estación pasó de ${RW_DRY_MM} mm en un día.</p>`
       + `<details class="rw-more"><summary>Ver el detalle por día<svg class="i s" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>${table}</details>${tt}`;
   }
-  const lead = `Lo más fuerte ${known === RW_DAYS ? "de la semana" : `en ${span}`}: ${num(peak.mm, 1)} mm el ${dateLabel(peak.date)} en ${peak.top} (${peak.zone.short || peak.zone.title}${peak.topLevel ? `, ${RAIN_CLASSES[peak.topLevel].label.toLowerCase()} para esa estación según SENAMHI` : ""}).`;
-  return `<p class="rw-lead">${esc(lead)}</p>${table}${tt}`;
+  // Sin la línea de «lo más fuerte»: el color lo dice y el máximo de ayer está en el veredicto (D67). Si faltan días, se
+  // dice cuántos tienen dato.
+  return `${known === RW_DAYS ? "" : `<p class="rw-dry rw-gap">Hay dato de ${known === 1 ? "1 día" : `${known} días`} de los últimos 7.</p>`}${table}${tt}`;
 }
 
 // La ficha de una celda, debajo de ella (o arriba, si no cabe en la ventana) y dentro de la sección; null la oculta.
