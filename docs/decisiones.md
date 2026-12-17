@@ -840,3 +840,30 @@ Pedido de Luis. La sección de `impactos.html` repetía lo que ya está en las t
 - **Enlaces:** el glosario (umbral), la nota del rojo de la portada (`principal.js`) y el README apuntaban a `impactos.html#capacidad`; ahora van a `rio.html#capacidad`. El párrafo de `rio.html`, que remitía a Impactos, es el destino. No había enlace en Bajo Piura.
 - **El enlace pegado** «…capacidad del cauce. Qué pasó en el Bajo Chira» se fue con la sección. Quedan cinco enlaces con el mismo formato, una frase y después el enlace sin punto: en Bajo Piura, el glosario, la portada, Quebradas y la tarjeta de Poechos. No se tocaron.
 - **Tests.** Python 322; JS 216.
+
+**D69. Cómo funciona el río: la página es el río (17-dic-2026).**
+Pedido de Luis, con el mockup «rio-mockup-v3.html». Ese archivo no estaba en el equipo: en Descargas había `rio-mockup.html` y `rio-mockup-v2.png`, de las 14:47, con el concepto anterior (texto a la izquierda y el esquema a la derecha). Se construyó con la especificación, que describe cada pieza; las capturas hacen de mockup antes de publicar.
+- **La espina.** Una línea vertical continua es el cauce, de la lluvia al mar. Cada etapa cuelga de ella: «Llueve en la sierra» (nodo punteado: no es una estación), Puente Ñácara, Tambogrande, Ciudad de Piura, el tramo sin estaciones, la laguna La Niña (centrada en la espina), el estuario de Virrilá y la ola del mar. Reemplaza el esquema lateral de D60; ya no hay figura duplicada. Las clases van con el prefijo `rio-`: `.rv` ya era la de los números del mapa de Lluvia.
+- **Tiempos en píldoras entre los nodos**, con los rangos de `transit.yml`, los mismos que usa el sitio para la hora de llegada: de Ñácara a la ciudad, «la subida empieza: 10–36 h después» y «el pico llega: 14–37 h después»; de Tambogrande, «el pico llega: 7–18 h después». Un test compara las píldoras con `transit.yml`. Los párrafos largos sobre los tiempos pasaron a la nota del final.
+- **Riel de altitudes**, aproximadas y con fuente; en el celular no va. Se verificó cada una y no todas coinciden con el pedido:
+  - naciente, 3 250 m (ANA 2014, §2.4, p. 26: «nace por la confluencia de los ríos Chignia […] y Chalpa […], a una altitud de 3250 m.s.n.m.»; el pedido decía ≈3 000; el texto de la página sigue diciendo «a más de 3 000 m»);
+  - Puente Ñácara, 91 m (catálogo de estaciones de SENAMHI, consultado el 17-dic; el pedido decía ≈120);
+  - Tambogrande, 60 m (ídem; el pedido decía ≈65);
+  - ciudad, 23 m: Puente Sánchez Cerro, en el mismo tramo que Eguiguren (PNUD 98/018 – CTAR Piura, Apéndice D, §3.1: 23,3 m; el pedido decía ≈29). SENAMHI no da la altitud de Puente Eguiguren: no está en el catálogo y su ficha hidrológica no la trae;
+  - el mar, 0 m.
+- **Poechos, desde el costado:** el canal Daniel Escobar entra a la espina con un conector punteado («← canal Daniel Escobar, 70 m³/s · entra en Curumuy») y, 16 px debajo, la tarjeta «Poechos está en otro río», con la conclusión en negrita al inicio. El esquema Poechos–Chira va plegado dentro de la tarjeta. Conserva `id="poechos"`, al que lleva la tarjeta de Poechos de Gráficos por río.
+- **El tramo de 124 km sin estaciones:** espina punteada, trama rayada, la cifra de titular, los párrafos de 2017 y del aviso de aguas arriba, y el enlace a Bajo Piura. Sobre la trama, el texto gris va en el gris oscuro: el gris de las notas quedaba en 4,4:1 sobre las rayas.
+- **¿Cuánto aguanta el río?** va dentro de la ciudad, con `id="capacidad"`; el glosario y la portada siguen llegando ahí.
+- **Fichas de qué mirar**, 1 a 4, bajo la entrada, con enlace a su etapa. Reemplazan «Qué mirar en este sitio»: cada punto pasó, en una línea «Qué mirar:», a su etapa.
+- **Movimiento:** un brillo baja despacio por la espina (CSS, 8 px por segundo) y las rayas del tramo sin estaciones avanzan al mismo paso. Con prefers-reduced-motion no hay movimiento.
+- **Nodos vivos** (`js/rio.js`, con `comun.js`): cada estación toma el color de su estado en el borde, con las reglas del dato del sitio (D49: un último dato en color lo conserva, punteado). En el title y el aria-label dice, por ejemplo, «Puente Ñácara: normal · 136 m³/s · dato de las 14:00». Además, bajo el nombre va el estado escrito con su ícono, el caudal y la hora: el sitio nunca da un estado solo con el color (D51), y el title no se ve en el teléfono. Sin datos, los nodos quedan neutros y la página no espera al dato.
+- **Tarjeta para estados de WhatsApp** (`pipeline/bulletin/story.py`, `data/rio-corredor.png`, 1080 × 1920): el mismo río, con los rangos de `transit.yml` y el hueco de 124 km. La genera cada corrida, pero solo se escribe si el dibujo cambió. Se versiona y se publica en `data/`.
+- **Guion de la nota de voz:** `docs/guion-nota-voz.md`, 191 palabras (de 76 a 88 segundos), con la fuente de cada dato. Sin audio sintético.
+- **Diff de contenido** contra la página publicada: no falta ningún enlace ni ningún número. Las oraciones que cambiaron son los títulos que el pedido reemplaza, las etiquetas del esquema lateral (ahora están en la espina), los cuatro puntos de «Qué mirar» con una redacción mínima («Puente Eguiguren es la última estación del río») y la conclusión de Poechos sin «Por eso».
+- **Para que Luis confirme:**
+  - compararlo con su mockup v3;
+  - las cuatro altitudes distintas del pedido;
+  - «la subida empieza: 10–36 h»: es la ventana del sitio para la hora de llegada. La subida medida empezó a las 5, 10 y 24 horas en tres crecidas; la nota de la píldora dice que una tardó 5 horas;
+  - el pedido decía que, si llueve sobre la ciudad, el río «sube de inmediato». Quedó «puede subir antes», como estaba: ninguna fuente dice «de inmediato»;
+  - la línea de estado visible bajo cada estación.
+- **Tests.** Python 326 (la estructura del río, los rangos de las píldoras y la tarjeta); JS 219 (los nodos vivos).
