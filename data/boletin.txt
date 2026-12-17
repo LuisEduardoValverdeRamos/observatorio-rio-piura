@@ -1,23 +1,21 @@
-*🌊 Observatorio Río Piura* · mié 16 dic · dato de las 16:00
-*Hacia el Bajo Piura: aguas arriba (Ñácara y Tambogrande), caudal normal y sin subir. Río Chira: amarillo en Puente Simón Rodríguez (Amotape). Rige un aviso de lluvias de nivel extremo hasta el 17 dic: la lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · jue 17 dic · dato de las 07:00
+*Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel extremo hasta el 17 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 130 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 143 m³/s, y Tambogrande, 288 m³/s, a las 15:00. Los dos en normal y casi igual que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 130 m³/s
+• 107 m³/s. Bajó 18 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 146 m³/s, y Tambogrande, 290 m³/s. Los dos en normal y casi igual que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 107 m³/s
 
-🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO*
-• 639 m³/s. Subió 145 m³/s en las últimas 6 horas. El naranja empieza en 1 000 m³/s
-• SENAMHI tiene un aviso amarillo para esta estación (N.° 1930)
-• Poechos descargaba 600 m³/s al Chira a las 07:00 del 16 dic (PECHP)
+🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL*
+• 394 m³/s. Bajó 48 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
 
 🌧️ *Lluvia*
-• Aviso de SENAMHI de nivel extremo hasta el 17 dic
-• Quebradas (aviso de SENAMHI hasta el 17 dic a las 13:00): 6 zonas de nivel 4 (Marcavelica y Pariñas) y 10 de nivel 3 (La Brea, Pariñas y Marcavelica)
-• Ayer (15 dic), 10,0 mm en Puente Simon Rodriguez (Amotape): la mayor del día
+• Aviso de SENAMHI de nivel extremo hasta el 17 dic, y otro del 18 al 20 dic
+• Quebradas (aviso de SENAMHI hasta hoy a las 13:00): 6 zonas de nivel 4 (Marcavelica y Pariñas) y 10 de nivel 3 (La Brea, Pariñas y Marcavelica)
+• El 15 dic, 10,0 mm en Puente Simon Rodriguez (Amotape): la mayor del día
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
-Datos de SENAMHI y PECHP, provisionales. Tendencias: estimación del observatorio.
+Datos de SENAMHI, provisionales. Tendencias: estimación del observatorio.
 
 Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
