@@ -146,7 +146,10 @@ test("total del día: de mayor a menor, paso por la calificación de SENAMHI y 0
   assert.deepEqual(v.day.map((e) => e.code), ["105070", "472F6540", "P-5.1947_-79.9711_MORROPON", "47E0E1A2", "P-5.3398_-79.8579_MALACASI", "472761E6", "SPM00001"]);
   assert.deepEqual(v.day.map((e) => e.look), ["rc3", "rc0", "rc0", "rc0", "rc0", "zero", "zero"]);
   assert.deepEqual(v.day.map((e) => e.zone), ["piura-alto", "piura-alto", "piura-alto", "chira-alto", "piura-alto", "piura-alto", "otras"]);
-  // Las dos Chulucanas se distinguen; la «NN» no tiene lugar y va solo en la lista.
+  // Las dos Chulucanas se distinguen por un número (en el orden de sus códigos, D66) y su código; la «NN» no tiene
+  // lugar y va solo en la lista.
+  assert.equal(v.day[0].name, "Chulucanas · estación 1");
+  assert.equal(v.day[1].name, "Chulucanas · estación 2");
   assert.equal(v.day[0].id, "código 105070");
   assert.equal(v.day[1].id, "automática · código 472F6540");
   assert.equal(v.day[6].name, "Sin nombre");
@@ -208,7 +211,7 @@ test("nombre accesible de cada punto", () => {
   const c = cargarLluvia();
   const names = (mode) => c.with({ data: datos(), CFG, GEO, mode }, "(() => { const v = rainViews(data, rainDayList(data), CFG, GEO); return v[mode].map((e) => rainPointName(e, mode)); })()");
   const day = names("day");
-  assert.equal(day[0], `Chulucanas (código 105070), 28,9${NB}mm, día extremadamente lluvioso`);
+  assert.equal(day[0], `Chulucanas · estación 1 (código 105070), 28,9${NB}mm, día extremadamente lluvioso`);
   assert.equal(day[2], `Morropón, 24,8${NB}mm, sin calificación de SENAMHI`);
   assert.equal(day[5], "Huarmaca, no llovió");
   const hour = names("hour");
@@ -232,7 +235,7 @@ test("ficha de un día: dónde está, milímetros, calificación con su signific
   const c = cargarLluvia();
   const card = (mode, i) => c.with({ data: datos(), CFG, GEO, mode, i }, "(() => { const list = rainDayList(data); const v = rainViews(data, list, CFG, GEO); return rainCardHtml(v[mode][i], mode, { list }); })()");
   const top = card("day", 0);
-  assert.match(top, /<h3>Chulucanas<\/h3>/);
+  assert.match(top, /<h3>Chulucanas · estación 1<\/h3>/);
   assert.match(top, new RegExp(`Distrito de Chulucanas · 89${NB}m${NB}s\\.${NB}n\\.${NB}m\\. · código 105070`));
   assert.match(top, new RegExp(`<strong>28,9${NB}mm</strong> <span>en todo el 9 dic</span>`));
   assert.match(top, /<strong>Día extremadamente lluvioso<\/strong> para esa estación, según SENAMHI: solo 1 de cada 100 días con lluvia allí llega a tanto\./);
@@ -278,7 +281,7 @@ test("lista: una fila por estación con su distrito, zona, milímetros y calific
   const c = cargarLluvia();
   const html = c.with({ data: datos(), CFG, GEO }, "(() => { const v = rainViews(data, rainDayList(data), CFG, GEO); return rainListHtml(v.day, 'day', '105070', false); })()");
   assert.equal((html.match(/<button type="button" class="rm-row"/g) || []).length, 7);
-  assert.match(html, /data-code="105070" aria-pressed="true">.*Chulucanas<span class="cell-note">Río Piura, antes de la ciudad · código 105070<\/span>/);
+  assert.match(html, /data-code="105070" aria-pressed="true">.*Chulucanas · estación 1<span class="cell-note">Río Piura, antes de la ciudad · código 105070<\/span>/);
   assert.match(html, new RegExp(`28,9${NB}mm</span><span class="rm-word">Día extremadamente lluvioso</span>`));
   // Sin calificación no lleva etiqueta; el distrito va si no es el nombre.
   assert.match(html, new RegExp(`Bocatoma Chipillico<span class="cell-note">Las Lomas · Parte alta del río Chira</span></span><span class="rm-val num">6,4${NB}mm</span></button>`));
@@ -295,7 +298,7 @@ test("por zona: la mayor lluvia de cada zona en una línea, «sin dato» o «no 
   const html = c.with({ data: datos(), CFG, GEO }, "(() => { const v = rainViews(data, rainDayList(data), CFG, GEO); return rainZoneLinesHtml(v.day, CFG, v.other); })()");
   const lines = [...html.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1].replace(/<\/?strong>/g, ""));
   assert.deepEqual(lines, [
-    `Río Piura, antes de la ciudad: hasta 28,9${NB}mm (Chulucanas, extremadamente lluvioso).`,
+    `Río Piura, antes de la ciudad: hasta 28,9${NB}mm (Chulucanas · estación 1, extremadamente lluvioso).`,
     "Ciudad de Piura y Bajo Piura: sin dato de SENAMHI.",
     `Parte alta del río Chira: hasta 6,4${NB}mm (Bocatoma Chipillico).`,
     "Bajo Chira: sin dato de SENAMHI.",
