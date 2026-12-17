@@ -3,7 +3,8 @@
 SENAMHI publica cada zona como un polígono (la mitad mide menos de 2 km; las más grandes, más de 20) con su nivel,
 provincia, distrito y textos; no da el nombre de la quebrada. Aquí cada zona queda como el centro de su polígono, con
 los nombres como los escribe el resto del sitio (tildes de rain_zones.yml y quebradas.yml) y la marca de la ciudad y
-el Bajo Piura. Las zonas grandes llevan además su contorno simplificado (D60), para dibujar su extensión real.
+el Bajo Piura. Las zonas grandes llevan además su contorno simplificado (D60), para dibujar su extensión real. Todas
+llevan su figura (shape), más fina, que solo va al archivo del día (data/avisos/quebradas/), no a latest.json.
 """
 
 from __future__ import annotations
@@ -28,6 +29,12 @@ OUTLINE_MIN_KM = 3.0
 # Tolerancia de la simplificación (Douglas-Peucker), en grados: 0,003° son unos 330 m, menos de 1,5 px en el mapa de
 # quebradas.html (unos 400 a 470 px por grado). Con las 110 zonas grandes del 13-dic, unos 7 KB comprimidos.
 OUTLINE_TOLERANCE = 0.003
+# Figura de cada zona (shape), solo en el archivo del día: 0,0005° son unos 55 m, cerca de 1 px con el encuadre en que
+# quebradas.html muestra las zonas activas (en el mapa de todo el departamento, menos de un cuarto de px). Más fina
+# que la del contorno: con 0,003°, 132 de las 249 zonas del 13-dic quedarían en un triángulo o menos. Con esas 249
+# zonas, el archivo del día pesa unos 170 KB (36 KB comprimido).
+SHAPE_TOLERANCE = 0.0005
+SHAPE_DIGITS = 4
 KM_PER_DEG_LAT = 110.57
 KM_PER_DEG_LON = 111.32
 
@@ -111,6 +118,19 @@ def simplify(points: list[tuple[float, float]], tolerance: float) -> list[tuple[
     return [p for p, k in zip(points, keep) if k]
 
 
+def _rounded(ring: list[list[float]], digits: int) -> list[tuple[float, float]]:
+    """El anillo redondeado a digits decimales, sin puntos repetidos seguidos y cerrado (primero = último), como lo
+    pide simplify."""
+    points = []
+    for p in ring:
+        q = (round(float(p[0]), digits), round(float(p[1]), digits))
+        if not points or q != points[-1]:
+            points.append(q)
+    if points[0] != points[-1]:
+        points.append(points[0])
+    return points
+
+
 def outline(geometry: dict | None) -> list[list[float]] | None:
     """Contorno de una zona grande: el anillo exterior de su parte mayor, redondeado a 3 decimales, simplificado y sin
     repetir el primer punto al final. En un MultiPolygon se dibuja solo la parte mayor (el 13-dic ninguna zona de Piura
@@ -121,15 +141,25 @@ def outline(geometry: dict | None) -> list[list[float]] | None:
     ring = max(rings, key=_ring_area)
     if _span_km(ring) <= OUTLINE_MIN_KM:
         return None
-    points = []
-    for p in ring:
-        q = (round(float(p[0]), 3), round(float(p[1]), 3))
-        if not points or q != points[-1]:
-            points.append(q)
-    if points[0] != points[-1]:
-        points.append(points[0])
-    kept = simplify(points, OUTLINE_TOLERANCE)[:-1]
+    kept = simplify(_rounded(ring, 3), OUTLINE_TOLERANCE)[:-1]
     return [[lon, lat] for lon, lat in kept] if len(kept) >= 3 else None
+
+
+def shape(geometry: dict | None) -> list[list[list[float]]]:
+    """Figura de una zona, para el archivo del día: el anillo exterior de cada parte del polígono (sin los huecos),
+    redondeado a SHAPE_DIGITS decimales, simplificado con SHAPE_TOLERANCE y, como outline, sin repetir el primer punto
+    al final. Si la simplificación deja un anillo en menos de 3 puntos distintos (una zona de menos de unos 55 m de
+    ancho; 29 de 249 el 13-dic), queda el anillo sin simplificar. Sale solo el anillo que ni así llega a 3: astillas de
+    pocos metros (el 13-dic, 4 zonas de 6 a 105 m²), que quedan sin figura (lista vacía), solo con su centro."""
+    rings = []
+    for ring in _rings(geometry):
+        points = _rounded(ring, SHAPE_DIGITS)
+        kept = simplify(points, SHAPE_TOLERANCE)[:-1]
+        if len(set(kept)) < 3:
+            kept = points[:-1]
+        if len(set(kept)) >= 3:
+            rings.append([[lon, lat] for lon, lat in kept])
+    return rings
 
 
 def parse(features: list[dict], fetched_at: datetime, source: str) -> tuple[RavineWarnings, int]:
@@ -145,7 +175,8 @@ def parse(features: list[dict], fetched_at: datetime, source: str) -> tuple[Ravi
             continue
         lons, lats = [float(pt[0]) for pt in pts], [float(pt[1]) for pt in pts]
         center = ((min(lons) + max(lons)) / 2, (min(lats) + max(lats)) / 2)
-        rows.append((str(p.get("fecha") or "")[:10] or None, int(level.group()), p, center, outline(f.get("geometry"))))
+        geometry = f.get("geometry")
+        rows.append((str(p.get("fecha") or "")[:10] or None, int(level.group()), p, center, outline(geometry), shape(geometry)))
     date = max((r[0] for r in rows if r[0]), default=None)
     kept = [r for r in rows if r[0] == date]
     zones = [
@@ -156,12 +187,13 @@ def parse(features: list[dict], fetched_at: datetime, source: str) -> tuple[Ravi
             province=place_name(p.get("nombprov"), names),
             district=place_name(p.get("nombdist"), names),
             city_or_lower=plain(p.get("nombdist")) in near,
-            outline=shape,
+            outline=contour,
+            shape=figure,
         )
-        for _, lvl, p, (lon, lat), shape in kept
+        for _, lvl, p, (lon, lat), contour, figure in kept
     ]
     texts: dict[int, RavineLevelText] = {}
-    for _, lvl, p, _, _ in kept:
+    for _, lvl, p, *_ in kept:
         texts.setdefault(lvl, RavineLevelText(
             level=lvl,
             description=" ".join(str(p.get("descripcion") or "").split()),

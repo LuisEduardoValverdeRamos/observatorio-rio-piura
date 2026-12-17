@@ -289,15 +289,19 @@ def test_page_is_built_with_the_quote_history_and_config(site):
     assert 'id="basemap"' in page and 'src="js/quebradas.js"' in page
 
 
-def test_verdict_block_keeps_state_rain_quote_and_note_together(site):
-    """D60: un solo bloque arriba, en este orden: el estado del aviso, el aviso de lluvias, la cita literal de INDECI
-    (actions.yml, con su fuente) y la nota fija. La paráfrasis «Nunca cruce un cauce…» no va entre comillas."""
+def test_verdict_first_then_the_map_and_beside_it_the_rain_quote_and_note(site):
+    """D65: el veredicto del aviso va primero y solo; después, la línea de los ríos sin dato reciente. Al lado del mapa,
+    en este orden: la lista por distrito, el aviso de lluvias, la cita literal de INDECI (actions.yml, con su fuente), la
+    nota fija y la lluvia medida. La paráfrasis «Nunca cruce un cauce…» no va entre comillas."""
     page = (site / "quebradas.html").read_text(encoding="utf-8")
-    block = re.search(r'<section class="qb-head" id="qb-head".*?</section>', page, re.S).group(0)
-    order = ['id="qb-verdict"', 'id="rain-notice"', "«Nunca se debe intentar cruzar ríos, quebradas o zonas donde el agua haya "
-             "incrementado su caudal, ya sea caminando o en vehículo.»", "https://www.gob.pe/institucion/indeci/noticias/1449826",
-             "Este aviso es para huaicos"]
-    assert [block.index(x) for x in order] == sorted(block.index(x) for x in order)
+    head = re.search(r'<section class="qb-head" id="qb-head".*?</section>', page, re.S).group(0)
+    assert 'id="qb-verdict"' in head and 'id="rain-notice"' not in head
+    order = ['id="qb-head"', 'id="stale"', 'id="qb-map"', 'id="qb-list-sec"', 'id="rain-notice"',
+             "«Nunca se debe intentar cruzar ríos, quebradas o zonas donde el agua haya incrementado su caudal, ya sea "
+             "caminando o en vehículo.»", "https://www.gob.pe/institucion/indeci/noticias/1449826", "Este aviso es para huaicos",
+             'id="qb-now"']
+    assert [page.index(x) for x in order] == sorted(page.index(x) for x in order)
+    assert '<div class="banner thin" id="stale" data-compact="rios"' in page
     assert "Nunca cruce" not in page
     # Nunca «ninguna en la ciudad o el Bajo Piura» ni el ambiguo «todavía no hay dato» (D59, D60).
     js = (Path(__file__).parent.parent / "site" / "js" / "quebradas.js").read_text(encoding="utf-8")
@@ -305,8 +309,27 @@ def test_verdict_block_keeps_state_rain_quote_and_note_together(site):
     code = "\n".join(line.split("//")[0] for line in js.splitlines())
     for text in (shown, code):
         assert "Todavía no hay dato" not in text and not re.search(r"[Nn]inguna (zona )?en la ciudad", text)
-    # El mapa sin zonas: el rótulo y el tooltip tienen su lugar en la página.
-    assert 'id="qb-empty"' in page and 'id="qb-tt" role="tooltip"' in page
+    # El mapa sin zonas: el rótulo, la ficha y los botones tienen su lugar en la página.
+    for el in ('id="qb-empty"', 'id="qb-tt"', 'id="qb-region"', 'id="qb-ml"', 'id="qb-ml-box"', 'id="qb-inset"'):
+        assert el in page, el
+
+
+def test_levels_carry_their_action_and_districts_their_place(site):
+    """D65: cada nivel lleva la acción abreviada de la recomendación de SENAMHI, con sus palabras; los distritos con
+    vista en Mi zona van con su id, por nombre y provincia sin tildes."""
+    page = (site / "quebradas.html").read_text(encoding="utf-8")
+    cfg = json.loads(re.search(r'<script type="application/json" id="qb-cfg">(.*?)</script>', page, re.S).group(1))
+    actions = {lv["level"]: lv["action"] for lv in cfg["levels"]}
+    recs = {lv["level"]: " ".join(lv["recommendation"].split()).lower() for lv in cfg["levels"]}
+    assert set(actions) == {2, 3, 4}
+    for level, verb in ((2, "atent"), (3, "evitar actividades"), (4, "reprogramar actividades")):
+        assert verb in recs[level], level
+    assert actions[4].startswith("reprograme") and actions[3].startswith("evite") and "atento" in actions[2]
+    places = json.loads((CONFIG_DIR / "places.json").read_text(encoding="utf-8"))["places"]
+    districts = [p for p in places if p["kind"] == "distrito"]
+    assert len(cfg["places"]) == len(districts)
+    assert cfg["places"]["BELLAVISTA DE LA UNION|SECHURA"] == "bellavista-de-la-union"
+    assert all(k == k.upper() and "Ñ" not in k for k in cfg["places"])
 
 
 def test_menu_and_footer_link_the_page(site):
@@ -321,4 +344,5 @@ def test_latest_json_round_trip_keeps_the_warning():
     assert Latest.model_validate(data).ravine_warnings is None  # un latest.json anterior a D59
     rw, _ = ravines.parse(features(), NOW, SOURCE)
     again = Latest.model_validate({**copy.deepcopy(data), "ravine_warnings": rw.model_dump(mode="json")})
-    assert again.ravine_warnings.zones == rw.zones
+    # Sin la figura de cada zona (shape), que va solo al archivo del día.
+    assert again.ravine_warnings.zones == [z.model_copy(update={"shape": None}) for z in rw.zones]

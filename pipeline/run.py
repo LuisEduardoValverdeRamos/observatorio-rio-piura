@@ -489,7 +489,8 @@ def fetch_ravine_warnings(
     if fresh.zones:
         by_level = ", ".join(f"nivel {lvl}: {n}" for lvl in (4, 3, 2) if (n := sum(z.level == lvl for z in fresh.zones)))
         detail = f"{len(fresh.zones)} {'zona' if len(fresh.zones) == 1 else 'zonas'} del aviso del {fmt.short_date(fresh.date)} ({by_level})"
-        archive = fresh.model_dump(mode="json", exclude={"fetched_at_utc"})
+        # El archivo lleva además la figura de cada zona (shape), que no va a latest.json.
+        archive = fresh.model_dump(mode="json", exclude={"fetched_at_utc"}, context={"shape": True})
         write_json(AVISOS_DIR / "quebradas" / f"{fresh.date}.json", archive, compact=True)
     else:
         detail = "sin zonas con aviso en Piura"
