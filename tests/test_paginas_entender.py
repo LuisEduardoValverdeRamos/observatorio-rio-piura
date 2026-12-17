@@ -93,10 +93,13 @@ def test_impacts_are_written_in_the_build(site):
     data = json.loads((FIXTURES / "latest.json").read_text(encoding="utf-8"))
     city = next(s for s in data["stations"] if s["code"] == "210503")
     assert "Cargando datos" not in page and not re.search(r"<!--(IMPACT|CAPACITY)_", page)
-    # Índice de zonas bajo el título y «Volver al índice» al final de cada zona.
+    # Índice de zonas bajo el título y «Volver al índice» al final de cada zona. «¿Cuánto aguanta el río?» ya no está
+    # aquí: es un párrafo de rio.html (D68).
     toc = re.search(r'<nav class="toc" id="indice"[^>]*>(.*?)</nav>', page).group(1)
-    assert re.findall(r'href="#([\w-]+)"', toc) == ["bajo-piura", "ciudad", "medio-piura", "bajo-chira", "capacidad"]
-    assert page.count('href="#indice">Volver al índice</a>') == 5
+    assert re.findall(r'href="#([\w-]+)"', toc) == ["bajo-piura", "ciudad", "medio-piura", "bajo-chira"]
+    assert not toc.rstrip().endswith("·")
+    assert page.count('href="#indice">Volver al índice</a>') == 4
+    assert 'id="capacidad"' not in page and "Cuánto aguanta" not in page
     for area in ("bajo-piura", "ciudad", "medio-piura", "bajo-chira"):
         section = re.search(rf'<section class="zone" id="{area}".*?</section>', page, re.S).group(0)
         flows = [float(f) for f in re.findall(r'data-flow="([\d.]+)"', section)]
@@ -106,12 +109,15 @@ def test_impacts_are_written_in_the_build(site):
     ciudad = re.search(r'<section class="zone" id="ciudad".*?</section>', page, re.S).group(0)
     for k in ("yellow", "orange", "red"):
         assert f'data-flow="{city["thresholds"][k]}"' in ciudad
-    capacity = page[page.index('id="capacidad"') :]
-    cells = re.findall(r'<td class="r num">([^<]+)</td>', capacity[: capacity.index("</table>")])
-    assert cells[:3] == [build_site.fmt.num(city["thresholds"][k]) for k in ("yellow", "orange", "red")]
-    assert "Umbrales de SENAMHI según la consulta del 28 de noviembre de 2026" in capacity
-    # 1998 es una estimación (CAF) y se dice la otra cifra.
-    assert "MÁXIMO ESTIMADO" in page and "3 367" in page
+    # 1998 es una estimación (CAF); la otra cifra (CENEPRED) va en «Fuente y detalle» de la fila de 4 424, en la ciudad
+    # y en el Bajo Piura.
+    assert "MÁXIMO ESTIMADO" in page
+    for area in ("bajo-piura", "ciudad"):
+        section = re.search(rf'<section class="zone" id="{area}".*?</section>', page, re.S).group(0)
+        row = re.search(r'<tr data-flow="4424">.*?</tr>', section, re.S).group(0)
+        detail = re.search(r'<details class="src">.*?</details>', row, re.S).group(0)
+        assert re.search(r"CENEPRED da otra cifra para 1998 en la misma estación: 3\s367\sm³/s", detail), area
+        assert "sigridv3/documento/2654" in detail, area
     assert "Compendio Estadístico 2017, p. 28 (hora" not in page and "201708091706381.pdf" in page
     assert "a la misma hora que la ciudad" not in page and "varios puntos a la vez" not in page
     # Espacio duro en los miles: «2 300 evacuados» no se parte.

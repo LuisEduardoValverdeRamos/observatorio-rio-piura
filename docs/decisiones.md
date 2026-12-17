@@ -831,3 +831,12 @@ Pedido de Luis, con la regla «cada pregunta un bloque; cada dato protagonista u
 - **Prueba de la tabla:** los días fuertes se reconocen por el color sin leer un número, en claro y en oscuro. En los datos son el 10-dic (los cuatro tramos: 57,3, 102,9, 62,0 y 38,7 mm) y el 16-dic (45,8 y 24,6 mm). El 11-dic solo tuvo 22,9 mm en Alto Chira; el pedido de Luis los nombraba como el 11 y el 16.
 - **No se hizo:** la columna opcional «hoy (parcial)». SENAMHI publica la lluvia del día al día siguiente, y la de cada hora solo la dan 8 estaciones de la sierra.
 - **Tests.** JS 216 (sale la de «Por zona»); Python 322.
+
+**D68. «¿Cuánto aguanta el río?» pasa de Impactos a un párrafo de Cómo funciona el río (17-dic-2026).**
+Pedido de Luis. La sección de `impactos.html` repetía lo que ya está en las tablas de cada zona: los umbrales de SENAMHI y los caudales de 1998 y 2017.
+- **Sale de `impactos.html`** la sección completa: la tabla de umbrales de la ciudad y Amotape, la lista de caudales, sus fuentes y su entrada en el índice. El índice queda en las cuatro zonas. En el armado salen `CAPACITY_STATIONS` y la tabla que llenaba.
+- **Lo que solo decía ella** es un párrafo de `rio.html#capacidad`, en «Qué mirar en este sitio», sin tabla. No hay cifra oficial de la capacidad del cauce, y SENAMHI describe el rojo como «probable desborde del río». El encauzamiento de la ciudad se diseñó para 4 000 m³/s después de 1983 (ANA, documento 972 del SIGRID, p. 73), y en 2023 la UDEP estimó unos 2 000 m³/s (UDEP Hoy, 16-mar-2023). Para el Chira no hay cifra publicada. Las dos fuentes van enlazadas en el párrafo y en las fuentes de la página.
+- **La otra cifra de 1998 (CENEPRED, 3 367 m³/s)** ya estaba en «Fuente y detalle» de las dos filas de 4 424 (ciudad y Bajo Piura), con su fuente. No se movió nada; ahora hay un test que lo comprueba.
+- **Enlaces:** el glosario (umbral), la nota del rojo de la portada (`principal.js`) y el README apuntaban a `impactos.html#capacidad`; ahora van a `rio.html#capacidad`. El párrafo de `rio.html`, que remitía a Impactos, es el destino. No había enlace en Bajo Piura.
+- **El enlace pegado** «…capacidad del cauce. Qué pasó en el Bajo Chira» se fue con la sección. Quedan cinco enlaces con el mismo formato, una frase y después el enlace sin punto: en Bajo Piura, el glosario, la portada, Quebradas y la tarjeta de Poechos. No se tocaron.
+- **Tests.** Python 322; JS 216.

@@ -375,3 +375,7 @@ El mockup se aprobó y se implementó (D66): la semana por zona, coloreada por m
 ## 2026-12-17 (jueves, tarde) — poda de Lluvia y el pie, rama `lluvia3`
 
 Luis pidió podar la página de Lluvia: sin «Por zona», la tabla de la semana con el color como protagonista, una sola nota al final y una sola leyenda de calificación. Reportó además que el pie quedó angosto: venía de D60, que limitó el ancho de todos los párrafos y también el del pie. Hecho (D67). Capturas a 360 y 1366 px, en claro y en oscuro. En los datos, los días fuertes de la semana son el 10 y el 16; el pedido decía el 11 y el 16.
+
+## 2026-12-17 (jueves, tarde) — «¿Cuánto aguanta el río?» a Cómo funciona el río, rama `capacidad`
+
+Luis pidió quitar la sección de `impactos.html` y dejar sus dos ideas únicas en un párrafo de `rio.html#capacidad`: no hay cifra oficial y el rojo es «probable desborde»; diseño de 4 000 m³/s (ANA) frente a unos 2 000 (UDEP, 2023); sin cifra para el Chira. La cifra de CENEPRED para 1998 ya estaba en el detalle de las filas de 4 424. Los enlaces del glosario y de la portada apuntan al párrafo nuevo (D68).

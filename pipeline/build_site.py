@@ -32,7 +32,7 @@ import yaml
 from pipeline import fmt
 from pipeline.bulletin.text import headlines
 from pipeline.models import PlacesConfig
-from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, LATEST_PATH, LIMA, PUBLIC_URL, REPO_URL, ROOT, load_config
+from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, LATEST_PATH, PUBLIC_URL, REPO_URL, ROOT, load_config
 from pipeline.sources import reportes
 
 PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "status.json", "runs.json", "rain_days.json", "schema.md", "avisos", "history", "pechp", "reportes"]
@@ -357,8 +357,6 @@ THOUSANDS = re.compile(r"(?<![\d,.])(\d{1,3})((?: \d{3})+)(?!\d)")
 KIND_LABEL = {"record": "MÁXIMO REGISTRADO", "impact": "QUÉ PASÓ", "nodamage": "SIN DESBORDE", "reference": "REFERENCIA"}
 CONFIDENCE = {"documented": "documentado", "press": "versión de prensa", "testimony": "testimonio o crónica", "estimate": "estimación"}
 THRESHOLD_ROWS = [("red", "UMBRAL ROJO", "s-r", "octagon-alert"), ("orange", "UMBRAL NARANJA", "s-o", "triangle-alert"), ("yellow", "UMBRAL AMARILLO", "s-a", "circle-alert")]
-# Tabla «¿Cuánto aguanta el río?»: los umbrales de la estación de referencia de cada río.
-CAPACITY_STATIONS = [("210503", "Río Piura en la ciudad"), ("47E0B1DE", "Río Chira en Amotape")]
 SENAMHI_SERIES = re.compile(r"^https://servicios\.senamhi\.gob\.pe/api/hydrology/stations/(\w+)/hydrogram\?.*\bdate=(\d{4})-(\d{2})")
 
 
@@ -441,19 +439,19 @@ def write_impacts(out: Path) -> None:
     backup = {s.code: s for s in load_config().stations}
     esc = lambda t: html.escape(hard_spaces(str(t)), quote=True)
 
-    def thresholds(code: str) -> tuple[dict, str]:
+    def thresholds(code: str) -> dict:
         """Umbrales de la estación según latest.json; sin él, la copia de stations.yml."""
         if code in stations and any(v is not None for v in (stations[code].get("thresholds") or {}).values()):
-            return stations[code]["thresholds"], stations[code].get("thresholds_source") or "api"
+            return stations[code]["thresholds"]
         cfg = backup.get(code)
-        return (cfg.thresholds.model_dump() if cfg and cfg.thresholds else {}), "config"
+        return cfg.thresholds.model_dump() if cfg and cfg.thresholds else {}
 
     index, areas = [], []
     for area in impacts.get("areas") or []:
         code = area["station_code"]
         name = (stations.get(code) or {}).get("name") or (backup[code].name if code in backup else code)
         rows = [(r["flow"], impact_row(r)) for r in area.get("rows") or []]
-        th, _ = thresholds(code)
+        th = thresholds(code)
         rows += [(th[k], threshold_row(th[k], label, cls, icon, name)) for k, label, cls, icon in THRESHOLD_ROWS if th.get(k) is not None]
         rows.sort(key=lambda r: -r[0])
         title = re.match(r"^(.*?)\s*(?:\((.*)\))?$", area["title"])
@@ -469,32 +467,10 @@ def write_impacts(out: Path) -> None:
             f'{gaps}<p class="small back-top"><a href="#indice">Volver al índice</a></p></section>'
         )
 
-    capacity = []
-    sources = set()
-    for code, label in CAPACITY_STATIONS:
-        th, source = thresholds(code)
-        sources.add(source)
-        name = (stations.get(code) or {}).get("name") or (backup[code].name if code in backup else code)
-        cells = "".join(f'<td class="r num">{fmt.num(th.get(k)) if th.get(k) is not None else "—"}</td>' for k in ("yellow", "orange", "red"))
-        capacity.append(f'<tr><th scope="row">{html.escape(label)}<span class="cell-note">{html.escape(name)}</span></th>{cells}</tr>')
-    when = latest.get("generated_at_utc")
-    try:
-        moment = datetime.fromisoformat(when.replace("Z", "+00:00")).astimezone(LIMA) if when else None
-        stamp = f"{long_date(moment.date())}, {moment:%H:%M}" if moment else ""
-    except ValueError:
-        stamp = ""
-    if stamp and sources == {"api"}:
-        date_note = f"Umbrales de SENAMHI según la consulta del {stamp} (hora de Perú)."
-    elif stamp:
-        date_note = f"Umbrales de SENAMHI; para alguna estación, la copia guardada por el observatorio, porque la consulta del {stamp} no los trajo."
-    else:
-        date_note = "Umbrales de SENAMHI de la copia guardada por el observatorio."
-
     page = out / "impactos.html"
     text = page.read_text(encoding="utf-8")
-    text = text.replace("<!--IMPACT_INDEX-->", " · ".join(index) + (" · " if index else ""))
+    text = text.replace("<!--IMPACT_INDEX-->", " · ".join(index))
     text = text.replace("<!--IMPACT_AREAS-->", "".join(areas))
-    text = text.replace("<!--CAPACITY_ROWS-->", "".join(capacity)).replace("<!--CAPACITY_DATE-->", date_note)
     page.write_text(hard_spaces_html(text), encoding="utf-8", newline="\n")
 
 
