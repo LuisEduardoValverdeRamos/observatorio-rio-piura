@@ -33,12 +33,17 @@ def test_warning_maps_from_the_api():
         {"mapNumber": 3, "date": "17/12/2026", "wmsParameters": {"viewparams": "otra cosa"}},
         {"mapNumber": 4, "date": "2026-12-18T05:00:00Z"},
         {"date": "2026-12-19"},
+        # Como responde la API desde diciembre de 2026: sin wmsParameters, con el viewparams en los enlaces de descarga.
+        {"mapNumber": 5, "date": "sábado, 19 de diciembre de 2026", "pmtilesUrl": "https://servicios.senamhi.gob.pe/api/tiles/x.pmtiles",
+         "downloads": {"geojson": "https://idesep.senamhi.gob.pe/geoserver/g_aviso/ows?service=WFS&typeName=g_aviso:view_aviso"
+                       "&outputFormat=application/json&viewparams=qry:522_3_2026&cql_filter=cod_even%3C%3E13"}},
     ]}
     assert [m.model_dump() for m in run.warning_maps(item)] == [
         {"number": 1, "date": "2026-12-15", "viewparams": "qry:519_1_2026"},
         {"number": 2, "date": "2026-12-16", "viewparams": "qry:519_2_2026"},
         {"number": 3, "date": "2026-12-17", "viewparams": None},
         {"number": 4, "date": "2026-12-18", "viewparams": None},
+        {"number": 5, "date": "2026-12-19", "viewparams": "qry:522_3_2026"},
     ]
     assert run.map_date("31/02/2026") is None and run.map_date("") is None and run.map_date("2026-13-40") is None
     assert run.warning_maps({}) == [] and run.warning_maps({"maps": None}) == []

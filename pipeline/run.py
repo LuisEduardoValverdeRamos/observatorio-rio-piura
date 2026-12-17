@@ -712,13 +712,18 @@ def map_date(value: object) -> str | None:
 
 def warning_maps(item: dict) -> list[WarningMap]:
     """Mapas de un aviso de la API (maps[]): número, día y viewparams de la capa g_aviso:view_aviso (D61). Un
-    viewparams que no tiene la forma «qry:{aviso}_{mapa}_{año}» queda en None: ese mapa no se consulta."""
+    viewparams que no tiene la forma «qry:{aviso}_{mapa}_{año}» queda en None: ese mapa no se consulta.
+
+    El viewparams venía en wmsParameters. En diciembre de 2026 (visto el 17-dic) la API dejó de traerlo y lo da solo
+    dentro de los enlaces de descarga (downloads.geojson: «…&viewparams=qry:519_1_2026&…»): se busca en los dos."""
     result = []
     for m in item.get("maps") or []:
         if not isinstance(m, dict) or not str(m.get("mapNumber", "")).isdigit():
             continue
         params = m.get("wmsParameters") if isinstance(m.get("wmsParameters"), dict) else {}
         raw = next((str(v) for k, v in params.items() if str(k).lower() == "viewparams"), "")
+        if not raw and isinstance(m.get("downloads"), dict):
+            raw = " ".join(str(v) for v in m["downloads"].values())
         found = senamhi_wfs.VIEWPARAMS.search(raw)
         result.append(WarningMap(number=int(m["mapNumber"]), date=map_date(m.get("date")), viewparams=found.group() if found else None))
     return sorted(result, key=lambda m: m.number)
