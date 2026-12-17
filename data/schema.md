@@ -115,3 +115,39 @@ Lo escribe `pipeline/sources/reportes.py` con lo que Luis publica en el Worker (
 
 - `recientes.json`: los reportes vistos en las últimas 48 horas, con los mismos datos, para `reportar.html`. Si hay foto, `foto` es su dirección en el Worker (`…/fotos/{id}.jpg`), con `foto_ancho` y `foto_alto`.
 - Las fotos no se versionan. El Worker sirve la foto aprobada de un reporte publicado mientras siga publicado, hasta la fecha de borrado. El pipeline guarda una copia local en `fotos/`, fuera de git (`.gitignore`), para comprobar que es una imagen sana y medirla.
+
+## 5. Lo que pasó en cada zona: `data/impactos.json` (D70)
+
+Lo escribe a mano el observatorio, no el pipeline: es la fuente de `impactos.html`, de la escala de la ficha de cada estación en la portada y de `impactos.csv`. Antes estaba en `pipeline/config/impacts.yml`. La investigación de cada fila está en `docs/impactos-historicos.md` (28-nov-2026), salvo los caudales marcados «archivo SENAMHI», que vienen de la serie horaria de la API recuperada por el observatorio.
+
+Reglas: una fila es un hecho fechado con fuente; sin fuente no hay fila. El caudal es el de la estación que cita la fuente (`donde_se_midio`); `estacion_referencia` es la estación del observatorio con la que se compara la zona. Un campo que no se puede llenar con lo que ya está escrito queda vacío (`""` o `[]`): no se completa con nada que no diga la fuente.
+
+Por zona (`zonas[]`):
+
+| Campo | Qué es |
+|---|---|
+| `id` | Ancla de la zona en `impactos.html` (`#bajo-piura`, `#ciudad`, `#tambogrande`, `#bajo-chira`). El de Tambogrande era `medio-piura`; la página lo acepta. |
+| `nombre`, `distritos` | Nombre de la pestaña y del expediente, y los distritos o lugares, tal como estaban en el título. |
+| `titulo` | El título completo de antes; lo usa la portada. |
+| `estacion_referencia` | Código SENAMHI de la estación con la que se compara. |
+| `nota_referencia` | Como mucho dos oraciones de `nota`: con qué se compara la zona. |
+| `nota` | La nota completa de antes; la usa la portada. |
+| `falta_saber` | Lo que no se encontró con fuente («Lo que falta saber»). |
+
+Por fila (`filas[]`):
+
+| Campo | Qué es |
+|---|---|
+| `caudal`, `caudal_aprox` | m³/s; `caudal_aprox` es `true` si la fuente lo da como aproximado («~2 000»). |
+| `anio`, `fecha` | Año y día o mes del hecho, en texto («27 mar», «6 y 7 abr», «marzo»). |
+| `tipo`, `estimado` | Lo de antes: `maximo`, `impacto`, `sin_desborde` o `referencia`, y si el máximo es una estimación. Los usa la portada. |
+| `resultado` | `Desborde`, `Desborde y roturas`, `Desborde aguas abajo`, `Sin desborde` o `Referencia`, según el relato. |
+| `calidad_cifra` | `medido`, `estimado`, `media diaria` o `sin confirmar`, según `donde_se_midio` y el relato. |
+| `resumen` | Una oración de 90 caracteres o menos, solo con palabras del relato. |
+| `relato` | Lo que pasó, con su fuente. |
+| `cifras` | De 2 a 4 pares `numero` y `etiqueta` sacados del relato (fallecidos, damnificados, albergados, áreas, roturas); vacía si el relato no los trae. |
+| `donde_se_midio` | Estación, hora y quién midió. |
+| `confianza` | `documentado`, `prensa`, `testimonio` o `estimacion`. |
+| `fuentes` | `texto` y `url` de cada fuente. Las series horarias de SENAMHI se enlazan en el sitio a la copia del mes en `data/history/`, si existe. |
+
+`tests/test_impactos.py` comprueba los valores permitidos, que cada resumen use solo palabras de su relato y que cada cifra esté en el relato. El armado publica `data/impactos.json` (con las series de SENAMHI en su copia del sitio) y `data/impactos.csv`, una fila por hecho, en UTF-8 con BOM.

@@ -383,3 +383,7 @@ Luis pidió quitar la sección de `impactos.html` y dejar sus dos ideas únicas 
 ## 2026-12-17 (jueves, tarde) — Cómo funciona el río como un río, rama `rio3`
 
 Luis pidió rehacer `rio.html` con el concepto «la página es el río» (D69). El mockup v3 no estaba en el equipo; se construyó con la especificación. Se verificaron las altitudes: la ANA da 3 250 m para la naciente; SENAMHI, 91 m para Ñácara y 60 m para Tambogrande; el PNUD, 23 m para Sánchez Cerro. Tres no coinciden con el pedido. Hechos también la tarjeta para estados de WhatsApp y el guion de la nota de voz. Capturas a 360, 1366 y 1920 px, en claro y en oscuro, con datos reales y sin datos. Diff de contenido sin pérdidas. Pendiente: que Luis lo compare con su mockup y apruebe.
+
+## 2026-12-17 (jueves, noche) — Qué pasó en cada zona por expediente, rama `impactos2`
+
+Luis pidió rehacer `impactos.html` con su mockup (D70): datos en `data/impactos.json`, pestañas por zona, franja de escala, escala de filas plegables, pie único y CSV. Los campos nuevos se llenaron solo con lo escrito: quedaron vacíos el resultado de tres filas del Bajo Chira y la fecha de dos. Capturas a 1366 y 390 px. Pendiente: que Luis revise la clasificación de las 17 filas antes de publicar.

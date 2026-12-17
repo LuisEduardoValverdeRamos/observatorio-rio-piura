@@ -867,3 +867,27 @@ Pedido de Luis, con el mockup «rio-mockup-v3.html». Ese archivo no estaba en e
   - el pedido decía que, si llueve sobre la ciudad, el río «sube de inmediato». Quedó «puede subir antes», como estaba: ninguna fuente dice «de inmediato»;
   - la línea de estado visible bajo cada estación.
 - **Tests.** Python 326 (la estructura del río, los rangos de las píldoras y la tarjeta); JS 219 (los nodos vivos).
+
+**D70. Qué pasó en cada zona como expediente por zona (17-dic-2026).**
+Pedido de Luis, con `impactos-mockup.html` como especificación visual. No cambia ningún dato, cifra ni fuente: cambian la estructura y la presentación.
+- **Datos.** `pipeline/config/impacts.yml` pasa a `data/impactos.json`, con claves en español (esquema en `data/schema.md`, §5). Conserva todos los campos de antes, porque la portada los usa (`titulo`, `nota`, `tipo`, `estimado`, `confianza`), y agrega los nuevos: `nombre`, `distritos`, `nota_referencia`, `fecha`, `resultado`, `calidad_cifra`, `resumen` y `cifras`. Cada uno se armó solo con lo que ya estaba escrito en la fila; lo que no se pudo llenar quedó vacío. `tests/test_impactos.py` comprueba los valores permitidos, que cada resumen use solo palabras de su relato (90 caracteres o menos) y que cada cifra esté en el relato. La portada (`principal.js`), las fichas de pueblos de Bajo Piura y los lugares de Mi zona leen el archivo nuevo.
+- **Pestañas.** Bajo Piura, Ciudad de Piura, Tambogrande y Bajo Chira, una zona a la vez. El hash elige la zona y cambia con la pestaña. Sin hash, la página abre la zona que guardó Mi zona y, si no hay, Bajo Piura. Sin JavaScript, las cuatro van una debajo de la otra. Sale el índice lateral «En esta página».
+  - El id de Tambogrande pasa de `medio-piura` a `tambogrande`, como pedía el hash. La página acepta el viejo, y el único lugar de `places.json` que lo usaba se cambió.
+  - Mi zona no guardaba nada: el lugar va en el enlace (`#lugar=`). Ahora guarda en el teléfono (`localStorage`, `observatorio-piura:mi-zona`) el último lugar abierto y su zona.
+- **Anclas por fila** `#zona-caudal-año` («#bajo-piura-3468-2017»): no existían; se crearon con ese formato. Al llegar con una, se abre la zona y se despliega la fila.
+- **Orden fijo dentro de cada zona:**
+  1. nombre, distritos, la nota de referencia (dos oraciones de la nota de antes) y el enlace a la página viva: Bajo Piura ahora, o la ficha de la estación en el mapa;
+  2. hoy, de `latest.json`: el caudal grande, el estado con ícono y palabra, la estación, la hora y cuánto falta para el umbral;
+  3. la franja: un SVG para la computadora y otro para el celular, con eje de 0 al mayor caudal de la zona, bandas con el número de cada umbral, una marca por fila (cada rótulo en el nivel más bajo donde no pisa otro rótulo ni un palo) y la marca de hoy;
+  4. la escala: de mayor a menor caudal, con los umbrales como bandas delgadas y la fila de hoy con borde oscuro. Cada fila es un `<details>` cerrado: relato a 62 caracteres por línea, cifras, dónde se midió, fuentes y confianza;
+  5. «Lo que falta saber», en caja punteada, con «Escribir al autor».
+- **Pie, una sola vez:** «Cómo leer esta página» (el aviso de borrador y la nota de método), «Datos abiertos» con `data/impactos.csv` (una fila por hecho, UTF-8 con BOM) y «Siga explorando».
+- **Maquetación:** una columna de 900 px y una sola tarjeta. Etiquetas en minúscula normal. En el celular, cada fila en dos líneas y las cifras en dos columnas.
+- **Dato de más de 3 horas:** en esta página no se pinta ningún estado, como pidió Luis. Es distinto de D49, donde el rojo viejo conserva su color. El recuadro lo dice con palabras: «Sin dato reciente de Puente Eguiguren. El último, 1 950 m³/s, es de las 10:00; entonces estaba en rojo». Sin dato al día, tampoco va la marca de hoy en la franja.
+- **Para que Luis confirme:**
+  - la tabla de `resultado` y `calidad_cifra` de las 17 filas (en el mensaje de entrega);
+  - las tres filas del Bajo Chira con `resultado` vacío: 1983 (3 227), 1998 (3 005) y la rotura del dique 1020 en 2023 (1 187). El relato no dice «desborde»;
+  - la fila de hoy va en su lugar por caudal: casi siempre cierra la escala, pero en una crecida quedaría entre las demás;
+  - en 2017 no se sumó el área inundada (93,7 km² en el mockup): esa suma no está en el relato. Va El Tallán, 33,83 km²;
+  - «cinco puntos» del relato va como 5 en las cifras.
+- **Tests.** Python 329 (3 nuevos); JS 221 (los de hoy, el hash, Mi zona y la franja).
