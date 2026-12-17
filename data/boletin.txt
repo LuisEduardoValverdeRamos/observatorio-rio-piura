@@ -8,14 +8,15 @@
 
 🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL*
 • 394 m³/s. Bajó 48 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
+• Poechos descargaba 500 m³/s al Chira a las 07:00 del 17 dic (PECHP)
 
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel extremo hasta el 17 dic, y otro del 18 al 20 dic
 • Quebradas (aviso de SENAMHI hasta hoy a las 13:00): 6 zonas de nivel 4 (Marcavelica y Pariñas) y 10 de nivel 3 (La Brea, Pariñas y Marcavelica)
-• El 15 dic, 10,0 mm en Puente Simon Rodriguez (Amotape): la mayor del día
+• Ayer (16 dic), 45,8 mm en Chulucanas: un día extremadamente lluvioso para esa estación, según SENAMHI
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
-Datos de SENAMHI, provisionales. Tendencias: estimación del observatorio.
+Datos de SENAMHI y PECHP, provisionales. Tendencias: estimación del observatorio.
 
 Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
