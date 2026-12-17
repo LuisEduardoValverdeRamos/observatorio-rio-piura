@@ -195,8 +195,10 @@ def test_rain_page_carries_the_network(tmp_path):
     assert net["daily"] == geo_doc["daily"]["codes"]
     # Los distritos y las fechas se quedan en el repositorio: la página no los necesita.
     assert "districts" not in net and "rain_geo.json" not in page
-    # D60: arriba, el título y el veredicto; después, el mapa con su lista y «Por zona»; al final, plegado, dónde se mide.
+    # D60, D66 y D67: arriba, el título y el veredicto; después, la semana por zona y el mapa con su lista; al final,
+    # plegado, dónde se mide, y una sola nota. «Por zona» ya no va (es la última columna de la semana).
     assert "<h1>Lluvia</h1>" in page
-    order = ['id="rain-verdict"', 'id="rain-notice"', 'id="rain-body"', 'id="rm-q"', 'id="rain-zones-sec"', 'id="rain-net-sec"']
+    assert 'id="rain-zones-sec"' not in page
+    order = ['id="rain-verdict"', 'id="rain-notice"', 'id="rain-week"', 'id="rain-body"', 'id="rm-q"', 'id="rain-net-sec"', 'id="rain-source"']
     assert [page.index(x) for x in order] == sorted(page.index(x) for x in order)
     assert re.search(r'<details class="rnet" id="rain-net-sec" hidden>\s*<summary>¿Dónde se mide la lluvia\?', page)

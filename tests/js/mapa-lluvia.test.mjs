@@ -292,16 +292,3 @@ test("lista: una fila por estación con su distrito, zona, milímetros y calific
   assert.equal(rows(false), 10);
   assert.equal(rows(true), 14);
 });
-
-test("por zona: la mayor lluvia de cada zona en una línea, «sin dato» o «no llovió»", () => {
-  const c = cargarLluvia();
-  const html = c.with({ data: datos(), CFG, GEO }, "(() => { const v = rainViews(data, rainDayList(data), CFG, GEO); return rainZoneLinesHtml(v.day, CFG, v.other); })()");
-  const lines = [...html.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1].replace(/<\/?strong>/g, ""));
-  assert.deepEqual(lines, [
-    `Río Piura, antes de la ciudad: hasta 28,9${NB}mm (Chulucanas · estación 1, extremadamente lluvioso).`,
-    "Ciudad de Piura y Bajo Piura: sin dato de SENAMHI.",
-    `Parte alta del río Chira: hasta 6,4${NB}mm (Bocatoma Chipillico).`,
-    "Bajo Chira: sin dato de SENAMHI.",
-    "Otras estaciones: no llovió en su estación.",
-  ]);
-});
