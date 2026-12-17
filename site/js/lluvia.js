@@ -42,15 +42,25 @@ function zoneOf(st, cfg) {
 const unnamed = (text) => /^(NN|N\.N\.?|S\/N|)$/.test(plain(text));
 
 // Nombre, distrito y, si hace falta, cómo distinguir una estación de la lluvia diaria. Dos estaciones con el
-// mismo nombre (Chulucanas 105070 y 472F6540) se distinguen por su código; la que está en la lluvia de cada
-// hora (rain_now: estaciones automáticas del catálogo de SENAMHI) se rotula además «automática».
-// Devuelve { name, district, id }.
-function rainLabel(s, nice, repeated, automatic) {
+// mismo nombre (Chulucanas 105070 y 472F6540) se distinguen por un número en el nombre («Chulucanas · estación 1»,
+// D66; nth, de rainTwins) y por su código, debajo; la que está en la lluvia de cada hora (rain_now: estaciones
+// automáticas del catálogo de SENAMHI) se rotula además «automática». Devuelve { name, district, id }.
+function rainLabel(s, nice, repeated, automatic, nth = new Map()) {
   const name = unnamed(s.name) ? "Sin nombre" : nice(s.name);
   const district = unnamed(s.district) ? "" : nice(s.district);
+  const twin = !unnamed(s.name) && repeated.has(name);
   const id = unnamed(s.name) ? `SENAMHI no publica su nombre · código ${s.code}`
-    : repeated.has(name) ? `${automatic.has(String(s.code)) ? "automática · " : ""}código ${s.code}` : "";
-  return { name, district, id };
+    : twin ? `${automatic.has(String(s.code)) ? "automática · " : ""}código ${s.code}` : "";
+  return { name: twin && nth.has(String(s.code)) ? `${name} · estación ${nth.get(String(s.code))}` : name, district, id };
+}
+
+// Número de cada homónima (código → 1, 2…), en el orden de sus códigos: el mismo cada día que vengan las dos.
+function rainTwins(unique, nice, repeated) {
+  const nth = new Map();
+  for (const name of repeated) {
+    unique.filter((s) => !unnamed(s.name) && nice(s.name) === name).map((s) => String(s.code)).sort().forEach((c, i) => nth.set(c, i + 1));
+  }
+  return nth;
 }
 
 // «SENAMHI publicó la lluvia del 9 dic de 13 estaciones. Consulta del observatorio: 10 dic, 07:34.» Con un
@@ -131,9 +141,14 @@ function rainDayVerdict(list, cfg = rainZones()) {
 // {aviso vigente}». El aviso es el de rainInForce (comun.js): de lluvias, de nivel fuerte o más, que rige ahora y
 // abarca el Piura; sin él, no se dice nada (el recuadro de avisos, debajo, dice los demás). HTML.
 function rainVerdict(data, list, cfg = rainZones()) {
+  // En tres líneas (D66): «Ahora:» y «Ayer:» con la palabra en negrita, y el aviso entero en negrita.
+  const line = (t) => {
+    const i = t.indexOf(":");
+    return `<span class="rv-line"><b>${esc(t.slice(0, i + 1))}</b>${esc(t.slice(i + 1))}</span>`;
+  };
   const w = rainInForce(data);
-  const rain = w ? ` <strong>Rige un aviso de lluvias de SENAMHI de nivel ${esc(warningLevel(w.level))} hasta el ${esc(senamhiDate(w.end))}.</strong>` : "";
-  return `${esc(rainNowVerdict(data))} ${esc(rainDayVerdict(list, cfg))}${rain}`;
+  const rain = w ? ` <strong class="rv-line">Rige un aviso de lluvias de SENAMHI de nivel ${esc(warningLevel(w.level))} hasta el ${esc(senamhiDate(w.end))}.</strong>` : "";
+  return `${line(rainNowVerdict(data))} ${line(rainDayVerdict(list, cfg))}${rain}`;
 }
 
 // ---------- Mapa de lluvia ----------
@@ -410,8 +425,9 @@ function rainViews(data, list, cfg, geo) {
   const unique = list ? list.unique : [];
   const repeated = new Set(unique.filter((s) => !unnamed(s.name)).map((s) => nice(s.name)).filter((n, i, all) => all.indexOf(n) !== i));
   const automatic = new Set((data.rain_now || []).map((r) => String(r.code)));
+  const nth = rainTwins(unique, nice, repeated);
   const dayRows = unique.map((s) => {
-    const l = rainLabel(s, nice, repeated, automatic);
+    const l = rainLabel(s, nice, repeated, automatic, nth);
     const c = rainClass(s);
     return { code: String(s.code), name: l.name, district: l.district, id: l.id, zone: zoneOf(s, cfg) || other,
       value: s.value_mm, fresh: true, look: c ? c.cls : "zero", c, word: "", place: placeOf(s.code, geo), raw: s };
@@ -623,7 +639,8 @@ function rainCardHtml(e, mode, view) {
 function rainListHtml(entries, mode, sel, all) {
   return (all ? entries : entries.slice(0, RM_ROWS)).map((e) => {
     const r = e.raw;
-    const district = e.district && plain(e.district) !== plain(e.name) ? e.district : "";
+    // El distrito va si no es el nombre (sin el número de las homónimas: «Chulucanas · estación 1» está en Chulucanas).
+    const district = e.district && plain(e.district) !== plain(e.name.replace(/ · estación \d+$/, "")) ? e.district : "";
     const note = [district, e.zone.title, e.id, e.place ? "" : "no está en el mapa"].filter(Boolean).join(" · ");
     let value, word;
     if (mode === "day") {
@@ -760,6 +777,7 @@ function setupRainMap(cfg) {
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => layoutRainMap());
   // En la computadora, la columna más corta (el mapa o la lista) acompaña el desplazamiento (comun.js).
   stickShorter(document.querySelector("#rain-body .rm-main"), document.querySelector("#rain-body .rm-side"));
+  rainZoneShapes(cfg);
 }
 
 // Tamaño de la caja del mapa (fitFrame) con el ancho de su columna: false si todavía no tiene ancho (sección oculta).
@@ -790,6 +808,7 @@ function setRainZone(id, animate = true) {
   const zone = state.rainView.cfg.zones.find((z) => z.id === id && Array.isArray(z.bbox));
   state.rainZone = zone ? id : "all";
   document.querySelectorAll("#rm-zones [data-zone]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.zone === state.rainZone)));
+  rainZoneHighlight();
   const to = zoneTarget(state.rainZone);
   const from = rmap.view;
   cancelAnimationFrame(rmap.anim);
@@ -856,7 +875,8 @@ function drawRainPoints() {
   const shown = rainEntries().filter((e) => e.place);
   const label = (t, i, set) => `<span class="lb ${t.cls}${t.fixed ? " lb-fix" : ""}" data-t="${set}${i}" aria-hidden="true">${esc(t.name)}</span>${
     t.cls === "lb-town" ? `<span class="lb lb-dot" data-td="${set}${i}" aria-hidden="true"></span>` : ""}`;
-  const towns = rmap.towns.map((t, i) => label(t, i, "f")).join("") + rmap.extra.map((t, i) => label(t, i, "x")).join("");
+  const towns = rmap.towns.map((t, i) => label(t, i, "f")).join("") + rmap.extra.map((t, i) => label(t, i, "x")).join("")
+    + (rmap.zoneLabels || []).map((z, i) => `<span class="lb lb-zone" data-z="${i}" aria-hidden="true">${esc(z.name)}</span>`).join("");
   const values = shown.filter((e) => e.value > 0).map((e) => `<span class="rv" data-v="${esc(e.code)}" aria-hidden="true">${num(e.value, 1)}</span>`).join("");
   const points = shown.map((e, i) => {
     const name = esc(rainPointName(e, mode));
@@ -925,15 +945,21 @@ function layoutRainMap(quick = false) {
     const dot = over.querySelector(`[data-td="${el.dataset.t}"]`);
     if (dot) { dot.style.visibility = ok ? "" : "hidden"; move(dot, pos.x, pos.y); }
   };
-  // Los pueblos de siempre, primero y aunque queden sobre un ícono (van encima, con un borde del color del mapa). Entre
-  // ellos se miden por la tinta de las letras (inkBox); los números los esquivan con 4 px de aire: «46,3» pegado a
-  // «Piura» se leería como la lluvia de Piura.
+  // Los pueblos de siempre, primero. Nunca encima de un ícono (D66): prueban su lado de siempre y, si choca, a la
+  // derecha, a la izquierda, arriba y abajo de su punto; si ninguno está libre, el nombre no va (en «Chulucanas», con
+  // tres estaciones juntas, tapaba los íconos). Entre ellos se miden por la tinta de las letras (inkBox); los números
+  // los esquivan con 4 px de aire: «46,3» pegado a «Piura» se leería como la lluvia de Piura.
   const inks = [];
+  const tries = (t) => [t, { ...t, dx: RM_TOWN_DX, dy: 4, k: 0 }, { ...t, dx: -RM_TOWN_DX, dy: 4, k: 1 }, { ...t, dx: 0, dy: -10, k: 0.5 }, { ...t, dx: 0, dy: 18, k: 0.5 }];
   for (const el of over.querySelectorAll(".lb-fix")) {
-    const pos = place(el, rmap.towns[Number(el.dataset.t.slice(1))]);
-    const ok = inside(pos.b) && !inks.some((o) => boxHit(inkBox(pos.b), o));
-    showLabel(el, pos, ok);
-    if (!ok) continue;
+    const t = rmap.towns[Number(el.dataset.t.slice(1))];
+    let pos = null;
+    for (const c of tries(t)) {
+      const p = place(el, c);
+      if (inside(p.b) && !inks.some((o) => boxHit(inkBox(p.b), o)) && !icons.some((o) => boxHit(inkBox(p.b), o))) { pos = p; break; }
+    }
+    showLabel(el, pos || place(el, t), !!pos);
+    if (!pos) continue;
     inks.push(inkBox(pos.b));
     names.push([pos.b[0] - 4, pos.b[1] - 4, pos.b[2] + 4, pos.b[3] + 4]);
   }
@@ -957,8 +983,25 @@ function layoutRainMap(quick = false) {
     move(w.el, boxes[i][0], boxes[i][1]);
     taken.push(boxes[i]);
   });
+  // En «Todo», el nombre de cada zona (D66) cerca de su centro, solo donde no tapa un ícono, un número ni otro rótulo.
+  for (const el of over.querySelectorAll(".lb-zone")) {
+    const z = rmap.zoneLabels[Number(el.dataset.z)];
+    let ok = false;
+    if (z && !zoomed && !searching) {
+      const [x, y] = px(z.lat, z.lon), w = el.offsetWidth;
+      for (const [dx, dy] of [[0, 0], [0, -24], [0, 24], [-40, 0], [40, 0], [0, -48], [0, 48]]) {
+        const b = [x + dx - w / 2, y + dy - 8, x + dx + w / 2, y + dy + 8];
+        if (!inside(b) || taken.some((o) => boxHit([b[0] - 4, b[1] - 4, b[2] + 4, b[3] + 4], o))) continue;
+        move(el, b[0], b[1]);
+        taken.push(b);
+        ok = true;
+        break;
+      }
+    }
+    el.style.visibility = ok ? "" : "hidden";
+  }
   // Dentro de una zona, los demás pueblos y los ríos, solo donde no tapan un ícono, un número ni otro rótulo.
-  for (const el of over.querySelectorAll(".lb:not(.lb-fix):not(.lb-dot)")) {
+  for (const el of over.querySelectorAll(".lb:not(.lb-fix):not(.lb-dot):not(.lb-zone)")) {
     const pos = place(el, rmap.extra[Number(el.dataset.t.slice(1))]);
     const ok = zoomed && inside(pos.b) && !taken.some((o) => boxHit([pos.b[0] - 4, pos.b[1] - 4, pos.b[2] + 4, pos.b[3] + 4], o));
     showLabel(el, pos, ok);
@@ -1084,6 +1127,7 @@ function renderRain(data) {
   $("rain-source").innerHTML = `${list ? rainDaySource(list.day, list.unique) : ""}
     <p class="small muted">La lluvia por hora es de las estaciones automáticas de SENAMHI, con datos provisionales. La lluvia de la sierra llega al río horas después (<a href="rio.html">cómo funciona el río</a>).</p>`;
   renderRainNet(list, cfg, geo);
+  drawRainWeek(data, cfg);
   $("rain-body").hidden = !(modes.day.ok || modes.hour.ok);
   $("rm-how").hidden = $("rain-body").hidden;
   if ($("rain-body").hidden) return;
@@ -1105,6 +1149,226 @@ function renderRain(data) {
       $("rain-body").scrollIntoView({ block: "start" });
     }
   }
+}
+
+// ---------- Zonas en el mapa (D66) ----------
+// Cada zona de rain_zones.yml con sus distritos de INEI (geo/distritos.json, el de Mi zona): en el dibujo, un relleno
+// muy tenue y su contorno; en «Todo», su nombre en versalitas donde no tape nada (layoutRainMap). La zona es el
+// contexto; la estación, el dato. Con un filtro, su zona se marca y las demás se atenúan.
+
+const RZ_GEO_URL = "geo/distritos.json";
+
+// Distritos de una zona, por nombre (rain_zones.yml no dice la provincia). El Salitral de las zonas es el de Sullana:
+// el de Morropón entra en la parte alta del Piura por código de estación.
+function zoneFeatures(zone, features) {
+  const names = new Set((zone.districts || []).map(plain));
+  return features.filter((f) => names.has(plain(f.properties.name)) && !(plain(f.properties.name) === "SALITRAL" && plain(f.properties.province) !== "SULLANA"));
+}
+
+// Tramos del contorno de unos anillos [[lon, lat], …]: los que no comparten dos de ellos (los distritos de INEI
+// comparten sus vértices: un tramo entre dos distritos de la misma zona sale dos veces).
+function zoneOutline(rings) {
+  const key = (a, b) => [a, b].map((p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`).sort().join("|");
+  const count = new Map();
+  for (const r of rings) for (let i = 1; i < r.length; i++) count.set(key(r[i - 1], r[i]), (count.get(key(r[i - 1], r[i])) || 0) + 1);
+  const edges = [];
+  for (const r of rings) for (let i = 1; i < r.length; i++) if (count.get(key(r[i - 1], r[i])) === 1) edges.push([r[i - 1], r[i]]);
+  return edges;
+}
+
+// Centro de unos anillos, pesado por su área: dónde se prueba primero el nombre de la zona. [lon, lat].
+function ringsCenter(rings) {
+  let a = 0, cx = 0, cy = 0;
+  for (const r of rings) {
+    let ra = 0, rx = 0, ry = 0;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const k = r[j][0] * r[i][1] - r[i][0] * r[j][1];
+      ra += k;
+      rx += (r[j][0] + r[i][0]) * k;
+      ry += (r[j][1] + r[i][1]) * k;
+    }
+    if (!ra) continue;
+    a += Math.abs(ra);
+    cx += (rx / (3 * ra)) * Math.abs(ra);
+    cy += (ry / (3 * ra)) * Math.abs(ra);
+  }
+  return a ? [cx / a, cy / a] : rings[0][0];
+}
+
+async function rainZoneShapes(cfg) {
+  let geo;
+  try {
+    const res = await fetch(RZ_GEO_URL);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    geo = await res.json();
+  } catch (err) {
+    console.error(err);
+    return;
+  }
+  const xy = ([lon, lat]) => toMap(lat, lon, rmap.frame).map((v) => v.toFixed(2)).join(" ");
+  rmap.zoneLabels = [];
+  const groups = cfg.zones.map((z, i) => {
+    const rings = zoneFeatures(z, geo.features || []).flatMap((f) => (f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : [f.geometry.coordinates]).map((p) => p[0]));
+    if (!rings.length) return "";
+    const [lon, lat] = Array.isArray(z.label) && z.label.length === 2 ? z.label : ringsCenter(rings);
+    rmap.zoneLabels.push({ name: z.short || z.title, lon, lat });
+    return `<g class="rz-shape rz-${i}" data-zone="${esc(z.id)}"><path class="rz-fill" d="${rings.map((r) => `M${r.map(xy).join("L")}Z`).join("")}"/>`
+      + `<path class="rz-edge" d="${zoneOutline(rings).map(([a, b]) => `M${xy(a)}L${xy(b)}`).join("")}"/></g>`;
+  }).join("");
+  const land = $("basemap").querySelector(".mb-land");
+  if (land) land.insertAdjacentHTML("afterend", `<g class="rz-shapes">${groups}</g>`);
+  rainZoneHighlight();
+  if (state.rainView) drawRainPoints();
+}
+
+function rainZoneHighlight() {
+  const id = state.rainZone || "all";
+  document.querySelectorAll("#basemap .rz-shape").forEach((g) => {
+    g.classList.toggle("on", g.dataset.zone === id);
+    g.classList.toggle("dim", id !== "all" && g.dataset.zone !== id);
+  });
+}
+
+// ---------- Últimos 7 días (D66) ----------
+// Lluvia de cada día por zona: una fila por zona y una celda por día, de 07:00 a 07:00. El número y el color son la
+// mayor lluvia entre las estaciones de la zona; la nube del mapa, la calificación más alta de SENAMHI entre ellas. De
+// data/rain_days.json (el archivo del pipeline, con la calificación y el distrito de cada estación) y, encima, la lista
+// del día de latest.json.
+
+const RW_URL = "data/rain_days.json";
+const RW_DAYS = 7;
+const RW_ORDER = ["piura-alto", "chira-alto", "ciudad-bajo-piura", "bajo-chira"];
+// Color por milímetros, con cortes redondos del observatorio (solo para el color, no una calificación): SENAMHI califica
+// solo algunas estaciones (el 10-dic, Lancones tuvo 102,9 mm sin calificación), así que el color no puede salir de ella.
+const RW_BINS = [[5, "m1"], [20, "m2"], [50, "m3"], [Infinity, "m4"]];
+// Una semana «sin lluvia relevante»: ninguna estación pasó de 1 mm en un día.
+const RW_DRY_MM = 1;
+const RW_WEEKDAY = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const rwState = { load: null, html: "" };
+
+const rwBin = (mm) => (mm > 0 ? RW_BINS.find(([max]) => mm < max)[1] : "m0");
+const rwKey = (code) => String(code).split("_").slice(0, 2).join("_");
+
+function rwShift(iso, k) {
+  const t = new Date(`${iso}T12:00:00Z`);
+  t.setUTCDate(t.getUTCDate() + k);
+  return t.toISOString().slice(0, 10);
+}
+
+// La semana: los 7 días seguidos hasta el último con dato; por día, { clave: { mm, level } }; y, por clave, el nombre y
+// el distrito de la estación. null sin ningún dato.
+function rainWeekData(archive, data) {
+  const byDate = {};
+  const places = { ...((archive && archive.places) || {}) };
+  for (const d of (archive && archive.days) || []) {
+    const day = (byDate[d.date] = {});
+    for (const [k, mm] of Object.entries(d.stations || {})) if (typeof mm === "number") day[k] = { mm, level: (d.levels || {})[k] || 0 };
+  }
+  const rd = data && data.rain_day;
+  if (rd && rd.date && Array.isArray(rd.stations)) {
+    const day = byDate[rd.date] || (byDate[rd.date] = {});
+    for (const s of rd.stations) {
+      if (typeof s.value_mm !== "number") continue;
+      const k = rwKey(s.code), c = rainClass(s), old = day[k];
+      day[k] = { mm: old ? Math.max(old.mm, s.value_mm) : s.value_mm, level: Math.max(old ? old.level : 0, c ? c.level : 0) };
+      places[k] = { name: s.name, district: s.district };
+    }
+  }
+  const last = Object.keys(byDate).sort().pop();
+  if (!last) return null;
+  return { dates: Array.from({ length: RW_DAYS }, (_, i) => rwShift(last, i - RW_DAYS + 1)), byDate, places };
+}
+
+// Por zona y día: { date, n (estaciones con dato), wet, mm (el máximo), top (su estación), topLevel, level (la
+// calificación más alta), best (su estación) }; n 0 si SENAMHI no publicó dato de ninguna.
+function rainWeekCells(week, cfg = rainZones()) {
+  const nice = nameFixer(cfg.names);
+  const label = (k) => { const n = (week.places[k] || {}).name; return !n || unnamed(n) ? "una estación sin nombre" : nice(n); };
+  return RW_ORDER.map((id) => cfg.zones.find((z) => z.id === id)).filter(Boolean).map((zone) => ({ zone, cells: week.dates.map((date) => {
+    const st = Object.entries(week.byDate[date] || {})
+      .filter(([k]) => zoneOf({ code: k, district: (week.places[k] || {}).district || "" }, cfg) === zone)
+      .map(([k, v]) => ({ k, ...v }));
+    if (!st.length) return { date, n: 0 };
+    const top = st.reduce((a, s) => (s.mm > a.mm ? s : a));
+    const wet = st.filter((s) => s.mm > 0);
+    const level = Math.max(0, ...wet.map((s) => s.level));
+    const best = level ? wet.filter((s) => s.level === level).sort((a, b) => b.mm - a.mm)[0] : null;
+    return { date, n: st.length, wet: wet.length, mm: top.mm, top: label(top.k), topLevel: top.mm > 0 ? top.level : 0, level, best: best ? label(best.k) : "" };
+  }) }));
+}
+
+const rwWhen = (iso) => `${RW_WEEKDAY[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${dateLabel(iso)}`;
+const rwClassWord = (level) => RAIN_CLASSES[level].label.replace(/^Día /, "").toLowerCase();
+
+// Lo que dice una celda con el mouse o el teclado. Texto plano.
+function rainWeekTip(zone, c) {
+  const z = `${zone.short || zone.title} · ${rwWhen(c.date)}`;
+  if (!c.n) return `${z}: SENAMHI no publicó dato de sus estaciones.`;
+  const of = c.n === 1 ? "su estación" : `sus ${c.n} estaciones`;
+  if (!(c.mm > 0)) return `${z}: no llovió en ${of}.`;
+  return `${z}: máximo ${num(c.mm, 1)} mm en ${c.top}; llovió en ${c.wet} de ${c.n === 1 ? "1 estación" : `${c.n} estaciones`}.`
+    + (c.level ? ` Calificación más alta de SENAMHI: ${rwClassWord(c.level)} (${c.best}).` : " Ninguna con calificación de SENAMHI.");
+}
+
+// La sección: la línea de lo más fuerte de la semana, la tabla, las leyendas y la nota; con una semana seca, una línea y
+// la tabla plegada. HTML.
+function rainWeekHtml(rows) {
+  const dates = rows[0].cells.map((c) => c.date);
+  const day = (iso) => new Date(`${iso}T12:00:00Z`);
+  const head = dates.map((d) => `<th scope="col"><span>${RW_WEEKDAY[day(d).getUTCDay()]}</span>${day(d).getUTCDate()}</th>`).join("");
+  const body = rows.map(({ zone, cells }) => `<tr><th scope="row">${esc(zone.short || zone.title)}</th>${cells.map((c) => {
+    const tip = esc(rainWeekTip(zone, c));
+    if (!c.n) return `<td class="c nd" tabindex="0" data-tip="${tip}"><span aria-hidden="true">–</span><span class="sr-only">sin dato</span></td>`;
+    const cloud = c.level ? `${rainIcon(`rc${c.level}`, "rw-ri")}<span class="sr-only">, ${rwClassWord(c.level)} en alguna estación</span>` : "";
+    return `<td class="c ${rwBin(c.mm)}" tabindex="0" data-tip="${tip}"><span>${c.mm > 0 ? num(c.mm, 1) : "0"}</span>${cloud}</td>`;
+  }).join("")}</tr>`).join("");
+  const table = `<div class="rw-wrap"><table class="rw-table"><caption class="sr-only">Lluvia de cada día por zona, de 07:00 a 07:00: la mayor lluvia entre sus estaciones, en milímetros, y la calificación más alta de SENAMHI entre ellas</caption>`
+    + `<thead><tr><th scope="col"><span class="sr-only">Zona</span></th>${head}</tr></thead><tbody>${body}</tbody></table><div class="rw-tt" id="rw-tt" role="tooltip" hidden></div></div>`
+    + `<ul class="rw-key" aria-label="Leyenda: milímetros"><li><i class="m0"></i>0 mm</li><li><i class="m1"></i>Menos de 5</li><li><i class="m2"></i>5 a 20</li><li><i class="m3"></i>20 a 50</li><li><i class="m4"></i>50 o más</li><li><i class="nd"></i>Sin dato</li></ul>`
+    + `<ul class="rw-key" aria-label="Leyenda: calificación de SENAMHI">${[1, 2, 3].map((l) => `<li>${rainIcon(`rc${l}`, "rw-ri-k")}${capitalize(rwClassWord(l))}</li>`).join("")}<li class="muted">en alguna estación de la zona, según SENAMHI</li></ul>`
+    + `<p class="bp-small rw-note">Lluvia de cada día, de 07:00 a 07:00, por zona: el número y el color son la mayor lluvia entre sus estaciones (mm); la nube, la calificación más alta de SENAMHI entre ellas, que compara cada estación con su propia historia (no califica todas). La lluvia de la sierra llega al río horas después (<a href="rio.html">cómo funciona el río</a>).</p>`;
+  const all = rows.flatMap(({ zone, cells }) => cells.filter((c) => c.n).map((c) => ({ ...c, zone })));
+  if (!all.length) return `<p class="muted">SENAMHI no publicó la lluvia diaria de estos días.</p>`;
+  const peak = all.filter((c) => c.mm > 0).sort((a, b) => b.mm - a.mm)[0];
+  if (!peak || peak.mm < RW_DRY_MM) {
+    return `<p class="rw-dry">Sin lluvia relevante en los últimos 7 días en las ${rows.length === 4 ? "cuatro" : rows.length} zonas: ninguna estación pasó de ${RW_DRY_MM} mm en un día.</p>`
+      + `<details class="rw-more"><summary>Ver el detalle por día<svg class="i s" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>${table}</details>`;
+  }
+  const lead = `Lo más fuerte de la semana: ${num(peak.mm, 1)} mm el ${dateLabel(peak.date)} en ${peak.top} (${peak.zone.short || peak.zone.title}${peak.topLevel ? `, ${RAIN_CLASSES[peak.topLevel].label.toLowerCase()} para esa estación según SENAMHI` : ""}).`;
+  return `<p class="rw-lead">${esc(lead)}</p>${table}`;
+}
+
+// La ficha de una celda, debajo de ella y dentro de la sección; null la oculta.
+function rainWeekTipShow(cell) {
+  const tt = $("rw-tt");
+  if (!tt) return;
+  document.querySelectorAll("#rain-week td[aria-describedby]").forEach((td) => td.removeAttribute("aria-describedby"));
+  if (!cell) { tt.hidden = true; return; }
+  tt.textContent = cell.dataset.tip;
+  tt.hidden = false;
+  cell.setAttribute("aria-describedby", "rw-tt");
+  const wrap = tt.parentElement, w = tt.offsetWidth;
+  const r = cell.getBoundingClientRect(), box = wrap.getBoundingClientRect();
+  const left = r.left - box.left + wrap.scrollLeft + r.width / 2 - w / 2;
+  tt.style.left = `${Math.max(wrap.scrollLeft, Math.min(wrap.scrollLeft + box.width - w, left))}px`;
+  tt.style.top = `${r.bottom - box.top + 6}px`;
+}
+
+async function drawRainWeek(data, cfg) {
+  if (!rwState.load) {
+    rwState.load = fetch(RW_URL, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const sec = $("rain-week");
+    sec.addEventListener("pointerover", (e) => rainWeekTipShow(e.target.closest("td.c")));
+    sec.addEventListener("focusin", (e) => rainWeekTipShow(e.target.closest("td.c")));
+    sec.addEventListener("pointerleave", () => rainWeekTipShow(null));
+    sec.addEventListener("focusout", (e) => { if (!sec.contains(e.relatedTarget)) rainWeekTipShow(null); });
+  }
+  const week = rainWeekData(await rwState.load, data);
+  const rows = week ? rainWeekCells(week, cfg) : [];
+  $("rain-week").hidden = !rows.length;
+  if (!rows.length) return;
+  const html = rainWeekHtml(rows);
+  if (rwState.html !== html) $("rw-body").innerHTML = rwState.html = html;
 }
 
 // ---------- Carga ----------

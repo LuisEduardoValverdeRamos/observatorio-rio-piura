@@ -169,10 +169,11 @@ def test_menu_has_two_groups_and_the_footer_keeps_the_rest(tmp_path):
     out = build(tmp_path / "sitio")
     page = (out / "glosario.html").read_text(encoding="utf-8")
     menu = re.search(r'<nav class="service-nav".*?</nav>', page, re.S).group(0)
-    # «Ahora» (con Mi zona después de Quebradas, D64) y «Para entender»; «Qué hacer» es el botón de la barra; Glosario y
-    # Estado van en el pie.
+    # «Ahora» en el orden de D66 (Mapa, Lluvia, Quebradas, Mi zona, Bajo Piura…) y «Para entender»; «Qué hacer» y «Mi
+    # zona» son también botones de la barra; Glosario y Estado van en el pie.
     hrefs = re.findall(r'<a href="([^"]+)"', menu)
-    assert hrefs == ["./", "bajo-piura.html", "lluvia.html", "quebradas.html", "mi-zona.html", "avisos.html", "rios.html", "rio.html", "impactos.html", "acerca.html"]
+    assert hrefs == ["./", "lluvia.html", "quebradas.html", "mi-zona.html", "bajo-piura.html", "avisos.html", "rios.html", "rio.html", "impactos.html", "acerca.html"]
+    assert re.search(r'<a class="btn mz-go" href="mi-zona.html">.*?Mi zona</span></a>', page)
     assert 'aria-labelledby="menu-ahora"' in menu and 'aria-labelledby="menu-entender"' in menu and "data-theme-toggle" in menu
     foot = re.search(r"<footer>.*?</footer>", page, re.S).group(0)
     assert 'href="glosario.html"' in foot and 'href="estado.html"' in foot and 'href="que-hacer.html"' in foot

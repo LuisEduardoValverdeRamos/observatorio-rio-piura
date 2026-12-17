@@ -12,7 +12,7 @@
 <div class="wrap">
   <nav class="breadcrumb" aria-label="Ruta"><a href="./">Mapa</a> <span aria-hidden="true">›</span> Lluvia</nav>
 </div>
-<main id="contenido">
+<main id="contenido" class="rain">
   <section class="band band-top">
     <div class="wrap">
       <!-- Cabecera común (D60): el veredicto con el patrón de Bajo Piura y, debajo, los avisos. -->
@@ -23,6 +23,12 @@
         <p class="page-verdict" id="rain-verdict" hidden></p>
         <div class="page-notes" id="rain-notice"></div>
       </header>
+      <!-- Los últimos 7 días por zona (D66): de lo que pasó en la semana al mapa de ayer y la última hora. Lo llena
+           lluvia.js con data/rain_days.json; sin datos queda oculto. -->
+      <section class="rweek" id="rain-week" aria-labelledby="h-rweek" hidden>
+        <h2 id="h-rweek">Últimos 7 días</h2>
+        <div id="rw-body"></div>
+      </section>
       <!-- El mapa de lluvia con su lista, «Por zona» y, plegados al final, cómo se lee y dónde se mide (D60). Los llena
            lluvia.js; sin JavaScript quedan ocultos y vale el aviso de arriba. -->
       <section class="rmap" id="rain-body" aria-labelledby="h-rmap" hidden>

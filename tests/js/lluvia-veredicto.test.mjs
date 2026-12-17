@@ -53,13 +53,19 @@ const SECO = {
 const AVISO = { title: "PRECIPITACIONES EN LA COSTA Y SIERRA NORTE", level: "Extrema", level_code: 4, status: "Vigente",
   start: "martes, 8 de diciembre de 2026 a las 00:00 horas", end: "jueves, 17 de diciembre de 2026 a las 23:59 horas", points: ["Bajo Piura (Catacaos)"] };
 
-const veredicto = (c, data) => c.with({ data, CFG }, "rainVerdict(data, rainDayList(data), CFG)");
+const html = (c, data) => c.with({ data, CFG }, "rainVerdict(data, rainDayList(data), CFG)");
+// El texto, sin las etiquetas de las tres líneas (D66): el mismo de antes.
+const veredicto = (c, data) => html(c, data).replace(/<[^>]+>/g, "");
 
 test("veredicto con lluvia: la última hora con la regla de 3 horas, el día anterior con su calificación y la ciudad", () => {
   const v = veredicto(cargarLluvia(), LLUEVE);
   // Chalaco (07:00) no cuenta: tiene más de 3 horas.
   assert.equal(v, `Ahora: lluvia moderada, 2,1${NB}mm en la última hora en Huarmaca, a las 16:00; llovió en 2 de las 3 estaciones con dato reciente. `
     + `Ayer: máximo 28,9${NB}mm en Chulucanas, un día extremadamente lluvioso para esa estación según SENAMHI; en la ciudad y el Bajo Piura, hasta 6,2${NB}mm en Miraflores (Castilla).`);
+  // En tres líneas (D66): «Ahora:» y «Ayer:» en negrita, cada una en su línea.
+  const h = html(cargarLluvia(), LLUEVE);
+  assert.equal((h.match(/<span class="rv-line">/g) || []).length, 2);
+  assert.ok(h.startsWith('<span class="rv-line"><b>Ahora:</b> lluvia moderada') && h.includes('<span class="rv-line"><b>Ayer:</b> máximo'), h);
 });
 
 test("veredicto sin lluvia: lo dice con la hora de los datos y sin calificación", () => {
@@ -70,7 +76,8 @@ test("veredicto sin lluvia: lo dice con la hora de los datos y sin calificación
 
 test("veredicto con el aviso de lluvias que rige (nivel fuerte o más, para el Piura), en negrita", () => {
   const v = veredicto(cargarLluvia(), { ...SECO, weather_warnings: [AVISO] });
-  assert.match(v, /<strong>Rige un aviso de lluvias de SENAMHI de nivel extremo hasta el 17 dic\.<\/strong>$/);
+  assert.match(html(cargarLluvia(), { ...SECO, weather_warnings: [AVISO] }), /<strong class="rv-line">Rige un aviso de lluvias de SENAMHI de nivel extremo hasta el 17 dic\.<\/strong>$/);
+  assert.match(v, /Rige un aviso de lluvias de SENAMHI de nivel extremo hasta el 17 dic\.$/);
   // Uno próximo, uno moderado o uno solo para el Bajo Chira no van en el veredicto.
   for (const w of [{ ...AVISO, status: "Próximo" }, { ...AVISO, level: "Moderada", level_code: 2 }, { ...AVISO, points: ["Bajo Chira (Sullana)"] }]) {
     assert.doesNotMatch(veredicto(cargarLluvia(), { ...SECO, weather_warnings: [w] }), /Rige/);
