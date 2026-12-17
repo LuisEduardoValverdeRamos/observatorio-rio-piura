@@ -1,9 +1,9 @@
 # Fichas de los pueblos del esquema del Bajo Piura (site/bajo-piura.html): qué pasó en cada uno en 2017 y 2023.
 #
-# Solo hechos que ya están en impacts.yml (zona bajo-piura), con la misma fuente: cada hecho lleva el año, el texto de
+# Solo hechos que ya están en data/impactos.json (zona bajo-piura), con la misma fuente: cada hecho lleva el año, el texto de
 # la ficha, el nombre corto de la fuente que se muestra (source), la etiqueta y el enlace de esa fuente tal como están
-# en impacts.yml (label, url) y los trozos del texto de esa fila de impacts.yml que lo sostienen (evidence).
-# tests/test_bajo_pueblos.py comprueba que cada hecho tenga en impacts.yml una fila del mismo año, con esa fuente y con
+# en data/impactos.json (label, url) y los trozos del texto de esa fila de data/impactos.json que lo sostienen (evidence).
+# tests/test_bajo_pueblos.py comprueba que cada hecho tenga en data/impactos.json una fila del mismo año, con esa fuente y con
 # esos trozos. build_site.py inserta este archivo en bajo-piura.html como JSON (sin otra descarga).
 #
 # name: el nombre del pueblo como va en el mapa (data-name de site/_inc/mapa-bajo.svg, de analysis/mapa/build_map.py).

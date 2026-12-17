@@ -311,7 +311,7 @@ function renderBajoMap(data) {
 }
 
 // Fichas de los pueblos del esquema: qué pasó en 2017 y 2023, con su fuente. Los hechos vienen de
-// pipeline/config/bajo_pueblos.yml (hechos de impacts.yml), que build_site.py inserta en la página (#bajo-pueblos).
+// pipeline/config/bajo_pueblos.yml (hechos de data/impactos.json), que build_site.py inserta en la página (#bajo-pueblos).
 // Un pueblo sin hecho en el archivo pide que escriba quien sepa, con el enlace de «Escribir al autor» del pie
 // (cfg.write, que build_site.py toma de site/_inc/footer.html).
 function townHtml(name, cfg) {

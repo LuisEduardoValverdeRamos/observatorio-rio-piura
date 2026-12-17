@@ -3,21 +3,35 @@
 <head>
 <meta charset="utf-8">
 <title>Qué pasó en cada zona · Observatorio Río Piura</title>
-<meta name="description" content="Qué pasó en el Bajo Piura, la ciudad de Piura, Tambogrande y el Bajo Chira en crecidas anteriores, con el caudal y la fuente de cada dato, y cuánta agua aguanta el cauce.">
+<meta name="description" content="Qué pasó en el Bajo Piura, la ciudad de Piura, Tambogrande y el Bajo Chira en crecidas anteriores, con el caudal y la fuente de cada dato, junto a los umbrales de SENAMHI y al caudal de hoy.">
 <!--@include head.html-->
 </head>
 <body class="page inner">
 <!--@include header.html-->
-<div class="wrap">
+<div class="wrap imp-crumb">
   <nav class="breadcrumb" aria-label="Ruta"><a href="./">Mapa</a> <span aria-hidden="true">›</span> Qué pasó en cada zona</nav>
 </div>
+<!-- D70: una zona a la vez, con pestañas (impactos.js); sin JavaScript, las cuatro una debajo de la otra. Cada zona es
+     un expediente armado con data/impactos.json en build_site.py. -->
 <main class="wrap imp" id="contenido">
   <h1>Qué pasó en cada zona</h1>
-  <nav class="toc" id="indice" aria-label="Zonas de esta página"><!--IMPACT_INDEX--></nav>
-  <div class="banner banner-note"><strong>Borrador en revisión.</strong> Son referencias: el mismo caudal no siempre causa el mismo daño, porque el cauce, las defensas y los drenes cambian de un año a otro. Cada fila dice dónde se midió su caudal, que no siempre es la estación de hoy.</div>
-  <p class="small muted">Cada tabla ordena de mayor a menor caudal lo que pasó en años anteriores y los umbrales de SENAMHI. Con los datos de la última hora se agrega el caudal de hoy, con su estado.</p>
-  <div id="areas"><!--IMPACT_AREAS--></div>
-  <p class="small muted">Los umbrales son los oficiales de SENAMHI. Lo que pasó cada año viene de informes de INDECI, PECHP, CAF, ANA, UDEP y de la prensa, como indica cada fila. Nada de esta página es pronóstico. <a href="https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura/blob/main/docs/impactos-historicos.md">Detalle y vacíos de información</a>.</p>
+  <p class="lead">Lo que ocurrió en crecidas anteriores, ordenado por caudal, junto a los umbrales de SENAMHI y al caudal de hoy.</p>
+  <nav class="imp-tabs" aria-label="Zonas"><!--IMPACT_TABS--></nav>
+  <!--IMPACT_AREAS-->
+
+  <div class="imp-howto">
+    <p><b>Cómo leer esta página.</b> Borrador en revisión. Son referencias: el mismo caudal no siempre causa el mismo daño, porque el cauce, las defensas y los drenes cambian de un año a otro. Cada fila dice dónde se midió su caudal, que no siempre es la estación de hoy.</p>
+    <p>Los umbrales son los oficiales de SENAMHI. Lo que pasó cada año viene de informes de INDECI, PECHP, CAF, ANA, UDEP y de la prensa, como indica cada fila. Nada de esta página es pronóstico. <a href="https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura/blob/main/docs/impactos-historicos.md">Detalle y vacíos de información</a>.</p>
+  </div>
+
+  <h2 class="imp-tail">Datos abiertos</h2>
+  <div class="imp-download">
+    <p>Tabla de impactos por zona<span>Todas las filas, con caudal, fecha, lugar de medición y fuente</span></p>
+    <a href="data/impactos.csv" download>Descargar CSV</a>
+  </div>
+
+  <h2 class="imp-tail">Siga explorando</h2>
+  <p class="imp-more"><a href="bajo-piura.html">Bajo Piura ahora</a><a href="rio.html">Cómo funciona el río</a><a href="mi-zona.html">Mi zona</a><a href="acerca.html">Acerca</a></p>
 </main>
 <!--@include footer.html-->
 <script src="js/comun.js" defer></script>

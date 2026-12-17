@@ -18,9 +18,12 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(_root))
 
 import argparse
+import csv
 import hashlib
 import html
+import io
 import json
+import math
 import re
 import shutil
 import unicodedata
@@ -32,7 +35,7 @@ import yaml
 from pipeline import fmt
 from pipeline.bulletin.text import headlines
 from pipeline.models import PlacesConfig
-from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, LATEST_PATH, PUBLIC_URL, REPO_URL, ROOT, load_config
+from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, IMPACTS_PATH, LATEST_PATH, PUBLIC_URL, REPO_URL, ROOT, load_config
 from pipeline.sources import reportes
 
 PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "rio-corredor.png", "status.json", "runs.json", "rain_days.json", "schema.md", "avisos", "history", "pechp", "reportes"]
@@ -215,7 +218,7 @@ def author_url() -> str:
 
 
 def write_lower_piura_towns(out: Path) -> None:
-    """Las fichas de los pueblos del esquema del Bajo Piura (bajo_pueblos.yml: hechos de 2017 y 2023 de impacts.yml,
+    """Las fichas de los pueblos del esquema del Bajo Piura (bajo_pueblos.yml: hechos de 2017 y 2023 de data/impactos.json,
     con su fuente) van dentro de bajo-piura.html: la página no pide otro archivo. Solo lo que muestra la ficha. Los
     pueblos sin hecho llevan el enlace de «Escribir al autor» del pie (write) con el texto de ask."""
     doc = yaml.safe_load((CONFIG_DIR / "bajo_pueblos.yml").read_text(encoding="utf-8")) or {}
@@ -354,9 +357,13 @@ def write_places(out: Path) -> None:
 # ---------- Qué pasó en cada zona (impactos.html) ----------
 NBSP = "\u00a0"
 THOUSANDS = re.compile(r"(?<![\d,.])(\d{1,3})((?: \d{3})+)(?!\d)")
-KIND_LABEL = {"record": "MÁXIMO REGISTRADO", "impact": "QUÉ PASÓ", "nodamage": "SIN DESBORDE", "reference": "REFERENCIA"}
-CONFIDENCE = {"documented": "documentado", "press": "versión de prensa", "testimony": "testimonio o crónica", "estimate": "estimación"}
-THRESHOLD_ROWS = [("red", "UMBRAL ROJO", "s-r", "octagon-alert"), ("orange", "UMBRAL NARANJA", "s-o", "triangle-alert"), ("yellow", "UMBRAL AMARILLO", "s-a", "circle-alert")]
+CONFIDENCE = {"documentado": "documentado", "prensa": "versión de prensa", "testimonio": "testimonio o crónica", "estimacion": "estimación"}
+# Umbrales de SENAMHI: clave de latest.json, nombre, letra del color y su ícono (D51: el color nunca va solo).
+THRESHOLDS = [("red", "rojo", "r", "octagon-alert"), ("orange", "naranja", "o", "triangle-alert"), ("yellow", "amarillo", "a", "circle-alert")]
+# Resultados que no son daño: la etiqueta va en gris.
+QUIET_RESULTS = {"Sin desborde", "Referencia"}
+CSV_FIELDS = ["zona", "zona_id", "estacion_referencia", "caudal_m3s", "caudal_aproximado", "anio", "fecha", "resultado", "calidad_cifra",
+              "resumen", "relato", "cifras", "donde_se_midio", "confianza", "fuentes", "ancla"]
 SENAMHI_SERIES = re.compile(r"^https://servicios\.senamhi\.gob\.pe/api/hydrology/stations/(\w+)/hydrogram\?.*\bdate=(\d{4})-(\d{2})")
 
 
@@ -399,28 +406,163 @@ def impact_sources(sources: list[dict], absolute: bool) -> list[dict]:
     return result
 
 
-def impact_row(r: dict) -> str:
+def load_impacts() -> dict:
+    """data/impactos.json: lo que pasó en cada zona (D70). Esquema en data/schema.md."""
+    return json.loads(IMPACTS_PATH.read_text(encoding="utf-8"))
+
+
+def row_anchor(zone: dict, row: dict) -> str:
+    """Ancla de una fila: #zona-caudal-año («bajo-piura-3468-2017»)."""
+    return f"{zone['id']}-{round(row['caudal'])}-{row['anio']}"
+
+
+def impact_row(zone: dict, r: dict) -> str:
+    """Una fila de la escala: un <details> cerrado. Arriba, el caudal con su calidad, el año, el resultado y el resumen;
+    al abrir, el relato, las cifras, dónde se midió y las fuentes."""
     esc = lambda t: html.escape(hard_spaces(str(t)), quote=True)
-    kind = "MÁXIMO ESTIMADO" if r.get("kind") == "record" and r.get("estimated") else KIND_LABEL.get(r.get("kind"), "QUÉ PASÓ")
-    link = lambda s: f'<a href="{esc(s["url"]) if re.match(r"(?i)^(https:|data/)", str(s.get("url") or "")) else "#"}" rel="noopener">{esc(s["label"])}</a>' if s.get("url") else esc(s["label"])
-    sources = "; ".join(link(s) for s in impact_sources(r.get("sources"), absolute=False))
-    flow = ("~" if r.get("flow_approx") else "") + fmt.num(r["flow"])
+    link = lambda s: f'<a href="{esc(s["url"]) if re.match(r"(?i)^(https:|data/)", str(s.get("url") or "")) else "#"}" rel="noopener">{esc(s["texto"])}</a>' if s.get("url") else esc(s["texto"])
+    sources = " · ".join(link(s) for s in impact_sources(r.get("fuentes"), absolute=False))
+    flow = ("~" if r.get("caudal_aprox") else "") + fmt.num(r["caudal"])
+    result = r.get("resultado") or ""
+    tag = f'<span class="imp-tag{" quiet" if result in QUIET_RESULTS else ""}">{esc(result)}</span>' if result else '<span class="imp-tag none"></span>'
+    facts = "".join(f'<div><b>{esc(c["numero"])}</b><span>{esc(c["etiqueta"])}</span></div>' for c in r.get("cifras") or [])
+    when = f'{esc(r["anio"])}<small>{esc(r["fecha"])}</small>' if r.get("fecha") else esc(r["anio"])
     return (
-        f'<tr data-flow="{r["flow"]}"><td class="r num flow">{flow}<span class="m-unit">{NBSP}m³/s</span></td><td>'
-        f'<p class="imp-head"><span class="chip s-x">{kind}</span> <strong>{esc(r["year"])}</strong></p>'
-        f'<p>{esc(r["text"])}</p>'
-        f'<details class="src"><summary><span>Fuente y detalle</span></summary><p class="small">Medición: {esc(r["reference"])}.</p>'
-        f'<p class="small">Fuente: {sources}. Confianza: {CONFIDENCE.get(r.get("confidence"), esc(r.get("confidence", "")))}.</p></details>'
-        "</td></tr>"
+        f'<details class="imp-row" id="{esc(row_anchor(zone, r))}" data-flow="{r["caudal"]}"><summary>'
+        f'<span class="q">{flow}<span class="sr-only">{NBSP}m³/s,</span><small>{esc(r.get("calidad_cifra") or "")}</small></span>'
+        f'<span class="y">{when}</span>{tag}<span class="s">{esc(r.get("resumen") or "")}</span>'
+        '<svg class="i chev" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>'
+        f'<div class="imp-open"><p>{esc(r["relato"])}</p>'
+        + (f'<div class="imp-facts">{facts}</div>' if facts else "")
+        + f'<p class="imp-meta"><b>Dónde se midió:</b> {esc(r["donde_se_midio"])}.</p>'
+        f'<p class="imp-meta"><b>Fuentes:</b> {sources}. Confianza: {CONFIDENCE.get(r.get("confianza"), esc(r.get("confianza", "")))}.</p>'
+        "</div></details>"
     )
 
 
-def threshold_row(flow: float, label: str, cls: str, icon: str, station: str) -> str:
+def threshold_row(flow: float, level: str, letter: str, icon: str, station: str) -> str:
+    """Umbral de SENAMHI: una banda delgada entre las filas, con su número, su nombre y su ícono."""
     return (
-        f'<tr class="th-row" data-flow="{flow}"><td class="r num flow"><strong>{fmt.num(flow)}</strong><span class="m-unit">{NBSP}m³/s</span></td>'
-        f'<td><span class="chip {cls}"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-{icon}"/></svg>{label}</span> '
-        f'<span class="small muted">SENAMHI, {html.escape(station)}</span></td></tr>'
+        f'<div class="imp-thr imp-thr-{letter}" data-flow="{flow}"><span class="q">{fmt.num(flow)}</span>'
+        f'<span><svg class="i" aria-hidden="true" focusable="false"><use href="#i-{icon}"/></svg><b>Umbral {level}</b> de SENAMHI en {html.escape(station)}</span></div>'
     )
+
+
+def scale_max(values: list[float]) -> float:
+    """Fin del eje de la franja: el mayor caudal de la zona y un poco de aire, redondeado a la centena."""
+    return math.ceil(max(values) * 1.04 / 100) * 100
+
+
+def scale_svg(zone: dict, th: dict, station: str, mobile: bool) -> str:
+    """Franja de escala (D70): eje lineal de 0 al mayor caudal de la zona; bandas normal, amarillo, naranja y rojo con el
+    número de cada umbral (y su nombre en la computadora); una marca por fila con su año, en el nivel más bajo donde
+    su rótulo no pisa a otro. El caudal de hoy lo marca impactos.js con data-x0, data-x1, data-max y data-hoy-y. En el
+    celular, solo años y números."""
+    rows = zone["filas"]
+    ths = [(k, level, letter) for k, level, letter, _ in reversed(THRESHOLDS) if th.get(k) is not None]
+    top = scale_max([r["caudal"] for r in rows] + [th[k] for k, _, _ in ths])
+    if mobile:
+        width, x0, x1, band, levels, fs, cw, num_y = 360, 8, 352, 54, [42, 28, 14], 11, 6.4, 80
+    else:
+        width, x0, x1, band, levels, fs, cw, num_y = 820, 10, 810, 66, [48, 32, 16], 12, 7.0, 94
+    x = lambda v: round(x0 + v / top * (x1 - x0), 1)
+    parts = []
+    # Bandas: de 0 al primer umbral, normal; luego cada umbral hasta el siguiente o el final.
+    edges = [0] + [th[k] for k, _, _ in ths] + [top]
+    names = ["n"] + [letter for _, _, letter in ths]
+    for a, b, letter in zip(edges, edges[1:], names):
+        parts.append(f'<rect class="sc-b sc-{letter}" x="{x(a)}" y="{band}" width="{round(x(b) - x(a), 1)}" height="12"/>')
+    # Números de los umbrales; si dos se tocan (en el celular), el segundo baja un renglón.
+    rows_used, last_end = 1, -99
+    for k, level, _ in ths:
+        label = fmt.num(th[k])
+        w = len(label) * cw * 0.9
+        y = num_y if x(th[k]) - w / 2 > last_end + 6 else num_y + fs + 3
+        rows_used = max(rows_used, 1 if y == num_y else 2)
+        last_end = x(th[k]) + w / 2 if y == num_y else last_end
+        parts.append(f'<text class="sc-th" x="{x(th[k])}" y="{y}">{label}</text>')
+        if not mobile:
+            parts.append(f'<text class="sc-th sc-th-n" x="{x(th[k])}" y="{num_y + 14}">{level}</text>')
+    # Marcas: cada rótulo al lado de su punto (a la derecha o, si no cabe, a la izquierda), en el nivel más bajo donde
+    # no pisa otro rótulo ni el palo de una marca que sube más alto. Se repite hasta que nada cambia.
+    years = [r["anio"] for r in rows]
+    items = []
+    for r in sorted(rows, key=lambda r: r["caudal"]):
+        label = r["anio"] + (f" · {r['fecha']}" if not mobile and years.count(r["anio"]) > 1 and r.get("fecha") else "")
+        items.append({"x": x(r["caudal"]), "label": label, "w": len(label) * cw, "level": 0, "right": True})
+
+    def box(it: dict, right: bool) -> tuple[float, float]:
+        return (it["x"] + 6, it["x"] + 7 + it["w"]) if right else (it["x"] - 7 - it["w"], it["x"] - 6)
+
+    def free(it: dict, level: int, right: bool) -> bool:
+        a, b = box(it, right)
+        if b > x1 + 6 or a < 2:
+            return False
+        for o in items:
+            if o is it:
+                continue
+            oa, ob = box(o, o["right"])
+            if o["level"] == level and not (b + 8 < oa or a - 8 > ob):
+                return False
+            if o["level"] >= level and a - 8 <= o["x"] <= b + 8:
+                return False
+        return True
+
+    for _ in range(8):
+        changed = False
+        for it in items:
+            fallback = (len(levels) - 1, it["x"] + 7 + it["w"] <= x1 + 6)
+            choice = next(((lv, right) for lv in range(len(levels)) for right in (True, False) if free(it, lv, right)), fallback)
+            if choice != (it["level"], it["right"]):
+                it["level"], it["right"] = choice
+                changed = True
+        if not changed:
+            break
+    marks = []
+    for it in items:
+        cx, y = it["x"], levels[it["level"]]
+        anchor = "" if it["right"] else ' text-anchor="end"'
+        marks.append(
+            f'<line class="sc-stem" x1="{cx}" y1="{band}" x2="{cx}" y2="{y}"/><circle class="sc-dot" cx="{cx}" cy="{y}" r="3.5"/>'
+            f'<text class="sc-ev" x="{round(cx + 7 if it["right"] else cx - 7, 1)}" y="{y + 4}"{anchor}>{html.escape(it["label"])}</text>'
+        )
+    hoy_y = num_y + (14 if not mobile else (fs + 3) * (rows_used - 1)) + fs + 8
+    height = hoy_y + 4
+    th_text = ", ".join(f"{level} {fmt.num(th[k])}" for k, level, _ in ths)
+    ev_text = "; ".join(f"{r['anio']}, {fmt.num(r['caudal'])}" for r in rows)
+    aria = f"Escala de caudal en m³/s, de 0 a {fmt.num(top)}. Umbrales de SENAMHI en {station}: {th_text}. Crecidas: {ev_text}."
+    return (
+        f'<svg class="imp-scale imp-scale-{"m" if mobile else "d"}" viewBox="0 0 {width} {height}" role="img" aria-label="{html.escape(aria, quote=True)}" '
+        f'data-x0="{x0}" data-x1="{x1}" data-max="{top}" data-band="{band}" data-hoy-y="{hoy_y}">'
+        + "".join(parts) + "".join(marks) + "</svg>"
+    )
+
+
+def zone_live_link(zone: dict, station: str) -> str:
+    """La página viva de la zona: Bajo Piura tiene la suya; las demás, la ficha de su estación en el mapa."""
+    if zone["id"] == "bajo-piura":
+        return '<a href="bajo-piura.html">Bajo Piura ahora</a>'
+    return f'<a href="./#estacion={html.escape(zone["estacion_referencia"])}">{html.escape(station)} ahora</a>'
+
+
+def impacts_csv(impacts: dict) -> str:
+    """La tabla completa, una fila por hecho, para «Datos abiertos»."""
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=CSV_FIELDS, lineterminator="\n")
+    w.writeheader()
+    for zone in impacts["zonas"]:
+        for r in zone["filas"]:
+            w.writerow({
+                "zona": zone["nombre"], "zona_id": zone["id"], "estacion_referencia": zone["estacion_referencia"],
+                "caudal_m3s": r["caudal"], "caudal_aproximado": "sí" if r.get("caudal_aprox") else "no", "anio": r["anio"],
+                "fecha": r.get("fecha", ""), "resultado": r.get("resultado", ""), "calidad_cifra": r.get("calidad_cifra", ""),
+                "resumen": r.get("resumen", ""), "relato": r["relato"],
+                "cifras": "; ".join(f"{c['numero']} {c['etiqueta']}" for c in r.get("cifras") or []),
+                "donde_se_midio": r["donde_se_midio"], "confianza": CONFIDENCE.get(r.get("confianza"), r.get("confianza", "")),
+                "fuentes": "; ".join(f"{s['texto']} ({s['url']})" if s.get("url") else s["texto"] for s in impact_sources(r.get("fuentes"), absolute=True)),
+                "ancla": f"impactos.html#{row_anchor(zone, r)}",
+            })
+    return buf.getvalue()
 
 
 def read_latest() -> dict:
@@ -431,9 +573,9 @@ def read_latest() -> dict:
 
 
 def write_impacts(out: Path) -> None:
-    """«Qué pasó en cada zona» se escribe en el armado con impacts.yml y los umbrales de latest.json: se lee sin
-    JavaScript y si falla la descarga. impactos.js solo agrega la fila del caudal de hoy."""
-    impacts = yaml.safe_load((CONFIG_DIR / "impacts.yml").read_text(encoding="utf-8")) or {}
+    """«Qué pasó en cada zona» (D70) se escribe en el armado con data/impactos.json y los umbrales de latest.json: se lee
+    sin JavaScript, con las cuatro zonas una debajo de la otra. impactos.js las vuelve pestañas y agrega lo de hoy."""
+    impacts = load_impacts()
     latest = read_latest()
     stations = {s["code"]: s for s in latest.get("stations") or []}
     backup = {s.code: s for s in load_config().stations}
@@ -446,31 +588,38 @@ def write_impacts(out: Path) -> None:
         cfg = backup.get(code)
         return cfg.thresholds.model_dump() if cfg and cfg.thresholds else {}
 
-    index, areas = [], []
-    for area in impacts.get("areas") or []:
-        code = area["station_code"]
+    tabs, zones = [], []
+    author = author_url()
+    for zone in impacts["zonas"]:
+        code = zone["estacion_referencia"]
         name = (stations.get(code) or {}).get("name") or (backup[code].name if code in backup else code)
-        rows = [(r["flow"], impact_row(r)) for r in area.get("rows") or []]
         th = thresholds(code)
-        rows += [(th[k], threshold_row(th[k], label, cls, icon, name)) for k, label, cls, icon in THRESHOLD_ROWS if th.get(k) is not None]
-        rows.sort(key=lambda r: -r[0])
-        title = re.match(r"^(.*?)\s*(?:\((.*)\))?$", area["title"])
-        places = f'<span class="zone-places">{esc(title.group(2))}</span>' if title.group(2) else ""
-        index.append(f'<a href="#{esc(area["id"])}">{esc(area.get("short") or title.group(1))}</a>')
-        gaps = f'<p class="small muted">Sin dato verificado: {esc(area["gaps"])}</p>' if area.get("gaps") else ""
-        areas.append(
-            f'<section class="zone" id="{esc(area["id"])}" aria-labelledby="h-{esc(area["id"])}">'
-            f'<h2 id="h-{esc(area["id"])}">{esc(title.group(1))}{places}</h2>'
-            f'<p class="zone-note">{esc(area["note"])}</p>'
-            f'<div class="table-wrap"><table class="impacts" data-station="{esc(code)}"><thead><tr><th scope="col" class="r">m³/s</th>'
-            f'<th scope="col">Qué pasó</th></tr></thead><tbody>{"".join(r for _, r in rows)}</tbody></table></div>'
-            f'{gaps}<p class="small back-top"><a href="#indice">Volver al índice</a></p></section>'
+        ladder = [(r["caudal"], impact_row(zone, r)) for r in zone["filas"]]
+        ladder += [(th[k], threshold_row(th[k], level, letter, icon, name)) for k, level, letter, icon in THRESHOLDS if th.get(k) is not None]
+        ladder.sort(key=lambda e: -e[0])
+        zid = esc(zone["id"])
+        tabs.append(f'<a href="#{zid}" data-zone="{zid}">{esc(zone["nombre"])}<small>{esc(zone["distritos"])}</small></a>')
+        missing = zone.get("falta_saber") or ""
+        missing_html = (
+            f'<div class="imp-missing"><p><b>Lo que falta saber</b></p><p>{esc(missing[:1].upper() + missing[1:])}</p>'
+            + (f'<p><a href="{esc(author)}" rel="noopener">Escribir al autor</a></p>' if author else "") + "</div>"
+        ) if missing else ""
+        zones.append(
+            f'<section class="imp-zone" id="{zid}" aria-labelledby="h-{zid}" data-station="{esc(code)}">'
+            f'<h2 id="h-{zid}">{esc(zone["nombre"])}</h2><p class="imp-towns">{esc(zone["distritos"])}</p>'
+            f'<p class="imp-ref">{esc(zone["nota_referencia"])} {zone_live_link(zone, name)}</p>'
+            '<div class="imp-today" hidden></div>'
+            '<p class="imp-scalecap">Dónde está hoy frente a los umbrales y a las crecidas anteriores, en m³/s:</p>'
+            + scale_svg(zone, th, name, mobile=False) + scale_svg(zone, th, name, mobile=True)
+            + '<h3 class="imp-sec">La escala, de mayor a menor caudal</h3>'
+            '<p class="imp-hint">Toque una fila para ver el relato completo, las cifras y la fuente.</p>'
+            f'<div class="imp-ladder">{"".join(e for _, e in ladder)}</div>{missing_html}</section>'
         )
 
     page = out / "impactos.html"
     text = page.read_text(encoding="utf-8")
-    text = text.replace("<!--IMPACT_INDEX-->", " · ".join(index))
-    text = text.replace("<!--IMPACT_AREAS-->", "".join(areas))
+    text = text.replace("<!--IMPACT_TABS-->", "".join(tabs))
+    text = text.replace("<!--IMPACT_AREAS-->", "".join(zones))
     page.write_text(hard_spaces_html(text), encoding="utf-8", newline="\n")
 
 
@@ -660,11 +809,14 @@ def build(out: Path) -> Path:
         elif src.exists():
             shutil.copy2(src, out / "data" / name)
 
-    impacts = yaml.safe_load((CONFIG_DIR / "impacts.yml").read_text(encoding="utf-8"))
-    for area in impacts.get("areas") or []:
-        for row in area.get("rows") or []:
-            row["sources"] = impact_sources(row.get("sources"), absolute=True)
+    # impactos.json con las series de SENAMHI en su copia del sitio (dirección completa) y, al lado, la tabla en CSV
+    # para «Datos abiertos» (D70), con BOM para que la hoja de cálculo lea las tildes.
+    impacts = load_impacts()
+    for zone in impacts["zonas"]:
+        for row in zone["filas"]:
+            row["fuentes"] = impact_sources(row.get("fuentes"), absolute=True)
     (out / "data" / "impactos.json").write_text(json.dumps(impacts, ensure_ascii=False), encoding="utf-8")
+    (out / "data" / "impactos.csv").write_text(impacts_csv(load_impacts()), encoding="utf-8-sig", newline="")
 
     # La imagen de la vista previa cambia cada hora: la versión hace que WhatsApp y las redes pidan la nueva.
     version = str(LATEST_PATH.stat().st_mtime_ns if LATEST_PATH.exists() else 0)

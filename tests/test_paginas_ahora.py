@@ -12,7 +12,7 @@ import yaml
 
 from pipeline import run
 from pipeline.models import RainDay, RainDayStation
-from pipeline.settings import CONFIG_DIR, LIMA
+from pipeline.settings import CONFIG_DIR, IMPACTS_PATH, LIMA
 
 NBSP = " "
 
@@ -177,16 +177,16 @@ def test_lower_piura_page_has_summary_rain_notice_and_order(site):
     assert 'class="map-key"' not in page and "Borde punteado" not in page
 
 
-def test_lower_piura_comparison_matches_impacts_yml(site):
+def test_lower_piura_comparison_matches_impactos_json(site):
     page = (site / "bajo-piura.html").read_text(encoding="utf-8")
     text = re.search(r'<details id="bajo-compare">(.*?)</details>', page, re.S).group(1)
-    impacts = yaml.safe_load((CONFIG_DIR / "impacts.yml").read_text(encoding="utf-8"))
-    rows = next(a for a in impacts["areas"] if a["id"] == "bajo-piura")["rows"]
+    impacts = json.loads(IMPACTS_PATH.read_text(encoding="utf-8"))
+    rows = next(z for z in impacts["zonas"] if z["id"] == "bajo-piura")["filas"]
     for year, flow in [("2023", 1664), ("2017", 1909)]:
-        row = next(r for r in rows if r["year"] == year and r["flow"] == flow)
+        row = next(r for r in rows if r["anio"] == year and r["caudal"] == flow)
         # El caudal es de Sánchez Cerro, no de Eguiguren, y la página lo dice.
-        assert "Sánchez Cerro" in row["reference"]
+        assert "Sánchez Cerro" in row["donde_se_midio"]
         assert f"{flow // 1000}{NBSP}{flow % 1000:03d}{NBSP}m³/s" in text
-        assert any(s["url"] in text for s in row["sources"]), f"falta la fuente de {year}"
+        assert any(s["url"] in text for s in row["fuentes"]), f"falta la fuente de {year}"
     assert "Puente Sánchez Cerro" in text and "Puente Eguiguren" in text
     assert 'href="impactos.html#bajo-piura"' in page

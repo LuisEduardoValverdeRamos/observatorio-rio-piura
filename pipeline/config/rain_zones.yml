@@ -12,10 +12,10 @@
 # Fuentes de la asignación:
 # - Parte alta y media del Piura y del Chira: CLAUDE.md §3 y la cuenca de cada estación en
 #   pipeline/config/stations.yml (estaciones hidrológicas y rain_stations).
-# - Ciudad de Piura: zona «ciudad» de impacts.yml (Piura, Castilla y Veintiséis de Octubre).
+# - Ciudad de Piura: zona «ciudad» de data/impactos.json (Piura, Castilla y Veintiséis de Octubre).
 # - Bajo Piura: CLAUDE.md §3 y los distritos del ámbito de ANA 2014 (docs/tiempos-transito.md §4).
-# - Bajo Chira: CLAUDE.md §3 y la zona «bajo-chira» de impacts.yml. Bellavista (enclave del distrito de Sullana),
-#   Salitral (CLAUDE.md §3; impacts.yml, 1983 y 2023), Miguel Checa (impacts.yml, 2023) y Arenal (impacts.yml, «El
+# - Bajo Chira: CLAUDE.md §3 y la zona «bajo-chira» de data/impactos.json. Bellavista (enclave del distrito de Sullana),
+#   Salitral (CLAUDE.md §3; impacts.yml, 1983 y 2023), Miguel Checa (data/impactos.json, 2023) y Arenal (data/impactos.json, «El
 #   Arenal», 1998 y 2023) se agregaron por decisión de Luis del 15-dic-2026 para «Mi zona» (D61). Paita queda fuera.
 #   Este Salitral es el de Sullana: el de Morropón entra en piura-alto por código de estación. Una estación nueva del
 #   Salitral de Morropón que no esté en esa lista caería aquí por distrito: hay que agregar su código a piura-alto.

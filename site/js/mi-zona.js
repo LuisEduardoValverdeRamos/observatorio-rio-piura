@@ -16,7 +16,7 @@ const MZ_GEO_URL = "geo/distritos.json";
 const MZ_DAYS_URL = "data/rain_days.json";
 // Lugares del Bajo Chira aguas arriba de Puente Simón Rodríguez (Amotape): el agua pasa por ellos antes de que la
 // estación la mida. Es lo que dice places.json de cada uno (sources.river_station: «el distrito está aguas arriba de la
-// estación», de impacts.yml, zona bajo-chira); tests/js/mi-zona.test.mjs comprueba que coincidan.
+// estación», de data/impactos.json, zona bajo-chira); tests/js/mi-zona.test.mjs comprueba que coincidan.
 const CHIRA_ABOVE = new Set(["sullana", "bellavista", "ignacio-escudero", "marcavelica", "miguel-checa", "querecotillo",
   "salitral-sullana", "la-huaca", "tamarindo"]);
 // Nota fija de D59 para la ciudad y el Bajo Piura (la misma de quebradas.html): el aviso de quebradas no marcó zonas allí
@@ -915,6 +915,14 @@ function drawFind(id) {
   drawBoard(state.data);
 }
 
+// El último lugar que se abrió y su zona de «Qué pasó en cada zona» (D70): impactos.html abre esa zona si se llega sin
+// hash. Queda solo en este teléfono.
+const MY_ZONE_KEY = "observatorio-piura:mi-zona";
+function rememberZone(p) {
+  const zona = /^impactos\.html#([\w-]+)$/.exec(p.impacts_anchor || "");
+  try { localStorage.setItem(MY_ZONE_KEY, JSON.stringify({ lugar: p.id, zona: zona ? zona[1] : null })); } catch (_) { /* vale para esta visita */ }
+}
+
 // Dibuja el lugar del hash, o el tablero, con los datos que hay (state.data, de startData). focus: se llegó con un
 // enlace dentro de la página: el foco va al título.
 function mzDraw(focus) {
@@ -927,6 +935,7 @@ function mzDraw(focus) {
     $("mz-name").textContent = p.name;
     $("mz-sub").textContent = placeDescription(p);
     $("mz-sub").hidden = false;
+    rememberZone(p);
     $("mz-find").hidden = true;
     $("mz-body").hidden = false;
     $("mz-paso").innerHTML = historyHtml(p);

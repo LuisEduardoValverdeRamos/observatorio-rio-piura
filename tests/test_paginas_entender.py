@@ -93,35 +93,54 @@ def test_impacts_are_written_in_the_build(site):
     data = json.loads((FIXTURES / "latest.json").read_text(encoding="utf-8"))
     city = next(s for s in data["stations"] if s["code"] == "210503")
     assert "Cargando datos" not in page and not re.search(r"<!--(IMPACT|CAPACITY)_", page)
-    # Índice de zonas bajo el título y «Volver al índice» al final de cada zona. «¿Cuánto aguanta el río?» ya no está
-    # aquí: es un párrafo de rio.html (D68).
-    toc = re.search(r'<nav class="toc" id="indice"[^>]*>(.*?)</nav>', page).group(1)
-    assert re.findall(r'href="#([\w-]+)"', toc) == ["bajo-piura", "ciudad", "medio-piura", "bajo-chira"]
-    assert not toc.rstrip().endswith("·")
-    assert page.count('href="#indice">Volver al índice</a>') == 4
+    main = page[page.index('<main class="wrap imp"'):page.index("</main>")]
+    # D70: pestañas de zona en este orden; sin el índice lateral ni «¿Cuánto aguanta el río?».
+    tabs = re.search(r'<nav class="imp-tabs"[^>]*>(.*?)</nav>', main, re.S).group(1)
+    assert re.findall(r'href="#([\w-]+)"', tabs) == ["bajo-piura", "ciudad", "tambogrande", "bajo-chira"]
+    assert 'class="toc"' not in main and "En esta página" not in page and "Volver al índice" not in main
     assert 'id="capacidad"' not in page and "Cuánto aguanta" not in page
-    for area in ("bajo-piura", "ciudad", "medio-piura", "bajo-chira"):
-        section = re.search(rf'<section class="zone" id="{area}".*?</section>', page, re.S).group(0)
+    zones = re.findall(r'<section class="imp-zone" id="([\w-]+)"', main)
+    assert zones == ["bajo-piura", "ciudad", "tambogrande", "bajo-chira"]
+    impacts = json.loads(build_site.IMPACTS_PATH.read_text(encoding="utf-8"))
+    for zone in impacts["zonas"]:
+        section = re.search(rf'<section class="imp-zone" id="{zone["id"]}".*?</section>', main, re.S).group(0)
+        # Orden fijo: nombre, distritos, nota y enlace; hoy; franja (computadora y celular); escala; lo que falta saber.
+        order = ["<h2", 'class="imp-towns"', 'class="imp-ref"', 'class="imp-today"', 'class="imp-scale imp-scale-d"',
+                 'class="imp-scale imp-scale-m"', 'class="imp-sec"', 'class="imp-ladder"', 'class="imp-missing"']
+        where = [section.index(k) for k in order]
+        assert where == sorted(where), zone["id"]
+        # Filas de mayor a menor caudal, con los umbrales intercalados; todas cerradas, cada una con su ancla.
         flows = [float(f) for f in re.findall(r'data-flow="([\d.]+)"', section)]
-        assert flows == sorted(flows, reverse=True), area
-        assert section.count('<details class="src">') == section.count("<tr data-flow"), area
-    # Umbrales de latest.json, no escritos a mano, y su fecha.
-    ciudad = re.search(r'<section class="zone" id="ciudad".*?</section>', page, re.S).group(0)
-    for k in ("yellow", "orange", "red"):
-        assert f'data-flow="{city["thresholds"][k]}"' in ciudad
-    # 1998 es una estimación (CAF); la otra cifra (CENEPRED) va en «Fuente y detalle» de la fila de 4 424, en la ciudad
+        assert flows == sorted(flows, reverse=True), zone["id"]
+        assert section.count('<details class="imp-row"') == len(zone["filas"]) and "<details open" not in section
+        for r in zone["filas"]:
+            assert f'id="{zone["id"]}-{r["caudal"]}-{r["anio"]}"' in section
+        # Una marca por fila en cada franja.
+        for svg in re.findall(r'<svg class="imp-scale.*?</svg>', section, re.S):
+            assert svg.count('class="sc-dot"') == len(zone["filas"]), zone["id"]
+        assert "Escribir al autor" in section
+    # Umbrales de latest.json, como bandas delgadas, con su número y su nombre (el color nunca va solo).
+    ciudad = re.search(r'<section class="imp-zone" id="ciudad".*?</section>', main, re.S).group(0)
+    for k, name in (("yellow", "amarillo"), ("orange", "naranja"), ("red", "rojo")):
+        assert f'data-flow="{city["thresholds"][k]}"' in ciudad and f"<b>Umbral {name}</b>" in ciudad
+        assert re.search(rf'<text class="sc-th"[^>]*>{build_site.fmt.num(city["thresholds"][k])}</text>', ciudad)
+    # Etiquetas en minúscula normal; la nota de método, una sola vez, en el pie de la página.
+    assert "MÁXIMO" not in main and "QUÉ PASÓ" not in main and "UMBRAL" not in main
+    assert main.count("Cómo leer esta página") == 1 and main.count("Borrador en revisión") == 1
+    assert main.index("Cómo leer esta página") > main.rindex('class="imp-zone"')
+    assert 'href="data/impactos.csv"' in main
+    assert re.findall(r'<p class="imp-more">(.*?)</p>', main)[0].count("<a ") == 4
+    # 1998 es una estimación (CAF); la otra cifra (CENEPRED) va en «Dónde se midió» de la fila de 4 424, en la ciudad
     # y en el Bajo Piura.
-    assert "MÁXIMO ESTIMADO" in page
-    for area in ("bajo-piura", "ciudad"):
-        section = re.search(rf'<section class="zone" id="{area}".*?</section>', page, re.S).group(0)
-        row = re.search(r'<tr data-flow="4424">.*?</tr>', section, re.S).group(0)
-        detail = re.search(r'<details class="src">.*?</details>', row, re.S).group(0)
-        assert re.search(r"CENEPRED da otra cifra para 1998 en la misma estación: 3\s367\sm³/s", detail), area
-        assert "sigridv3/documento/2654" in detail, area
+    for zone in ("bajo-piura", "ciudad"):
+        row = re.search(rf'<details class="imp-row" id="{zone}-4424-1998".*?</details>', main, re.S).group(0)
+        assert "<small>estimado</small>" in row
+        assert re.search(r"CENEPRED da otra cifra para 1998 en la misma estación: 3\s367\sm³/s", row), zone
+        assert "sigridv3/documento/2654" in row, zone
     assert "Compendio Estadístico 2017, p. 28 (hora" not in page and "201708091706381.pdf" in page
     assert "a la misma hora que la ciudad" not in page and "varios puntos a la vez" not in page
     # Espacio duro en los miles: «2 300 evacuados» no se parte.
-    assert "2 300 evacuados" in page and "2 300" not in page
+    assert "2\u00a0300 evacuados" in page and "2 300" not in page
 
 
 def test_archived_series_link_to_the_site_copy(site):
@@ -129,7 +148,7 @@ def test_archived_series_link_to_the_site_copy(site):
     if (build_site.DATA_DIR / "history" / "2023-03" / "47E0522C.csv").exists():
         assert 'href="data/history/2023-03/47E0522C.csv"' in page
         impacts = json.loads(read(site, "data/impactos.json"))
-        urls = [s["url"] for a in impacts["areas"] for r in a["rows"] for s in r["sources"]]
+        urls = [s["url"] for z in impacts["zonas"] for r in z["filas"] for s in r["fuentes"]]
         assert f"{URL}data/history/2023-03/47E0522C.csv" in urls
     assert "servicios.senamhi.gob.pe/api/hydrology/stations/47E0522C/hydrogram" not in page
 
