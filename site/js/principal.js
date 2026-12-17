@@ -816,8 +816,9 @@ function stationsText(data) {
   return `${n} estaciones; ${old} sin dato reciente y ninguna de las demás sobre un umbral.`;
 }
 
-// Nota del río Piura en la portada (la misma de antes del rediseño). La tabla de capacidad está en Impactos.
-const RED_NOTE = `Si el río pasa el umbral rojo, SENAMHI advierte «probable desborde del río». <a href="impactos.html#capacidad">¿Cuánto aguanta el río?</a>`;
+// Nota del río Piura en la portada (la misma de antes del rediseño). Lo que se sabe de la capacidad del cauce está en
+// Cómo funciona el río (D68).
+const RED_NOTE = `Si el río pasa el umbral rojo, SENAMHI advierte «probable desborde del río». <a href="rio.html#capacidad">¿Cuánto aguanta el río?</a>`;
 
 // Umbrales de SENAMHI en una línea: «Amarillo desde 900 · naranja desde 1 290 · rojo desde 1 900 m³/s».
 function thresholdsLine(s) {

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -193,18 +194,28 @@ def test_every_page_has_the_guide_and_its_button(tmp_path):
         assert '<symbol id="i-circle-help"' in text, page.name
 
 
-def test_capacity_table_lives_in_impactos(tmp_path):
+def test_capacity_is_a_paragraph_in_rio(tmp_path):
     from pipeline.build_site import build
 
     out = build(tmp_path / "sitio")
     impacts = (out / "impactos.html").read_text(encoding="utf-8")
-    # «¿Cuánto aguanta el río?» con su tabla y sus fuentes está solo en Qué pasó en cada zona.
-    assert '<section class="prose" id="capacidad">' in impacts and "udep.edu.pe/hoy" in impacts and "puntos críticos del río Piura" in impacts
+    # D68: «¿Cuánto aguanta el río?» ya no es una sección de Qué pasó en cada zona; lo que solo decía ella es un párrafo
+    # de Cómo funciona el río, sin tabla, con sus dos fuentes.
+    assert 'id="capacidad"' not in impacts and "Cuánto aguanta" not in impacts
     river = (out / "rio.html").read_text(encoding="utf-8")
-    assert 'href="impactos.html#capacidad"' in river and 'id="capacidad"' in river
-    assert '<th scope="col" class="r">Amarillo</th>' not in river and "udep.edu.pe/hoy" not in river
-    for page in out.glob("*.html"):
-        assert 'href="rio.html#capacidad"' not in page.read_text(encoding="utf-8"), page.name
+    paragraph = re.search(r'<p id="capacidad">.*?</p>', river, re.S).group(0)
+    assert "No hay una cifra oficial" in paragraph and "«probable desborde del río»" in paragraph
+    assert re.search(r"4\s000\sm³/s después de 1983", paragraph) and re.search(r"unos 2\s000\sm³/s", paragraph)
+    assert "Para el Chira no hay cifra publicada." in paragraph
+    for url in ("sigridv3/documento/972/descargar", "udep.edu.pe/hoy/2023/03/"):
+        assert url in paragraph and river.count(url) == 2, url
+    assert "<table" not in river
+    # Todos los enlaces llevan al párrafo nuevo.
+    pages = list(out.glob("*.html")) + list((out / "js").glob("*.js"))
+    for page in pages:
+        assert "impactos.html#capacidad" not in page.read_text(encoding="utf-8"), page.name
+    for name in ("glosario.html", "js/principal.js"):
+        assert 'href="rio.html#capacidad"' in (out / name).read_text(encoding="utf-8"), name
 
 
 def test_poechos_page_sends_to_the_card_in_rios(tmp_path):
