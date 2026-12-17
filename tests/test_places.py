@@ -8,7 +8,7 @@ import json
 import yaml
 
 from pipeline.models import PlacesConfig
-from pipeline.settings import CONFIG_DIR, load_config
+from pipeline.settings import CONFIG_DIR, IMPACTS_PATH, load_config
 from pipeline.transform.ravines import plain
 
 
@@ -55,7 +55,7 @@ def test_places_json_schema_and_references():
     zones = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8"))
     names = {plain(k): v for k, v in zones["names"].items()}
     members = {z["id"]: {plain(names.get(plain(d), d)) for d in z["districts"]} for z in zones["zones"]}
-    areas = {a["id"] for a in yaml.safe_load((CONFIG_DIR / "impacts.yml").read_text(encoding="utf-8"))["areas"]}
+    areas = {z["id"] for z in json.loads(IMPACTS_PATH.read_text(encoding="utf-8"))["zonas"]}
     for p in cfg.places:
         assert p.river_station is None or p.river_station in stations, p.id
         assert set(p.upstream) <= stations, p.id

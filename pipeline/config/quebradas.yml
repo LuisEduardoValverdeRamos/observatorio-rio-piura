@@ -69,7 +69,7 @@ towns:
   - {name: Huancabamba, lat: -5.2389, lon: -79.4506, anchor: end}
 
 # «¿Qué pasó antes en la ciudad y el Bajo Piura?»: lluvia, quebradas, cuencas ciegas y drenes, con su fuente.
-# Solo hechos verificados en docs/impactos-historicos.md, pipeline/config/impacts.yml o docs/quebradas.md (marcados
+# Solo hechos verificados en docs/impactos-historicos.md, data/impactos.json o docs/quebradas.md (marcados
 # VERIFICADO allí); un test comprueba que cada uno tenga año, texto, fuente y enlace. De lo más reciente a lo más
 # antiguo.
 history:

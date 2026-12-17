@@ -1,4 +1,4 @@
-"""Bajo Piura: fichas de los pueblos (pipeline/config/bajo_pueblos.yml) contra impacts.yml, su inserción en la página
+"""Bajo Piura: fichas de los pueblos (pipeline/config/bajo_pueblos.yml) contra data/impactos.json, su inserción en la página
 y el esquema del río (site/_inc/mapa-bajo.svg, de analysis/mapa/build_map.py)."""
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ import re
 import pytest
 import yaml
 
-from pipeline.settings import CONFIG_DIR, ROOT
+from pipeline.settings import CONFIG_DIR, IMPACTS_PATH, ROOT
 
 SVG = ROOT / "site" / "_inc" / "mapa-bajo.svg"
 
@@ -19,8 +19,8 @@ def towns_doc() -> dict:
 
 
 def lower_piura_rows() -> list[dict]:
-    impacts = yaml.safe_load((CONFIG_DIR / "impacts.yml").read_text(encoding="utf-8"))
-    return next(a for a in impacts["areas"] if a["id"] == "bajo-piura")["rows"]
+    impacts = json.loads(IMPACTS_PATH.read_text(encoding="utf-8"))
+    return next(z for z in impacts["zonas"] if z["id"] == "bajo-piura")["filas"]
 
 
 @pytest.fixture(scope="module")
@@ -30,16 +30,16 @@ def site(tmp_path_factory):
     return build(tmp_path_factory.mktemp("bajo") / "sitio")
 
 
-def test_each_town_fact_is_in_impacts_yml_with_the_same_year_and_source():
+def test_each_town_fact_is_in_impactos_json_with_the_same_year_and_source():
     rows = lower_piura_rows()
     facts = [(t["name"], f) for t in towns_doc()["towns"] for f in t["facts"]]
     assert len(facts) == 8
     for name, f in facts:
         assert f["year"] in ("2017", "2023"), name
-        same = [r for r in rows if r["year"] == f["year"] and any(s["label"] == f["label"] and s["url"] == f["url"] for s in r["sources"])]
-        assert same, f"{name} {f['year']}: ninguna fila de impacts.yml de ese año con la fuente «{f['label']}»"
+        same = [r for r in rows if r["anio"] == f["year"] and any(s["texto"] == f["label"] and s["url"] == f["url"] for s in r["fuentes"])]
+        assert same, f"{name} {f['year']}: ninguna fila de impactos.json de ese año con la fuente «{f['label']}»"
         # La fila dice lo que dice la ficha (los trozos que la sostienen están en su texto).
-        assert any(all(e in r["text"] for e in f["evidence"]) for r in same), f"{name} {f['year']}: el texto no está en impacts.yml"
+        assert any(all(e in r["relato"] for e in f["evidence"]) for r in same), f"{name} {f['year']}: el texto no está en impactos.json"
         # El nombre corto de la fuente sale de su etiqueta.
         assert f["source"].split()[-1] in f["label"], name
 

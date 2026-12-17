@@ -30,8 +30,8 @@ const MAIN = new Set([...UPSTREAM, CITY]);
 // Nombres de las estaciones en el mapa: desde este zoom (el de MapLibre; el mapa liviano usa su equivalente).
 const NAME_ZOOM = 9;
 const TONE = { normal: "n", amarillo: "a", naranja: "o", rojo: "r", none: "x" };
-const KIND = { record: "Máximo registrado", impact: "Qué pasó", nodamage: "Sin desborde", reference: "Referencia" };
-const CONF = { documented: "documentado", press: "versión de prensa", testimony: "testimonio o crónica", estimate: "estimación" };
+const KIND = { maximo: "Máximo registrado", impacto: "Qué pasó", sin_desborde: "Sin desborde", referencia: "Referencia" };
+const CONF = { documentado: "documentado", prensa: "versión de prensa", testimonio: "testimonio o crónica", estimacion: "estimación" };
 
 Object.assign(state, {
   view: "summary", code: null, pushed: false, origin: null, first: true,
@@ -991,14 +991,14 @@ function levelText(level, s, data) {
 }
 
 function sourcesHtml(row, area) {
-  const link = (s) => (s.url ? `<a href="${safeUrl(s.url)}" rel="noopener">${esc(s.label)}</a>` : esc(s.label));
-  const list = row.sources || [];
+  const link = (s) => (s.url ? `<a href="${safeUrl(s.url)}" rel="noopener">${esc(s.texto)}</a>` : esc(s.texto));
+  const list = row.fuentes || [];
   const more = list.length > 2 ? ` y ${list.length - 2} más (<a href="impactos.html#${esc(area.id)}">ver todas</a>)` : "";
-  return `Fuente: ${list.slice(0, 2).map(link).join("; ")}${more}. Confianza: ${CONF[row.confidence] || esc(row.confidence)}.`;
+  return `Fuente: ${list.slice(0, 2).map(link).join("; ")}${more}. Confianza: ${CONF[row.confianza] || esc(row.confianza)}.`;
 }
 
 // Peldaños de «Cómo afecta este nivel a la zona», de mayor a menor caudal: umbrales de SENAMHI, máximos
-// históricos y de temporada, hechos de impacts.yml del área (con su fuente) y el dato de ahora.
+// históricos y de temporada, hechos de data/impactos.json del área (con su fuente) y el dato de ahora.
 function ladderHtml(s, data, area) {
   const rungs = [];
   const th = s.thresholds || {};
@@ -1006,20 +1006,20 @@ function ladderHtml(s, data, area) {
     if (th[k] === null || th[k] === undefined) continue;
     rungs.push({ v: th[k], node: `n-${TONE[level]}`, html: `${chip({ ...STATUS[level], label: `Umbral ${level}` })}<p class="t12 muted">${levelText(level, s, data)}</p>` });
   }
-  const rows = area ? area.rows.slice() : [];
+  const rows = area ? area.filas.slice() : [];
   const used = new Set();
   const rowRung = (r, title, extra) => ({
-    v: r.flow,
-    approx: r.flow_approx,
-    node: r.flow_approx || r.confidence === "estimate" ? "dash" : "",
-    html: `<p class="b">${esc(title || `${r.year} · ${r.kind === "record" && r.estimated ? "Máximo estimado" : KIND[r.kind] || "Qué pasó"}`)}</p>
-      <p class="t12 muted">${esc(r.reference)}${extra || ""}. ${esc(r.text)}</p>
+    v: r.caudal,
+    approx: r.caudal_aprox,
+    node: r.caudal_aprox || r.confianza === "estimacion" ? "dash" : "",
+    html: `<p class="b">${esc(title || `${r.anio} · ${r.tipo === "maximo" && r.estimado ? "Máximo estimado" : KIND[r.tipo] || "Qué pasó"}`)}</p>
+      <p class="t12 muted">${esc(r.donde_se_midio)}${extra || ""}. ${esc(r.relato)}</p>
       <p class="t12 muted">${sourcesHtml(r, area)}</p>`,
   });
   for (const p of s.historical_peaks || []) {
     const year = String(p.date).slice(0, 4);
     const other = stationLabel(p.reference_station).toLowerCase() !== s.name.toLowerCase();
-    const i = rows.findIndex((r, j) => !used.has(j) && String(r.year) === year && Math.abs(r.flow - p.value) < 1);
+    const i = rows.findIndex((r, j) => !used.has(j) && String(r.anio) === year && Math.abs(r.caudal - p.value) < 1);
     if (i >= 0) {
       used.add(i);
       rungs.push(rowRung(rows[i], `${year} · ${p.event}`, other ? " (otra estación)" : ""));
@@ -1028,11 +1028,11 @@ function ladderHtml(s, data, area) {
         <p class="t12 muted">${esc(p.reference_station)}${other ? ", otra estación" : ""}. Fuente: <a href="${safeUrl(p.url)}" rel="noopener">${esc(p.source)}</a>.</p>` });
     }
   }
-  // Un máximo de temporada y una fila de impacts.yml con el mismo valor y el mismo año son el mismo hecho:
+  // Un máximo de temporada y una fila de impactos.json con el mismo valor y el mismo año son el mismo hecho:
   // van en un solo peldaño, con las dos fuentes.
   const archive = (sp) => `Archivo del observatorio con los datos horarios de SENAMHI${sp.data_from ? `, desde el ${day(sp.data_from)} ${sp.data_from.slice(0, 4)}` : ""}.`;
   for (const sp of s.season_peaks || []) {
-    const i = rows.findIndex((r, j) => !used.has(j) && String(r.year) === String(sp.time_local).slice(0, 4) && Math.abs(r.flow - sp.value) < 1);
+    const i = rows.findIndex((r, j) => !used.has(j) && String(r.anio) === String(sp.time_local).slice(0, 4) && Math.abs(r.caudal - sp.value) < 1);
     if (i >= 0) {
       used.add(i);
       const r = rowRung(rows[i], `Máximo de la temporada ${sp.season}`);
@@ -1059,19 +1059,19 @@ function ladderHtml(s, data, area) {
       <div class="txt">${r.html}</div></div>`).join("")}</div>`;
 }
 
-// Orden de las zonas de impacts.yml en la escala de una estación, cuando tiene más de una (decisión del
+// Orden de las zonas de impactos.json en la escala de una estación, cuando tiene más de una (decisión del
 // 5-dic: en Eguiguren, primero la ciudad, como en la maqueta). Las demás, en el orden del archivo.
 const AREA_ORDER = { "210503": ["ciudad", "bajo-piura"] };
 
 function areasOf(s) {
   if (!state.impacts) return [];
-  const list = state.impacts.areas.filter((a) => a.station_code === s.code);
+  const list = state.impacts.zonas.filter((a) => a.estacion_referencia === s.code);
   const order = AREA_ORDER[s.code] || [];
   const rank = (a) => (order.includes(a.id) ? order.indexOf(a.id) : order.length);
   return list.map((a, i) => [a, i]).sort(([a, i], [b, j]) => rank(a) - rank(b) || i - j).map(([a]) => a);
 }
 
-const shortArea = (a) => a.title.replace(/\s*\(.*\)$/, "").split(",")[0];
+const shortArea = (a) => a.titulo.replace(/\s*\(.*\)$/, "").split(",")[0];
 
 function renderLadder() {
   const box = $("ladder-box");
@@ -1090,10 +1090,10 @@ function renderLadder() {
   const intro = `Umbrales de SENAMHI y lo que pasó en crecidas anteriores, de mayor a menor caudal.${area ? ` Fuentes de cada hecho en <a href="impactos.html#${esc(area.id)}">Qué pasó en cada zona</a>.` : ""}`;
   const failed = state.impactsFailed ? `<p class="t12 muted">No se pudieron cargar los hechos de crecidas anteriores. Están en <a href="impactos.html">Qué pasó en cada zona</a>.</p>` : "";
   box.innerHTML = `${tabs}
-    ${area ? `<p class="t12"><strong>${esc(area.title)}.</strong> ${esc(area.note)}</p>` : ""}
+    ${area ? `<p class="t12"><strong>${esc(area.titulo)}.</strong> ${esc(area.nota)}</p>` : ""}
     <p class="t12 muted">${intro}</p>${failed}
     ${ladderHtml(s, state.data, area)}
-    ${area && area.gaps ? `<p class="t12 muted">Sin dato verificado: ${esc(area.gaps)}</p>` : ""}`;
+    ${area && area.falta_saber ? `<p class="t12 muted">Sin dato verificado: ${esc(area.falta_saber)}</p>` : ""}`;
   box.querySelectorAll("[data-area]").forEach((b) => b.addEventListener("click", () => { state.area = b.dataset.area; renderLadder(); }));
 }
 
