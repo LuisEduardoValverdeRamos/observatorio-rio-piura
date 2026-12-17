@@ -363,3 +363,11 @@ Luis pidió sacar «Mi zona» de la portada y hacerla una página aparte, despu�
 En la mañana, la primera corrida de D61 en vivo no calculó ningún nivel por distrito: SENAMHI dejó de traer `wmsParameters` en los mapas de sus avisos y el `viewparams` (`qry:519_1_2026`) quedó solo dentro de los enlaces de descarga. Mientras tanto, Mi zona decía «no se sabe» en todos los lugares. Se arregló en `main` (80acd11): el pipeline busca el `viewparams` también en esos enlaces. La corrida de las 10:14 calculó los 4 mapas: hoy el aviso 519 pone los 65 distritos en nivel 4; del 18 al 20, el 522 los reparte entre los niveles 2, 3 y 4.
 
 Después, el rediseño de Quebradas que pidió Luis (D65): el veredicto primero; la forma de cada zona sobre los límites de los distritos, encuadrada en las zonas que rigen; las fichas con «Ver mi zona»; los niveles con nombre y la acción de SENAMHI; el aviso vencido como vencido, y el mapa interactivo con OpenStreetMap a pedido. El texto del nivel 3 («magnitud moderada») es de SENAMHI y no un error del pipeline. Capturas a 360, 1366 y 1920 px, en claro y en oscuro, con el aviso de hoy, sin aviso y con el aviso vencido simulado, y el mapa interactivo en Chrome sin ventana. Queda: que Luis lo revise antes de publicar.
+
+## 2026-12-17 (jueves, tarde) — Lluvia rediseñada, rama `lluvia2`
+
+Luis mandó un pedido de 20 puntos para la página de Lluvia y pidió un mockup antes de codificar. Dos puntos chocaban con los datos o con D64 y Luis los decidió:
+- «Últimos 7 días» por día en vez de «Últimas 48 horas» por hora: la serie horaria tiene huecos, porque SENAMHI solo da la última hora y el laptop no corre de noche.
+- Un botón «Mi zona» en la barra en vez del campo de búsqueda.
+
+El mockup se aprobó y se implementó (D66): la semana por zona, coloreada por milímetros y con la calificación de SENAMHI aparte; las zonas sombreadas en el mapa; los rótulos sin pisarse; las homónimas numeradas; el veredicto en tres líneas, y el nuevo orden del menú en todas las páginas. El archivo de lluvia diaria guarda ahora la calificación y el distrito de cada estación.

@@ -772,3 +772,36 @@ Luis mandó un pedido de 12 puntos para rediseñar quebradas.html (mapa georrefe
   - Que la lista de un aviso vencido siga visible, en gris.
 - **Tests.** JS 213 (antes 211); Python 303 (antes 297).
 - **Pendiente.** Probarlo en un teléfono real. El primer archivo del día con forma se escribe en la primera corrida después de publicar; hasta entonces, el mapa usa el contorno de las zonas grandes y la figura de las demás.
+
+**D66. Lluvia: la semana por zona, las zonas en el mapa y el veredicto en tres líneas; «Mi zona» en la barra (17-dic-2026).**
+Luis mandó un pedido de 20 puntos para la página de Lluvia (orden temporal, espacial y de detalle; acabado) y pidió ver un mockup antes de codificar; lo aprobó el 17-dic («ejecuta»). Los datos, las fuentes y los textos de SENAMHI no cambian.
+- **Lo que cambió del pedido, con Luis.**
+  - En vez de «Últimas 48 horas» por hora va «Últimos 7 días» por día. La lluvia por hora no alcanza: SENAMHI solo da la de la última hora y el sitio guarda las horas en que corre el laptop. El 16-dic hubo dato en 6 de 24 horas, la tormenta del 16-dic no está en la serie horaria y las 8 estaciones de cada hora están en la sierra.
+  - En vez de un campo «Su distrito…» en la barra va un botón «Mi zona». El 16-dic Luis había quitado el buscador de la barra y de la portada (D64).
+- **Veredicto en tres líneas:** «**Ahora:** …», «**Ayer:** …» y el aviso en negrita. Es el mismo texto de antes; debajo siguen el recuadro del aviso y el de Quebradas.
+- **Últimos 7 días.**
+  - Una tabla: una fila por zona (Alto Piura, Alto Chira, Ciudad y Bajo Piura, Bajo Chira) y una celda por día, de 07:00 a 07:00, desde `data/rain_days.json` y la lluvia del día de `latest.json`.
+  - El número y el color de cada celda son la mayor lluvia entre las estaciones de la zona. La nube del mapa marca la calificación más alta de SENAMHI entre ellas.
+  - El color va por milímetros, con cortes redondos del observatorio (0, menos de 5, 5 a 20, 20 a 50 y 50 o más) que no son una calificación. SENAMHI califica solo algunas estaciones: el 10-dic, Lancones tuvo 102,9 mm sin calificación y, pintada por calificación, esa celda salía clara.
+  - Escala de un solo tono, los azules de la lluvia del sitio (--rc0…--rc3). En modo oscuro va recalibrada, no invertida.
+  - Con el mouse o el teclado, cada celda dice la estación del máximo, en cuántas llovió y la calificación. Es una tabla de verdad, con su título y sus encabezados, para los lectores de pantalla.
+  - Una línea arriba dice lo más fuerte de la semana. Si ninguna estación pasó de 1 mm en un día, la sección es una línea y la tabla va plegada.
+  - En el celular, la tabla se desliza de lado con la columna de las zonas fija.
+- **El archivo de lluvia diaria** guarda ahora la calificación de SENAMHI de cada estación que la tiene (`levels`) y el nombre y el distrito de cada estación (`places`): la página asigna la zona con `zoneOf`, como en el mapa. Se volvió a sembrar desde el historial.
+- **Zonas en el mapa.**
+  - Las cuatro zonas de `rain_zones.yml` con sus distritos de INEI (`geo/distritos.json`, el de Mi zona): un relleno muy tenue (8 %), un tono azul gris por zona y su contorno. El contorno son los tramos que no comparten dos distritos de la zona: los distritos de INEI comparten sus vértices.
+  - En «Todo», el nombre de cada zona va en versalitas donde no tape nada. Con un filtro, su zona se marca y las demás se atenúan.
+- **Rótulos sin pisarse.** El nombre de un pueblo ya no va encima de un ícono: prueba su lado de siempre y después la derecha, la izquierda, arriba y abajo; si ninguno está libre, no va. En «Chulucanas», con tres estaciones juntas, tapaba los íconos.
+- **Homónimas:** «Chulucanas · estación 1» y «Chulucanas · estación 2», numeradas en el orden de sus códigos, con el código debajo, como antes.
+- **Diseño.** El texto va en una columna de 720 px centrada; la tabla y el mapa con su lista, a todo el ancho del contenedor; las secciones, separadas por 56 px. No hay tamaños de letra ni sombras nuevos.
+- **En todas las páginas.**
+  - Menú y pie en el orden Mapa · Lluvia · Quebradas · Mi zona · Bajo Piura · Avisos de SENAMHI · Gráficos por río; «Para entender» no cambia.
+  - Botón «Mi zona» en la barra; en el celular, solo el ícono.
+  - En la portada, una fila «¿Cómo está su distrito?» que lleva a Mi zona, sin buscador.
+- **Para que Luis confirme.**
+  - Los cortes del color (5, 20 y 50 mm).
+  - El umbral de la semana seca (1 mm en un día).
+  - Que un pueblo sin lugar libre no muestre su nombre.
+  - Los cuatro tonos azul gris de las zonas.
+- **Tests.** JS 217 (antes 213); Python 322 (antes 303).
+- **Pendiente.** Probarlo en un teléfono real.
