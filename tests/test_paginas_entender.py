@@ -182,7 +182,7 @@ def test_river_page_is_the_river(site):
     import yaml
 
     page = read(site, "rio.html")
-    main = page[page.index('<main class="wrap rio-page"'):page.index("</main>")]
+    main = page[page.index('<main class="wrap rio-page prose-page"'):page.index("</main>")]
     # D69: la espina, de la lluvia al mar, en este orden; el esquema lateral y «Qué mirar en este sitio» ya no van.
     river = main[main.index('<div class="rio">'):main.index('<section class="rio-tail"')]
     ids = re.findall(r'<(?:section|div) class="rio-[\w -]+" id="([\w-]+)"', river)
@@ -239,7 +239,7 @@ def test_glossary_terms_have_ids_and_the_map_buttons_link_to_them(site):
 
 def test_about_page_order_and_the_author_link_everywhere(site):
     page = read(site, "acerca.html")
-    main = page[page.index('<main class="wrap about"'):page.index("</main>")]
+    main = page[page.index('<main class="wrap about prose-page"'):page.index("</main>")]
     # D71: entradilla, para quién es, el aviso y cuatro secciones en este orden; lo de antes ya no va.
     assert re.findall(r"<h2[^>]*>(.*?)</h2>", main) == [
         "Qué es oficial y qué calcula el observatorio", "Cómo se actualiza", "Quién lo hace", "Usar los datos o avisar de un error"]
