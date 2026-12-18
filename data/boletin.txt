@@ -1,18 +1,19 @@
-*🌊 Observatorio Río Piura* · vie 18 dic · dato de las 16:00
+*🌊 Observatorio Río Piura* · vie 18 dic · dato de las 17:00
 *Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 138 m³/s. Subió 14 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 148 m³/s, y Tambogrande, 309 m³/s, a las 15:00. Puente Ñácara en normal y con menos agua que hace 6 horas. Tambogrande en normal y casi igual que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 138 m³/s
+• 142 m³/s. Subió 19 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 146 m³/s, y Tambogrande, 301 m³/s, a las 16:00. Los dos en normal y con menos agua que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 142 m³/s
 
 🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL*
-• 410 m³/s. Subió 84 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
+• 421 m³/s. Subió 105 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
 • Poechos descargaba 500 m³/s al Chira a las 07:00 del 18 dic (PECHP)
 
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel extremo hasta el 20 dic
 • Quebradas (aviso de SENAMHI hasta el 19 dic a las 13:00): 40 zonas de nivel 4 en 8 distritos y 100 de nivel 3 en 20 distritos
+• Última hora (16:00): lluvia moderada en la sierra; la mayor, 2,6 mm en Sapillica
 • Ayer (17 dic), 20,2 mm en Chulucanas: un día extremadamente lluvioso para esa estación, según SENAMHI
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
