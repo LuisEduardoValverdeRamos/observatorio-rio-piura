@@ -1,9 +1,9 @@
 *🌊 Observatorio Río Piura* · vie 18 dic · dato de las 05:00
-*Hacia el Bajo Piura: el caudal sube en Puente Ñácara y Tambogrande. Esa agua llegaría a la ciudad entre el 18 dic a las 11:00 y el 19 dic a las 16:00 (estimación del observatorio. Desde Puente Ñácara: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas; la subida puede empezar antes. Desde Tambogrande: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI. Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.*
+*Hacia el Bajo Piura: el caudal sube en Tambogrande. Esa agua llegaría a la ciudad el 18 dic, entre las 12:00 y las 23:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI. Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
 • 120 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 171 m³/s, y Tambogrande, 298 m³/s, a las 04:00. Los dos en normal y con más agua que hace 6 horas
+• Aguas arriba: Puente Ñácara (Chulucanas), 167 m³/s, y Tambogrande, 307 m³/s. Puente Ñácara en normal y casi igual que hace 6 horas. Tambogrande en normal y con más agua que hace 6 horas
 • Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 120 m³/s
 
 🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL*
@@ -13,6 +13,7 @@
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel extremo hasta el 20 dic
 • Quebradas (aviso de SENAMHI hasta hoy a las 13:00): 32 zonas de nivel 4 en 6 distritos y 104 de nivel 3 en 21 distritos
+• Última hora (05:00): lluvia débil en la sierra; la mayor, 1,5 mm en Canchaque
 • El 16 dic, 45,8 mm en Chulucanas: un día extremadamente lluvioso para esa estación, según SENAMHI
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
