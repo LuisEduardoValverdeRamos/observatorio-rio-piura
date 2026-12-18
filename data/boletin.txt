@@ -1,21 +1,22 @@
-*🌊 Observatorio Río Piura* · vie 18 dic · dato de las 07:00
+*🌊 Observatorio Río Piura* · vie 18 dic · dato de las 08:00
 *Hacia el Bajo Piura: el caudal sube en Tambogrande. Esa agua llegaría a la ciudad entre el 18 dic a las 13:00 y el 19 dic a las 00:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI. Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 122 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 167 m³/s a las 05:00, y Tambogrande, 312 m³/s a las 06:00. Puente Ñácara en normal y casi igual que hace 6 horas. Tambogrande en normal y con más agua que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 122 m³/s
+• 124 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 165 m³/s a las 07:00, y Tambogrande, 312 m³/s a las 06:00. Puente Ñácara en normal y casi igual que hace 6 horas. Tambogrande en normal y con más agua que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 124 m³/s
 
 🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL*
-• 438 m³/s. Bajó 89 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
+• 402 m³/s. Bajó 111 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
+• Poechos descargaba 500 m³/s al Chira a las 07:00 del 18 dic (PECHP)
 
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel extremo hasta el 20 dic
 • Quebradas (aviso de SENAMHI hasta hoy a las 13:00): 32 zonas de nivel 4 en 6 distritos y 104 de nivel 3 en 21 distritos
-• El 16 dic, 45,8 mm en Chulucanas: un día extremadamente lluvioso para esa estación, según SENAMHI
+• Ayer (17 dic), 20,2 mm en Chulucanas: un día extremadamente lluvioso para esa estación, según SENAMHI
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
-Datos de SENAMHI, provisionales. Tendencias y llegadas: estimación del observatorio.
+Datos de SENAMHI y PECHP, provisionales. Tendencias y llegadas: estimación del observatorio.
 
 Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
