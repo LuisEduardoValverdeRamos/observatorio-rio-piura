@@ -395,3 +395,7 @@ Luis pidió rehacer `acerca.html` con sus textos (D71): una columna de 800 px, c
 ## 2026-12-18 (viernes) — Gráficos por río por tiras, rama `rios2`
 
 Luis pidió reestructurar `rios.html` (D72): pestañas por río, una tira por estación con su gráfico, la escala de 72 horas hasta el amarillo × 1,1, el periodo por río y el detalle sin gráfico. La cuenta distinta de estaciones sin dato reciente venía de tres cálculos (estaciones principales, con umbral, todas): ahora es uno. SENAMHI cambió los umbrales de Ñácara, Tambogrande y Eguiguren; se actualizó la copia de respaldo. En Impactos, dos filas de Tambogrande quedan sobre el rojo nuevo.
+
+## 2026-12-18 (viernes, tarde) — Ancho de texto de las páginas de lectura, rama `lectura`
+
+Luis pidió ajustar el ancho del texto en Acerca, Cómo funciona el río y Qué pasó en cada zona (D73): una clase `.prose-page` (17/18 px, párrafos a todo el ancho de su columna) y anchos por página. Medido en el navegador: todos los párrafos largos quedan entre 63 y 82 caracteres por línea.

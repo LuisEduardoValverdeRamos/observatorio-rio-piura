@@ -938,3 +938,16 @@ Pedido de Luis. No cambia datos ni fuentes.
   Quedan como estaban las de la historia (`decisiones.md`, `benchmarks.md`, `auditoria-2026-11-28.md`) y los datos de prueba (`tests/fixtures`).
 - **Orden en Qué pasó en cada zona con los umbrales nuevos:** en Tambogrande, 1 442 (2023) y 1 249 (2023) quedan sobre el rojo (1 200); antes estaban entre el naranja y el rojo (1 100 y 1 600). 1 177 (2026) sigue entre el naranja y el rojo, y su relato («por encima del umbral naranja») sigue siendo cierto. En la ciudad no cambia nada: ninguna fila cae entre 1 290 y 1 300.
 - **Tests.** JS 226; Python 331.
+
+**D73. Ancho de texto de las páginas de lectura (18-dic-2026).**
+Pedido de Luis. La regla global (`.page main p` a 32em, con letra de 15 px) se queda: la necesitan las páginas de datos. Las de lectura llevan `.prose-page` en `<main>`: letra de 17 px y, desde 900 px de ventana, 18 px; párrafos, listas y avisos ocupan su columna. Objetivo: entre 68 y 80 caracteres por línea en la computadora, nunca menos de 60 ni más de 85.
+- **Acerca:** contenedor de 760 px (696 px de texto: `.wrap` deja 32 px a cada lado en la computadora). Todo el texto llega al mismo borde que los títulos y el bloque de dos columnas.
+- **Cómo funciona el río:** contenedor de 880 px. El riel de altitudes pasa a 112 px y la espina a 56 px; la columna de texto queda en 648 px. Las fichas de qué mirar van a todo el ancho. Los párrafos de todas las etapas tienen el mismo ancho; los que están dentro de un recuadro (Poechos, «¿Cuánto aguanta?», el tramo sin estaciones) quedan más angostos por su relleno.
+  - Las notas de los tiempos pasan a 15 px y 38em: a 12 px en toda la columna eran unos 110 caracteres por línea.
+  - Las píldoras siguen a 15 px.
+  - En el celular, la disposición no cambia; la letra pasa de 15 a 17 px.
+- **Qué pasó en cada zona:** el contenedor de 868 px se queda. La entradilla llega a 720 px. «Lo que falta saber» y «Cómo leer esta página» suben a 16 px y su texto se limita a 40em (640 px), con la caja a todo el ancho. Con 720 px a 16 px eran unos 91 caracteres por línea: más que el tope de 85.
+- **Medición** (1366 y 1536 px de ventana, párrafos de más de 120 caracteres, caracteres por línea medidos en el navegador):
+  - antes: Acerca, 56 a 64 (dos por debajo de 60); Río, 49 a 66 (ocho por debajo de 60, con seis anchos distintos); Impactos, 109 a 112;
+  - después: Acerca, 71 a 82; Río, 63 a 80; Impactos, 75 a 80.
+- **Tests.** JS 226; Python 331.
