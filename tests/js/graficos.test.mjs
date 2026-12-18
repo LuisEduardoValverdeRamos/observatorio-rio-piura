@@ -145,16 +145,81 @@ test("el Chira pliega aparte las estaciones fuera de su cauce principal", () => 
   assert.deepEqual(groups, [["chira", "CIR,ARD,SIM"], ["afluentes-chira", "MAC,ALA,LAG"]]);
 });
 
-test("la fila de Poechos da la descarga del PECHP y enlaza a su tarjeta", () => {
+test("Poechos: la tira entre La Ardilla y Simón Rodríguez y, al final del Chira, las tres líneas", () => {
   const c = cargarApp(AHORA);
   const data = {
-    reservoirs: [{ name: "Poechos", pct: 19.14, date: "2026-12-10" }],
-    pechp: { date: "2026-12-10", rows: [{ label: "Poechos: descarga total al Chira", unit: "m3/s", at_07h: 2000, max_24h: 2000 }] },
+    reservoirs: [{ name: "POECHOS", pct: 19.14, date: "2026-12-10" }, { name: "SAN LORENZO", pct: 60.2, date: "2026-12-09" }],
+    pechp: { date: "2026-12-10", url: "https://www.gob.pe/pechp.pdf", rows: [{ label: "Poechos: descarga total al Chira", unit: "m3/s", at_07h: 2000, max_24h: 2000 }] },
   };
-  const html = c.with({ data }, "poechosRow(data)");
-  assert.ok(html.includes(`Descargaba 2${NB}000${NB}m³/s al río Chira el 10 dic a las 07:00, según el PECHP.`), html);
-  assert.ok(html.includes(`Llenado: 19,1${NB}% (SENAMHI, 10 dic)`), html);
-  assert.ok(html.includes('href="#poechos"'), html);
-  const sin = c.with({ data: { reservoirs: [], pechp: { rows: [] } } }, "poechosRow(data)");
+  const strip = c.with({ data }, "poechosStrip(data)");
+  assert.ok(strip.startsWith('<div class="strip strip-text">'), strip);
+  assert.ok(strip.includes(`Descargaba 2${NB}000${NB}m³/s al río Chira el 10 dic a las 07:00, según el PECHP.`), strip);
+  assert.ok(strip.includes(`Llenado: 19,1${NB}% (SENAMHI, 10 dic)`) && strip.includes('href="#poechos"'), strip);
+  const sin = c.with({ data: { reservoirs: [], pechp: { rows: [] } } }, "poechosStrip(data)");
   assert.ok(sin.includes("Sin dato de su descarga"), sin);
+  const lines = c.with({ data }, "poechosLines(data)");
+  assert.equal((lines.match(/<p>/g) || []).length, 3);
+  assert.ok(lines.includes(`Llenado de los reservorios: Poechos, 19,1${NB}% (10 dic); San Lorenzo, 60,2${NB}% (9 dic), según SENAMHI.`), lines);
+  assert.ok(lines.includes(`Descarga de Poechos al río Chira: 2${NB}000${NB}m³/s el 10 dic a las 07:00`) && lines.includes('href="rio.html#poechos"'), lines);
+  assert.ok(lines.includes('id="poechos"'), lines);
+});
+
+test("el eje de cada tira: de 0 al umbral amarillo o al máximo, más un 10 %; en la temporada, al menos el rojo", () => {
+  const c = cargarApp(AHORA);
+  const top = (th, vals, mode) => c.with({ S: { thresholds: th }, P: vals.map((v, i) => [i, v]), M: mode }, "stripTop(S, P, M)");
+  const th = { yellow: 900, orange: 1300, red: 1900 };
+  // Eguiguren con 118: la franja amarilla se ve y la línea queda abajo.
+  assert.equal(Math.round(top(th, [100, 118], "72")), 990);
+  // Sobre el amarillo, el máximo manda.
+  assert.equal(Math.round(top(th, [800, 1000], "72")), 1100);
+  assert.equal(Math.round(top(th, [100, 400], "season")), 2090);
+  assert.equal(Math.round(top({ yellow: null, orange: null, red: null }, [10, 20], "72")), 22);
+});
+
+test("los porcentajes del umbral se redondean, sin llegar a 100 % antes de pasarlo", () => {
+  const c = cargarApp(AHORA);
+  const pct = (p) => c.with({ P: p }, "pctOf(P)");
+  assert.equal(pct(95 / 600 * 100), 16);
+  assert.equal(pct(73.4), 73);
+  assert.equal(pct(899 / 900 * 100), 99);
+});
+
+test("el total del veredicto y la línea de estaciones sin dato reciente salen de la misma lista", () => {
+  const c = cargarApp(AHORA);
+  const viejo = new Date(Date.parse(AHORA) - 5 * 3600e3).toISOString();
+  const est = (code, rid, key, extra = {}) => ({ code, name: code, river_id: rid, river: rid, key, order: 1, value: 10, quality: "ok", status: "normal",
+    thresholds: { yellow: 100, orange: 200, red: 300 }, time_local: AHORA, trend: {}, downstream: [], ...extra });
+  const data = { generated_at_utc: AHORA, stale_after_minutes: 180, summary: [{ river_id: "tumbes", context_only: true }], stations: [
+    est("NAC", "piura", true), est("SAL", "piura", false, { time_local: viejo }),
+    est("ARD", "chira", true, { time_local: viejo }), est("MAC", "chira", false, { thresholds: { yellow: null, orange: null, red: null }, time_local: viejo }),
+    est("CAB", "tumbes", false, { time_local: viejo }),
+  ] };
+  // La de Tumbes (solo de referencia) no cuenta; Macará, sin umbral, sí.
+  const names = JSON.parse(c.with({ data }, "JSON.stringify(staleStations(data).map((s) => s.code))"));
+  assert.deepEqual(names, ["SAL", "ARD", "MAC"]);
+});
+
+test("el río del enlace: #piura y #chira, los de antes y el de la estación", () => {
+  const c = cargarApp(AHORA);
+  const data = { stations: [{ code: "47E0B1DE", river_id: "chira" }, { code: "4724A3F6", river_id: "tumbes" }] };
+  // El contexto de prueba no trae URLSearchParams (el navegador sí).
+  const river = (hash, search = "") => c.with({ location: { hash, search }, data, URLSearchParams }, "riverOfHash(data)");
+  assert.equal(river("#chira"), "chira");
+  assert.equal(river("#poechos"), "chira");
+  assert.equal(river("#g-afluentes"), "piura");
+  assert.equal(river("#e-47E0B1DE"), "chira");
+  assert.equal(river("", "?estacion=47E0B1DE"), "chira");
+  assert.equal(river("#e-4724A3F6"), "piura");
+  assert.equal(river(""), "piura");
+});
+
+test("el veredicto de Gráficos por río tiene como mucho dos oraciones", () => {
+  const c = cargarApp(AHORA);
+  const v = (h) => JSON.parse(c.with({ H: h }, "JSON.stringify(riversVerdictText(H))"));
+  const bajo = "Hacia el Bajo Piura: el caudal sube en Tambogrande. Esa agua llegaría a la ciudad entre las 13:00 y las 00:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro).";
+  // Sin umbral pasado: lo dicen las pestañas; quedan las dos del Bajo Piura.
+  assert.deepEqual(v({ bajo, river: "Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI." }), bajo.split(/(?<=\.) (?=Esa)/));
+  // Con un umbral: la primera del Bajo Piura y la del río.
+  assert.deepEqual(v({ bajo, river: "Río Chira: rojo en Amotape." }), ["Hacia el Bajo Piura: el caudal sube en Tambogrande.", "Río Chira: rojo en Amotape."]);
+  assert.deepEqual(v({ bajo: "", river: "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI." }), ["Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI."]);
 });

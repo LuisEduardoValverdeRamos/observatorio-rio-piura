@@ -671,11 +671,16 @@ function arrival(s, data) {
   return { text: windowText(from, to), moving: true, from, to, old: !live };
 }
 
+// Porcentaje del umbral siguiente, redondeado (95 de 600 es 16 %, D72); por debajo del umbral, como mucho 99 %: 899 de
+// 900 no es «100 %» de un umbral que todavía no pasó.
+function pctOf(p) {
+  return Math.min(99, Math.round(p));
+}
+
 // «Está al 60 % del umbral amarillo, 900 m³/s.» o «Está sobre el umbral rojo, 1 900 m³/s.»
 function thresholdText(s) {
   if (s.status === "rojo" && s.thresholds.red !== null) return `sobre el umbral rojo, ${val(s.thresholds.red, s.unit)}`;
-  // Hacia abajo: 899 de 900 es 99 %, no «100 %» de un umbral que todavía no pasó.
-  if (s.next_threshold && s.pct_next !== null) return `${num(Math.floor(s.pct_next))}${NBSP}% del umbral ${TH_NAME[s.next_threshold]}, ${val(s.thresholds[s.next_threshold], s.unit)}`;
+  if (s.next_threshold && s.pct_next !== null) return `${num(pctOf(s.pct_next))}${NBSP}% del umbral ${TH_NAME[s.next_threshold]}, ${val(s.thresholds[s.next_threshold], s.unit)}`;
   return "";
 }
 
@@ -744,8 +749,7 @@ function stationCard(st, data, note, name = st ? st.name : "", withWarning = tru
     pct = 100;
     ref = `sobre el umbral rojo (${val(th.red, st.unit)})`;
   } else if (st.next_threshold && typeof st.pct_next === "number") {
-    // Hacia abajo, como thresholdText: 899 de 900 es 99 %.
-    pct = Math.min(100, Math.floor(st.pct_next));
+    pct = pctOf(st.pct_next);
     ref = `${num(pct)}${NBSP}% del umbral ${TH_NAME[st.next_threshold]} (${val(th[st.next_threshold], st.unit)})`;
   }
   const tone = toneOf(st, data);
@@ -837,6 +841,13 @@ function worstStation(list, data) {
 // normal (aguas arriba sin nada que decir y el cauce principal al día y bajo los umbrales), una sola oración.
 // El boletín de WhatsApp lo arma con las mismas reglas (text.headline en pipeline/bulletin/text.py).
 // Devuelve texto plano: { bajo, river, time }; bajo puede ir vacío.
+// Estaciones de los ríos Piura y Chira (cauce y afluentes, con o sin umbral) sin dato al día. Es la misma lista para el
+// total del veredicto y para la línea de Gráficos por río (D72): antes el aviso contaba solo las estaciones principales,
+// el veredicto solo las que tienen umbral y la página todas, con Tumbes. Tumbes, solo de referencia, no cuenta.
+function staleStations(data) {
+  return riverGroups(data).filter((g) => g.rid === "piura" || g.rid === "chira").flatMap((g) => g.list).filter((s) => !isLive(s, data));
+}
+
 function headline(data) {
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
   let bajo = `Hacia el Bajo Piura: ${bajoSummary(by, data)}`;
@@ -864,7 +875,7 @@ function headline(data) {
     river = "Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI.";
     if (upstreamQuiet(by, data)) [bajo, river] = ["", "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI."];
   } else {
-    const n = all.filter((s) => hasThresholds(s) && !isLive(s, data)).length;
+    const n = staleStations(data).length;
     river = `Ríos Piura y Chira: ninguna estación con dato reciente sobre un umbral de SENAMHI; ${n} sin dato reciente.`;
   }
   const gen = data.generated_at_utc;
@@ -917,6 +928,8 @@ function renderHeader(data, fromCache) {
   let msg = "";
   if (isStale(gen, data)) {
     msg = `Datos desactualizados: la última actualización fue ${ago(gen)}. Consulte el ${senamhi}.`;
+  } else if ($("stale").dataset.scope === "update") {
+    // Gráficos por río (D72): las estaciones sin dato reciente van en su propia línea, bajo el veredicto.
   } else if (stale.length && $("stale").dataset.compact === "rios") {
     // En Quebradas (D65) el caudal es contexto: una sola línea, con el detalle en Fuentes y actualización.
     msg = `Ríos: ${stale.length === 1 ? "1 estación" : `${stale.length} estaciones`} sin dato reciente de SENAMHI. <a href="estado.html">Ver fuentes y actualización</a>`;

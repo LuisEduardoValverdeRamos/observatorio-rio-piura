@@ -13,11 +13,14 @@ Base: `https://servicios.senamhi.gob.pe/api/hydrology`. Sin autenticación, JSON
 Ojo: el hidrograma solo devuelve ~3 días. Hay que archivar desde el día uno para tener serie larga.
 
 ## 2. Estaciones relevantes y umbrales oficiales (m³/s)
+
+El sitio lee los umbrales de `data/latest.json`, que los toma de la API de SENAMHI en cada corrida; la copia de `pipeline/config/stations.yml` es solo respaldo. SENAMHI los cambia sin aviso: el 18-dic-2026 la API daba los de esta tabla para Ñácara, Tambogrande y Eguiguren (antes, 647/830/1100, 760/1100/1600 y 900/1290/1900).
+
 | Estación | Código | Río | Amarillo | Naranja | Rojo | Nota |
 |---|---|---|---|---|---|---|
-| Puente Ñácara (Chulucanas) | 47E0415A | Piura | 647 | 830 | 1100 | aguas arriba de la ciudad; tiempo de tránsito en `docs/tiempos-transito.md` (la cifra de 8-12 h no tiene fuente oficial, ver §7) |
-| Tambogrande | 47E0522C | Piura | 760 | 1100 | 1600 | tuvo S/D en feb–abr 2026 |
-| Puente Eguiguren (ciudad de Piura) | 210503 | Piura | 900 | 1290 | 1900 | mismos umbrales que Sánchez Cerro (PECHP) |
+| Puente Ñácara (Chulucanas) | 47E0415A | Piura | 500 | 800 | 1100 | aguas arriba de la ciudad; tiempo de tránsito en `docs/tiempos-transito.md` (la cifra de 8-12 h no tiene fuente oficial, ver §7) |
+| Tambogrande | 47E0522C | Piura | 500 | 700 | 1200 | tuvo S/D en feb–abr 2026 |
+| Puente Eguiguren (ciudad de Piura) | 210503 | Piura | 900 | 1300 | 1900 | mismos umbrales que Sánchez Cerro (PECHP) |
 | Salitral | 47E067B6 | Piura | – | – | – | sin umbrales |
 | Hacienda Barrios | 47E074C0 | Bigote | | | | afluente |
 | San Pedro | 47E08444 | Charanal | | | | afluente |

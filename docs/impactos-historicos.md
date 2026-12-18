@@ -183,7 +183,7 @@ INGEMMET no da horas para estas roturas. Otras versiones: JICA registra unos 100
 
 ### 1.6 Ciclón Yaku y Niño costero 2023 (febrero a abril)
 
-Resumen: en la ciudad, el río Piura pasó el umbral naranja (1 290 m³/s) en Sánchez Cerro pero no llegó al rojo (1 900). No se encontró fuente que registre desborde del río en Piura, Castilla ni el Bajo Piura. Hubo desbordes aguas arriba (Tambogrande, Curumuy). Los daños de la ciudad y del Bajo Piura vinieron de la lluvia: cuencas ciegas, drenes y aniegos.
+Resumen: en la ciudad, el río Piura pasó el umbral naranja (1 290 m³/s, el de entonces; desde dic-2026, 1 300) en Sánchez Cerro pero no llegó al rojo (1 900). No se encontró fuente que registre desborde del río en Piura, Castilla ni el Bajo Piura. Hubo desbordes aguas arriba (Tambogrande, Curumuy). Los daños de la ciudad y del Bajo Piura vinieron de la lluvia: cuencas ciegas, drenes y aniegos.
 
 #### Caudales (río Piura)
 

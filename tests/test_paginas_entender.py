@@ -264,3 +264,16 @@ def test_about_page_order_and_the_author_link_everywhere(site):
         text = read(site, name)
         bare = text.count("Luis Valverde Ramos") - text.count('href="https://luiseduardovalverderamos.github.io/es/" rel="noopener">Luis Valverde Ramos</a>')
         assert bare == 0, name
+
+
+def test_rivers_page_has_tabs_strips_and_one_stale_line(site):
+    page = read(site, "rios.html")
+    # D72: pestañas de río, la línea de estaciones sin dato reciente bajo el veredicto y el aviso de arriba solo para
+    # cuando toda la página está desactualizada; sin el resumen de tarjetas, la tabla de estaciones ni el gráfico grande.
+    assert 'id="rios-tabs"' in page and 'id="rios-stale"' in page and 'data-scope="update"' in page
+    assert page.index('id="rios-verdict"') < page.index('id="rios-stale"') < page.index('id="rios-tabs"')
+    for gone in ("Cómo están los ríos</h2>", 'id="river-summary"', 'class="stations"', 'id="chart"', 'id="tab-72"'):
+        assert gone not in page, gone
+    # El detalle: umbrales, para comparar, tabla y descarga.
+    for part in ('id="chart-legend"', 'id="chart-refs"', 'id="chart-table"', 'id="chart-csv"'):
+        assert part in page, part

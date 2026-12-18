@@ -391,3 +391,7 @@ Luis pidió rehacer `impactos.html` con su mockup (D70): datos en `data/impactos
 ## 2026-12-17 (jueves, noche) — Acerca del observatorio, rama `acerca2`
 
 Luis pidió rehacer `acerca.html` con sus textos (D71): una columna de 800 px, cuatro secciones, un bloque de dos columnas con lo oficial y lo calculado, y el nombre del autor enlazado en todo el sitio. El mockup no estaba en el equipo. Talara no tiene lugar en Mi zona, pero sí avisos de quebradas: queda en el texto. 577 palabras en el cuerpo (antes, 618).
+
+## 2026-12-18 (viernes) — Gráficos por río por tiras, rama `rios2`
+
+Luis pidió reestructurar `rios.html` (D72): pestañas por río, una tira por estación con su gráfico, la escala de 72 horas hasta el amarillo × 1,1, el periodo por río y el detalle sin gráfico. La cuenta distinta de estaciones sin dato reciente venía de tres cálculos (estaciones principales, con umbral, todas): ahora es uno. SENAMHI cambió los umbrales de Ñácara, Tambogrande y Eguiguren; se actualizó la copia de respaldo. En Impactos, dos filas de Tambogrande quedan sobre el rojo nuevo.

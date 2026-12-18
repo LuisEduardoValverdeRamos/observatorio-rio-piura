@@ -908,3 +908,33 @@ Pedido de Luis, con los textos de su mensaje. El mockup `acerca-mockup.html` no 
 - **El nombre del autor, enlazado** (`https://luiseduardovalverderamos.github.io/es/`) en `acerca.html` y en las dos menciones de `reportar.html`. El pie ya lo enlazaba. Un test comprueba que no quede ninguna mención sin enlace en las páginas del sitio.
 - **Botones:** «Avisar de un error» lleva a `issues/new`, como el botón del pie; «Escribir al autor», a la página personal, como el pie; «Código y datos», al repositorio.
 - **Tests.** Python 330 (1 nuevo); JS 221.
+
+**D72. Gráficos por río: pestañas por río, una tira por estación y la escala hasta el amarillo (18-dic-2026).**
+Pedido de Luis. No cambia datos ni fuentes.
+- **Por qué no coincidían las estaciones sin dato reciente.** Eran tres cálculos distintos:
+  - el aviso de arriba contaba solo las estaciones principales (`s.key`): nombraba solo La Ardilla;
+  - el veredicto contaba las del Piura y el Chira con umbral: dejaba fuera Macará y decía 5;
+  - la página marcaba todas, con Tumbes: mostraba 6.
+
+  Además, el aviso se rehacía cada minuto y el veredicto solo con datos nuevos. Ahora una sola función (`staleStations`, comun.js) da la lista: el veredicto y la línea «N estaciones sin dato reciente: …» salen de ella y en la misma llamada. Cuentan las estaciones del Piura y del Chira, con o sin umbral; Tumbes, solo de referencia, no cuenta. El aviso de arriba de esta página solo dice si toda la página está desactualizada.
+- **Cabecera.** El veredicto va en dos oraciones como mucho. Si los ríos no pasan ningún umbral, eso ya lo dicen las pestañas: van las oraciones del Bajo Piura. Si pasan uno, va la primera del Bajo Piura y la del río.
+- **Pestañas Río Piura y Río Chira** (`#piura`, `#chira`), cada una con su estado en una línea («NORMAL · sube en Tambogrande»). Los enlaces de antes llevan al río que corresponde: `#g-piura`, `#g-afluentes`, `#g-chira`, `#g-afluentes-chira`, `#poechos`, `#e-CÓDIGO` y `?estacion=`. A 1366 × 768, el primer gráfico se ve entero en la primera pantalla.
+- **Una tira por estación**, de la sierra al mar, en lugar del resumen en tarjetas, los gráficos pequeños y la tabla con minigráficos:
+  - a la izquierda, en 260 px: nombre (abre el detalle), lugar, estado con ícono y palabra, caudal con su hora, tendencia y lo que pasó en las 72 horas;
+  - a la derecha, el gráfico, de 160 px, con el cursor compartido entre las tiras del río;
+  - Bajo Piura y Poechos van como tiras de texto en su lugar;
+  - en el celular, los datos arriba y el gráfico abajo.
+- **Escala de 72 horas:** de 0 al mayor entre el umbral amarillo × 1,1 y el máximo del periodo × 1,1. La franja amarilla siempre se ve y la altura de la línea dice qué tan cerca está del umbral. Se conservan los rótulos de los umbrales, «ahora», los cortes y la trama de «sin dato desde». En la temporada, el eje llega al menos al umbral rojo, con el mismo eje de tiempo para todas las tiras del río. Los meses se rotulan donde empiezan y no donde hay el primer dato (antes, «Oct» y «Nov» se pisaban).
+- **72 h / Temporada en la cabecera de cada río**: cambia todas sus tiras a la vez. El detalle ya no tiene gráfico (está en la tira): umbrales de SENAMHI, para comparar, datos en tabla (de las 72 horas o de la temporada, según el periodo del río) y descarga. Uno a la vez, debajo de su tira.
+- **Afluentes**, plegados al final de cada río, con tiras. **Poechos:** la tira entre La Ardilla y Simón Rodríguez, y tres líneas al final del Chira: el llenado de Poechos y San Lorenzo, la descarga según el PECHP con su fecha, y «Ver por qué». **Tumbes**, plegado al final, en «Otros ríos, solo de referencia».
+- **Maquetación:** 1 200 px; notas de hasta 720 px. Sin tarjetas con borde, salvo el detalle.
+- **Porcentajes redondeados** en todo el sitio (`pctOf`, comun.js): 95 de 600 es 16 %. Por debajo del umbral, como mucho 99 %: 899 de 900 no es «100 %» de un umbral que todavía no pasó.
+- **Umbrales nuevos de SENAMHI** (API, 18-dic): Ñácara 500/800/1 100 (antes 647/830/1 100), Tambogrande 500/700/1 200 (antes 760/1 100/1 600) y Eguiguren 900/1 300/1 900 (antes 900/1 290/1 900). El sitio ya los lee de `latest.json`; los que estaban escritos a mano eran:
+  - la copia de respaldo de `pipeline/config/stations.yml`, actualizada;
+  - la tabla de `docs/fuentes-datos-rio-piura.md`, actualizada y con una nota;
+  - el ejemplo de un comentario de `principal.js`, actualizado;
+  - la mención histórica de `docs/impactos-historicos.md`, marcada como el umbral de entonces.
+
+  Quedan como estaban las de la historia (`decisiones.md`, `benchmarks.md`, `auditoria-2026-11-28.md`) y los datos de prueba (`tests/fixtures`).
+- **Orden en Qué pasó en cada zona con los umbrales nuevos:** en Tambogrande, 1 442 (2023) y 1 249 (2023) quedan sobre el rojo (1 200); antes estaban entre el naranja y el rojo (1 100 y 1 600). 1 177 (2026) sigue entre el naranja y el rojo, y su relato («por encima del umbral naranja») sigue siendo cierto. En la ciudad no cambia nada: ninguna fila cae entre 1 290 y 1 300.
+- **Tests.** JS 226; Python 331.
