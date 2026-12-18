@@ -1,83 +1,83 @@
 {
- "generated_at_utc": "2026-12-18T14:20:14+00:00",
+ "generated_at_utc": "2026-12-18T15:20:10+00:00",
  "sources": [
   {
    "source": "senamhi_api_stations",
    "ok": true,
-   "last_attempt_utc": "2026-12-18T14:20:14Z",
-   "last_success_utc": "2026-12-18T14:20:14Z",
+   "last_attempt_utc": "2026-12-18T15:20:10Z",
+   "last_success_utc": "2026-12-18T15:20:10Z",
    "error": null,
    "detail": "144 estaciones"
   },
   {
    "source": "senamhi_api_hydrogram",
    "ok": true,
-   "last_attempt_utc": "2026-12-18T14:20:14Z",
-   "last_success_utc": "2026-12-18T14:20:14Z",
+   "last_attempt_utc": "2026-12-18T15:20:10Z",
+   "last_success_utc": "2026-12-18T15:20:10Z",
    "error": null,
-   "detail": "14/14 estaciones; 13 lecturas nuevas, 8 revisadas"
+   "detail": "14/14 estaciones; 12 lecturas nuevas, 0 revisadas"
   },
   {
    "source": "senamhi_wfs_avisos",
    "ok": true,
-   "last_attempt_utc": "2026-12-18T14:20:14Z",
-   "last_success_utc": "2026-12-18T14:20:14Z",
+   "last_attempt_utc": "2026-12-18T15:20:10Z",
+   "last_success_utc": "2026-12-18T15:20:10Z",
    "error": null,
    "detail": "0 avisos vigentes en la DZ01"
   },
   {
    "source": "senamhi_wfs_reservorios",
    "ok": true,
-   "last_attempt_utc": "2026-12-18T14:20:14Z",
-   "last_success_utc": "2026-12-18T14:20:14Z",
+   "last_attempt_utc": "2026-12-18T15:20:10Z",
+   "last_success_utc": "2026-12-18T15:20:10Z",
    "error": null,
    "detail": "2 reservorios"
   },
   {
    "source": "pechp_csv",
    "ok": true,
-   "last_attempt_utc": "2026-12-18T14:20:14Z",
-   "last_success_utc": "2026-12-18T14:20:14Z",
+   "last_attempt_utc": "2026-12-18T15:20:10Z",
+   "last_success_utc": "2026-12-18T15:20:10Z",
    "error": null,
    "detail": "último informe publicado: 2026-12-18"
   },
   {
    "source": "senamhi_api_lluvia",
    "ok": true,
-   "last_attempt_utc": "2026-12-18T14:20:14Z",
-   "last_success_utc": "2026-12-18T14:20:14Z",
+   "last_attempt_utc": "2026-12-18T15:20:10Z",
+   "last_success_utc": "2026-12-18T15:20:10Z",
    "error": null,
    "detail": "8 estaciones de la cuenca alta"
   },
   {
    "source": "senamhi_api_lluvia_diaria",
    "ok": true,
-   "last_attempt_utc": "2026-12-18T14:20:14Z",
-   "last_success_utc": "2026-12-18T14:20:14Z",
+   "last_attempt_utc": "2026-12-18T15:20:10Z",
+   "last_success_utc": "2026-12-18T15:20:10Z",
    "error": null,
    "detail": "17 estaciones el 2026-12-17"
   },
   {
    "source": "senamhi_api_avisos_meteo",
    "ok": true,
-   "last_attempt_utc": "2026-12-18T14:20:14Z",
-   "last_success_utc": "2026-12-18T14:20:14Z",
+   "last_attempt_utc": "2026-12-18T15:20:10Z",
+   "last_success_utc": "2026-12-18T15:20:10Z",
    "error": null,
    "detail": "3 avisos (vigentes y próximos de lluvia)"
   },
   {
    "source": "senamhi_wfs_quebradas",
    "ok": true,
-   "last_attempt_utc": "2026-12-18T14:20:14Z",
-   "last_success_utc": "2026-12-18T14:20:14Z",
+   "last_attempt_utc": "2026-12-18T15:20:10Z",
+   "last_success_utc": "2026-12-18T15:20:10Z",
    "error": null,
    "detail": "138 zonas del aviso del 17 dic (nivel 4: 32, nivel 3: 104, nivel 2: 2)"
   },
   {
    "source": "senamhi_wfs_avisos_lluvia",
    "ok": true,
-   "last_attempt_utc": "2026-12-18T14:20:14Z",
-   "last_success_utc": "2026-12-18T14:20:14Z",
+   "last_attempt_utc": "2026-12-18T15:20:10Z",
+   "last_success_utc": "2026-12-18T15:20:10Z",
    "error": null,
    "detail": "1 mapa del aviso 522: 0 consultados, 1 en caché"
   }
