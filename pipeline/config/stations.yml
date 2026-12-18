@@ -68,7 +68,7 @@ stations:
     lon: -80.172974
     variable: flow
     order: 4
-    thresholds: {yellow: 647, orange: 830, red: 1100}
+    thresholds: {yellow: 500, orange: 800, red: 1100}
     key: true
   - code: "47E0522C"
     name: Tambogrande
@@ -81,7 +81,7 @@ stations:
     lon: -80.3437
     variable: flow
     order: 5
-    thresholds: {yellow: 760, orange: 1100, red: 1600}
+    thresholds: {yellow: 500, orange: 700, red: 1200}
     key: true
     note: Tuvo meses sin dato en febrero-abril de 2026.
   - code: "210503"
@@ -95,7 +95,7 @@ stations:
     lon: -80.625
     variable: flow
     order: 6
-    thresholds: {yellow: 900, orange: 1290, red: 1900}
+    thresholds: {yellow: 900, orange: 1300, red: 1900}
     key: true
     note: Última estación antes del Bajo Piura. Aguas abajo no hay medición.
 

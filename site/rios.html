@@ -14,43 +14,39 @@
 </div>
 <main id="contenido">
   <section class="band band-top">
-    <div class="wrap">
+    <div class="wrap rios-wrap">
       <header class="page-head">
         <h1>Gráficos por río</h1>
-        <div class="banner" id="stale" role="alert" hidden></div>
-        <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
-        <!-- El veredicto: el titular de la portada, sin la hora (headline, comun.js). -->
+        <!-- Arriba solo va si toda la página está desactualizada: las estaciones sin dato reciente van en su línea (D72). -->
+        <div class="banner" id="stale" role="alert" data-scope="update" hidden></div>
+        <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a>.</p></noscript>
+        <!-- El veredicto: el titular de la portada, sin la hora (headline, comun.js); debajo, las estaciones sin dato
+             reciente, de la misma lista que cuenta el veredicto (staleStations). -->
         <p class="page-verdict" id="rios-verdict" hidden></p>
+        <p class="rios-stale" id="rios-stale" hidden></p>
       </header>
+      <!-- D72: dos pestañas de río (#piura y #chira) y, en cada río, una tira por estación con su gráfico. -->
       <div id="rivers" hidden>
-        <h2>Cómo están los ríos</h2>
-        <ul class="river-summary" id="river-summary"></ul>
-        <p class="small muted">Estado según los umbrales de SENAMHI, con el último dato de cada estación (de las últimas 3 horas; si no lo hay, se dice). Toque el nombre de un río para ver sus estaciones, y el de una estación para abrir su gráfico debajo.</p>
-
+        <nav class="rios-tabs" id="rios-tabs" aria-label="Río"></nav>
         <div id="cards"></div>
 
-        <!-- Detalle de una estación: app.js lo abre debajo de la fila tocada y lo devuelve aquí al cerrarlo. -->
+        <!-- Detalle de una estación: app.js lo abre debajo de la tira tocada y lo devuelve aquí al cerrarlo. -->
         <div id="detail-home">
         <div class="detail" id="hydro" role="region" aria-labelledby="chart-title" hidden>
           <div class="detail-head">
             <h3 id="chart-title">Detalle de una estación</h3>
             <button type="button" class="btn detail-close" id="detail-close"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-x"/></svg>Cerrar</button>
           </div>
-          <div class="tabs" role="group" aria-label="Periodo">
-            <button type="button" class="tab" id="tab-72" aria-pressed="true">72 h</button>
-            <button type="button" class="tab" id="tab-season" aria-pressed="false">Temporada</button>
-          </div>
-          <div class="chart" id="chart"></div>
-          <p class="legend-note" id="chart-note"></p>
           <div class="cols detail-cols">
             <div class="levels-box" id="chart-legend"></div>
             <div id="chart-refs"></div>
           </div>
           <details class="table">
-            <summary><span>Ver los datos en tabla</span></summary>
+            <summary><span id="chart-table-sum">Ver los datos en tabla</span></summary>
             <div class="table-scroll" id="chart-table"></div>
           </details>
           <p class="chart-links"><a class="download" id="chart-csv" href="#" download hidden>Descargar los datos del mes (CSV)</a></p>
+          <p class="legend-note" id="chart-note"></p>
         </div>
         </div>
       </div>

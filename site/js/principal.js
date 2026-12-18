@@ -820,7 +820,7 @@ function stationsText(data) {
 // Cómo funciona el río (D68).
 const RED_NOTE = `Si el río pasa el umbral rojo, SENAMHI advierte «probable desborde del río». <a href="rio.html#capacidad">¿Cuánto aguanta el río?</a>`;
 
-// Umbrales de SENAMHI en una línea: «Amarillo desde 900 · naranja desde 1 290 · rojo desde 1 900 m³/s».
+// Umbrales de SENAMHI en una línea: «Amarillo desde 900 · naranja desde 1 300 · rojo desde 1 900 m³/s».
 function thresholdsLine(s) {
   const th = s.thresholds || {};
   const parts = TH_KEYS.filter((k) => th[k] !== null && th[k] !== undefined).map((k) => `${TH_NAME[k]} desde ${num(th[k], decimals(s.unit))}`);

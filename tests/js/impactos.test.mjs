@@ -48,7 +48,8 @@ test("con dato al día: el caudal, el estado con ícono y palabra, la hora y cu�
   const html = plano(c.with({ s: estacion(), data: datos(ahora) }, "todayHtml(s, data)"));
   assert.match(html, /<span class="imp-v">950 <small>m³\/s hoy<\/small><\/span>/);
   assert.match(html, /class="chip s-a"><svg[^>]*><use href="#i-circle-alert"\/><\/svg>AMARILLO/);
-  assert.match(html, /Puente Eguiguren, dato de las 10:00 · 73 % del umbral naranja, 1 290 m³\/s/);
+  // 73,6 % se redondea (D72).
+  assert.match(html, /Puente Eguiguren, dato de las 10:00 · 74 % del umbral naranja, 1 290 m³\/s/);
   const row = plano(c.with({ s: estacion(), data: datos(ahora) }, "todayRowHtml(s, data)"));
   assert.match(row, /^<div class="imp-row imp-hoy" data-flow="950"><span class="q">950/);
   assert.match(row, /<span class="y">Hoy<\/span><span class="imp-tag-st"><span class="chip s-a">/);

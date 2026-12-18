@@ -5,14 +5,9 @@
 // Las reglas del dato (al día, viejo, plazo de 24 h, avisos, llegada a la ciudad) y el formato están en
 // comun.js, que se carga antes. Todo viene de data/latest.json; aquí no hay valores ni umbrales fijos.
 
-// Estaciones del cauce de cada río con gráfico propio en Gráficos por río, de aguas arriba hacia el mar.
-const REACH = {
-  piura: ["47E0415A", "47E0522C", "210503"],
-  chira: ["47E9177A", "47E09732", "47E0B1DE"],
-};
 const SMOOTH = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 
-Object.assign(state, { selected: null, mode: "72", season: null, jumped: false });
+Object.assign(state, { selected: null, modes: { piura: "72", chira: "72" }, river: null, season: null, jumped: false });
 
 function trendCell(t, unit) {
   if (!t || !t.label) return "sin dato";
@@ -46,7 +41,8 @@ let chartCount = 0;
 //   nowLabel (rótulo «ahora»; por defecto, sí), sync (objeto compartido por varios gráficos con el mismo
 //   eje de tiempo: el cursor de uno se ve en todos).
 // La escala va de 0 al mayor entre el máximo de la serie y el umbral siguiente, más un 12 %, como en el
-// hidrograma de la portada (yTop en principal.js). Devuelve los umbrales que quedaron fuera de la escala.
+// hidrograma de la portada (yTop en principal.js); con yTop, de 0 a yTop (las tiras de Gráficos por río, D72).
+// Devuelve los umbrales que quedaron fuera de la escala.
 function lineChart(box, o) {
   const W = Math.max(240, box.clientWidth || 600);
   const H = o.height || 300;
@@ -63,10 +59,14 @@ function lineChart(box, o) {
   const limits = TH_KEYS.filter((k) => th[k] !== null && th[k] !== undefined);
   const vmax = Math.max(...values);
   let hi = vmax;
-  const next = limits.map((k) => th[k]).find((v) => v > vmax);
-  if (next !== undefined && (vmax <= 0 || next <= vmax * 3)) hi = next;
-  if (!(hi > 0)) hi = 1;
-  hi *= 1.12;
+  if (o.yTop > 0) {
+    hi = o.yTop;
+  } else {
+    const next = limits.map((k) => th[k]).find((v) => v > vmax);
+    if (next !== undefined && (vmax <= 0 || next <= vmax * 3)) hi = next;
+    if (!(hi > 0)) hi = 1;
+    hi *= 1.12;
+  }
   const plotH = H - m.t - m.b;
   const step = niceStep(hi, Math.max(2, Math.min(5, Math.round(plotH / 32))));
   const x = (t) => m.l + (t - o.tMin) / (o.tMax - o.tMin) * (W - m.l - m.r);
@@ -155,13 +155,20 @@ function lineChart(box, o) {
   grid += `<text class="unit" x="0" y="${o.title ? 14 : 11}">${unitLabel(o.unit)}</text>`;
   let xAxis = `<line class="base" x1="${x0}" x2="${x1}" y1="${yBase}" y2="${yBase}"/>`;
   if (o.mode === "days") {
-    let lastMonth = "";
-    for (const [t] of series[0].pts) {
+    // El comienzo de cada mes del eje (medianoche de Lima, 05:00 UTC), haya o no dato ese día: con meses sin dato, el
+    // rótulo iba al primer día con dato y pisaba al siguiente («Oct» y «Nov» juntos). Uno que pisaría al anterior no va.
+    const first = new Date(o.tMin);
+    let lastEnd = -Infinity;
+    for (let k = 1; ; k++) {
+      const t = Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + k, 1, 5);
+      if (t > o.tMax) break;
       const month = monthFmt.format(t).replace(".", "");
-      if (month !== lastMonth && lastMonth) {
-        xAxis += `<line class="tick" x1="${x(t).toFixed(1)}" x2="${x(t).toFixed(1)}" y1="${m.t}" y2="${yBase}"/>${xLabels ? `<text x="${(x(t) + 4).toFixed(1)}" y="${H - 9}">${month}</text>` : ""}`;
+      const xt = x(t);
+      xAxis += `<line class="tick" x1="${xt.toFixed(1)}" x2="${xt.toFixed(1)}" y1="${m.t}" y2="${yBase}"/>`;
+      if (xLabels && xt + 4 > lastEnd + 6 && x1 - xt >= textWidth(month) + 6) {
+        xAxis += `<text x="${(xt + 4).toFixed(1)}" y="${H - 9}">${month}</text>`;
+        lastEnd = xt + 4 + textWidth(month);
       }
-      lastMonth = month;
     }
   } else {
     // Medianoche de Lima = 05:00 UTC. Los días van como «8 dic»: «mar 8» se confundía con «8 mar» (marzo).
@@ -749,7 +756,7 @@ function groupSummary(list, data) {
       // («NORMAL en El Tigre, subiendo (99 % del umbral amarillo)»), sin volver a nombrarla después.
       const withTh = list.filter(hasThresholds).length;
       const pct = lead && lead.next_threshold && lead.pct_next !== null && lead.pct_next !== undefined
-        ? ` (${num(Math.floor(lead.pct_next))}${NBSP}% del umbral ${TH_NAME[lead.next_threshold]})` : "";
+        ? ` (${num(pctOf(lead.pct_next))}${NBSP}% del umbral ${TH_NAME[lead.next_threshold]})` : "";
       parts.push(lead ? `en ${lead.name}${lead.trend.label ? `, ${lead.trend.label}` : ""}${pct}${extra}.`
         : `en ${rated.length === list.length ? all(list.length)
           : rated.length === withTh && withTh > 1 ? `sus ${COUNT_WORD[withTh] || withTh} estaciones con umbral`
@@ -810,10 +817,15 @@ function diffNote(list, data) {
   return `<p class="small note-diff">El color de esta página sale de comparar el último dato de cada estación con los umbrales de SENAMHI. Para ${listJoin(differs.map((s) => esc(s.name)))}, a la misma hora, el <a href="${safeUrl((data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">mapa del Observatorio SENAMHI</a> muestra otro color y no sabemos con qué regla. Si no coinciden, guíese por los avisos de SENAMHI (<a href="avisos.html">Ver avisos</a>).</p>`;
 }
 
-function reachOf(rid, data) {
-  const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
-  return (REACH[rid] || []).map((code) => by[code]).filter(Boolean);
-}
+// ---------- Gráficos por río (D72) ----------
+// Dos pestañas, Río Piura y Río Chira (#piura y #chira); sin JavaScript se ven uno debajo del otro. Cada estación es una
+// tira, de la sierra al mar: a la izquierda sus datos y a la derecha su gráfico. Las filas sin estación (Bajo Piura,
+// Poechos) son tiras de texto. Las tiras de un río cambian juntas entre 72 horas y temporada. El nombre abre, debajo de
+// su tira, el detalle: umbrales de SENAMHI, para comparar, datos y descarga. Uno a la vez.
+const RIVER_TABS = [["piura", "Río Piura"], ["chira", "Río Chira"]];
+// Los afluentes de cada río van plegados al final de su sección.
+const RIVER_FOLD = { piura: "afluentes", chira: "afluentes-chira" };
+const STRIP_H = 160;
 
 // Texto del gráfico para lectores de pantalla, como el del hidrograma de la portada (drawHydro).
 function chartLabel(s, pts, days) {
@@ -824,40 +836,17 @@ function chartLabel(s, pts, days) {
   const limits = TH_KEYS.filter((k) => th[k] !== null && th[k] !== undefined);
   return `${s.name}: ${days ? "máximo de cada día de la temporada" : "últimas 72 horas"}, entre ${val(Math.min(...vs), s.unit)} y ${val(Math.max(...vs), s.unit)}; último dato ${val(last[1], s.unit)} (${days ? day(last[0]) : dayHour(last[0])}).`
     + (limits.length ? ` Umbrales de SENAMHI: ${limits.map((k) => `${TH_NAME[k]} ${val(th[k], s.unit)}`).join(", ")}.` : "")
-    + " Los datos están en la tabla de abajo.";
+    + " Los datos, en tabla, están en el detalle de la estación.";
 }
 
-// Múltiplos pequeños: un gráfico por estación del cauce, de la sierra al mar, con el mismo eje de tiempo, la
-// escala de cada estación y sus umbrales de SENAMHI en franjas. El nombre va escrito en cada gráfico (antes
-// iban las tres en un gráfico y, en el celular, solo el color decía cuál era cuál). El cursor se ve en todos.
-function renderFlow(data) {
-  for (const rid of Object.keys(REACH)) {
-    const wrap = $(`flow-${rid}`);
-    if (!wrap) continue;
-    const list = reachOf(rid, data);
-    const win = window72();
-    const sync = { charts: [] };
-    const hidden = [];
-    wrap.innerHTML = list.map((s) => `<div class="chart mini" data-code="${esc(s.code)}"></div>`).join("");
-    list.forEach((s, i) => {
-      const pts = seriesOf(s).filter(([t]) => t >= win.tMin && t <= win.tMax);
-      const last = i === list.length - 1;
-      const out = lineChart(wrap.children[i], {
-        series: [{ name: s.name, cls: "c3", pts, old: !isLive(s, data) }], unit: s.unit, th: s.thresholds, ...win,
-        now: Date.now(), area: true, height: last ? 150 : 128, title: s.name, xLabels: last, nowLabel: i === 0, sync,
-        label: chartLabel(s, pts),
-      });
-      if (out.length) hidden.push(`${listJoin(out)} en ${s.name}`);
-    });
-    $(`flownote-${rid}`).textContent = hidden.length ? `Fuera de la escala: ${hidden.join("; ")}.` : "";
-
-    const series = list.map((s) => ({ name: s.name.replace("Puente ", ""), pts: seriesOf(s).filter(([t]) => t >= win.tMin) }));
-    const times = [...new Set(series.flatMap((x) => x.pts.map(([t]) => t)))].sort((a, b) => b - a);
-    const maps = series.map((x) => new Map(x.pts));
-    $(`flowtab-${rid}`).innerHTML = `<table><thead><tr><th scope="col">Hora (Perú)</th>${series.map((x) => `<th scope="col" class="r">${esc(x.name)}</th>`).join("")}</tr></thead><tbody>${
-      times.map((t) => `<tr><td>${dayHour(t)}</td>${maps.map((mp) => `<td class="r num">${num(mp.get(t))}</td>`).join("")}</tr>`).join("")
-    }</tbody></table>`;
-  }
+// Tope del eje de una tira: en 72 horas, el mayor entre el umbral amarillo y el máximo del periodo, más un 10 %: la
+// franja amarilla siempre se ve y la altura de la línea dice qué tan cerca está del umbral. En la temporada, al menos el
+// umbral rojo. Sin umbrales, el máximo más un 10 %.
+function stripTop(s, pts, mode) {
+  const th = s.thresholds || {};
+  const ref = (mode === "season" ? ["red", "orange", "yellow"] : ["yellow"]).map((k) => th[k]).find((v) => typeof v === "number");
+  const vmax = Math.max(0, ...pts.map(([, v]) => v).filter((v) => typeof v === "number"));
+  return Math.max(ref ? ref * 1.1 : 0, vmax * 1.1) || 1;
 }
 
 // Debajo de la etiqueta de estado: cuánto falta para el umbral siguiente, o por qué no hay estado.
@@ -869,33 +858,36 @@ function stateNote(s, data) {
   return capitalize(thresholdText(s));
 }
 
-function stationRow(s, data) {
+// La tira de una estación: nombre (abre el detalle), lugar, estado con ícono y palabra, caudal con su hora, tendencia y
+// lo que pasó en las 72 horas. El gráfico va a la derecha (drawStrips).
+function stripHtml(s, data) {
   const live = isLive(s, data);
   const warn = warningFor(s, data);
   const past = pastCrossing(s, data);
   const official = (officialDiffers(s, data) ? `<span class="cell-note">Mapa de SENAMHI: ${STATUS[s.status_official].label.toLowerCase()}</span>` : "")
     + (warn ? `<span class="cell-note"><a href="avisos.html">Aviso SENAMHI N.° ${esc(warn.number)}: ${esc(warn.level)}</a>${heldSince(data, "hydro") ? " (sin confirmar: la última consulta no trajo avisos de ríos)" : ""}</span>` : "")
     + (flatNote(s) ? `<span class="cell-note">${flatNote(s)}</span>` : "");
-  return `<tr data-code="${esc(s.code)}"${live ? "" : ' class="old"'}>
-    <th scope="row" class="c-name"><button class="name-btn" type="button" data-code="${esc(s.code)}" aria-expanded="false" aria-controls="hydro">${esc(s.name)}</button><span class="cell-note">${esc(s.place)}</span></th>
-    <td class="c-state">${stationPill(s, data)}<span class="cell-note${live ? "" : " strong"}">${stateNote(s, data)}</span>${past ? `<span class="cell-note past">${esc(crossingText(past, s.unit, live))}.</span>` : ""}${official}</td>
-    <td class="c-value r num">${live ? `<span class="strong">${val(s.value, s.unit)}</span><span class="cell-note">a las ${hour(s.time_local)}</span>` : `<span class="muted">—</span>`}</td>
-    <td class="c-trend">${live ? trendCell(s.trend, s.unit) : `<span class="muted">—</span>`}</td>
-    <td class="c-spark">${sparkline(s)}</td>
-  </tr>`;
+  return `<div class="strip${live ? "" : " old"}" id="e-${esc(s.code)}" data-code="${esc(s.code)}">
+    <div class="st-data">
+      <h3 class="st-name"><button class="name-btn" type="button" data-code="${esc(s.code)}" aria-expanded="false" aria-controls="hydro">${esc(s.name)}${icon("chevron-down", "s")}</button></h3>
+      <p class="st-place">${esc(s.place || "")}</p>
+      <p class="st-state">${stationPill(s, data)}<span class="cell-note${live ? "" : " strong"}">${stateNote(s, data)}</span></p>
+      ${live ? `<p class="st-value"><span class="num">${num(s.value, decimals(s.unit))}</span> ${unitLabel(s.unit)} <span class="st-time">a las ${hour(s.time_local)}</span></p><p class="st-trend">${trendCell(s.trend, s.unit)}</p>` : ""}
+      ${past ? `<span class="cell-note past">${esc(crossingText(past, s.unit, live))}</span>` : ""}${official}
+    </div>
+    <div class="chart st-chart" data-code="${esc(s.code)}"></div>
+  </div>`;
 }
 
-// extra: filas que no son estaciones, antes de la estación de ese código ({ [código]: html }) o al final (end).
-function stationTable(list, data, extra = {}) {
-  return `<table class="stations">
-    <thead><tr><th scope="col">Estación</th><th scope="col">Estado</th><th scope="col" class="r">Caudal o nivel</th><th scope="col">Tendencia</th><th scope="col">72 horas</th></tr></thead>
-    <tbody>${list.map((s) => (extra[s.code] || "") + stationRow(s, data)).join("")}${extra.end || ""}</tbody>
-  </table>`;
+// Una fila sin estación (Bajo Piura, Poechos): una tira de texto en su lugar del río.
+function textStrip(name, place, text) {
+  return `<div class="strip strip-text"><div class="st-data"><h3 class="st-name">${esc(name)}</h3><p class="st-place">${place}</p></div><p class="st-text">${text}</p></div>`;
 }
 
-// Fila de Poechos entre La Ardilla y Simón Rodríguez, como la del Bajo Piura: lo que descargaba al Chira según
-// el informe del PECHP y el enlace a su tarjeta.
-function poechosRow(data) {
+const BAJO_STRIP = textStrip("Bajo Piura", "Catacaos, Cura Mori, El Tallán, La Arena, La Unión, Sechura", "Sin estación de medición. <a href=\"bajo-piura.html\">Ver el mapa del Bajo Piura</a>");
+
+// Poechos entre La Ardilla y Simón Rodríguez: lo que descargaba al Chira según el informe del PECHP.
+function poechosStrip(data) {
   const r = data.pechp && data.pechp.rows.length ? data.pechp : null;
   const out = r ? r.rows.find((x) => /descarga total/i.test(x.label) && x.at_07h !== null) : null;
   const res = (data.reservoirs || []).find((x) => plain(x.name) === "POECHOS");
@@ -903,75 +895,180 @@ function poechosRow(data) {
   const text = out
     ? `Descargaba ${val(out.at_07h, out.unit)} al río Chira el ${dateLabel(r.date)} a las 07:00, según el PECHP.`
     : "Sin dato de su descarga en el último informe del PECHP.";
-  return `<tr class="gap-row res-row"><th scope="row" class="c-name">Reservorio Poechos<span class="cell-note">${note}</span></th><td colspan="4">${text} <a href="#poechos">Ver Poechos y reservorios</a></td></tr>`;
+  return textStrip("Reservorio Poechos", note, `${text} <a href="#poechos">Ver Poechos y reservorios</a>`);
+}
+
+// Poechos y San Lorenzo al final del río Chira, en tres líneas: su llenado según SENAMHI, lo que descargaba Poechos
+// según el PECHP, con su fecha, y por qué no va al Bajo Piura.
+function poechosLines(data) {
+  const name = (n) => String(n).toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+  const res = data.reservoirs || [];
+  const r = data.pechp && data.pechp.rows.length ? data.pechp : null;
+  const out = r ? r.rows.find((x) => /descarga total/i.test(x.label) && x.at_07h !== null) : null;
+  const fill = res.length
+    ? `Llenado de los reservorios: ${res.map((x) => `${esc(name(x.name))}, ${num(x.pct, 1)}${NBSP}% (${dateLabel(x.date)})`).join("; ")}, según SENAMHI.`
+    : "Sin datos del llenado de los reservorios.";
+  const flow = out
+    ? `Descarga de Poechos al río Chira: ${val(out.at_07h, out.unit)} el ${dateLabel(r.date)} a las 07:00, según el <a href="${safeUrl(r.url)}" rel="noopener">informe del PECHP</a>.`
+    : "Sin dato de la descarga de Poechos en el último informe del PECHP.";
+  return `<div class="res-lines" id="poechos"><p>${fill}</p><p>${flow}</p>
+    <p>Poechos está en el río Chira. Sus descargas van hacia Sullana y Amotape, no al Bajo Piura. <a href="rio.html#poechos">Ver&nbsp;por&nbsp;qué</a></p></div>`;
+}
+
+// El estado de un río en su pestaña, en una línea: el peor estado (ícono y palabra) y dónde sube.
+function riverTabState(list, data) {
+  const sum = groupSummary(list, data);
+  const rising = list.filter((s) => isLive(s, data) && s.trend && s.trend.label === "subiendo").map((s) => s.name);
+  return `${chip(sum.state, sum.state.old ? " chip-old" : "")}${rising.length ? `<span class="rt-rise">sube en ${esc(listJoin(rising))}</span>` : ""}`;
+}
+
+const modeOf = (rid) => state.modes[rid] || "72";
+
+function subText(rid) {
+  return modeOf(rid) === "season"
+    ? "Máximo de cada día de la temporada, en m³/s, de la sierra al mar. Cada gráfico llega al menos al umbral rojo de SENAMHI; los cortes en la línea son días sin dato guardado."
+    : "Caudal de las últimas 72 horas, en m³/s, de la sierra al mar. Cada gráfico va de 0 a un poco más que el umbral amarillo de SENAMHI, o que el máximo de las 72 horas si fue mayor: la franja amarilla siempre se ve.";
 }
 
 function renderStations(data) {
   const groups = pageGroups(data);
-  $("river-summary").innerHTML = groups.map((g) => {
-    const sum = groupSummary(g.list, data);
-    return `<li class="st-${sum.tone}${sum.state.old ? " st-old" : ""}"><a class="sum-name" href="#g-${g.id}">${esc(g.title)}</a>${g.context ? `<span class="sum-ref"> · solo de referencia</span>` : ""}
-      <p>${chip(sum.state, sum.state.old ? " chip-old" : "")} ${sum.text}</p></li>`;
-  }).join("");
-
-  // Con cada dato nuevo se rehace la lista: el detalle abierto vuelve a su lugar de espera (setupDetail lo
-  // devuelve a su fila, con el foco donde estaba) y los desplegables abiertos siguen abiertos.
+  const group = (id) => groups.find((g) => g.id === id);
+  // Con cada dato nuevo se rehacen las tiras: el detalle abierto vuelve a su lugar de espera (setupDetail lo devuelve a
+  // su tira, con el foco donde estaba) y los plegables abiertos siguen abiertos.
   const hydro = $("hydro");
   state.detailFocus = hydro.contains(document.activeElement) ? document.activeElement : null;
   $("detail-home").appendChild(hydro);
   const opened = new Set([...$("cards").querySelectorAll("details[id]")].filter((d) => d.open).map((d) => d.id));
-
-  const gap = `<tr class="gap-row"><th scope="row" class="c-name">Bajo Piura<span class="cell-note">Catacaos, Cura Mori, El Tallán, La Arena, La Unión, Sechura</span></th><td colspan="4">Sin estación de medición. <a href="bajo-piura.html">Ver el mapa del Bajo Piura</a></td></tr>`;
   // Los afluentes van plegados, salvo que alguno esté sobre un umbral o que se llegue a ellos por enlace.
   const fold = (g) => {
+    if (!g) return "";
     const open = g.list.some((s) => toneOf(s, data) !== "none" && s.status !== "normal") || location.hash === `#g-${g.id}` || opened.has(`g-${g.id}`);
-    return `<details class="fold" id="g-${g.id}"${open ? " open" : ""}><summary><span>${esc(g.title)} (${g.list.length})</span></summary>${stationTable(g.list, data)}${diffNote(g.list, data)}</details>`;
+    return `<details class="fold" id="g-${g.id}"${open ? " open" : ""}><summary><span>${esc(g.title)} (${g.list.length})</span></summary>
+      <div class="strips">${g.list.map((s) => stripHtml(s, data)).join("")}</div>${diffNote(g.list, data)}</details>`;
   };
-  // Poechos va en la sección del Chira, después de sus estaciones (antes era la página poechos.html).
-  // renderReservoirs llena la tarjeta.
-  const reservoirs = `<section class="card res-card" id="poechos" aria-labelledby="h-poechos">
-      <h3 id="h-poechos">Poechos y reservorios</h3>
-      <p>Poechos está en el río Chira. Sus descargas van hacia Sullana y Amotape, no al Bajo Piura. <a href="rio.html#poechos">Ver&nbsp;por&nbsp;qué</a></p>
-      <div id="res-body"></div>
-      <div id="pechp"></div>
-    </section>`;
-  // Los afluentes de cada río van plegados en su sección.
-  const folded = { piura: "afluentes", chira: "afluentes-chira" };
+  $("rios-tabs").innerHTML = RIVER_TABS.filter(([rid]) => group(rid)).map(([rid, title]) =>
+    `<a href="#${rid}" data-river="${rid}"><span class="rt-name">${title}</span><span class="rt-state">${riverTabState(group(rid).list, data)}</span></a>`).join("");
   let html = "";
-  for (const g of groups) {
-    if (Object.values(folded).includes(g.id)) continue;
-    const reach = reachOf(g.rid, data);
-    const tributaries = groups.find((x) => x.id === folded[g.id]);
-    const extra = g.id === "piura" ? { end: gap } : g.id === "chira" ? { [AMOTAPE]: poechosRow(data) } : {};
-    html += `<section class="river-sec" id="g-${g.id}" aria-labelledby="h-${g.id}">
-      <h2 class="spaced" id="h-${g.id}">${esc(g.title)}</h2>
-      ${g.context ? `<p class="chart-sub">Solo de referencia: el ${esc(g.title.replace(/^Río/, "río"))} no pasa por Piura.</p>` : ""}
-      ${reach.length ? `<p class="chart-sub">Caudal de las últimas 72 horas, en m³/s, de la sierra al mar. Cada estación tiene su escala y sus umbrales de SENAMHI (las franjas de color).</p>
-        <div class="minis" id="flow-${g.rid}"></div>
-        <p class="legend-note" id="flownote-${g.rid}"></p>
-        <details class="table" id="tabla-${g.rid}"><summary><span>Ver los datos de los gráficos en tabla</span></summary><div class="table-scroll" id="flowtab-${g.rid}"></div></details>
-        <h3 class="group-title">Estaciones, de la sierra al mar</h3>` : ""}
-      ${stationTable(g.list, data, extra)}${diffNote(g.list, data)}
-      ${tributaries ? fold(tributaries) : ""}
-      ${g.id === "chira" ? reservoirs : ""}
+  for (const [rid, title] of RIVER_TABS) {
+    const g = group(rid);
+    if (!g) continue;
+    const strips = g.list.map((s) => (s.code === AMOTAPE ? poechosStrip(data) : "") + stripHtml(s, data)).join("") + (rid === "piura" ? BAJO_STRIP : "");
+    html += `<section class="river-sec" id="g-${rid}" data-river="${rid}" aria-labelledby="h-${rid}">
+      <div class="river-head"><h2 id="h-${rid}">${title}</h2>
+        <div class="tabs" role="group" aria-label="Periodo">${["72", "season"].map((m) => `<button type="button" class="tab" data-river="${rid}" data-mode="${m}" aria-pressed="${modeOf(rid) === m}">${m === "72" ? "72 h" : "Temporada"}</button>`).join("")}</div>
+      </div>
+      <p class="chart-sub" id="sub-${rid}">${subText(rid)}</p>
+      <div class="strips">${strips}</div>
+      <p class="legend-note"></p>${diffNote(g.list, data)}
+      ${fold(group(RIVER_FOLD[rid]))}
+      ${rid === "chira" ? poechosLines(data) : ""}
     </section>`;
+  }
+  // Otros ríos (Tumbes), solo de referencia: plegados al final, en 72 horas.
+  const others = groups.filter((g) => g.context);
+  if (others.length) {
+    const open = opened.has("g-otros") || others.some((g) => location.hash === `#g-${g.id}`);
+    html += `<details class="fold others" id="g-otros"${open ? " open" : ""}><summary><span>Otros ríos, solo de referencia</span></summary>${others.map((g) => `
+      <h2 class="others-h" id="g-${g.id}">${esc(g.title)}</h2>
+      <p class="chart-sub">Solo de referencia: el ${esc(g.title.replace(/^Río/, "río"))} no pasa por Piura. Caudal de las últimas 72 horas.</p>
+      <div class="strips">${g.list.map((s) => stripHtml(s, data)).join("")}</div>${diffNote(g.list, data)}`).join("")}
+      <p class="legend-note"></p></details>`;
   }
   $("cards").innerHTML = html;
   for (const id of opened) { const d = $(id); if (d && d.tagName === "DETAILS") d.open = true; }
-  $("cards").querySelectorAll(".name-btn").forEach((el) =>
-    el.addEventListener("click", () => {
-      if (state.selected === el.dataset.code) closeDetail(true);
-      else openDetail(el.dataset.code, { scroll: true });
-    })
-  );
+  $("cards").querySelectorAll(".name-btn").forEach((el) => el.addEventListener("click", () => {
+    if (state.selected === el.dataset.code) closeDetail(true);
+    else openDetail(el.dataset.code, { scroll: true });
+  }));
+  $("cards").querySelectorAll(".tab[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.river, b.dataset.mode)));
+  // Un plegable recién abierto dibuja sus gráficos: cerrado no tiene ancho.
+  $("cards").querySelectorAll("details.fold").forEach((d) => d.addEventListener("toggle", () => { if (d.open) drawStrips(); }));
+  // La pestaña cambia el hash sin saltar ni sumar un paso al botón de volver.
+  $("rios-tabs").querySelectorAll("a").forEach((a) => a.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    history.replaceState(null, "", `#${a.dataset.river}`);
+    showRiver(a.dataset.river);
+  }));
   markLinked();
-  // Un enlace del resumen a un grupo plegado lo abre antes de bajar hasta él.
-  $("river-summary").querySelectorAll("a.sum-name").forEach((a) =>
-    a.addEventListener("click", () => {
-      const target = document.querySelector(a.hash);
-      if (target && target.tagName === "DETAILS") target.open = true;
-    })
-  );
+}
+
+// El gráfico de una tira, en 72 horas o en la temporada. Devuelve los umbrales que quedaron fuera de la escala.
+function drawStrip(box, s, data, mode, sync, win) {
+  if (mode === "season") {
+    if (!state.season) {
+      box.innerHTML = `<p class="muted small">${state.seasonFailed ? "No se pudo cargar la temporada. Revise su conexión y toque «Temporada» otra vez." : "Cargando la temporada…"}</p>`;
+      return [];
+    }
+    const item = seasonOf(s.code);
+    if (!item || item.daily_max.length < 2) {
+      box.innerHTML = `<p class="muted small">Todavía no hay datos guardados de la temporada para esta estación.</p>`;
+      return [];
+    }
+    const pts = item.daily_max.map(([d, v]) => [new Date(d + "T12:00:00-05:00").getTime(), v]);
+    return lineChart(box, { series: [{ name: s.name, cls: "c3", pts }], unit: s.unit, th: s.thresholds, ...win, mode: "days", area: true,
+      height: STRIP_H, yTop: stripTop(s, pts, "season"), label: chartLabel(s, pts, true), sync });
+  }
+  const pts = seriesOf(s).filter(([t]) => t >= win.tMin && t <= win.tMax);
+  return lineChart(box, { series: [{ name: s.name, cls: "c3", pts, old: !isLive(s, data) }], unit: s.unit, th: s.thresholds, ...win, now: Date.now(),
+    area: true, height: STRIP_H, yTop: stripTop(s, pts, "72"), label: chartLabel(s, pts), sync });
+}
+
+// Las fechas de la temporada guardada de esas estaciones: todas las tiras de un río con el mismo eje de tiempo.
+function seasonWindow(codes) {
+  const days = codes.map(seasonOf).filter((x) => x && x.daily_max.length).flatMap((x) => [x.daily_max[0][0], x.daily_max[x.daily_max.length - 1][0]]).sort();
+  if (!days.length) return null;
+  const t = (d) => new Date(d + "T12:00:00-05:00").getTime();
+  return { tMin: t(days[0]), tMax: t(days[days.length - 1]) };
+}
+
+// Dibuja las tiras que se ven (un río oculto o un plegable cerrado no tienen ancho): cada río con su periodo y el cursor
+// compartido entre sus tiras.
+function drawStrips() {
+  const data = state.data;
+  if (!data || !$("cards")) return;
+  const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
+  for (const sec of document.querySelectorAll("#cards .river-sec, #cards details.others")) {
+    const mode = sec.dataset.river ? modeOf(sec.dataset.river) : "72";
+    // Un plegable cerrado conserva su caja en Chrome: se mira también que no esté dentro de uno.
+    const boxes = [...sec.querySelectorAll(".st-chart")].filter((b) => b.offsetParent !== null && !b.closest("details:not([open])") && by[b.dataset.code]);
+    if (!boxes.length) continue;
+    const win = mode === "season" ? seasonWindow(boxes.map((b) => b.dataset.code)) : window72();
+    const sync = { charts: [] };
+    const hidden = [];
+    for (const box of boxes) {
+      const s = by[box.dataset.code];
+      const out = drawStrip(box, s, data, mode, sync, win);
+      if (out.length) hidden.push(`${listJoin(out)} en ${s.name}`);
+    }
+    const note = sec.querySelector(".legend-note");
+    if (note) note.textContent = hidden.length ? `Fuera de la escala: ${hidden.join("; ")}.` : "";
+  }
+}
+
+// El río del enlace: #piura o #chira; los de antes (#g-piura, #g-afluentes, #g-chira, #g-afluentes-chira, #poechos) y
+// los de una estación (#e-CÓDIGO, ?estacion=CÓDIGO), el de su estación. Si no, el Piura.
+function riverOfHash(data) {
+  const byId = { piura: "piura", chira: "chira", "g-piura": "piura", "g-afluentes": "piura", "g-chira": "chira", "g-afluentes-chira": "chira", poechos: "chira" };
+  const h = location.hash.slice(1);
+  if (byId[h]) return byId[h];
+  const code = hashStation() || linkedStation();
+  const s = code ? data.stations.find((x) => x.code === code) : null;
+  return s && (s.river_id === "piura" || s.river_id === "chira") ? s.river_id : "piura";
+}
+
+// Muestra un río y marca su pestaña; dibuja sus tiras.
+function showRiver(rid) {
+  if (!document.querySelector(`#cards .river-sec[data-river="${rid}"]`)) rid = "piura";
+  state.river = rid;
+  $("rivers").classList.add("rios-js");
+  document.querySelectorAll("#cards .river-sec").forEach((sec) => sec.classList.toggle("on", sec.dataset.river === rid));
+  document.querySelectorAll("#rios-tabs a").forEach((a) => {
+    const on = a.dataset.river === rid;
+    a.classList.toggle("on", on);
+    if (on) a.setAttribute("aria-current", "true");
+    else a.removeAttribute("aria-current");
+  });
+  drawStrips();
 }
 
 // ---------- Detalle de una estación ----------
@@ -980,47 +1077,26 @@ function seasonOf(code) {
   return state.season ? state.season.stations.find((s) => s.code === code) : null;
 }
 
-function renderDetail() {
+// El panel de detalle, debajo de su tira: umbrales de SENAMHI, para comparar, los datos en tabla (de las 72 horas o de
+// la temporada, según el periodo de su río) y la descarga. El gráfico ya está en la tira.
+function renderPanel() {
   const data = state.data;
   const station = data.stations.find((s) => s.code === state.selected);
   if (!station) return;
-  const what = station.variable === "level" ? "nivel" : "caudal";
-  const box = $("chart");
-  let hidden = [];
-  $("tab-72").setAttribute("aria-pressed", String(state.mode === "72"));
-  $("tab-season").setAttribute("aria-pressed", String(state.mode === "season"));
-
-  if (state.mode === "season") {
+  $("chart-title").textContent = station.name;
+  if (modeOf(station.river_id) === "season") {
     const item = seasonOf(station.code);
-    $("chart-title").textContent = `${station.name}: máximo de cada día en la temporada`;
-    if (!state.season) {
-      box.innerHTML = state.seasonFailed
-        ? `<p class="muted small">No se pudo cargar la temporada. Revise su conexión y toque «Temporada» otra vez.</p>`
-        : `<p class="muted small">Cargando la temporada…</p>`;
-    } else if (!item || item.daily_max.length < 2) {
-      box.innerHTML = `<p class="muted small">Todavía no hay datos guardados de la temporada para esta estación.</p>`;
-    } else {
-      const pts = item.daily_max.map(([d, v]) => [new Date(d + "T12:00:00-05:00").getTime(), v]);
-      hidden = lineChart(box, { series: [{ name: station.name, cls: "c3", pts }], unit: station.unit, th: station.thresholds, tMin: pts[0][0], tMax: pts[pts.length - 1][0], mode: "days", area: true, label: chartLabel(station, pts, true) });
-    }
+    $("chart-table-sum").textContent = "Ver el máximo de cada día de la temporada en tabla";
     $("chart-table").innerHTML = item ? `<table><thead><tr><th scope="col">Día</th><th scope="col" class="r">Máximo (${unitLabel(station.unit)})</th></tr></thead><tbody>${
       item.daily_max.slice().reverse().map(([d, v]) => `<tr><td>${dateLabel(d)} ${d.slice(0, 4)}</td><td class="r num">${num(v, decimals(station.unit))}</td></tr>`).join("")
-    }</tbody></table>` : "";
+    }</tbody></table>` : `<p class="muted small">Todavía no hay datos guardados de la temporada para esta estación.</p>`;
   } else {
-    $("chart-title").textContent = `${station.name}: ${what} de las últimas 72 horas`;
-    const win = window72();
-    const pts = seriesOf(station);
-    hidden = lineChart(box, { series: [{ name: station.name, cls: "c3", pts, old: !isLive(station, data) }], unit: station.unit, th: station.thresholds, ...win, now: Date.now(), area: true, label: chartLabel(station, pts.filter(([t]) => t >= win.tMin)) });
+    $("chart-table-sum").textContent = "Ver los datos de las 72 horas en tabla";
     $("chart-table").innerHTML = `<table><thead><tr><th scope="col">Hora (Perú)</th><th scope="col" class="r">${unitLabel(station.unit)}</th></tr></thead><tbody>${
-      pts.slice().reverse().map(([t, v]) => `<tr><td>${dayHour(t)}</td><td class="r num">${num(v, decimals(station.unit))}</td></tr>`).join("")
+      seriesOf(station).slice().reverse().map(([t, v]) => `<tr><td>${dayHour(t)}</td><td class="r num">${num(v, decimals(station.unit))}</td></tr>`).join("")
     }</tbody></table>`;
   }
-
-  // Las mismas notas que bajo el hidrograma de la portada.
   const notes = [];
-  if (!isLive(station, data)) notes.push(station.time_local ? `Sin dato reciente: el último es del ${dayHour(station.time_local)} (${ago(station.time_local)}).` : "Sin dato en las últimas 72 horas.");
-  if (hidden.length) notes.push(`Fuera de la escala: ${listJoin(hidden)}.`);
-  if (state.mode === "season") notes.push("Los cortes en la línea son días sin dato guardado.");
   if (station.thresholds_source === "config") notes.push("Umbrales de SENAMHI, según la copia que guarda el observatorio.");
   notes.push(`Umbrales y datos: ${station.source}.`);
   $("chart-note").textContent = notes.join(" ");
@@ -1064,11 +1140,14 @@ function renderDetailSide(station) {
   }
 }
 
-async function setMode(mode) {
-  state.mode = mode;
+// 72 horas o temporada para todas las tiras de un río. La temporada se pide la primera vez.
+async function setMode(rid, mode) {
+  state.modes[rid] = mode;
+  document.querySelectorAll(`#cards .tab[data-river="${rid}"]`).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  $(`sub-${rid}`).textContent = subText(rid);
   if (mode === "season" && !state.season) {
     state.seasonFailed = false;
-    renderDetail();
+    drawStrips();
     try {
       const res = await fetch(SEASON_URL, { cache: "no-cache" });
       if (!res.ok) throw new Error("HTTP " + res.status);
@@ -1079,58 +1158,55 @@ async function setMode(mode) {
       state.seasonFailed = true;
     }
   }
-  renderDetail();
+  drawStrips();
+  const open = state.selected && state.data.stations.find((s) => s.code === state.selected);
+  if (open && open.river_id === rid) renderPanel();
 }
 
-const rowOf = (code) => [...document.querySelectorAll("#cards tr[data-code]")].find((r) => r.dataset.code === code) || null;
+const stripOf = (code) => [...document.querySelectorAll("#cards .strip[data-code]")].find((el) => el.dataset.code === code) || null;
 
-// El detalle se abre debajo de la fila tocada, en una fila de la misma tabla (antes estaba al final de la
-// página y tocar un nombre bajaba 2 000 a 4 000 px sin camino de vuelta). El foco queda en el nombre, que
-// dice si el detalle está abierto; «Cerrar», Escape o volver a tocar el nombre lo cierran.
+// El detalle se abre debajo de la tira tocada; uno a la vez. El foco queda en el nombre, que dice si el detalle está
+// abierto; «Cerrar», Escape o volver a tocar el nombre lo cierran.
 function openDetail(code, { scroll } = {}) {
-  const row = rowOf(code);
-  if (!row) return false;
-  const hydro = $("hydro");
-  const prev = hydro.closest("tr.detail-row");
-  if (prev) prev.remove();
-  document.querySelectorAll("#cards tr.selected").forEach((r) => r.classList.remove("selected"));
+  const strip = stripOf(code);
+  if (!strip) return false;
+  const sec = strip.closest(".river-sec");
+  if (sec && !sec.classList.contains("on")) showRiver(sec.dataset.river);
+  const fold = strip.closest("details");
+  if (fold && !fold.open) fold.open = true;
+  document.querySelectorAll("#cards .strip.selected").forEach((el) => el.classList.remove("selected"));
   document.querySelectorAll("#cards .name-btn[aria-expanded='true']").forEach((b) => b.setAttribute("aria-expanded", "false"));
   state.selected = code;
-  const fold = row.closest("details");
-  if (fold) fold.open = true;
-  const tr = document.createElement("tr");
-  tr.className = "detail-row";
-  tr.innerHTML = `<td colspan="5"></td>`;
-  row.after(tr);
-  tr.firstElementChild.appendChild(hydro);
+  const hydro = $("hydro");
+  strip.after(hydro);
   hydro.hidden = false;
-  row.classList.add("selected");
-  row.querySelector(".name-btn").setAttribute("aria-expanded", "true");
-  renderDetail();
-  // Si la fila quedó abajo en la pantalla, sube hasta arriba para que se vea el gráfico; si no, nada se mueve.
-  if (scroll && row.getBoundingClientRect().top > innerHeight * 0.45) row.scrollIntoView({ behavior: SMOOTH, block: "start" });
+  strip.classList.add("selected");
+  strip.querySelector(".name-btn").setAttribute("aria-expanded", "true");
+  renderPanel();
+  // Si la tira quedó abajo en la pantalla, sube hasta arriba para que se vea el detalle; si no, nada se mueve.
+  if (scroll && strip.getBoundingClientRect().top > innerHeight * 0.45) strip.scrollIntoView({ behavior: SMOOTH, block: "start" });
   return true;
 }
 
 function closeDetail(focus) {
   const hydro = $("hydro");
   const code = state.selected;
-  const tr = hydro.closest("tr.detail-row");
   state.selected = null;
   hydro.hidden = true;
   $("detail-home").appendChild(hydro);
-  if (tr) tr.remove();
-  const row = code ? rowOf(code) : null;
-  if (!row) return;
-  row.classList.remove("selected");
-  const btn = row.querySelector(".name-btn");
+  const strip = code ? stripOf(code) : null;
+  if (!strip) return;
+  strip.classList.remove("selected");
+  const btn = strip.querySelector(".name-btn");
   btn.setAttribute("aria-expanded", "false");
   if (focus) {
     btn.focus({ preventScroll: true });
-    if (row.getBoundingClientRect().top < 0) row.scrollIntoView({ behavior: SMOOTH, block: "start" });
+    if (strip.getBoundingClientRect().top < 0) strip.scrollIntoView({ behavior: SMOOTH, block: "start" });
   }
 }
 
+// rios.html?estacion=CÓDIGO#g-chira (el enlace de la ficha de la portada): se llega al río y la tira de la estación va
+// resaltada.
 // rios.html?estacion=CÓDIGO#g-chira (el enlace de la ficha de la portada): se llega al río y la fila de la
 // estación va resaltada.
 function linkedStation() {
@@ -1138,29 +1214,27 @@ function linkedStation() {
 }
 
 function markLinked() {
-  const row = linkedStation() ? rowOf(linkedStation()) : null;
-  if (!row) return;
-  row.classList.add("linked");
-  const fold = row.closest("details");
+  const strip = linkedStation() ? stripOf(linkedStation()) : null;
+  if (!strip) return;
+  strip.classList.add("linked");
+  const fold = strip.closest("details");
   if (fold) fold.open = true;
 }
 
 function setupDetail() {
   if (!state.detailReady) {
     state.detailReady = true;
-    $("tab-72").onclick = () => setMode("72");
-    $("tab-season").onclick = () => setMode("season");
     $("detail-close").onclick = () => closeDetail(true);
     $("hydro").addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); closeDetail(true); } });
   }
-  // Después de rehacer la lista con datos nuevos, el detalle abierto vuelve debajo de su fila.
+  // Después de rehacer las tiras con datos nuevos, el detalle abierto vuelve debajo de su tira.
   if (state.selected && !openDetail(state.selected, { scroll: false })) state.selected = null;
   if (state.detailFocus && $("hydro").contains(state.detailFocus)) state.detailFocus.focus({ preventScroll: true });
   state.detailFocus = null;
-  // Enlaces viejos rios.html#e-CÓDIGO: se abre el detalle de esa estación y se baja hasta su fila.
+  // Enlaces rios.html#e-CÓDIGO: se abre el detalle de esa estación y se baja hasta su tira.
   if (!state.jumped && hashStation() && openDetail(hashStation(), { scroll: false })) {
     state.jumped = true;
-    jumpTo(() => rowOf(hashStation()));
+    jumpTo(() => stripOf(hashStation()));
   }
 }
 
@@ -1201,75 +1275,28 @@ function rejump() {
   state.jumpY = scrollY;
 }
 
-// ---------- Reservorios y PECHP ----------
-
-function barRows(items) {
-  const max = Math.max(...items.map((i) => i.value), 1e-9);
-  return items.map((i) => `<tr><th scope="row">${esc(i.name)}${i.note ? `<span class="cell-note">${esc(i.note)}</span>` : ""}</th>
-      <td class="bar-cell"><span class="bar${i.flag ? " flag" : ""}" style="width:${Math.max(1, Math.round(100 * i.value / (i.max || max)))}%"></span></td>
-      <td class="r num strong">${i.text}</td></tr>`).join("");
-}
-
-function renderReservoirs(data) {
-  const items = data.reservoirs.map((r) => ({ name: r.name, note: `Cuenca del ${r.basin} · ${dateLabel(r.date).replace(" ", NBSP)}`, value: r.pct, max: 100, text: `${num(r.pct, 1)}${NBSP}%` }));
-  const r = data.pechp && data.pechp.rows.length ? data.pechp : null;
-  // Si el último informe publicado es de días anteriores, se dice antes de los datos: los caudales
-  // pueden ser mucho más altos o más bajos que los de SENAMHI de hoy.
-  const days = r ? Math.round((Date.parse(data.generated_at_local.slice(0, 10)) - Date.parse(r.date)) / 86400000) : 0;
-  const age = days >= 1
-    ? `<p class="small"><strong>El informe es de hace ${days === 1 ? "1 día" : days + " días"}.</strong> Los caudales de SENAMHI de la tabla de arriba son más recientes.</p>`
-    : "";
-
-  $("res-body").innerHTML = items.length
-    ? `<h4>Llenado de los reservorios</h4><table class="bars fill"><tbody>${barRows(items)}</tbody></table>
-      <p class="small muted">Fuente: SENAMHI. Los dos reservorios están en la cuenca del Chira.</p>`
-    : `<p class="muted">Sin datos de reservorios.</p>`;
-
-  // Del informe del PECHP, solo lo que no da SENAMHI: lo que suelta Poechos, lo que guarda y el Chira
-  // en la presa Sullana. Los caudales del Chira según SENAMHI están en la tabla de arriba.
-  const row = (re) => (r ? r.rows.find((x) => re.test(x.label) && x.at_07h !== null) : null);
-  const out = row(/descarga total/i), stored = row(/volumen almacenado/i), sullana = row(/presa Sullana/i);
-  const facts = [
-    // Si la descarga de las 07:00 fue la más alta de las 24 horas, se dice así y no se repite la cifra.
-    out && `<strong>Poechos descargaba ${val(out.at_07h, out.unit)} al río Chira.</strong>${out.max_24h === null ? ""
-      : out.max_24h === out.at_07h ? " Fue la descarga más alta de las 24 horas del informe."
-      : ` En las 24 horas del informe, la descarga más alta fue de ${val(out.max_24h, out.unit)}.`}`,
-    stored && `Poechos guardaba ${num(stored.at_07h, 1)} millones de m³ de agua.`,
-    sullana && `El Chira pasaba por la presa Sullana con ${val(sullana.at_07h, sullana.unit)}${sullana.max_24h !== null ? ` (máximo de las 24 horas: ${val(sullana.max_24h, sullana.unit)})` : ""}.`,
-  ].filter(Boolean);
-  $("pechp").innerHTML = r && facts.length
-    ? `<h4>Poechos y el río Chira, según el PECHP</h4>
-      <p>Informe diario del ${dateLabel(r.date)}, con la lectura de las 07:00:</p>${age}
-      <ul class="fact-list">${facts.map((f) => `<li>${f}</li>`).join("")}</ul>
-      <p class="small muted">Proyecto Especial Chira-Piura (PECHP), del Gobierno Regional Piura. <a href="${safeUrl(r.url)}" rel="noopener">Ver el informe del PECHP</a>.</p>`
-    : "";
-}
-
 // ---------- Carga ----------
 
 // Cada página lleva solo algunas secciones: se dibuja lo que existe en ella.
 function drawCharts() {
-  if ($("cards")) renderFlow(state.data);
-  if ($("chart")) renderDetail();
+  if ($("cards")) drawStrips();
 }
 
-// Al rehacer Gráficos por río con datos nuevos (o la copia guardada y después los de la red), lo que se ve
-// arriba en la pantalla queda en su lugar: el elemento reconocible más cerca del borde de arriba y su
-// distancia a él. Sin esto, la página se corría cientos de píxeles al rehacer la lista.
+// Al rehacer Gráficos por río con datos nuevos (o la copia guardada y después los de la red), lo que se ve arriba en la
+// pantalla queda en su lugar: el elemento reconocible más cerca del borde de arriba y su distancia a él. Sin esto, la
+// página se corría cientos de píxeles al rehacer las tiras.
 function screenAnchor() {
-  const key = (el) => (el.id ? `#${el.id}` : `${el.tagName === "TR" ? "tr" : "mini"}:${el.dataset.code}`);
   let best = null;
-  for (const el of document.querySelectorAll("#cards [id], #cards tr[data-code], #cards .mini[data-code]")) {
+  for (const el of document.querySelectorAll("#cards [id]")) {
     const r = el.getBoundingClientRect();
     if (r.bottom <= 0 || r.top >= innerHeight || !r.height) continue;
-    if (!best || Math.abs(r.top) < Math.abs(best.top)) best = { key: key(el), top: r.top };
+    if (!best || Math.abs(r.top) < Math.abs(best.top)) best = { id: el.id, top: r.top };
   }
   return best;
 }
 
 function keepAnchor(a) {
-  const [kind, code] = a.key.split(":");
-  const el = a.key.startsWith("#") ? $(a.key.slice(1)) : kind === "tr" ? rowOf(code) : [...document.querySelectorAll("#cards .mini[data-code]")].find((x) => x.dataset.code === code);
+  const el = $(a.id);
   if (el) scrollBy(0, el.getBoundingClientRect().top - a.top);
 }
 
@@ -1283,22 +1310,49 @@ function render(data, fromCache) {
   if ($("bajo-city")) renderBajo(data);
   if ($("hydro-warnings")) renderWarnings(data);
   if ($("rios-verdict")) renderRiversVerdict(data);
-  if ($("cards")) { renderStations(data); renderFlow(data); }
-  if ($("res-body")) renderReservoirs(data);
-  // Se baja a un ancla solo con todo dibujado, también la tarjeta de Poechos: si no, el destino se corría.
-  if ($("cards")) setupDetail();
+  if ($("cards")) {
+    renderStations(data);
+    showRiver(state.river || riverOfHash(data));
+    setupDetail();
+  }
   if (anchor) keepAnchor(anchor);
   if (atJump) { state.jumpY = scrollY; rejump(); }
   jumpToHash();
 }
 
+// Las oraciones de un texto, sin cortar dentro de un paréntesis.
+function sentencesOf(text) {
+  const out = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "(") depth++;
+    else if (text[i] === ")") depth--;
+    else if (text[i] === "." && depth === 0 && text[i + 1] === " ") { out.push(text.slice(start, i + 1)); start = i + 2; }
+  }
+  if (start < text.length) out.push(text.slice(start));
+  return out.filter(Boolean);
+}
+
+// El veredicto en dos oraciones como mucho (D72). Si los ríos no pasan ningún umbral, eso ya lo dicen las pestañas: van
+// las oraciones del Bajo Piura. Si pasan uno, va eso y la primera del Bajo Piura.
+function riversVerdictText(h) {
+  const bajo = h.bajo ? sentencesOf(h.bajo) : [];
+  const quiet = !h.river || /ninguna estación|por debajo de los umbrales/.test(h.river);
+  if (!bajo.length) return h.river ? [h.river] : [];
+  return quiet ? bajo.slice(0, 2) : [bajo[0], h.river];
+}
+
 // Veredicto de Gráficos por río (cabecera común, D60): el titular de la portada sin la hora, que ya va en la franja
-// de arriba (headline, comun.js). La base de la llegada va sin negrita, como en la portada.
+// de arriba (headline, comun.js). La base de la llegada va sin negrita, como en la portada. Debajo, en una línea, las
+// estaciones sin dato reciente: la misma lista que cuenta el veredicto (staleStations, D72).
 function renderRiversVerdict(data) {
   const h = headline(data);
   const el = $("rios-verdict");
-  el.innerHTML = [h.bajo, h.river].filter(Boolean).map(esc).join(" ").replace(/\(estimación del observatorio[^)]*\)/g, '<span class="hl-note">$&</span>');
+  el.innerHTML = riversVerdictText(h).map(esc).join(" ").replace(/\(estimación del observatorio[^)]*\)/g, '<span class="hl-note">$&</span>');
   el.hidden = false;
+  const old = staleStations(data);
+  $("rios-stale").textContent = old.length ? `${old.length === 1 ? "1 estación" : `${old.length} estaciones`} sin dato reciente: ${listJoin(old.map((s) => s.name))}.` : "";
+  $("rios-stale").hidden = !old.length;
 }
 
 // Sin datos ni copia guardada: la línea de la hora queda vacía y el recuadro de arriba lo dice.
@@ -1318,9 +1372,9 @@ window.addEventListener("resize", () => {
   resizeTimer = setTimeout(() => state.data && drawCharts(), 200);
 });
 window.addEventListener("hashchange", () => {
-  if (state.data && $("cards") && hashStation() && openDetail(hashStation(), { scroll: false })) {
-    rowOf(hashStation()).scrollIntoView({ block: "start" });
-  }
+  if (!state.data || !$("cards")) return;
+  showRiver(riverOfHash(state.data));
+  if (hashStation() && openDetail(hashStation(), { scroll: false })) stripOf(hashStation()).scrollIntoView({ block: "start" });
 });
 // Mientras llega el primer dato, la línea de la hora de la barra superior lo dice.
 document.querySelectorAll("[data-updated]").forEach((el) => { el.textContent = "Cargando datos…"; });
