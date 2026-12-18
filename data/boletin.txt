@@ -1,13 +1,13 @@
-*🌊 Observatorio Río Piura* · vie 18 dic · dato de las 10:00
-*Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · vie 18 dic · dato de las 11:00
+*Hacia el Bajo Piura: el caudal sube en Tambogrande. Esa agua llegaría a la ciudad entre el 18 dic a las 17:00 y el 19 dic a las 04:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI. Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 124 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 158 m³/s a las 09:00, y Tambogrande, 316 m³/s a las 08:00. Puente Ñácara en normal y con menos agua que hace 6 horas. Tambogrande en normal y casi igual que hace 3 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 124 m³/s
+• 123 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 157 m³/s, y Tambogrande, 316 m³/s, a las 10:00. Puente Ñácara en normal y con menos agua que hace 6 horas. Tambogrande en normal y con más agua que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 123 m³/s
 
 🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL*
-• 326 m³/s. Bajó 164 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
+• 316 m³/s. Bajó 160 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
 • Poechos descargaba 500 m³/s al Chira a las 07:00 del 18 dic (PECHP)
 
 🌧️ *Lluvia*
@@ -17,6 +17,6 @@
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
-Datos de SENAMHI y PECHP, provisionales. Tendencias: estimación del observatorio.
+Datos de SENAMHI y PECHP, provisionales. Tendencias y llegadas: estimación del observatorio.
 
 Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
