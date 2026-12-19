@@ -1,18 +1,18 @@
-*🌊 Observatorio Río Piura* · sáb 19 dic · dato de las 12:00
+*🌊 Observatorio Río Piura* · sáb 19 dic · dato de las 13:00
 *Hacia el Bajo Piura: aguas arriba (Ñácara y Tambogrande), caudal normal y sin subir. Río Chira: amarillo en Puente Simón Rodríguez (Amotape). Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 123 m³/s. Bajó 16 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 139 m³/s, y Tambogrande, 282 m³/s, a las 11:00. Los dos en normal y casi igual que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 123 m³/s
+• 122 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 138 m³/s, y Tambogrande, 282 m³/s, a las 12:00. Puente Ñácara en normal y casi igual que hace 6 horas. Tambogrande en normal y casi igual que hace 3 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 122 m³/s
 
 🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO*
-• 786 m³/s. Subió 301 m³/s en las últimas 6 horas. El naranja empieza en 1 000 m³/s
+• 761 m³/s. Subió 225 m³/s en las últimas 6 horas. El naranja empieza en 1 000 m³/s
 • SENAMHI tiene un aviso amarillo para esta estación (N.° 1936)
 
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel extremo hasta el 20 dic
-• Quebradas (aviso de SENAMHI desde hoy a las 13:00 hasta el 20 dic a las 13:00): 62 zonas de nivel 4 en 10 distritos y 258 de nivel 3 en 29 distritos
+• Quebradas (aviso de SENAMHI hasta el 20 dic a las 13:00): 62 zonas de nivel 4 en 10 distritos y 258 de nivel 3 en 29 distritos
 • Ayer (18 dic), 26,4 mm en San Miguel (Catacaos): un día extremadamente lluvioso para esa estación, según SENAMHI
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
