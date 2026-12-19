@@ -1051,7 +1051,7 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .qc-cpt { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
 .qc-cpt th, .qc-cpt td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: middle; }
 .qc-cpt thead th { border-top: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
-.qc-cpt .num { width: 84px; padding-right: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.qc-cpt .num { width: 84px; padding-right: 0; padding-left: 12px; text-align: right; font-variant-numeric: tabular-nums; }
 .qc-cpt tr.me > * { background: var(--n-bg); }
 .qc-all { margin-top: 10px; }
 .qc-also { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 6px; }
@@ -1121,7 +1121,10 @@ h3.spaced, h2.spaced { margin-top: 48px; }
   .qc-prov thead { display: none; }
   .qc-prov tr { display: block; padding: 10px 12px; border-top: 1px solid var(--line); }
   .qc-prov th, .qc-prov td { display: block; padding: 2px 0; border: 0; }
-  .qc-cpt .num { width: auto; }
+  .qc-cpt { table-layout: fixed; }
+  .qc-cpt tbody th { overflow-wrap: anywhere; }
+  .qc-cpt .num { width: 76px; }
+  .qc-cpt tr > :nth-child(2) { width: 70px; }
   .page main.qc .qc-a { font-size: 19px; line-height: 26px; }
 }
 
