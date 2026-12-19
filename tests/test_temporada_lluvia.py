@@ -182,23 +182,17 @@ def test_catalog_stations_that_never_gave_daily_rain_are_not_in_the_season():
     assert {"105070", "P-5.1753_-80.6165"} <= codes
 
 
-def test_rain_page_carries_the_network(tmp_path):
-    """lluvia.html lleva la red (rain-net): las 8 estaciones de cada hora y las de la temporada, sin otra descarga."""
-    import re
-
+def test_rain_page_goes_by_district(tmp_path):
+    """D74: lluvia.html va por distrito. Sin la red de estaciones (rain-net), sin las zonas (Alto Piura, Alto Chira,
+    Ciudad y Bajo Piura, Bajo Chira) y sin la lluvia por hora. Orden: la frase, el buscador con sus dos mitades, el mapa
+    y la lista en dos columnas, las provincias y la fuente."""
     from pipeline.build_site import build
 
     page = (build(tmp_path / "sitio") / "lluvia.html").read_text(encoding="utf-8")
-    net = json.loads(re.search(r'<script type="application/json" id="rain-net">(.*?)</script>', page).group(1))
-    assert net["hourly"] == [st.code for st in load_config().rain_stations] and len(net["hourly"]) == 8
-    geo_doc = json.loads((CONFIG_DIR / "rain_geo.json").read_text(encoding="utf-8"))
-    assert net["daily"] == geo_doc["daily"]["codes"]
-    # Los distritos y las fechas se quedan en el repositorio: la página no los necesita.
-    assert "districts" not in net and "rain_geo.json" not in page
-    # D60, D66 y D67: arriba, el título y el veredicto; después, la semana por zona y el mapa con su lista; al final,
-    # plegado, dónde se mide, y una sola nota. «Por zona» ya no va (es la última columna de la semana).
     assert "<h1>Lluvia</h1>" in page
-    assert 'id="rain-zones-sec"' not in page
-    order = ['id="rain-verdict"', 'id="rain-notice"', 'id="rain-week"', 'id="rain-body"', 'id="rm-q"', 'id="rain-net-sec"', 'id="rain-source"']
+    for gone in ('id="rain-net"', 'id="rain-zones"', 'id="rain-week"', 'id="rm-q"', "Alto Piura", "Alto Chira", "Bajo Chira", "Ciudad y Bajo Piura"):
+        assert gone not in page, gone
+    order = ['id="lv-lead"', 'id="lv-q"', 'id="lv-place"', 'id="lv-map"', 'id="lv-rain"', 'id="lv-provs"', 'id="lv-src"']
     assert [page.index(x) for x in order] == sorted(page.index(x) for x in order)
-    assert re.search(r'<details class="rnet" id="rain-net-sec" hidden>\s*<summary>¿Dónde se mide la lluvia\?', page)
+    assert 'role="combobox"' in page and 'aria-controls="lv-opts"' in page
+    assert "Dónde se espera lluvia hoy" in page and "Dónde llovió ayer" in page and "Distrito por distrito" in page

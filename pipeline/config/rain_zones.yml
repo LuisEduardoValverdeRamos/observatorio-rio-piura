@@ -1,7 +1,8 @@
-# Zonas de la página «Lluvia» (site/lluvia.html): qué implica la lluvia de un día según dónde cae.
+# Zonas de lluvia: qué implica la lluvia de un día según dónde cae. Hasta D74 (19-dic-2026) iban en la página
+# «Lluvia»; desde entonces esa página va por distrito y no las usa. Las usan Mi zona (título de la zona de cada lugar,
+# build_site.write_places), Quebradas (el encuadre de «Todo») y el cruce de quebradas (pipeline/transform/ravines.py).
 #
-# build_site.py inserta este archivo en lluvia.html (sin otra descarga) y el navegador asigna cada
-# estación de la lluvia diaria de SENAMHI (rain_day en data/latest.json) a una zona:
+# Cómo se asignaba cada estación de la lluvia diaria de SENAMHI (rain_day en data/latest.json) a una zona:
 #   1. si su código está en other.stations, va a «Otras estaciones» aunque su distrito esté en una zona;
 #   2. por código de estación (stations): el código completo o su comienzo hasta antes de un «_»
 #      (SENAMHI publica «P-5.3398_-79.8579_MALACASI» y «…_MALACASI-2» para la misma estación);

@@ -1221,6 +1221,43 @@ function placeRainDay(day, p) {
   return { date: day.date, level: d ? d.level : 0, share: d ? d.share : null, pending };
 }
 
+// De Mi zona (D62); también los usa Lluvia (D74).
+// «N.° 519» o «N.° 515 y 519».
+const warningNumbers = (list) => `N.° ${listJoin(list.map(String))}`;
+
+// «2026-12-15» → «2026-12-16»; con k, k días después.
+function nextDay(iso, k = 1) {
+  const t = new Date(`${iso}T12:00:00Z`);
+  t.setUTCDate(t.getUTCDate() + k);
+  return t.toISOString().slice(0, 10);
+}
+
+// El aviso de lluvias para el lugar, de rain_warning_areas (rainAreas, comun.js). null si el latest.json es anterior a
+// D61. Si no: days (placeRainDay de hoy en adelante), today (el de hoy o null), missing (avisos sin mapa por distrito)
+// y numbers (los avisos que cuentan en esos días).
+function placeRain(p, data) {
+  const areas = rainAreas(data);
+  if (!areas) return null;
+  const days = areas.days.map((d) => placeRainDay(d, p));
+  const numbers = [...new Set(areas.days.flatMap((d) => (d.warnings || []).map((w) => w.number)))].sort((a, b) => a - b);
+  return { days, today: days.find((d) => d.date === todayLima()) || null, missing: areas.missing, numbers };
+}
+
+// Números de los avisos de lluvias que cubren el día iso y de los que no se sabe qué distritos incluyen: los de su mapa
+// pendiente y los que no están en el día calculado (sin mapa por distrito, o latest.json anterior a D61). Para hoy es
+// rainTodayUnknown (comun.js); sirve también para los días que vienen (la franja de la ficha).
+function rainDayUnknown(data, iso) {
+  const areas = rainAreas(data);
+  const day = areas ? areas.days.find((d) => d.date === iso) : null;
+  const known = new Set(day ? (day.warnings || []).map((w) => w.number) : []);
+  const unknown = new Set(day ? day.pending || [] : []);
+  const rain = (data.weather_warnings || []).filter((w) => isRain(w.title)
+    && !(senamhiDay(w.start) && senamhiDay(w.start) > iso) && !(senamhiDay(w.end) && senamhiDay(w.end) < iso));
+  const replaced = new Set(rain.flatMap((w) => updatedNumbers(w.title)));
+  for (const w of rain) if (w.number !== null && w.number !== undefined && !replaced.has(w.number) && !known.has(w.number)) unknown.add(w.number);
+  return [...unknown].sort((a, b) => a - b);
+}
+
 // Avisos de lluvias de weather_warnings que cubren hoy (Lima: inicio ≤ hoy ≤ fin), sin los que reemplaza una
 // actualización.
 function rainWarningsToday(data) {
@@ -1229,6 +1266,13 @@ function rainWarningsToday(data) {
     && !(senamhiDay(w.start) && senamhiDay(w.start) > today) && !(senamhiDay(w.end) && senamhiDay(w.end) < today));
   const replaced = new Set(rain.flatMap((w) => updatedNumbers(w.title)));
   return rain.filter((w) => !replaced.has(w.number));
+}
+
+// Hasta cuándo rige algún aviso de lluvias de hoy: el fin más tardío entre todos los vigentes, no el del primero (D74).
+// «2026-12-20», o null si hoy no rige ninguno.
+function rainWarningsUntil(data) {
+  const ends = rainWarningsToday(data).map((w) => senamhiDay(w.end)).filter(Boolean).sort();
+  return ends.length ? ends[ends.length - 1] : null;
 }
 
 // Números de los avisos de lluvias de hoy de los que no se sabe qué distritos incluyen, en orden: los del mapa de hoy

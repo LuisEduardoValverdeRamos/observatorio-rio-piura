@@ -231,19 +231,17 @@ def test_poechos_page_sends_to_the_card_in_rios(tmp_path):
     assert '<link rel="canonical" href="rios.html">' in page and '<meta name="robots" content="noindex">' in page
 
 
-def test_rain_zones_go_inside_the_rain_page(tmp_path):
-    import json
-    import re
+def test_rain_zones_have_each_district_once():
+    """rain_zones.yml (Mi zona, Quebradas): un distrito en una sola zona, y una estación de «otras» sin zona por código.
+    Ya no va en lluvia.html (D74)."""
     import unicodedata
 
-    from pipeline.build_site import build
+    import yaml
 
-    out = build(tmp_path / "sitio")
-    page = (out / "lluvia.html").read_text(encoding="utf-8")
-    assert "<!--RAIN_ZONES-->" not in page
-    zones = json.loads(re.search(r'<script type="application/json" id="rain-zones">(.*?)</script>', page).group(1))
+    from pipeline.settings import CONFIG_DIR
+
+    zones = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8"))
     assert zones["other"]["title"]
-    # Como en zoneOf (lluvia.js): sin tildes ni diferencia de mayúsculas.
     plain = lambda text: unicodedata.normalize("NFD", text).encode("ascii", "ignore").decode().upper().strip()
     seen = {}
     for z in zones["zones"]:
@@ -251,7 +249,6 @@ def test_rain_zones_go_inside_the_rain_page(tmp_path):
         for d in z.get("districts", []):
             assert plain(d) not in seen, f"{d} está en {seen[plain(d)]} y en {z['id']}"
             seen[plain(d)] = z["id"]
-    # Una estación mandada a «otras» no puede estar asignada también a una zona por código.
     by_code = {str(c) for z in zones["zones"] for c in z.get("stations", [])}
     assert not by_code & {str(c) for c in zones["other"].get("stations", [])}
 
@@ -400,23 +397,26 @@ def test_pechp_rejects_html():
 
 
 def test_rain_station_places_go_inside_the_rain_page(tmp_path):
-    import json
+    """lluvia.html (D74) lleva dónde está cada estación de lluvia (para la más cercana a un distrito sin estación) y el
+    lugar de Mi zona de cada distrito, sin otra descarga."""
     import re
 
-    from pipeline.build_site import build
+    from pipeline.build_site import build, load_places
     from pipeline.settings import CONFIG_DIR, load_config
 
     out = build(tmp_path / "sitio")
     page = (out / "lluvia.html").read_text(encoding="utf-8")
-    assert "<!--RAIN_GEO-->" not in page
+    assert "<!--RAIN_GEO-->" not in page and "<!--RAIN_ZONES-->" not in page
     geo = json.loads(re.search(r'<script type="application/json" id="rain-geo">(.*?)</script>', page).group(1))
     source = json.loads((CONFIG_DIR / "rain_geo.json").read_text(encoding="utf-8"))["stations"]
     assert set(geo) == set(source)
-    # Solo lo que usa el mapa: latitud, longitud y altitud, sin nombres ni tipo.
+    # Solo latitud, longitud y altitud, sin nombres ni tipo.
     for code, (lat, lon, alt) in geo.items():
         assert (lat, lon, alt) == (source[code]["lat"], source[code]["lon"], source[code]["alt"])
         assert -6.5 < lat < -3.5 and -81.5 < lon < -79, code
-    # Las estaciones de la lluvia de cada hora tienen ubicación.
     assert {st.code for st in load_config().rain_stations} <= set(geo)
-    # La página no pide otro archivo para el mapa.
+    # El enlace a Mi zona de cada distrito que tiene vista: {ubigeo: id}.
+    places = json.loads(re.search(r'<script type="application/json" id="rain-places">(.*?)</script>', page).group(1))
+    assert places["200105"] == "catacaos"
+    assert places == {p["ubigeo"]: p["id"] for p in load_places() if p["kind"] == "distrito"}
     assert "rain_geo.json" not in page

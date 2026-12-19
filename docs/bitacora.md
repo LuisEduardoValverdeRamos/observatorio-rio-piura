@@ -399,3 +399,7 @@ Luis pidió reestructurar `rios.html` (D72): pestañas por río, una tira por es
 ## 2026-12-18 (viernes, tarde) — Ancho de texto de las páginas de lectura, rama `lectura`
 
 Luis pidió ajustar el ancho del texto en Acerca, Cómo funciona el río y Qué pasó en cada zona (D73): una clase `.prose-page` (17/18 px, párrafos a todo el ancho de su columna) y anchos por página. Medido en el navegador: todos los párrafos largos quedan entre 63 y 82 caracteres por línea.
+
+## 2026-12-19 (sábado, tarde) — Lluvia por distrito, rama `lluviad`
+
+Luis pidió rehacer `lluvia.html` por distrito con su mockup (D74): buscador de los 65 distritos con lo que espera SENAMHI (punteado) y lo que llovió ayer (sólido), mapa por nivel del aviso, lista de los distritos con estación y tabla por provincia. Sin zonas y sin lluvia por hora. De los tres avisos vigentes, solo el 522 es de lluvias; la vigencia sale de todos los de lluvias. 48 de los 65 distritos no tienen estación: la página muestra la más cercana con su distancia. Capturas a 1366 y 390 px con Catacaos (con estación) y Piura (sin estación).

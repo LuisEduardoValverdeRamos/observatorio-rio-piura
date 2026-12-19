@@ -119,15 +119,7 @@ const byCode = (data) => Object.fromEntries((data ? data.stations : []).map((s) 
 // Dónde se mira el aviso: el distrito o, en un centro poblado, el centro poblado (el nivel en su punto).
 const rainWhere = (p) => (p.kind === "distrito" ? p.district : p.name);
 
-// «N.° 519» o «N.° 515 y 519».
-const warningNumbers = (list) => `N.° ${listJoin(list.map(String))}`;
 
-// «2026-12-15» → «2026-12-16»; con k, k días después.
-function nextDay(iso, k = 1) {
-  const t = new Date(`${iso}T12:00:00Z`);
-  t.setUTCDate(t.getUTCDate() + k);
-  return t.toISOString().slice(0, 10);
-}
 
 // Avisos de lluvias de weather_warnings que rigen ahora (no «Próximo») y no vencieron.
 function rainWarningsNow(data) {
@@ -135,16 +127,6 @@ function rainWarningsNow(data) {
   return (data.weather_warnings || []).filter((w) => isRain(w.title) && w.status !== "Próximo" && !(senamhiDay(w.end) && senamhiDay(w.end) < today));
 }
 
-// El aviso de lluvias para el lugar, de rain_warning_areas (rainAreas, comun.js). null si el latest.json es anterior a
-// D61. Si no: days (placeRainDay de hoy en adelante), today (el de hoy o null), missing (avisos sin mapa por distrito)
-// y numbers (los avisos que cuentan en esos días).
-function placeRain(p, data) {
-  const areas = rainAreas(data);
-  if (!areas) return null;
-  const days = areas.days.map((d) => placeRainDay(d, p));
-  const numbers = [...new Set(areas.days.flatMap((d) => (d.warnings || []).map((w) => w.number)))].sort((a, b) => a - b);
-  return { days, today: days.find((d) => d.date === todayLima()) || null, missing: areas.missing, numbers };
-}
 
 // Avisos de lluvias de hoy que la consulta por punto de SENAMHI da en el distrito del lugar y que su mapa no marca
 // (pointRainWarnings): en un distrito, si el distrito no tiene nivel; en un centro poblado, si no lo tiene su distrito
@@ -155,20 +137,6 @@ function pointConflicts(p, t, data, unknown) {
   return pointRainWarnings(data, p.district).map((w) => w.number).filter((n) => !unknown.includes(n));
 }
 
-// Números de los avisos de lluvias que cubren el día iso y de los que no se sabe qué distritos incluyen: los de su mapa
-// pendiente y los que no están en el día calculado (sin mapa por distrito, o latest.json anterior a D61). Para hoy es
-// rainTodayUnknown (comun.js); sirve también para los días que vienen (la franja de la ficha).
-function rainDayUnknown(data, iso) {
-  const areas = rainAreas(data);
-  const day = areas ? areas.days.find((d) => d.date === iso) : null;
-  const known = new Set(day ? (day.warnings || []).map((w) => w.number) : []);
-  const unknown = new Set(day ? day.pending || [] : []);
-  const rain = (data.weather_warnings || []).filter((w) => isRain(w.title)
-    && !(senamhiDay(w.start) && senamhiDay(w.start) > iso) && !(senamhiDay(w.end) && senamhiDay(w.end) < iso));
-  const replaced = new Set(rain.flatMap((w) => updatedNumbers(w.title)));
-  for (const w of rain) if (w.number !== null && w.number !== undefined && !replaced.has(w.number) && !known.has(w.number)) unknown.add(w.number);
-  return [...unknown].sort((a, b) => a - b);
-}
 
 // «Falta el mapa por distrito del aviso de lluvias N.° 520: el nivel puede ser mayor.», si un aviso que cubre el día
 // no tiene mapa, aunque otro ya dé un nivel. "" si no falta ninguno.
@@ -602,7 +570,6 @@ function yesterdayHtml(p, data) {
     return { s, row: ms.length ? ms.reduce((a, x) => (x.value_mm > a.value_mm ? x : a)) : null };
   });
   const max = Math.max(10, ...rows.map((x) => (x.row ? x.row.value_mm : 0)));
-  const zone = (MZ.zones || {})[p.rain_zone];
   const bars = rows.map(({ s, row }) => {
     const c = row ? rainClass(row) : null;
     const where = s.scope === "zona" ? `a ${num(s.km, 1)}${NBSP}km` : "en el distrito";
@@ -614,7 +581,7 @@ function yesterdayHtml(p, data) {
   return {
     title: `Lluvia en su zona · ${relDay(rd.date)}`,
     html: `${head}<ul class="mz-bars">${bars}</ul><p class="bp-small">De 07:00 a 07:00, según la lluvia diaria de SENAMHI, con su calificación para cada estación. `
-      + `<a href="lluvia.html${zone ? `#zona=${esc(p.rain_zone)}` : ""}">Lluvia en ${zone ? esc(zone.charAt(0).toLowerCase() + zone.slice(1)) : "Piura"}</a></p>`,
+      + `<a href="lluvia.html${p.ubigeo ? `#distrito=${esc(p.ubigeo)}` : ""}">Lluvia en el distrito de ${esc(p.district || p.name)}</a></p>`,
   };
 }
 
@@ -915,12 +882,12 @@ function drawFind(id) {
   drawBoard(state.data);
 }
 
-// El último lugar que se abrió y su zona de «Qué pasó en cada zona» (D70): impactos.html abre esa zona si se llega sin
-// hash. Queda solo en este teléfono.
+// El último lugar que se abrió, su zona de «Qué pasó en cada zona» (D70) y su distrito (D74): impactos.html y lluvia.html
+// abren esa zona y ese distrito si se llega sin hash. Queda solo en este teléfono.
 const MY_ZONE_KEY = "observatorio-piura:mi-zona";
 function rememberZone(p) {
   const zona = /^impactos\.html#([\w-]+)$/.exec(p.impacts_anchor || "");
-  try { localStorage.setItem(MY_ZONE_KEY, JSON.stringify({ lugar: p.id, zona: zona ? zona[1] : null })); } catch (_) { /* vale para esta visita */ }
+  try { localStorage.setItem(MY_ZONE_KEY, JSON.stringify({ lugar: p.id, zona: zona ? zona[1] : null, distrito: p.ubigeo || null })); } catch (_) { /* vale para esta visita */ }
 }
 
 // Dibuja el lugar del hash, o el tablero, con los datos que hay (state.data, de startData). focus: se llegó con un
