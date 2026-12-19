@@ -1,55 +1,5 @@
 [
  {
-  "id": 29447,
-  "number": 516,
-  "title": "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA",
-  "description": "El SENAMHI informa que, desde el martes 15 hasta el viernes 18 de diciembre, continuará el incremento de la temperatura diurna, de moderada a extrema intensidad en la costa y de moderada a fuerte intensidad en la sierra del país. Se prevé escasa nubosidad hacia el mediodía, lo que ocasionará un incremento de los niveles de radiación ultravioleta (UV). Asimismo, se esperan ráfagas de viento con velocidades cercanas a los 40 km/h, principalmente durante las horas de la tarde.",
-  "level": "Extrema",
-  "level_code": 4,
-  "start": "martes, 15 de diciembre de 2026 a las 00:00 horas",
-  "end": "viernes, 18 de diciembre de 2026 a las 23:59 horas",
-  "published": "12/12/2026 15:41 horas",
-  "points": [
-   "Bajo Piura (Catacaos)",
-   "Cuenca media y alta del Piura (Chulucanas)",
-   "Bajo Chira (Sullana)"
-  ],
-  "status": "Vigente",
-  "source": "SENAMHI",
-  "maps": [
-   {
-    "number": 4,
-    "date": "2026-12-18",
-    "viewparams": "qry:516_4_2026"
-   }
-  ]
- },
- {
-  "id": 29448,
-  "number": 517,
-  "title": "INCREMENTO DE TEMPERATURA NOCTURNA EN LA COSTA Y SIERRA",
-  "description": "El SENAMHI informa que, desde el martes 15 hasta el viernes 18 de diciembre, continuará el incremento de la temperatura nocturna, de moderada a extrema intensidad, en la costa y sierra del país. Asimismo, se esperan ráfagas de viento con velocidades cercanas a los 45 km/h durante la tarde, así como precipitaciones, principalmente en el sector norte del país.",
-  "level": "Extrema",
-  "level_code": 4,
-  "start": "martes, 15 de diciembre de 2026 a las 00:00 horas",
-  "end": "viernes, 18 de diciembre de 2026 a las 23:59 horas",
-  "published": "12/12/2026 16:05 horas",
-  "points": [
-   "Bajo Piura (Catacaos)",
-   "Cuenca media y alta del Piura (Chulucanas)",
-   "Bajo Chira (Sullana)"
-  ],
-  "status": "Vigente",
-  "source": "SENAMHI",
-  "maps": [
-   {
-    "number": 4,
-    "date": "2026-12-18",
-    "viewparams": "qry:517_4_2026"
-   }
-  ]
- },
- {
   "id": 29465,
   "number": 522,
   "title": "PRECIPITACIONES EN LA COSTA NORTE Y CENTRO; Y SIERRA",
@@ -68,9 +18,59 @@
   "source": "SENAMHI",
   "maps": [
    {
+    "number": 2,
+    "date": "2026-12-19",
+    "viewparams": "qry:522_2_2026"
+   }
+  ]
+ },
+ {
+  "id": 29468,
+  "number": 525,
+  "title": "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA",
+  "description": "El SENAMHI informa que, desde el sábado 19 hasta el martes 22 de diciembre, continuará el incremento de la temperatura diurna, de moderada a extrema intensidad en la costa y de moderada a fuerte intensidad en la sierra del país. Se prevé escasa nubosidad hacia el mediodía, lo que ocasionará un incremento de los niveles de radiación ultravioleta (UV). Asimismo, se esperan ráfagas de viento con velocidades cercanas a los 40 km/h, principalmente durante las horas de la tarde.",
+  "level": "Extrema",
+  "level_code": 4,
+  "start": "sábado, 19 de diciembre de 2026 a las 00:00 horas",
+  "end": "martes, 22 de diciembre de 2026 a las 23:59 horas",
+  "published": "17/12/2026 16:33 horas",
+  "points": [
+   "Bajo Piura (Catacaos)",
+   "Cuenca media y alta del Piura (Chulucanas)",
+   "Bajo Chira (Sullana)"
+  ],
+  "status": "Vigente",
+  "source": "SENAMHI",
+  "maps": [
+   {
     "number": 1,
-    "date": "2026-12-18",
-    "viewparams": "qry:522_1_2026"
+    "date": "2026-12-19",
+    "viewparams": "qry:525_1_2026"
+   }
+  ]
+ },
+ {
+  "id": 29469,
+  "number": 526,
+  "title": "INCREMENTO DE TEMPERATURA NOCTURNA EN LA COSTA Y SIERRA",
+  "description": "El SENAMHI informa que, desde el sábado 19 hasta el martes 22 de diciembre, continuará el incremento de la temperatura nocturna, de moderada a extrema intensidad, en la costa y sierra del país. Asimismo, se esperan ráfagas de viento con velocidades cercanas a los 45 km/h durante la tarde, así como precipitaciones, principalmente en el sector norte del país.",
+  "level": "Extrema",
+  "level_code": 4,
+  "start": "sábado, 19 de diciembre de 2026 a las 00:00 horas",
+  "end": "martes, 22 de diciembre de 2026 a las 23:59 horas",
+  "published": "17/12/2026 16:40 horas",
+  "points": [
+   "Bajo Piura (Catacaos)",
+   "Cuenca media y alta del Piura (Chulucanas)",
+   "Bajo Chira (Sullana)"
+  ],
+  "status": "Vigente",
+  "source": "SENAMHI",
+  "maps": [
+   {
+    "number": 1,
+    "date": "2026-12-19",
+    "viewparams": "qry:526_1_2026"
    }
   ]
  }

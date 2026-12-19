@@ -1,22 +1,22 @@
-*🌊 Observatorio Río Piura* · vie 18 dic · dato de las 18:00
-*Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · sáb 19 dic · dato de las 08:00
+*Hacia el Bajo Piura: sin dato reciente de Tambogrande. Ríos Piura y Chira: ninguna estación con dato reciente sobre un umbral de SENAMHI; 1 sin dato reciente. Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 144 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 145 m³/s, y Tambogrande, 298 m³/s, a las 17:00. Los dos en normal y con menos agua que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 144 m³/s
+• 137 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 143 m³/s, a las 07:00, en normal y casi igual que hace 6 horas
+• Aguas arriba, Tambogrande: sin dato reciente (último: 282 m³/s, 19 dic, 05:00)
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 137 m³/s
 
-🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL*
-• 430 m³/s. Subió 107 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
-• Poechos descargaba 500 m³/s al Chira a las 07:00 del 18 dic (PECHP)
+🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL, casi en amarillo*
+• 596 m³/s. Subió 154 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
 
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel extremo hasta el 20 dic
-• Quebradas (aviso de SENAMHI hasta el 19 dic a las 13:00): 40 zonas de nivel 4 en 8 distritos y 100 de nivel 3 en 20 distritos
-• Ayer (17 dic), 20,2 mm en Chulucanas: un día extremadamente lluvioso para esa estación, según SENAMHI
+• Quebradas (aviso de SENAMHI hasta hoy a las 13:00): 40 zonas de nivel 4 en 8 distritos y 100 de nivel 3 en 20 distritos
+• Ayer (18 dic), 26,4 mm en San Miguel (Catacaos): un día extremadamente lluvioso para esa estación, según SENAMHI
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
-Datos de SENAMHI y PECHP, provisionales. Tendencias: estimación del observatorio.
+Datos de SENAMHI, provisionales. Tendencias: estimación del observatorio.
 
 Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
