@@ -38,7 +38,7 @@ from pipeline.models import PlacesConfig
 from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, IMPACTS_PATH, LATEST_PATH, PUBLIC_URL, REPO_URL, ROOT, load_config
 from pipeline.sources import reportes
 
-PUBLIC_DATA = ["latest.json", "season.json", "boletin.txt", "boletin.png", "rio-corredor.png", "status.json", "runs.json", "rain_days.json", "schema.md", "avisos", "history", "pechp", "reportes"]
+PUBLIC_DATA = ["latest.json", "quebradas.json", "season.json", "boletin.txt", "boletin.png", "rio-corredor.png", "status.json", "runs.json", "rain_days.json", "schema.md", "avisos", "history", "pechp", "reportes"]
 MARKER = "<!--SNAPSHOT-->"
 OG_MARKER = "<!--OPENGRAPH-->"
 INCLUDE = re.compile(r"<!--@include ([\w.-]+)-->")
@@ -228,10 +228,10 @@ def plain_key(text: str) -> str:
 
 def write_ravines(out: Path) -> None:
     """Lo fijo de quebradas.html (D59), sin otra descarga: la cita de INDECI sobre cruzar quebradas (actions.yml),
-    los textos de SENAMHI de cada nivel y los hechos con fuente (quebradas.yml), y, para quebradas.js, el encuadre
-    de «Todo» (all.bbox de rain_zones.yml), los pueblos y los textos de cada nivel."""
+    los textos de SENAMHI de cada nivel y los hechos con fuente (quebradas.yml), y, para quebradas.js (D75), los
+    textos y la severidad de cada nivel, el lugar de Mi zona de cada distrito ({ubigeo: id}) y la capital de cada
+    distrito ({ubigeo: [nombre, código de centro poblado, rango, lat, lon]}, capitales_piura.json)."""
     doc = yaml.safe_load((CONFIG_DIR / "quebradas.yml").read_text(encoding="utf-8")) or {}
-    rain = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8")) or {}
     actions = yaml.safe_load((CONFIG_DIR / "actions.yml").read_text(encoding="utf-8")) or []
     e = html.escape
     flat = lambda text: " ".join(str(text).split())  # noqa: E731
@@ -252,10 +252,15 @@ def write_ravines(out: Path) -> None:
         f'<p><strong>{h["year"]}.</strong> {e(flat(h["text"]).rstrip("."))} (<a href="{e(h["url"])}" rel="noopener">{e(h["source"])}</a>).</p>'
         for h in doc.get("history") or []
     )
-    # Distritos con vista en «Mi zona» (D65): el mapa y la lista llevan a ella. «DISTRITO|PROVINCIA» sin tildes → id.
-    places = {f"{plain_key(p['district'])}|{plain_key(p['province'])}": p["id"] for p in load_places() if p["kind"] == "distrito"}
-    cfg = {"frame": (rain.get("all") or {}).get("bbox"), "towns": doc.get("towns") or [], "levels": levels, "severity_source": sev,
-           "places": places}
+    places = {p["ubigeo"]: p["id"] for p in load_places() if p["kind"] == "distrito" and p.get("ubigeo")}
+    caps = json.loads((CONFIG_DIR / "capitales_piura.json").read_text(encoding="utf-8"))["capitals"]
+    capitals = {u: [c["name"], c["code"], c["rank"], c["lat"], c["lon"]] for u, c in caps.items()}
+    # La ciudad de Piura y el Bajo Piura (zona ciudad-bajo-piura de rain_zones.yml), por ubigeo: la nota de la ciudad.
+    rain = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8")) or {}
+    city = next((z for z in rain.get("zones") or [] if z.get("id") == "ciudad-bajo-piura"), {})
+    geo = json.loads(DISTRICTS_PATH.read_text(encoding="utf-8"))["features"]
+    near = sorted(f["properties"]["ubigeo"] for f in geo if plain_key(f["properties"]["name"]) in {plain_key(d) for d in city.get("districts") or []})
+    cfg = {"levels": levels, "severity_source": sev, "places": places, "capitals": capitals, "near": near}
     data = json.dumps(cfg, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     page = out / "quebradas.html"
     text = page.read_text(encoding="utf-8")

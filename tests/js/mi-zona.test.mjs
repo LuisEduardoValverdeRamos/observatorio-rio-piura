@@ -370,6 +370,26 @@ test("quebradas sin zonas: en la ciudad y el Bajo Piura, con la nota fija; nunca
   assert.ok(sin(c.with({ P: place("chulucanas"), DATA: data }, "ravineChip(placeRavines(P, DATA))")).includes("SIN ZONAS"));
 });
 
+test("quebradas con zonas (D75): la tarjeta y el mensaje dicen cuántos centros poblados señala SENAMHI, con hasta tres nombres", () => {
+  const c = pagina();
+  const data = datos();
+  data.sources = [...data.sources, { source: "senamhi_wfs_quebradas", ok: true, last_success_utc: "2026-11-28T21:20:00Z" }];
+  const zona = { lat: -5.1, lon: -80.16, level: 3, province: "Morropón", district: "Chulucanas", city_or_lower: false };
+  data.ravine_warnings = { date: "2026-11-28", zones: [zona, zona], texts: [], source: "x", fetched_at_utc: "2026-11-28T21:20:00Z" };
+  const cp = (code, name, level, pop) => ({ ubigeo: place("chulucanas").ubigeo, code, name, level, pop, homes: 1, at: [-80.16, -5.1] });
+  const doc = { date: "2026-11-28", check: { ok: true }, zones: [], places: [cp("0002", "Yapatera", 3, 900), cp("0003", "Vicús", 4, 20), cp("0004", "Ñómala", 3, 300), cp("0005", "Sol Sol", 3, 5)] };
+  // Sin el archivo de D75, solo las zonas.
+  assert.equal(llamar(c, "ravineText(P, DATA)", "chulucanas", data), "SENAMHI marca 2 zonas en Chulucanas hasta el 29 nov a las 13:00.");
+  c.with({ doc }, "mz.ravines = doc");
+  assert.equal(llamar(c, "ravineText(P, DATA)", "chulucanas", data),
+    "SENAMHI marca 2 zonas en Chulucanas hasta el 29 nov a las 13:00. SENAMHI señala 4 centros poblados del distrito: Vicús, Yapatera, Ñómala y 1 más.");
+  assert.ok(llamar(c, "placeShareText(P, DATA)", "chulucanas", data).includes(
+    "• Quebradas: SENAMHI marca 2 zonas en Chulucanas hasta el 29 nov a las 13:00. SENAMHI señala 4 centros poblados del distrito: Vicús, Yapatera, Ñómala y 1 más."));
+  // Un archivo de otro aviso no se usa.
+  c.with({ doc }, `mz.ravines = { ...doc, date: "2026-11-27" }`);
+  assert.equal(llamar(c, "ravineText(P, DATA)", "chulucanas", data), "SENAMHI marca 2 zonas en Chulucanas hasta el 29 nov a las 13:00.");
+});
+
 test("gráfico del río: 72 horas con el umbral amarillo; sin dato reciente, en gris", () => {
   const c = pagina();
   const svg = (id, data, w = 640) => sin(c.with({ P: place(id), DATA: data, W: w }, "riverChartHtml(P, DATA, byCode(DATA), W)"));

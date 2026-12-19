@@ -32,7 +32,7 @@ const RAVINE_NONE = { label: "SIN ZONAS", cls: "s-x", icon: "circle-dashed" };
 const RAVINE_FAILED = { label: "SIN CONSULTA", cls: "s-x", icon: "circle-dashed" };
 const WEEKDAY = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 // geo: los distritos; days: data/rain_days.json (null mientras no llega, false si falló).
-const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false };
+const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false, ravines: null };
 // Filtro del tablero: provincia ("" = todas) y lo escrito.
 const board = { prov: "", text: "" };
 
@@ -275,7 +275,14 @@ function ravineText(p, data) {
   if (st.kind === "failed") return `${ravineStateText(st)}.`;
   const held = st.kind === "zones" && st.failed ? ` No pudimos consultar el aviso${st.since ? ` ${sinceTime(st.since)}` : ""}: es el último que se tiene.` : "";
   if (!zones.length) return `El aviso de SENAMHI no marca zonas en ${p.district}.${p.rain_zone === "ciudad-bajo-piura" ? ` ${RAVINE_FLAT}` : ""}${held}`;
-  return `SENAMHI marca ${zonesText(zones.length)} en ${p.district} ${ravineWhen(st.rw)}.${held}`;
+  return `SENAMHI marca ${zonesText(zones.length)} en ${p.district} ${ravineWhen(st.rw)}.${placeRavineCcpp(p, data)}${held}`;
+}
+
+// D75: « SENAMHI señala 14 centros poblados del distrito: …» (con espacio delante), si data/quebradas.json es del aviso
+// vigente; si no, "".
+function placeRavineCcpp(p, data) {
+  const doc = ravinePlacesDoc(mz.ravines, data);
+  return doc && p.ubigeo ? ` ${ravinePlacesText(ravinePlacesIn(doc, p.ubigeo))}` : "";
 }
 
 // ---------- Etiquetas de la lista y del semáforo ----------
@@ -735,7 +742,7 @@ function placeShareText(p, data) {
   if (later) lines.push(`• ${later}`);
   const rw = ravineCurrent(data);
   const zones = rw ? rw.zones.filter((z) => plain(z.district) === plain(p.district) && plain(z.province) === plain(p.province)) : [];
-  if (zones.length) lines.push(`• Quebradas: SENAMHI marca ${zonesText(zones.length)} en ${p.district} ${ravineWhen(rw)}`);
+  if (zones.length) lines.push(`• Quebradas: SENAMHI marca ${zonesText(zones.length)} en ${p.district} ${ravineWhen(rw)}.${placeRavineCcpp(p, data)}`);
   const base = ((data.project && data.project.public_url) || location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "")).replace(/\/?$/, "/");
   lines.push("", "☎️ 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU", "Datos de SENAMHI, provisionales. No es una fuente de alerta oficial.",
     `${base}mi-zona.html#lugar=${p.id}`);
@@ -844,6 +851,19 @@ async function mzLoadGeo() {
   } catch (err) {
     console.error(err);
     mz.geoFailed = true;
+  }
+  mzDraw(false);
+}
+
+// Los centros poblados del aviso de quebradas (D75), una sola vez: la tarjeta de quebradas y el mensaje los nombran.
+async function mzLoadRavines() {
+  try {
+    const res = await fetch(RAVINE_PLACES_URL, { cache: "no-cache" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    mz.ravines = await res.json();
+  } catch (err) {
+    console.error(err);
+    mz.ravines = null;
   }
   mzDraw(false);
 }
@@ -981,6 +1001,7 @@ addEventListener("resize", () => {
 document.querySelectorAll("[data-updated]").forEach((el) => { el.textContent = "Cargando datos…"; });
 mzDraw(false);
 mzLoadGeo();
+mzLoadRavines();
 // En la computadora, la columna más corta (qué pasó aquí o el mapa con el mensaje) acompaña el desplazamiento.
 stickShorter($("mz-cards"), $("mz-side"));
 addEventListener("hashchange", () => mzDraw(true));

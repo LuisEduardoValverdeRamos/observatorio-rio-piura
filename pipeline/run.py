@@ -84,13 +84,14 @@ from pipeline.settings import (
     SENAMHI_OBSERVATORY_URL,
     SERIES_HOURS,
     STALE_AFTER,
+    RAVINE_PLACES_PATH,
     STATUS_PATH,
     STORY_PNG,
     load_config,
     load_yaml_list,
 )
 from pipeline.sources import pechp, reportes, senamhi_api, senamhi_wfs
-from pipeline.transform import derive, history, rain_districts, ravines
+from pipeline.transform import derive, history, rain_districts, ravine_places, ravines
 from pipeline.transform.normalize import readings_from_hydrogram, thresholds_from_api
 
 log = logging.getLogger("pipeline")
@@ -104,6 +105,9 @@ WARNING_LEVEL = {1: "amarillo", 2: "naranja", 3: "rojo"}
 # Una lista de avisos que vuelve vacía se conserva, sin confirmar, si se confirmó hace menos de esto.
 HOLD_WARNINGS = timedelta(hours=6)
 RAVINES_SOURCE = "senamhi_wfs_quebradas"
+# Las capas de lo que cae dentro de las zonas (D75), una fuente cada una, y la comprobación de fechas y totales.
+RAVINE_LAYER_SOURCE = "senamhi_wfs_quebradas_{}"
+RAVINE_CHECK_SOURCE = "senamhi_quebradas_comprobacion"
 RAIN_AREAS_SOURCE = "senamhi_wfs_avisos_lluvia"
 # Series horarias sin ninguna lectura nueva y con el último dato más viejo que esto: la fuente no queda «OK».
 NO_NEW_DATA = timedelta(hours=2)
@@ -499,7 +503,41 @@ def fetch_ravine_warnings(
     if other_days:
         detail += f"; se dejaron de lado {other_days} zonas de otros días"
     tracker.record(RAVINES_SOURCE, True, detail=detail)
+    try:
+        fetch_ravine_places(client, features, fresh, now, tracker)
+    except Exception as exc:  # noqa: BLE001 — el aviso por zonas no depende de esto
+        log.exception("quebradas por centro poblado")
+        tracker.record(RAVINE_CHECK_SOURCE, False, f"no se pudo armar data/quebradas.json: {exc}")
     return fresh, False, confirmed
+
+
+def fetch_ravine_places(client: Client, features: list[dict], fresh: RavineWarnings, now: datetime, tracker: SourceTracker) -> None:
+    """D75: lo que cae dentro de las zonas del aviso (centros poblados, escuelas, salud, vías), en data/quebradas.json.
+    Cada capa es una fuente: si una no responde, las demás siguen y lo dice «Fuentes y actualización». Si alguna capa no
+    es del día del aviso o los centros poblados por nivel no coinciden con los totales de SENAMHI, el archivo lleva solo
+    las zonas y la comprobación queda en falla. Sin zonas en Piura no se consultan las capas. El archivo se reescribe
+    solo si cambia lo que dice (no la hora de la consulta)."""
+    layers: dict[str, list[dict] | Exception] = {}
+    for key in senamhi_wfs.RAVINE_LAYERS if fresh.zones else ():
+        try:
+            layers[key] = senamhi_wfs.ravine_layer(client, key)
+        except FetchError as exc:
+            layers[key] = exc
+            tracker.record(RAVINE_LAYER_SOURCE.format(key), False, str(exc))
+            continue
+        rows = len(layers[key])
+        tracker.record(RAVINE_LAYER_SOURCE.format(key), True, detail=f"{rows} {'fila' if rows == 1 else 'filas'} del aviso del {fmt.short_date(fresh.date) if fresh.date else 'día'}")
+    doc = ravine_places.build(features, fresh.date, layers, now)
+    result = doc["check"]
+    if result["ok"]:
+        failed = [k for k, v in doc["layers"].items() if not v["ok"]]
+        tracker.record(RAVINE_CHECK_SOURCE, True, detail=(
+            "fechas y totales por nivel de centros poblados coinciden con SENAMHI"
+            + (f"; sin respuesta: {', '.join(failed)}" if failed else "")) if fresh.zones else "sin zonas en Piura: no hay capas que comprobar")
+    else:
+        tracker.record(RAVINE_CHECK_SOURCE, False, "no coinciden: " + "; ".join(result["problems"]) + ". Se publican solo las zonas.")
+    if not ravine_places.same_content(read_json(RAVINE_PLACES_PATH), doc):
+        write_json(RAVINE_PLACES_PATH, doc, compact=True)
 
 
 def held_detail(count: int, confirmed: datetime) -> str:

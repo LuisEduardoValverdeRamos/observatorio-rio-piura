@@ -151,3 +151,27 @@ Por fila (`filas[]`):
 | `fuentes` | `texto` y `url` de cada fuente. Las series horarias de SENAMHI se enlazan en el sitio a la copia del mes en `data/history/`, si existe. |
 
 `tests/test_impactos.py` comprueba los valores permitidos, que cada resumen use solo palabras de su relato y que cada cifra esté en el relato. El armado publica `data/impactos.json` (con las series de SENAMHI en su copia del sitio) y `data/impactos.csv`, una fila por hecho, en UTF-8 con BOM.
+
+## 6. Quebradas hasta el centro poblado: `data/quebradas.json` (D75)
+
+Lo que cae dentro de las zonas del aviso de activación de quebradas, de las capas del GeoServer de SENAMHI (espacio
+`g_acti_quebrada`), aparte de `latest.json`: lo usan `quebradas.html` y Mi zona. Lo escribe `run.py`
+(`fetch_ravine_places`, `pipeline/transform/ravine_places.py`) en cada corrida en que el aviso de zonas responde con
+zonas, pero solo si cambia lo que dice (no la hora de la consulta). Sin zonas en Piura no se consultan las capas. En una
+línea, unos 330 KB (67 KB comprimido) con el aviso del 19-dic-2026.
+
+| Campo | Qué es |
+|---|---|
+| `date` | Fecha del aviso de zonas (`view_av_activ_qdra`), `AAAA-MM-DD`. La página usa el archivo solo si es la del aviso vigente de `latest.json`. |
+| `source`, `fetched_at_utc` | Fuente y hora de la consulta que lo escribió. |
+| `layers` | Por capa (`ccpp`, `iiee`, `eess`, `vial_nacional`, `vial_departamental`, `vial_vecinal`): `ok`, `rows` y `error`. Una capa que no respondió queda con `ok: false` y su lista en `null`; las demás siguen. |
+| `check` | La comprobación: `ok`; `levels`, los centros poblados de cada nivel (`count`) frente al total de SENAMHI (`senamhi`, de `tot_dep_niv2` a `tot_dep_niv4`: cada fila trae solo el de su nivel); `problems`, lo que no coincide (fecha de una capa distinta de la del aviso, un nivel o el total `tot_dep`); `roads_without_district`, tramos de vía sin distrito ubicable. Si `ok` es `false`, el archivo lleva solo las zonas. |
+| `zones` | Cada zona: `level` (2 a 4), `ubigeo` (por distrito y provincia; hay dos Salitral), `km2` (área), `at` (centro del rectángulo envolvente, `[lon, lat]`) y, si mide 1 km² o más, `rings`: el anillo exterior de cada parte, simplificado a unos 90 m, con 4 decimales y sin repetir el primer punto. Sin `respons`. |
+| `places` | Centros poblados: `name`, `ubigeo`, `code` (código de INEI del centro poblado: con el ubigeo, los 10 dígitos), `level`, `pop` y `homes` (habitantes y viviendas, como los trae la capa), `at`. |
+| `schools` | Escuelas: `name` (`cenedu`; a veces solo un número), `place` (`dircen`), `students` (`talumno`), `ubigeo` (`iddistrito`, que coincide con `nombdist`), `level`, `at`. |
+| `health` | Establecimientos de salud: `name`, `category`, `ubigeo` (`estubigeo`, que coincide con `distrito`), `level`, `at`. |
+| `roads` | Metros de vía dentro de las zonas por `type` (`nacional`, `departamental`, `vecinal`), `ubigeo` y `level`: la suma de `longitud` de los tramos. Sin geometría. |
+
+Las capitales de distrito (para el mapa de cada distrito y para decir si el aviso señala la capital) no están aquí: van
+en `pipeline/config/capitales_piura.json`, que escribe a mano `python -m pipeline.capitales` (INEI, capa
+`g_siged:centros_poblados` del mismo GeoServer).
