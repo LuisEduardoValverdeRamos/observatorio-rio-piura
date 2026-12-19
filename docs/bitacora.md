@@ -407,3 +407,7 @@ Luis pidió rehacer `lluvia.html` por distrito con su mockup (D74): buscador de 
 ## 2026-12-19 (sábado, tarde) — Quebradas hasta el centro poblado, rama `qccpp`
 
 Luis pidió ampliar el aviso de quebradas hasta el centro poblado con las capas que SENAMHI ya publica (D75). Ahora seis capas más del GeoServer van a `data/quebradas.json` (67 KB comprimido), con la comprobación de fechas y totales, que coincidió (92, 638 y 149 centros poblados por nivel). Las capitales de distrito salen de la capa de INEI del mismo GeoServer. La página sigue el mockup v2: ficha por distrito con su mapa, tabla y «También dentro de las zonas». Mi zona y el mensaje nombran hasta tres centros poblados. Capturas a 1366 y 390 px de Marcavelica y Ayabaca.
+
+## 2026-12-19 (sábado, noche) — D75 publicado; arreglo de la tabla en el teléfono
+
+Con el OK de Luis se publicó D75 (merge `efa2fb1`). En la captura del sitio publicado a 390 px, las columnas de habitantes y viviendas de la tabla de centros poblados quedaban pegadas («214» y «71» se leían «21471»). Arreglo solo de CSS: margen a la izquierda de las cifras y, en pantallas angostas, anchos fijos para que las dos mitades de la tabla alineen sus columnas.
