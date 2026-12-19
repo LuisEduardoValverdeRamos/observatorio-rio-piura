@@ -181,32 +181,19 @@ def write_what_to_do(out: Path) -> None:
     page.write_text(text, encoding="utf-8", newline="\n")
 
 
-def write_rain_zones(out: Path) -> None:
-    """Las zonas de lluvia (rain_zones.yml) van dentro de lluvia.html: la página no pide otro archivo."""
-    zones = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8")) or {}
-    data = json.dumps(zones, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    page = out / "lluvia.html"
-    text = page.read_text(encoding="utf-8")
-    text = text.replace("<!--RAIN_ZONES-->", f'<script type="application/json" id="rain-zones">{data}</script>')
-    page.write_text(text, encoding="utf-8", newline="\n")
-
-
 def write_rain_geo(out: Path) -> None:
-    """Ubicación de las estaciones de lluvia (rain_geo.json) dentro de lluvia.html, para el mapa, sin otra descarga.
-    Solo lo que usa el mapa: {código: [latitud, longitud, altitud en m]}; la altitud puede ser null. Además, la red de
-    «¿Dónde se mide la lluvia?» (rain-net): los códigos de la lluvia de cada hora (rain_stations de stations.yml) y los
-    que dieron lluvia diaria en la temporada («daily» de rain_geo.json, de pipeline/temporada_lluvia.py)."""
+    """Lo que necesita Lluvia por distrito (D74) dentro de lluvia.html, sin otra descarga: dónde está cada estación de
+    lluvia (rain_geo.json: {código: [latitud, longitud, altitud en m]}; la altitud puede ser null), para la más cercana
+    a un distrito sin estación, y el lugar de Mi zona de cada distrito ({ubigeo: id}), para su enlace."""
     doc = json.loads((CONFIG_DIR / "rain_geo.json").read_text(encoding="utf-8"))
     stations = doc.get("stations") or {}
     geo = {code: [s["lat"], s["lon"], s.get("alt")] for code, s in stations.items() if s.get("lat") is not None and s.get("lon") is not None}
-    data = json.dumps(geo, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    daily = doc.get("daily") or {}
-    net = {"hourly": [st.code for st in load_config().rain_stations], "daily": daily.get("codes") or []}
-    net_data = json.dumps(net, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    places = {p["ubigeo"]: p["id"] for p in load_places() if p["kind"] == "distrito" and p.get("ubigeo")}
+    pack = lambda obj: json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     page = out / "lluvia.html"
     text = page.read_text(encoding="utf-8")
-    text = text.replace("<!--RAIN_GEO-->", f'<script type="application/json" id="rain-geo">{data}</script>\n'
-                        f'<script type="application/json" id="rain-net">{net_data}</script>')
+    text = text.replace("<!--RAIN_GEO-->", f'<script type="application/json" id="rain-geo">{pack(geo)}</script>\n'
+                        f'<script type="application/json" id="rain-places">{pack(places)}</script>')
     page.write_text(text, encoding="utf-8", newline="\n")
 
 
@@ -242,7 +229,7 @@ def plain_key(text: str) -> str:
 def write_ravines(out: Path) -> None:
     """Lo fijo de quebradas.html (D59), sin otra descarga: la cita de INDECI sobre cruzar quebradas (actions.yml),
     los textos de SENAMHI de cada nivel y los hechos con fuente (quebradas.yml), y, para quebradas.js, el encuadre
-    de «Todo» de la página de Lluvia (rain_zones.yml), los pueblos y los textos de cada nivel."""
+    de «Todo» (all.bbox de rain_zones.yml), los pueblos y los textos de cada nivel."""
     doc = yaml.safe_load((CONFIG_DIR / "quebradas.yml").read_text(encoding="utf-8")) or {}
     rain = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8")) or {}
     actions = yaml.safe_load((CONFIG_DIR / "actions.yml").read_text(encoding="utf-8")) or []
@@ -789,7 +776,6 @@ def build(out: Path) -> Path:
     shutil.copytree(ROOT / "site", out, ignore=shutil.ignore_patterns("_inc"))
     expand_includes(out)
     write_what_to_do(out)
-    write_rain_zones(out)
     write_rain_geo(out)
     write_lower_piura_towns(out)
     write_ravines(out)

@@ -3,87 +3,58 @@
 <head>
 <meta charset="utf-8">
 <title>Lluvia · Observatorio Río Piura</title>
-<meta name="description" content="Cuánto llovió en Piura en la última hora y en el último día con datos, en cada estación de SENAMHI, qué implica esa lluvia en cada zona y dónde se mide.">
+<meta name="description" content="Lluvia en cada distrito de Piura: qué espera SENAMHI en su aviso de lluvias para hoy y los próximos días, y cuánto llovió ayer en la estación del distrito o en la más cercana.">
 <!--@include head.html-->
 <script>window.obsLatest = fetch("data/latest.json", { cache: "no-cache" }).catch(function () { return null; });</script>
 </head>
 <body class="page">
 <!--@include header.html-->
-<div class="wrap">
+<div class="wrap lv-crumb">
   <nav class="breadcrumb" aria-label="Ruta"><a href="./">Mapa</a> <span aria-hidden="true">›</span> Lluvia</nav>
 </div>
-<main id="contenido" class="rain">
-  <section class="band band-top">
-    <div class="wrap">
-      <!-- Cabecera común (D60): el veredicto con el patrón de Bajo Piura y, debajo, los avisos. -->
-      <header class="page-head">
-        <h1>Lluvia</h1>
-        <div class="banner" id="stale" role="alert" hidden></div>
-        <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
-        <p class="page-verdict" id="rain-verdict" hidden></p>
-        <div class="page-notes" id="rain-notice"></div>
-      </header>
-      <!-- Los últimos 7 días por zona (D66): de lo que pasó en la semana al mapa de ayer y la última hora. Lo llena
-           lluvia.js con data/rain_days.json; sin datos queda oculto. -->
-      <section class="rweek" id="rain-week" aria-labelledby="h-rweek" hidden>
-        <h2 id="h-rweek">Últimos 7 días</h2>
-        <div id="rw-body"></div>
-      </section>
-      <!-- El mapa de lluvia con su lista, «Por zona» y, plegados al final, cómo se lee y dónde se mide (D60). Los llena
-           lluvia.js; sin JavaScript quedan ocultos y vale el aviso de arriba. -->
-      <section class="rmap" id="rain-body" aria-labelledby="h-rmap" hidden>
-        <h2 id="h-rmap">Mapa de lluvia</h2>
-        <div class="seg rm-seg" role="group" aria-label="Periodo del mapa">
-          <button type="button" data-mode="day" aria-pressed="true">Total del día</button>
-          <button type="button" data-mode="hour" aria-pressed="false">Última hora</button>
+<!-- Lluvia por distrito (D74): lo que espera SENAMHI (aviso de lluvias por distrito, borde punteado) y lo que llovió
+     ayer (lluvia diaria, sólido), para los 65 distritos de Piura. js/lluvia.js arma todo con latest.json,
+     los límites distritales y la lluvia de los últimos días. -->
+<main id="contenido" class="wrap lv">
+  <h1>Lluvia</h1>
+  <p class="lead" id="lv-lead" aria-live="polite">Cargando los datos…</p>
+  <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://www.senamhi.gob.pe/?p=aviso-meteorologico">aviso meteorológico de SENAMHI</a>.</p></noscript>
+  <div id="lv-body" hidden>
+    <section class="lv-mine" id="lv-find" aria-label="Su distrito">
+      <div class="lv-findrow">
+        <label for="lv-q">¿Dónde vive?</label>
+        <div class="lv-combo">
+          <input id="lv-q" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lv-opts" autocomplete="off" placeholder="Escriba su distrito">
+          <ul id="lv-opts" role="listbox" aria-label="Distritos" hidden></ul>
         </div>
-        <p class="rm-line" id="rm-line"></p>
-        <div class="rm-cols">
-          <div class="rm-main">
-            <div class="rm-zones" id="rm-zones" role="group" aria-label="Acercar el mapa a una zona"></div>
-            <div class="rm-map" id="rm-map">
-<!--@include mapa-base.html-->
-              <div class="rm-over" id="rm-over"></div>
-              <p class="rm-calm" id="rm-calm" hidden></p>
-              <p class="rm-zone-note" id="rm-zone-note" role="status" hidden></p>
-            </div>
-            <div id="rm-key"></div>
-          </div>
-          <div class="rm-side">
-            <!-- Filtra el mapa y la lista por el nombre de la estación (o de su distrito). -->
-            <div class="rm-find">
-              <label for="rm-q">Buscar una estación</label>
-              <input type="search" id="rm-q" autocomplete="off" spellcheck="false" placeholder="Nombre de la estación o del distrito" aria-describedby="rm-q-n">
-              <p class="rm-find-n" id="rm-q-n" aria-live="polite"></p>
-            </div>
-            <div class="card rm-card" id="rm-card" aria-live="polite" hidden></div>
-            <h3 id="rm-list-h" class="rm-list-h"></h3>
-            <ol class="rm-list" id="rm-list" aria-labelledby="rm-list-h"></ol>
-            <button type="button" class="btn rm-more" id="rm-more" aria-controls="rm-list" aria-expanded="false" hidden></button>
-            <p class="small muted" id="rm-list-note" hidden>Las estaciones con el mismo nombre son estaciones distintas de SENAMHI: se distinguen por su código. «Automática» es la que también da la lluvia de cada hora.</p>
-          </div>
-        </div>
-      </section>
-      <div class="acc rm-folds">
-        <details class="rm-how" id="rm-how" hidden>
-          <summary>¿Cómo se lee el mapa?<svg class="i s" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>
-          <div id="rm-how-body"></div>
-        </details>
-        <details class="rnet" id="rain-net-sec" hidden>
-          <summary>¿Dónde se mide la lluvia?<svg class="i s" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>
-          <div class="rnet-cols">
-            <div class="rm-map rnet-map" id="rnet-map" role="img"><div class="rm-over" id="rnet-over"></div></div>
-            <div class="rnet-text" id="rnet-text"></div>
-          </div>
-        </details>
       </div>
-      <div class="rain-source" id="rain-source"></div>
+      <p class="lv-where" id="lv-where"></p>
+      <div id="lv-place" hidden></div>
+    </section>
+    <div class="lv-region">
+      <section aria-labelledby="h-lv-map">
+        <h2 id="h-lv-map">Dónde se espera lluvia hoy</h2>
+        <p class="lv-sub">Aviso de lluvias de SENAMHI, por distrito.</p>
+        <div class="lv-mapbox" id="lv-map"></div>
+        <p class="lv-info" id="lv-info" aria-live="polite"></p>
+        <div id="lv-keys"></div>
+      </section>
+      <section aria-labelledby="h-lv-rain">
+        <h2 id="h-lv-rain">Dónde llovió ayer</h2>
+        <p class="lv-sub">Medido por SENAMHI, de 07:00 a 07:00, en los distritos que tienen estación.</p>
+        <div id="lv-rain"></div>
+      </section>
     </div>
-  </section>
+    <section class="lv-provsec" aria-labelledby="h-lv-prov">
+      <h2 id="h-lv-prov">Distrito por distrito</h2>
+      <p class="lv-sub">Qué espera SENAMHI hoy y cuánto llovió ayer en cada distrito. Toque una provincia.</p>
+      <div id="lv-provs"></div>
+      <p class="lv-src" id="lv-src"></p>
+    </section>
+  </div>
 </main>
 
 <!--@include footer.html-->
-<!--RAIN_ZONES-->
 <!--RAIN_GEO-->
 <script src="js/comun.js" defer></script>
 <script src="js/ui.js" defer></script>

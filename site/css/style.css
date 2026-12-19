@@ -796,8 +796,6 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .page .page-head h1 { margin: 0; }
 .page-head .banner, .page-head .notice { margin: 0; }
 .page-verdict { font-size: 19px; line-height: 28px; margin: 0; }
-.page-notes { display: flex; flex-direction: column; gap: 8px; }
-.page-notes:empty { display: none; }
 .page-notes .notice { margin: 0; }
 /* La columna más corta de un par, en la computadora (stickShorter, comun.js). */
 @media (min-width: 900px) { .stick { position: sticky; top: 16px; } }
@@ -844,7 +842,6 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .bp-acc summary, .acc summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; font-weight: 600; font-size: 15px; }
 .bp-acc details[open] summary .i, .acc details[open] summary .i { transform: rotate(180deg); }
 .bp-acc p { margin: 0 0 12px; }
-.acc summary { max-width: var(--measure); }
 .bp-links { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0; font-size: 15px; }
 .bp-links a { display: inline-flex; min-height: 44px; align-items: center; }
 /* Mapa: la caja tiene siempre la proporción de la parte del dibujo que se ve (--vbx, --vbw, --vbh: el viewBox de
@@ -1402,213 +1399,110 @@ table.levels .i { margin-right: 8px; }
 table.refs th { font-weight: 400; padding: 8px 16px 8px 0; }
 table.refs td { font-weight: 600; white-space: nowrap; padding: 8px 0; }
 
-/* Reservorios: barras. */
-/* Lluvia (lluvia.js): la red de estaciones, el mapa con un ícono por estación, su ficha y su lista. El ícono (nube con
-   gotas, «0» o raya) dice la calificación de SENAMHI (día) o la intensidad de AEMET (hora); el color, la escala azul,
-   solo refuerza, y siempre va escrito en la ficha, la lista y la leyenda. */
-/* «¿Cómo se lee el mapa?» y «¿Dónde se mide la lluvia?», plegadas al final, a lo ancho (D60). */
-.rm-folds { margin-top: 32px; }
-.rm-how > div, .rnet-cols { padding: 0 0 16px; }
-.rnet-cols { display: grid; gap: 8px; }
-.rnet-text p { margin: 0; max-width: 34rem; }
-.rnet-map { max-width: 300px; }
-@media (min-width: 640px) { .rnet-cols { grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: center; } }
-/* En el celular, primero el texto y debajo el mapa chico. */
-@media (max-width: 639px) { .rnet-map { order: 2; max-width: 260px; } }
-.rn-sq, .rn-ci { position: absolute; display: block; transform: translate(-50%, -50%); }
-.rn-sq { width: 9px; height: 9px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--map-land); }
-.rn-ci { width: 7px; height: 7px; border-radius: 50%; background: var(--chart); box-shadow: 0 0 0 1.5px var(--map-land); }
-.rnet-text .rn-sq, .rnet-text .rn-ci { position: static; display: inline-block; transform: none; vertical-align: 0; }
-.rn-t { position: absolute; z-index: 1; font-size: 12px; line-height: 16px; color: var(--map-label); white-space: nowrap; pointer-events: none;
-  text-shadow: 0 0 2px var(--map-land), 0 0 2px var(--map-land), 0 0 3px var(--map-land); }
-.rn-start { transform: translate(6px, -50%); }
-.rn-end { transform: translate(calc(-100% - 6px), -50%); }
-.rn-above { transform: translate(-50%, calc(-100% - 6px)); }
-.rmap h2 { margin-bottom: 8px; }
-.rm-seg { display: flex; width: 100%; max-width: 30rem; }
-.rm-seg button { flex: 1 1 0; min-width: 0; height: auto; min-height: 48px; padding: 4px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 15px; line-height: 20px; }
-.rm-seg-n { font-size: 12px; line-height: 16px; font-weight: 400; }
-.rm-seg button[disabled] { color: var(--muted); cursor: default; }
-.rm-narrow { display: none; }
-@media (max-width: 419px) { .rm-wide { display: none; } .rm-narrow { display: inline; } }
-.rm-line { margin: 8px 0 16px; color: var(--ink-2); }
-.rm-cols { display: grid; gap: 16px; }
-.rm-main, .rm-side { min-width: 0; }
-@media (min-width: 900px) { .rm-cols { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; } }
-/* Botones de zona: acercan el mapa; no se arrastra. */
-.rm-zones { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
-.rm-zones button { min-height: 44px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 22px; background: var(--surface); font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; }
-.rm-zones button:hover { background: var(--surface-2); }
-.rm-zones button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
-/* El alto y, si no cabe en el 85 % de la ventana, el ancho los pone lluvia.js (fitFrame, D60); esta proporción es la
-   del recuadro de «Todo», para no saltar al cargar. */
-.rm-map { position: relative; width: 100%; margin: 0 auto; aspect-ratio: 393 / 348; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--map-sea); --ri: 24px; }
-/* Navegadores sin aspect-ratio (Android viejos): el alto sale del relleno, con la forma que pone lluvia.js. */
-@supports not (aspect-ratio: 1 / 1) { .rm-map::before { content: ""; display: block; padding-top: var(--rm-pad, 83.33%); } }
-/* El rayado y el tramo punteado del Bajo Piura son de la portada (sin estación de caudal): aquí, río normal. */
-.rm-map .mb-band { display: none; }
-.rm-map .mb-gap { stroke-dasharray: none; stroke-width: 2.6px; }
-.rm-over { position: absolute; inset: 0; }
-/* Ícono de una estación (símbolos de lluvia.js): nube con 1 a 3 gotas, «0» si no llovió, raya sin dato reciente. */
-.ri { display: block; flex: none; width: 24px; height: 24px; overflow: visible; }
-.rp { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; cursor: pointer; }
-.rp .ri { width: var(--ri); height: var(--ri); position: relative; }
-.rp:focus-visible { outline-offset: -4px; }
-.rp.sel { z-index: 1000 !important; }
-/* La estación elegida: un disco del color del mapa con un anillo, debajo del ícono. */
-.rp.sel::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--ri) + 12px); height: calc(var(--ri) + 12px); transform: translate(-50%, -50%); border-radius: 50%; background: var(--map-land); box-shadow: 0 0 0 2.5px var(--ink); }
-/* Sin lluvia en ninguna estación con dato (D60): un rótulo sobre el mar, abajo a la izquierda, donde no hay
-   estaciones. */
-.rm-calm { position: absolute; left: 16px; bottom: 16px; z-index: 1002; max-width: min(60%, 22em); margin: 0; padding: 4px 12px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink); }
-/* Zona sin estaciones en el periodo: una nota sobre el mapa. */
-.rm-zone-note { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 1002; margin: 0; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; font-size: 15px; line-height: 20px; color: var(--ink); }
-/* Los números van encima de los íconos: uno que debe ir puede tapar en parte otro ícono. */
-.rv { position: absolute; left: 0; top: 0; z-index: 1001; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 2px var(--map-land), 0 0 2px var(--map-land), 0 0 3px var(--map-land); }
-/* Los pueblos de siempre van encima de los íconos (con el borde del color del mapa de .lb), debajo de los números. */
-.rm-over .lb { pointer-events: none; }
-.rm-over .lb-fix { z-index: 999; }
-/* Durante el acercamiento solo se mueven los íconos; los números y los pueblos vuelven al final. */
-.rm-over.moving .rv, .rm-over.moving .lb { visibility: hidden; }
-.rm-key { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
-.rm-key li { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
-.rm-key .ri { width: 28px; height: 28px; }
-/* En el celular, la leyenda en dos columnas. */
-@media (max-width: 599px) { .rm-key { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; } }
-.rm-key-note { font-size: 12px; line-height: 16px; color: var(--muted); margin: 4px 0 0; }
-.rm-how { margin-top: 8px; }
-.rm-how > summary { min-height: 44px; display: flex; align-items: center; }
-.rm-how h3 { margin: 16px 0 4px; }
-.rm-how p { max-width: 44rem; }
-.rm-how-list { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; max-width: 44rem; }
-.rm-how-list li { display: flex; gap: 8px; align-items: flex-start; }
-.rm-how-list .ri { width: 28px; height: 28px; margin-top: -2px; }
-/* Buscador de la lista (D60): filtra el mapa y la lista por el nombre de la estación o de su distrito. */
-.rm-find { margin: 0 0 16px; }
-.rm-find label { display: block; font-weight: 600; margin: 0 0 4px; }
-.rm-find input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
-.rm-find-n { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: var(--ink-2); }
-.rm-find-n:empty { display: none; }
-.rm-card { padding: 16px; margin: 0 0 8px; }
-.rm-card p { margin: 0 0 8px; }
-.rm-card > :last-child { margin-bottom: 0; }
-.rm-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-.rm-card-head h3 { font-size: 20px; line-height: 28px; margin: 4px 0 0; min-width: 0; }
-.rm-card-head .icon-btn { width: 44px; height: 44px; margin: -8px -8px 0 0; border-color: transparent; }
-.rm-where { font-size: 12px; line-height: 16px; color: var(--muted); }
-.rm-big { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 8px 0; }
-.rm-big .ri { width: 28px; height: 28px; }
-.rm-big strong { font-size: 20px; line-height: 28px; }
-.rm-big span:last-child { color: var(--ink-2); }
-.rm-zone { border-top: 1px solid var(--line); padding-top: 8px; color: var(--ink-2); }
-/* Las últimas 24 horas en la ficha: una barra por hora; una hora sin dato es una franja gris. */
-.rm-chart { margin: 16px 0 8px; }
-.rm-chart figcaption { font-size: 12px; line-height: 16px; color: var(--muted); margin-bottom: 4px; }
-.rm-bars { position: relative; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); column-gap: 2px; align-items: end; height: 56px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line-2); }
-.rm-bars > span { display: block; background: var(--rc1); border-radius: 2px 2px 0 0; }
-.rm-bars > span.v { min-height: 2px; }
-.rm-bars > span.nd, .rm-nd { background: var(--line); border-radius: 0; }
-.rm-bars > span.nd { height: 100%; }
-.rm-bars > .rm-top { position: absolute; right: 0; bottom: 100%; background: none; font-size: 12px; line-height: 16px; color: var(--muted); }
-.rm-axis { display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: var(--muted); margin-top: 4px; }
-.rm-nd { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; }
-.rm-list-h { margin: 24px 0 8px; }
-.rm-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
-.rm-list li { border-bottom: 1px solid var(--line); }
-.rm-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 8px; align-items: baseline; width: 100%; min-height: 44px; padding: 8px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
-.rm-row:hover { background: var(--surface-2); }
-.rm-row[aria-pressed="true"] { background: var(--n-bg); box-shadow: inset 3px 0 0 var(--link); }
-.rm-row .ri { align-self: start; margin-top: 0; }
-.rm-name { font-weight: 600; min-width: 0; }
-.rm-val { font-weight: 600; white-space: nowrap; text-align: right; }
-.rm-word { grid-column: 2 / 4; font-size: 12px; line-height: 16px; color: var(--ink-2); }
-.rm-more { margin-top: 8px; min-height: 44px; }
-.rzones { margin-top: 32px; }
-.rzones h2 { margin-bottom: 8px; }
-.rz-list { list-style: none; padding: 0; margin: 0 0 8px; max-width: var(--measure); }
-.rz-list li { padding: 8px 0; border-bottom: 1px solid var(--line); }
-.rain-source { margin-top: 24px; }
-/* Lluvia, D66: lo temporal (la semana), lo espacial (el mapa) y el detalle. El texto va en una columna de 720 px
-   centrada; la tabla de la semana y el mapa con su lista, a todo el ancho del contenedor. Secciones separadas por
-   56 px. */
-.rain .page-head, .rain .rm-folds, .rain .rain-source, .rw-key, .rw-note, .rw-dry { max-width: 720px; margin-left: auto; margin-right: auto; }
-.rain .page-head .notice { width: auto; }
-.rain .rweek, .rain .rmap { margin-top: 56px; }
-.rain .rm-folds { margin-top: 40px; }
-/* El veredicto en tres líneas: «Ahora:», «Ayer:» y el aviso. */
-.rv-line { display: block; }
-.rv-line + .rv-line { margin-top: 6px; }
-/* Últimos 7 días: una tabla (para los lectores de pantalla, una tabla de verdad), con una celda de color por día. */
-.rweek h2 { margin: 0 0 8px; }
-#rw-body { position: relative; }
-.rw-dry { margin-top: 0; margin-bottom: 16px; }
-.rw-gap { font-weight: 400; color: var(--ink-2); }
-.rw-dry { font-weight: 600; }
-.rw-wrap { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
-.rw-table { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; font-variant-numeric: tabular-nums; }
-.rw-table th { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--ink-2); }
-.rw-table thead th { padding: 0 0 4px; text-align: center; }
-.rw-table thead th span { display: block; font-weight: 400; }
-.rw-table thead th:first-child { width: 168px; }
-.rw-table tbody th { padding: 0 8px 0 0; text-align: left; font-size: 14px; color: var(--ink); }
-.rw-table td.c { position: relative; height: 36px; border-radius: 6px; text-align: center; font-size: 14px; font-weight: 600; cursor: default; }
-/* La columna de ayer, la del veredicto: destacada en la cabecera, con su fecha. */
-.rw-table thead th.rw-ayer { color: var(--ink); box-shadow: inset 0 -3px 0 var(--brand); }
-.rw-table thead th.rw-ayer span { font-weight: 700; }
-.rw-table td.c:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
-/* Escala de un solo tono, los azules de la lluvia del sitio, por milímetros: 0 mm casi del color del fondo; en modo
-   oscuro, la escala que redefine :root (--rc0…--rc3: más lluvia, más clara), no invertida. El texto va en el tono
-   que contrasta con cada paso (AA). */
-.rw-table td.m0, .rw-key i.m0 { background: var(--surface-2); color: var(--ink-2); font-weight: 400; }
-.rw-table td.m1, .rw-key i.m1 { background: var(--rc0); color: var(--ink); }
-.rw-table td.m2, .rw-key i.m2 { background: var(--rc1); color: var(--ink); }
-/* En modo oscuro, «5 a 20» (--rc1) con el texto claro no llega a AA (3,3:1): va el texto oscuro (4,8:1). */
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rw-table td.m2 { color: var(--bg); } }
-:root[data-theme="dark"] .rw-table td.m2 { color: var(--bg); }
-.rw-table td.m3, .rw-key i.m3 { background: var(--rc2); color: var(--surface); }
-.rw-table td.m4, .rw-key i.m4 { background: var(--rc3); color: var(--surface); }
-.rw-table td.nd, .rw-key i.nd { background: repeating-linear-gradient(45deg, var(--surface) 0 4px, var(--line) 4px 6px); color: var(--ink-2); font-weight: 400; }
-.rw-ri { position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; }
-.rw-ri-k { width: 20px; height: 20px; }
-.rw-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px auto 0; padding: 0; list-style: none; font-size: 13px; line-height: 18px; color: var(--ink-2); }
-.rw-key li { display: inline-flex; align-items: center; gap: 6px; }
-.rw-key i { width: 16px; height: 12px; border: 1px solid var(--line-2); border-radius: 2px; }
-.rw-note { margin-top: 6px; margin-bottom: 0; }
-/* La nota de la semana y la del final llenan la columna de lectura (720 px): la de la semana, en dos líneas. */
-.rain .rw-note, .rain .rw-dry, .rain .rain-source p { max-width: none; }
-.rw-tt { position: absolute; z-index: 5; width: max-content; max-width: min(320px, 100%); padding: 8px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow); font-size: 13px; line-height: 18px; pointer-events: none; }
-.rw-more summary { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; list-style: none; color: var(--link); font-weight: 600; cursor: pointer; }
-.rw-more summary::-webkit-details-marker { display: none; }
-.rw-more[open] summary .i { transform: rotate(180deg); }
-/* Zonas en el mapa: un relleno muy tenue (8 %), un tono azul gris por zona, el contorno sutil y el nombre en
-   versalitas. Con un filtro, su zona se marca y las demás se atenúan. */
-.rz-fill { stroke: none; fill-opacity: .08; }
-.rz-edge { fill: none; stroke-width: 1.2px; stroke-opacity: .45; vector-effect: non-scaling-stroke; }
-.rz-0 .rz-fill { fill: #3d6b8f; } .rz-0 .rz-edge { stroke: #3d6b8f; }
-.rz-1 .rz-fill { fill: #2f5874; } .rz-1 .rz-edge { stroke: #2f5874; }
-.rz-2 .rz-fill { fill: #4f7f9e; } .rz-2 .rz-edge { stroke: #4f7f9e; }
-.rz-3 .rz-fill { fill: #5f8aa8; } .rz-3 .rz-edge { stroke: #5f8aa8; }
-.rz-shape.on .rz-fill { fill-opacity: .14; }
-.rz-shape.on .rz-edge { stroke-opacity: .85; stroke-width: 2px; }
-.rz-shape.dim { opacity: .35; }
-.lb-zone { font-size: 11px; font-weight: 600; letter-spacing: .08em; font-variant-caps: all-small-caps; color: var(--ink-2); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rz-fill { fill-opacity: .12; } :root:not([data-theme="light"]) .rz-edge { stroke-opacity: .6; } }
-:root[data-theme="dark"] .rz-fill { fill-opacity: .12; }
-:root[data-theme="dark"] .rz-edge { stroke-opacity: .6; }
-@media (max-width: 599px) {
-  /* En el celular, celdas de al menos 46 px: la tabla se desliza de lado y la columna de las zonas queda fija. */
-  .rw-table { width: auto; min-width: 100%; border-spacing: 3px; table-layout: auto; }
-  .rw-table th, .rw-table td.c { min-width: 46px; }
-  .rw-table thead th:first-child, .rw-table tbody th { width: 96px; min-width: 96px; }
-  .rw-table tbody th, .rw-table thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); }
-  .rw-table tbody th { padding-right: 4px; font-size: 12px; line-height: 15px; }
-  .rw-table td.c { font-size: 13px; }
-  .rw-table td.c > span:first-child { display: block; padding-top: 10px; }
-  .rw-ri { left: 50%; top: 2px; width: 14px; height: 14px; transform: translateX(-50%); }
-  .rain .rweek, .rain .rmap { margin-top: 48px; }
+/* Lluvia por distrito (D74): contenido de 1 100 px (más los 32 px de cada lado de .wrap). Lo esperado (aviso de
+   SENAMHI, pronóstico) va con borde punteado; lo medido, sólido. Ningún nivel va solo con su color: cada uno lleva su
+   nombre. Mapa y lista en dos columnas en la computadora; uno debajo del otro en el celular. */
+.page main.lv, .page .lv-crumb { max-width: 1164px; }
+.page main.lv .lead { max-width: 44em; font-size: 20px; line-height: 30px; }
+.lv-sub, .lv-small { color: var(--muted); }
+.page main.lv .lv-sub { margin: 0 0 12px; max-width: none; }
+.page main.lv .lv-small { margin: 8px 0 0; max-width: none; font-size: 12px; line-height: 16px; }
+.lv-pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 700; white-space: nowrap; }
+.lv-pill.l4 { background: var(--r-bg); color: var(--r-ink); box-shadow: inset 0 0 0 1px var(--s-rojo); }
+.lv-pill.l3 { background: var(--o-bg); color: var(--o-ink); box-shadow: inset 0 0 0 1px var(--s-naranja); }
+.lv-pill.l2 { background: var(--a-bg); color: var(--a-ink); box-shadow: inset 0 0 0 1px var(--s-amarillo); }
+.lv-pill.none { background: var(--surface-2); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+.lv-mine { margin-top: 24px; padding: 16px 20px 20px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); scroll-margin-top: 8px; }
+.lv-findrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.lv-findrow label { font-weight: 700; }
+.lv-combo { position: relative; flex: 1 1 260px; max-width: 480px; }
+.lv-combo input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--line-2); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; }
+.lv-combo ul { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); }
+.lv-combo li { max-width: none; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.lv-combo li[aria-selected="true"], .lv-combo li:hover { background: var(--surface-2); }
+.lv-combo li small { color: var(--muted); }
+.lv-combo .lv-empty { color: var(--muted); cursor: default; }
+.page main.lv .lv-where { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+.lv-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.lv-expect, .lv-measured { padding: 12px 16px 16px; border-radius: 12px; }
+.lv-expect { border: 2px dashed var(--line-2); }
+.lv-measured { border: 2px solid var(--line-2); }
+.lv-k { margin: 0; font-size: 15px; line-height: 22px; font-weight: 700; color: var(--ink-2); }
+.page main.lv .lv-a { margin: 4px 0 8px; max-width: none; font-size: 20px; line-height: 28px; font-weight: 700; }
+.page main.lv .lv-near { margin: 0 0 8px; max-width: none; }
+.lv-days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.page main.lv .lv-days li { max-width: none; padding: 6px 8px; border: 1.5px dashed var(--line-2); border-radius: 9px; font-size: 12px; line-height: 16px; }
+.lv-days li b { display: block; margin-bottom: 2px; color: var(--muted); font-weight: 600; }
+.page main.lv .lv-days li.l4 { border-color: var(--s-rojo); background: var(--r-bg); color: var(--r-ink); font-weight: 700; }
+.page main.lv .lv-days li.l3 { border-color: var(--s-naranja); background: var(--o-bg); color: var(--o-ink); font-weight: 700; }
+.page main.lv .lv-days li.l2 { border-color: var(--s-amarillo); background: var(--a-bg); color: var(--a-ink); font-weight: 700; }
+.lv-days li[class^="l"] b { color: inherit; }
+.lv-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; align-items: end; height: 92px; margin: 0; padding: 0; list-style: none; }
+.page main.lv .lv-week li { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; max-width: none; font-size: 12px; line-height: 14px; color: var(--muted); }
+.lv-week i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--rc0); }
+.lv-week em { font-style: normal; }
+.lv-week span { margin-top: 2px; }
+.page main.lv .lv-week li.y { color: var(--ink); font-weight: 700; }
+.lv-week li.y i { background: var(--chart); }
+.lv-go { display: inline-block; margin-top: 12px; font-weight: 600; }
+.lv-region { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 40px; }
+.lv-mapbox { padding: 8px; border: 2px dashed var(--line-2); border-radius: 14px; background: var(--map-sea); }
+.lv-mapbox svg { display: block; width: 100%; height: auto; }
+.lv-d { stroke: var(--surface); stroke-width: 1; stroke-linejoin: round; cursor: pointer; fill: var(--map-land); }
+.lv-d.l4 { fill: color-mix(in srgb, var(--s-rojo) 55%, var(--map-land)); }
+.lv-d.l3 { fill: color-mix(in srgb, var(--s-naranja) 55%, var(--map-land)); }
+.lv-d.l2 { fill: color-mix(in srgb, var(--s-amarillo) 55%, var(--map-land)); }
+.lv-d:hover { stroke: var(--ink-2); stroke-width: 2; }
+.lv-d.on { stroke: var(--ink); stroke-width: 3; }
+.page main.lv .lv-info { margin: 8px 0 0; min-height: 24px; max-width: none; font-weight: 600; }
+.lv-keys { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; padding: 0; list-style: none; }
+.lv-rain { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.page main.lv .lv-rain li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(48px, 1fr) 76px; gap: 12px; align-items: center; max-width: none; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.lv-rain li small { display: block; font-size: 12px; line-height: 16px; color: var(--muted); }
+.lv-bar { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+.lv-bar i { display: block; height: 100%; border-radius: 5px; background: var(--chart); }
+.lv-v { text-align: right; font-variant-numeric: tabular-nums; }
+.lv-more summary { padding: 8px 0; }
+/* Sin borde punteado: en esta página, el punteado es solo para lo esperado. */
+.page main.lv .lv-gap { margin: 12px 0 0; max-width: none; padding: 10px 14px; border-radius: 10px; background: var(--surface-2); }
+main.wrap > #lv-body > section.lv-provsec { margin-top: 40px; }
+.lv-prov { border-bottom: 1px solid var(--line); }
+.lv-prov:first-of-type { border-top: 2px solid var(--ink); }
+.lv-prov > summary { display: grid; grid-template-columns: 160px 110px minmax(0, 1fr); gap: 8px 12px; align-items: center; padding: 12px 4px; color: var(--ink); cursor: pointer; }
+.lv-prov > summary > b { font-size: 17px; }
+.lv-prov > summary > b::before { content: "▸"; display: inline-block; width: 1em; color: var(--muted); transition: transform .15s; }
+.lv-prov[open] > summary > b::before { transform: rotate(90deg); }
+.lv-prov > summary > span { text-decoration: none; }
+.lv-cnt { font-size: 12px; color: var(--muted); }
+.lv-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.lv-prov table { width: 100%; margin: 0 0 16px; border-collapse: collapse; background: var(--surface); }
+.lv-prov th, .lv-prov td { padding: 8px 12px; border-top: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.lv-prov thead th { border-top: 0; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--surface-2); }
+.lv-prov td.lv-exp { border-left: 2px dashed var(--line-2); }
+.lv-prov tr.me > * { background: var(--n-bg); }
+.lv-prov .none { color: var(--muted); }
+.lv-pick { min-height: 32px; padding: 0; border: 0; background: none; color: var(--link); font: inherit; font-weight: 600; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: .15em; }
+.page main.lv .lv-src { margin: 16px 0 0; max-width: 62em; font-size: 12px; line-height: 18px; color: var(--muted); }
+@media (max-width: 820px) {
+  .page main.lv .lead { font-size: 18px; line-height: 28px; }
+  .lv-mine { padding: 12px 12px 16px; }
+  .lv-halves, .lv-region { grid-template-columns: minmax(0, 1fr); }
+  .lv-region { gap: 28px; margin-top: 28px; }
+  .lv-prov > summary { grid-template-columns: minmax(0, 1fr) auto; }
+  .lv-pills { grid-column: 1 / -1; }
+  .lv-prov thead { display: none; }
+  .lv-prov tr { display: block; padding: 10px 12px; border-top: 1px solid var(--line); }
+  .lv-prov th, .lv-prov td { display: block; padding: 2px 0; border: 0; }
+  /* Sin cabecera: cada mitad dice qué es; lo esperado sigue punteado. */
+  .lv-prov td.lv-exp { margin: 4px 0; padding-left: 8px; border-left: 2px dashed var(--line-2); }
+  .lv-prov td::before { display: block; font-size: 12px; line-height: 16px; color: var(--muted); }
+  .lv-prov td.lv-exp::before { content: "Se espera hoy · aviso de SENAMHI"; }
+  .lv-prov td.lv-exp + td::before { content: "Llovió ayer · medido"; }
 }
-/* Poechos y reservorios: tarjeta dentro de la sección del Chira, en Gráficos por río. */
-
+@media (max-width: 480px) {
+  .lv-days { grid-template-columns: minmax(0, 1fr); }
+  .lv-days li b { display: inline; margin-right: 4px; }
+}
 /* Qué hacer: teléfonos primero; el 119, aparte; las recomendaciones a la vista. */
 .phones-more-title { margin: 8px 0 8px; }
 @media (min-width: 880px) { #contacts .phones { grid-template-columns: 1fr 1fr; } #contacts .phones-more { grid-template-columns: 1fr; } }
@@ -1620,10 +1514,9 @@ table.refs td { font-weight: 600; white-space: nowrap; padding: 8px 0; }
 /* Páginas de lectura (Cómo funciona el río, Qué pasó en cada zona, Glosario, Estado, Acerca, Reportar). */
 main.wrap { padding-bottom: 56px; }
 main.wrap > section { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
-/* Índice de páginas largas (Glosario y otras) y la nota de cada zona de Lluvia. */
+/* Índice de páginas largas (Glosario y otras). */
 .toc { margin: 0 0 16px; }
 .toc a { display: inline-flex; align-items: center; min-height: 44px; }
-.zone-note { font-size: 15px; line-height: 24px; color: var(--ink-2); }
 .back-top { margin: 8px 0 0; }
 .back-top a { display: inline-flex; align-items: center; min-height: 44px; }
 
