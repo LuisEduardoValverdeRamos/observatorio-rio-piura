@@ -1165,11 +1165,89 @@ function ravineNoticeHtml(data) {
   return text ? `<div class="notice">${icon("droplets")}<p><strong>Quebradas.</strong> ${esc(text)} <a href="quebradas.html">Ver quebradas</a></p></div>` : "";
 }
 
+// ---------- Quebradas hasta el centro poblado (D75): data/quebradas.json ----------
+
+const RAVINE_PLACES_URL = "data/quebradas.json";
+
+// El archivo de D75 si es del aviso vigente y pasó la comprobación de fechas y totales (trae centros poblados); si no,
+// null: se habla solo de zonas.
+function ravinePlacesDoc(doc, data) {
+  const rw = ravineCurrent(data);
+  return doc && rw && doc.date === rw.date && doc.check && doc.check.ok && Array.isArray(doc.places) ? doc : null;
+}
+
+// Los centros poblados que señala SENAMHI en un distrito: del nivel más alto al más bajo y, a igual nivel, del más
+// poblado al menos poblado.
+function ravinePlacesIn(doc, ubigeo) {
+  return (doc.places || []).filter((c) => c.ubigeo === ubigeo)
+    .sort((a, b) => b.level - a.level || (b.pop || 0) - (a.pop || 0) || a.name.localeCompare(b.name, "es"));
+}
+
+// «SENAMHI señala 14 centros poblados del distrito: Salala, Pazul, Cerezal y 11 más.» Nombra hasta tres. Sin ninguno,
+// «SENAMHI no señala centros poblados del distrito.» Texto plano.
+function ravinePlacesText(list) {
+  const n = list.length;
+  if (!n) return "SENAMHI no señala centros poblados del distrito.";
+  const names = list.slice(0, 3).map((c) => c.name);
+  return `SENAMHI señala ${n === 1 ? "1 centro poblado" : `${n} centros poblados`} del distrito: ${n > 3 ? `${names.join(", ")} y ${n - 3} más` : listJoin(names)}.`;
+}
+
 // Lugares de uno o más avisos del tiempo, sin repetir: «Bajo Piura (Catacaos), cuenca media y alta del Piura
 // (Chulucanas) y Bajo Chira (Sullana)». Texto plano o "".
 function warningPoints(list) {
   const points = [...new Set(list.flatMap((w) => w.points || []))];
   return listJoin(points.map((p) => String(p).replace(/^(Cuenca|Departamento)\b/, (m) => m.toLowerCase())));
+}
+
+// ---------- Distritos de Piura (geo/distritos.json, INEI): de Lluvia (D74); también los usa Quebradas (D75) ----------
+
+// Las ocho provincias, en el orden del sitio.
+const PROVINCES = ["Piura", "Sullana", "Paita", "Talara", "Sechura", "Morropón", "Ayabaca", "Huancabamba"];
+
+// Distancia en km entre dos puntos [lat, lon].
+function kmBetween(a, b) {
+  const rad = Math.PI / 180;
+  const h = Math.sin((b[0] - a[0]) * rad / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin((b[1] - a[1]) * rad / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+// Los anillos exteriores de un polígono o multipolígono de GeoJSON, en [lon, lat].
+function outerRings(g) {
+  if (!g) return [];
+  return g.type === "Polygon" ? [g.coordinates[0]] : g.type === "MultiPolygon" ? g.coordinates.map((p) => p[0]) : [];
+}
+
+// ¿Está el punto [lat, lon] dentro del distrito? (Dos distritos se llaman Salitral: la estación decide por su punto.)
+function inDistrict(pt, g) {
+  const [y, x] = pt;
+  return outerRings(g).some((ring) => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i], [xj, yj] = ring[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  });
+}
+
+// Centro del distrito: el centroide de su anillo exterior más grande. [lat, lon].
+function districtCenter(g) {
+  let best = null;
+  for (const ring of outerRings(g)) {
+    let a = 0, cx = 0, cy = 0;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const f = ring[j][0] * ring[i][1] - ring[i][0] * ring[j][1];
+      a += f; cx += (ring[j][0] + ring[i][0]) * f; cy += (ring[j][1] + ring[i][1]) * f;
+    }
+    if (a && (!best || Math.abs(a) > best.a)) best = { a: Math.abs(a), c: [cy / (3 * a), cx / (3 * a)] };
+  }
+  return best ? best.c : null;
+}
+
+// Los 65 distritos de geo/distritos.json: ubigeo, nombre, provincia, centro y geometría, en orden de provincia y nombre.
+function districtList(geo) {
+  return (geo.features || []).map((f) => ({ ubigeo: f.properties.ubigeo, name: f.properties.name, province: f.properties.province, center: districtCenter(f.geometry), geometry: f.geometry }))
+    .sort((a, b) => PROVINCES.indexOf(a.province) - PROVINCES.indexOf(b.province) || a.name.localeCompare(b.name, "es"));
 }
 
 // ---------- Avisos de lluvias por distrito (D61; Mi zona, D62 y D64) ----------

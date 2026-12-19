@@ -1,0 +1,526 @@
+{
+ "source": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI, https://idesep.senamhi.gob.pe/geoserver/g_siged/ows), campo capital: 1 departamento, 2 provincia, 3 distrito. Consultado el 2026-12-19.",
+ "point": "El de Mi zona (pipeline/config/places.json, OpenStreetMap) si el distrito tiene lugar; si no, el de INEI.",
+ "capitals": {
+  "200101": {
+   "name": "Piura",
+   "code": "0001",
+   "rank": 1,
+   "lat": -5.1971,
+   "lon": -80.6267,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200104": {
+   "name": "Castilla",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.2015,
+   "lon": -80.6228,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200105": {
+   "name": "Catacaos",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.2655,
+   "lon": -80.6761,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200107": {
+   "name": "Cucungara",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.3203,
+   "lon": -80.6637,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200108": {
+   "name": "Sinchao",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.4092,
+   "lon": -80.6814,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200109": {
+   "name": "La Arena",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.3466,
+   "lon": -80.7109,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200110": {
+   "name": "La Unión",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.4044,
+   "lon": -80.7439,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200111": {
+   "name": "Las Lomas",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.6499,
+   "lon": -80.2393,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200114": {
+   "name": "Tambogrande",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.9353,
+   "lon": -80.3424,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200115": {
+   "name": "San Martin",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.1793,
+   "lon": -80.6782,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200201": {
+   "name": "Ayabaca",
+   "code": "0001",
+   "rank": 2,
+   "lat": -4.6406,
+   "lon": -79.7153,
+   "point": "INEI"
+  },
+  "200202": {
+   "name": "Frías",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.9316,
+   "lon": -79.9475,
+   "point": "INEI"
+  },
+  "200203": {
+   "name": "Jililí",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.5846,
+   "lon": -79.7972,
+   "point": "INEI"
+  },
+  "200204": {
+   "name": "Lagunas",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.7892,
+   "lon": -79.8451,
+   "point": "INEI"
+  },
+  "200205": {
+   "name": "Montero",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.6323,
+   "lon": -79.8288,
+   "point": "INEI"
+  },
+  "200206": {
+   "name": "Pacaipampa",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.9955,
+   "lon": -79.6677,
+   "point": "INEI"
+  },
+  "200207": {
+   "name": "Paimas",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.6275,
+   "lon": -79.9456,
+   "point": "INEI"
+  },
+  "200208": {
+   "name": "Sapillica",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.7792,
+   "lon": -79.9822,
+   "point": "INEI"
+  },
+  "200209": {
+   "name": "Sícchez",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.5699,
+   "lon": -79.764,
+   "point": "INEI"
+  },
+  "200210": {
+   "name": "Suyo",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.5126,
+   "lon": -80.0025,
+   "point": "INEI"
+  },
+  "200301": {
+   "name": "Huancabamba",
+   "code": "0001",
+   "rank": 2,
+   "lat": -5.2386,
+   "lon": -79.4503,
+   "point": "INEI"
+  },
+  "200302": {
+   "name": "Canchaque",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.3759,
+   "lon": -79.6057,
+   "point": "INEI"
+  },
+  "200303": {
+   "name": "Sapalache",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.1484,
+   "lon": -79.4284,
+   "point": "INEI"
+  },
+  "200304": {
+   "name": "Huarmaca",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.568,
+   "lon": -79.5245,
+   "point": "INEI"
+  },
+  "200305": {
+   "name": "Tunal",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.2158,
+   "lon": -79.68,
+   "point": "INEI"
+  },
+  "200306": {
+   "name": "San Miguel de El Faique",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.4021,
+   "lon": -79.6062,
+   "point": "INEI"
+  },
+  "200307": {
+   "name": "Sóndor",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.3155,
+   "lon": -79.4099,
+   "point": "INEI"
+  },
+  "200308": {
+   "name": "Sondorillo",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.3395,
+   "lon": -79.4287,
+   "point": "INEI"
+  },
+  "200401": {
+   "name": "Chulucanas",
+   "code": "0001",
+   "rank": 2,
+   "lat": -5.0965,
+   "lon": -80.1609,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200402": {
+   "name": "Buenos Aires",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.267,
+   "lon": -79.967,
+   "point": "INEI"
+  },
+  "200403": {
+   "name": "Chalaco",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.0411,
+   "lon": -79.7956,
+   "point": "INEI"
+  },
+  "200404": {
+   "name": "La Matanza",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.2137,
+   "lon": -80.0904,
+   "point": "INEI"
+  },
+  "200405": {
+   "name": "Morropón",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.1843,
+   "lon": -79.9717,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200406": {
+   "name": "Salitral",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.3418,
+   "lon": -79.8335,
+   "point": "INEI"
+  },
+  "200407": {
+   "name": "Bigote",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.3194,
+   "lon": -79.7862,
+   "point": "INEI"
+  },
+  "200408": {
+   "name": "Paltashaco",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.1027,
+   "lon": -79.885,
+   "point": "INEI"
+  },
+  "200409": {
+   "name": "Santo Domingo",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.0293,
+   "lon": -79.8758,
+   "point": "INEI"
+  },
+  "200410": {
+   "name": "Yamango",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.1808,
+   "lon": -79.751,
+   "point": "INEI"
+  },
+  "200501": {
+   "name": "Paita",
+   "code": "0001",
+   "rank": 2,
+   "lat": -5.0852,
+   "lon": -81.1137,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200502": {
+   "name": "Amotape",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.8815,
+   "lon": -81.015,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200503": {
+   "name": "Arenal",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.8835,
+   "lon": -81.0264,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200504": {
+   "name": "San Lucas (pueblo Nuevo de Colan)",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.9007,
+   "lon": -81.0564,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200505": {
+   "name": "La Huaca",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.9102,
+   "lon": -80.9613,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200506": {
+   "name": "Tamarindo",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.8783,
+   "lon": -80.9759,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200507": {
+   "name": "San Felipe de Vichayal",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.8643,
+   "lon": -81.073,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200601": {
+   "name": "Sullana",
+   "code": "0001",
+   "rank": 2,
+   "lat": -4.8901,
+   "lon": -80.6874,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200602": {
+   "name": "Bellavista",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.8901,
+   "lon": -80.6802,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200603": {
+   "name": "San Jacinto",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.846,
+   "lon": -80.873,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200604": {
+   "name": "Lancones",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.6319,
+   "lon": -80.5464,
+   "point": "INEI"
+  },
+  "200605": {
+   "name": "Marcavelica",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.8817,
+   "lon": -80.7036,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200606": {
+   "name": "Sojo",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.9003,
+   "lon": -80.8147,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200607": {
+   "name": "Querecotillo",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.84,
+   "lon": -80.649,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200608": {
+   "name": "Salitral",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.8569,
+   "lon": -80.6808,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200701": {
+   "name": "Talara",
+   "code": "0001",
+   "rank": 2,
+   "lat": -4.5795,
+   "lon": -81.2694,
+   "point": "INEI"
+  },
+  "200702": {
+   "name": "El Alto",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.2686,
+   "lon": -81.2213,
+   "point": "INEI"
+  },
+  "200703": {
+   "name": "Negritos",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.6546,
+   "lon": -81.3059,
+   "point": "INEI"
+  },
+  "200704": {
+   "name": "Lobitos",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.457,
+   "lon": -81.2851,
+   "point": "INEI"
+  },
+  "200705": {
+   "name": "Los Órganos",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.1793,
+   "lon": -81.1294,
+   "point": "INEI"
+  },
+  "200706": {
+   "name": "Máncora",
+   "code": "0001",
+   "rank": 3,
+   "lat": -4.107,
+   "lon": -81.0538,
+   "point": "INEI"
+  },
+  "200801": {
+   "name": "Sechura",
+   "code": "0001",
+   "rank": 2,
+   "lat": -5.5575,
+   "lon": -80.8223,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200802": {
+   "name": "Bellavista",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.4406,
+   "lon": -80.7551,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200803": {
+   "name": "Bernal",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.4629,
+   "lon": -80.7424,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200804": {
+   "name": "San Cristo",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.4936,
+   "lon": -80.7411,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200805": {
+   "name": "Vice",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.4216,
+   "lon": -80.7743,
+   "point": "Mi zona (OpenStreetMap)"
+  },
+  "200806": {
+   "name": "Dos Pueblos",
+   "code": "0001",
+   "rank": 3,
+   "lat": -5.4575,
+   "lon": -80.7616,
+   "point": "Mi zona (OpenStreetMap)"
+  }
+ }
+}

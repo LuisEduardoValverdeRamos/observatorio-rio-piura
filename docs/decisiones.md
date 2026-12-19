@@ -968,3 +968,49 @@ Pedido de Luis, con `lluvia-mockup-v3.html` como especificación visual. Sin fue
 - **Reglas:** lo esperado, con borde punteado y la palabra «aviso»; lo medido, sólido. Nunca «no lloverá». Cada nivel lleva su nombre («Nivel 4 (extremo)»), no solo su color.
 - **Sale:** la lluvia por hora, el mapa de estaciones con su ficha y buscador, la tabla de la semana por zona, «¿Dónde se mide la lluvia?» y la nota de cada zona. En `build_site` salen `write_rain_zones` y la red (`rain-net`). `rain_zones.yml` se queda: lo usan Mi zona, Quebradas y el cruce de quebradas. Salen 210 líneas de CSS que solo usaba la página vieja.
 - **Tests.** Salen cuatro archivos de JS de la página vieja (39 tests) y entra `lluvia-distrito.test.mjs` (14). JS 201; Python 331.
+
+**D75. Quebradas hasta el centro poblado (19-dic-2026).**
+Pedido de Luis, con `quebradas-mockup-v2.html` como especificación visual. El documento de capas que citaba el pedido (`fuentes-quebradas-senamhi.md`) no estaba en el equipo: las capas y sus campos se comprobaron en el GeoServer (`DescribeFeatureType` y una consulta de cada una).
+- **Pipeline.** Además de las zonas (`view_av_activ_qdra`), cada corrida pide por WFS (JSON, filtro por departamento PIURA) seis capas del mismo espacio de trabajo: centros poblados (`ccpp_filter`), escuelas (`iiee_filter`), establecimientos de salud (`eess_filter`) y vías nacional, departamental y vecinal (`vial_*_filter`, sin geometría). Cada capa se filtra con su propio campo (`nomb_dep`, `nombdep` o `departamen`) y pide solo lo que se guarda, más la fecha. Nada guarda `respons`.
+  - El resultado va a `data/quebradas.json`, aparte de `latest.json` (esquema en `data/schema.md`, §6). Se reescribe solo si cambia lo que dice.
+  - Cada capa es una fuente en «Fuentes y actualización»: si una no responde, las demás siguen.
+  - Las vías se guardan como metros por tipo, distrito y nivel. Para ubicar su distrito se pide también `nombprov`, porque hay dos Salitral.
+  - Las escuelas y los establecimientos usan el ubigeo de su fila, que coincide con su nombre de distrito en todas. Sus puntos no siempre caen dentro de ese distrito: el 19-dic, 7 de 879 centros poblados, 52 de 897 escuelas y 9 de 113 establecimientos, casi todos junto al límite. Hay un caso claro de registro: el Centro Médico San Antonio, del distrito de Piura, tiene su punto en Huancabamba.
+- **Zonas como áreas.** Cada zona conserva su polígono, simplificado a unos 90 m. Las de menos de 1 km² se dibujan como punto, con la figura de su nivel. El 19-dic fueron 145 áreas y 223 puntos.
+- **Comprobación.** En cada actualización:
+  - la fecha de todas las capas debe ser la del aviso de zonas;
+  - los centros poblados de cada nivel deben coincidir con los totales de SENAMHI. Cada fila trae solo el total de su nivel (`tot_dep_niv*`), así que se compara nivel por nivel, además del total `tot_dep`.
+
+  Si algo no coincide, el archivo lleva solo las zonas, la fuente «Quebradas: fechas y totales de las capas» queda en falla con el detalle y la página lo dice. El 19-dic coincidieron: 92, 638 y 149 centros poblados en los niveles 2, 3 y 4.
+- **Capitales.** `pipeline/config/capitales_piura.json`, de la capa de centros poblados de INEI que publica el mismo GeoServer (`g_siged:centros_poblados`, campo `capital`). Lo escribe a mano `python -m pipeline.capitales`.
+  - Su código de centro poblado es el mismo de `ccpp_filter`: así se sabe si la capital figura.
+  - El punto de INEI de la ciudad de Piura cae a 6 km del centro. Por eso, si el distrito tiene lugar en Mi zona, va el punto de Mi zona (OpenStreetMap; 32 distritos); si no, el de INEI (33).
+- **Página.** Sigue el orden del mockup, en un contenido de 1 100 px:
+  1. la frase en centros poblados y habitantes, en total y en nivel 4, redondeados a centenas y «según SENAMHI»;
+  2. la vigencia y la cita de INDECI;
+  3. «¿Dónde vive?» con autocompletar: los 65 distritos y los centros poblados del aviso. Un centro poblado abre la ficha de su distrito, con el lugar resaltado;
+  4. la ficha del distrito:
+     - su mapa: zonas como áreas o figuras, centros poblados, la capital y una escala en km;
+     - el titular, con centros poblados, habitantes y si la capital figura;
+     - las zonas por nivel y la vigencia;
+     - la tabla: 20 filas y «Ver todos»;
+     - «También dentro de las zonas»: escuelas, salud y km de vía por tipo. Escuelas y salud se tocan para ver la lista;
+     - el enlace a Mi zona;
+  5. la nota de la ciudad y el Bajo Piura, calculada;
+  6. el mapa de distritos por nivel más alto, con la leyenda en centros poblados y personas; al lado, «Los lugares más poblados dentro del aviso» (8 y «Ver los N centros poblados») y las provincias;
+  7. tres preguntas plegadas, entre ellas la nueva «¿Cómo decide SENAMHI qué centros poblados señala?», y la fuente.
+
+  Enlaces: `#distrito=UBIGEO` y `#ccpp=UBIGEO+CÓDIGO`. Sin enlace, el distrito que guardó Mi zona. Si `data/quebradas.json` no es del aviso vigente o no pasó la comprobación, la página lo dice y habla solo de zonas.
+- **Sale de la página:**
+  - el mapa grande con las zonas, sus fichas y el recuadro de ubicación;
+  - el mapa interactivo de MapLibre (sigue en la portada);
+  - la lista por distrito;
+  - el aviso de lluvias;
+  - la lluvia medida en la última hora;
+  - «¿Por qué no se dibuja cada quebrada?».
+
+  Salen también unas 100 líneas de CSS que solo usaba la página vieja.
+- **Mi zona y WhatsApp.** La tarjeta de quebradas y el mensaje dicen cuántos centros poblados del distrito señala SENAMHI y nombran hasta tres.
+- **Peso.** 67 KB comprimido el 19-dic (tope de 300 KB): no hizo falta partir por provincia. La página pide `data/quebradas.json` desde `<head>`, junto con `latest.json`.
+- **Comunes.** Las funciones de geometría de distritos de Lluvia (D74) pasan a `comun.js`, porque también las usa Quebradas.
+- **Tests.** JS 205 (13 nuevos; salen 10 de la página vieja); Python 342 (11 nuevos). Ninguna prueba escribe ya en `data/quebradas.json` (`conftest.py`).

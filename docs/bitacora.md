@@ -403,3 +403,7 @@ Luis pidió ajustar el ancho del texto en Acerca, Cómo funciona el río y Qué 
 ## 2026-12-19 (sábado, tarde) — Lluvia por distrito, rama `lluviad`
 
 Luis pidió rehacer `lluvia.html` por distrito con su mockup (D74): buscador de los 65 distritos con lo que espera SENAMHI (punteado) y lo que llovió ayer (sólido), mapa por nivel del aviso, lista de los distritos con estación y tabla por provincia. Sin zonas y sin lluvia por hora. De los tres avisos vigentes, solo el 522 es de lluvias; la vigencia sale de todos los de lluvias. 48 de los 65 distritos no tienen estación: la página muestra la más cercana con su distancia. Capturas a 1366 y 390 px con Catacaos (con estación) y Piura (sin estación).
+
+## 2026-12-19 (sábado, tarde) — Quebradas hasta el centro poblado, rama `qccpp`
+
+Luis pidió ampliar el aviso de quebradas hasta el centro poblado con las capas que SENAMHI ya publica (D75). Ahora seis capas más del GeoServer van a `data/quebradas.json` (67 KB comprimido), con la comprobación de fechas y totales, que coincidió (92, 638 y 149 centros poblados por nivel). Las capitales de distrito salen de la capa de INEI del mismo GeoServer. La página sigue el mockup v2: ficha por distrito con su mapa, tabla y «También dentro de las zonas». Mi zona y el mensaje nombran hasta tres centros poblados. Capturas a 1366 y 390 px de Marcavelica y Ayabaca.

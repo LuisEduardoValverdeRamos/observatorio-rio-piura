@@ -1,7 +1,7 @@
 # Página «Quebradas» (site/quebradas.html, D59): el aviso de activación de quebradas de SENAMHI para Piura.
-# pipeline/transform/ravines.py lee names; build_site.py inserta levels, towns e history en quebradas.html, sin
-# otra descarga. Los distritos de la ciudad y el Bajo Piura son los de la zona ciudad-bajo-piura de rain_zones.yml,
-# y el encuadre del mapa, el de «Todo» de la página de Lluvia (all.bbox de rain_zones.yml).
+# pipeline/transform/ravines.py lee names; build_site.py inserta levels e history en quebradas.html, sin otra
+# descarga. Los distritos de la ciudad y el Bajo Piura son los de la zona ciudad-bajo-piura de rain_zones.yml. Desde
+# D75 la página no tiene un mapa con pueblos: las capitales de distrito están en capitales_piura.json.
 
 # Nombres con tildes que SENAMHI publica sin ellas, además de los de rain_zones.yml (names). La clave se compara
 # sin tildes ni mayúsculas. Distritos del departamento de Piura con tilde que no están allá.
@@ -54,19 +54,6 @@ levels:
       quebradas. Proteger bienes y viviendas. Estar atentos a la información oficial y seguir instrucciones de las
       autoridades competentes.
     action: reprograme actividades en áreas expuestas a las quebradas y proteja su vivienda
-
-# Pueblos rotulados en el mapa, para orientarse. anchor: dónde va el nombre respecto del punto (como en
-# rain_zones.yml). Coordenadas de las capitales, de analysis/mapa/geometria.json (OpenStreetMap).
-towns:
-  - {name: Piura, lat: -5.1971, lon: -80.6267, anchor: end}
-  - {name: Sullana, lat: -4.8901, lon: -80.6874, anchor: start}
-  - {name: Paita, lat: -5.0852, lon: -81.1137, anchor: start}
-  - {name: Talara, lat: -4.5797, lon: -81.2712, anchor: start}
-  - {name: Sechura, lat: -5.5575, lon: -80.8223, anchor: end}
-  - {name: Tambogrande, lat: -4.9353, lon: -80.3424, anchor: start}
-  - {name: Chulucanas, lat: -5.0965, lon: -80.1609, anchor: end}
-  - {name: Ayabaca, lat: -4.6401, lon: -79.7152, anchor: above}
-  - {name: Huancabamba, lat: -5.2389, lon: -79.4506, anchor: end}
 
 # «¿Qué pasó antes en la ciudad y el Bajo Piura?»: lluvia, quebradas, cuencas ciegas y drenes, con su fuente.
 # Solo hechos verificados en docs/impactos-historicos.md, data/impactos.json o docs/quebradas.md (marcados

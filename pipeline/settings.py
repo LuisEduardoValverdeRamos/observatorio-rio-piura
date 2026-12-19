@@ -26,6 +26,8 @@ IMPACTS_PATH = DATA_DIR / "impactos.json"
 # Tarjeta vertical del río para los estados de WhatsApp (D69): solo cambia si cambian sus textos.
 STORY_PNG = DATA_DIR / "rio-corredor.png"
 STATUS_PATH = DATA_DIR / "status.json"
+# Aviso de quebradas hasta el centro poblado (D75): zonas, centros poblados, escuelas, salud y vías, aparte de latest.json.
+RAVINE_PLACES_PATH = DATA_DIR / "quebradas.json"
 SEASON_PATH = DATA_DIR / "season.json"
 
 LIMA = ZoneInfo("America/Lima")

@@ -251,7 +251,7 @@ def test_bulletin_puts_the_line_in_the_rain_block():
 
 # ---------- Configuración y página ----------
 
-def test_config_levels_history_and_towns():
+def test_config_levels_and_history():
     doc = yaml.safe_load((CONFIG_DIR / "quebradas.yml").read_text(encoding="utf-8"))
     rw, _ = ravines.parse(features(), NOW, SOURCE)
     # Los textos de respaldo son los de SENAMHI del 13 dic, letra por letra.
@@ -261,11 +261,8 @@ def test_config_levels_history_and_towns():
         assert " ".join(lv["recommendation"].split()) == real.recommendation
     for h in doc["history"]:
         assert re.fullmatch(r"\d{4}", str(h["year"])) and h["text"] and h["source"] and h["url"].startswith("https://")
-    rain = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8"))
-    w, s, e, n = rain["all"]["bbox"]
-    # D60: el encuadre de Lluvia ya no tiene margen y quebradas.js (qbInfo) lo agranda para que entren los pueblos y las
-    # zonas; los pueblos lo agrandan poco (Talara, 0,05° al oeste).
-    assert all(w - 0.1 < t["lon"] < e + 0.1 and s - 0.1 < t["lat"] < n + 0.1 for t in doc["towns"])
+    # D75: la página ya no tiene un mapa con pueblos.
+    assert "towns" not in doc
 
 
 @pytest.fixture(scope="module")
@@ -280,43 +277,46 @@ def test_page_is_built_with_the_quote_history_and_config(site):
     assert "<!--QB_" not in page and "<!--@include" not in page
     assert "Nunca se debe intentar cruzar ríos, quebradas" in page and "Nota de Prensa N.° 219-2026" in page
     assert "<strong>2023.</strong>" in page and "Informe de Emergencia N.° 763" in page and "Informe A6787" in page
-    # La nota fija: el aviso es para huaicos y no marcó zonas en la ciudad ni el Bajo Piura en los días revisados.
-    assert "Este aviso es para huaicos, no para la lluvia en la ciudad." in page
     assert "Nivel 3: severidad fuerte" in page
     cfg = json.loads(re.search(r'<script type="application/json" id="qb-cfg">(.*?)</script>', page).group(1))
-    assert cfg["frame"] and [lv["level"] for lv in cfg["levels"]] == [2, 3, 4] and len(cfg["towns"]) == 9
+    assert set(cfg) == {"levels", "severity_source", "places", "capitals", "near"}
+    assert [lv["level"] for lv in cfg["levels"]] == [2, 3, 4]
     assert [lv["severity"] for lv in cfg["levels"]] == ["moderada", "fuerte", "extrema"] and cfg["severity_source"]["url"].startswith("https://")
-    assert 'id="basemap"' in page and 'src="js/quebradas.js"' in page
+    assert 'src="js/quebradas.js"' in page and 'id="basemap"' not in page
+    # D75: la página pide data/quebradas.json desde <head>, junto con latest.json.
+    assert 'window.obsRavines = fetch("data/quebradas.json"' in page.split("</head>")[0]
 
 
-def test_verdict_first_then_the_map_and_beside_it_the_rain_quote_and_note(site):
-    """D65: el veredicto del aviso va primero y solo; después, la línea de los ríos sin dato reciente. Al lado del mapa,
-    en este orden: la lista por distrito, el aviso de lluvias, la cita literal de INDECI (actions.yml, con su fuente), la
-    nota fija y la lluvia medida. La paráfrasis «Nunca cruce un cauce…» no va entre comillas."""
+def test_page_order_follows_the_mockup(site):
+    """D75 (quebradas-mockup-v2): la frase, la vigencia, la cita literal de INDECI, el buscador con la ficha del
+    distrito, la nota de la ciudad, el mapa de distritos con su leyenda y, al lado, los más poblados y las provincias; al
+    final, las tres preguntas y la fuente. Sin el mapa grande, la lista por distrito, el mapa interactivo ni la lluvia
+    medida de antes. La paráfrasis «Nunca cruce un cauce…» no va entre comillas."""
     page = (site / "quebradas.html").read_text(encoding="utf-8")
-    head = re.search(r'<section class="qb-head" id="qb-head".*?</section>', page, re.S).group(0)
-    assert 'id="qb-verdict"' in head and 'id="rain-notice"' not in head
-    order = ['id="qb-head"', 'id="stale"', 'id="qb-map"', 'id="qb-list-sec"', 'id="rain-notice"',
+    order = ['id="qc-lead"', 'id="qc-when"',
              "«Nunca se debe intentar cruzar ríos, quebradas o zonas donde el agua haya incrementado su caudal, ya sea "
-             "caminando o en vehículo.»", "https://www.gob.pe/institucion/indeci/noticias/1449826", "Este aviso es para huaicos",
-             'id="qb-now"']
+             "caminando o en vehículo.»", 'id="qc-q"', 'id="qc-card"', 'id="qc-city"', 'id="qc-map"', 'id="qc-levels"',
+             'id="qc-top"', 'id="qc-provs"', "¿Qué dice SENAMHI en cada nivel?", "¿Cómo decide SENAMHI qué centros poblados señala?",
+             "¿Qué pasó antes en la ciudad y el Bajo Piura?", 'id="qc-src"']
     assert [page.index(x) for x in order] == sorted(page.index(x) for x in order)
-    assert '<div class="banner thin" id="stale" data-compact="rios"' in page
+    assert 'role="combobox"' in page and 'aria-controls="qc-opts"' in page
+    for gone in ('id="qb-map"', 'id="qb-list-sec"', 'id="qb-ml"', 'id="qb-now"', 'id="rain-notice"', "¿Por qué no se dibuja cada quebrada?"):
+        assert gone not in page, gone
     assert "Nunca cruce" not in page
+    # La nota nueva (D75): el cruce es de SENAMHI, la capa no publica el criterio y los habitantes son los de la capa.
+    note = re.search(r"¿Cómo decide SENAMHI qué centros poblados señala\?</summary>(.*?)</details>", page, re.S).group(1)
+    assert "El cruce es de SENAMHI" in note and "no publica el criterio" in note and "los que trae la capa de SENAMHI" in note
     # Nunca «ninguna en la ciudad o el Bajo Piura» ni el ambiguo «todavía no hay dato» (D59, D60).
     js = (Path(__file__).parent.parent / "site" / "js" / "quebradas.js").read_text(encoding="utf-8")
-    shown = re.sub(r"<!--.*?-->", "", page, flags=re.S).replace("no marcó ninguna zona en la ciudad", "")
+    shown = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     code = "\n".join(line.split("//")[0] for line in js.splitlines())
     for text in (shown, code):
         assert "Todavía no hay dato" not in text and not re.search(r"[Nn]inguna (zona )?en la ciudad", text)
-    # El mapa sin zonas: el rótulo, la ficha y los botones tienen su lugar en la página.
-    for el in ('id="qb-empty"', 'id="qb-tt"', 'id="qb-region"', 'id="qb-ml"', 'id="qb-ml-box"', 'id="qb-inset"'):
-        assert el in page, el
 
 
 def test_levels_carry_their_action_and_districts_their_place(site):
-    """D65: cada nivel lleva la acción abreviada de la recomendación de SENAMHI, con sus palabras; los distritos con
-    vista en Mi zona van con su id, por nombre y provincia sin tildes."""
+    """D65: cada nivel lleva la acción abreviada de la recomendación de SENAMHI, con sus palabras. D75: los distritos con
+    vista en Mi zona van por ubigeo; las 65 capitales y los distritos de la ciudad y el Bajo Piura, también."""
     page = (site / "quebradas.html").read_text(encoding="utf-8")
     cfg = json.loads(re.search(r'<script type="application/json" id="qb-cfg">(.*?)</script>', page, re.S).group(1))
     actions = {lv["level"]: lv["action"] for lv in cfg["levels"]}
@@ -326,10 +326,13 @@ def test_levels_carry_their_action_and_districts_their_place(site):
         assert verb in recs[level], level
     assert actions[4].startswith("reprograme") and actions[3].startswith("evite") and "atento" in actions[2]
     places = json.loads((CONFIG_DIR / "places.json").read_text(encoding="utf-8"))["places"]
-    districts = [p for p in places if p["kind"] == "distrito"]
-    assert len(cfg["places"]) == len(districts)
-    assert cfg["places"]["BELLAVISTA DE LA UNION|SECHURA"] == "bellavista-de-la-union"
-    assert all(k == k.upper() and "Ñ" not in k for k in cfg["places"])
+    districts = {p["ubigeo"]: p["id"] for p in places if p["kind"] == "distrito"}
+    assert cfg["places"] == districts and cfg["places"]["200105"] == "catacaos"
+    assert len(cfg["capitals"]) == 65 and cfg["capitals"]["200201"][:3] == ["Ayabaca", "0001", 2]
+    # La ciudad de Piura y el Bajo Piura (zona ciudad-bajo-piura de rain_zones.yml), por ubigeo.
+    rain = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8"))
+    city = next(z for z in rain["zones"] if z["id"] == "ciudad-bajo-piura")
+    assert len(cfg["near"]) == len(city["districts"]) and {"200101", "200104", "200105"} <= set(cfg["near"])
 
 
 def test_menu_and_footer_link_the_page(site):

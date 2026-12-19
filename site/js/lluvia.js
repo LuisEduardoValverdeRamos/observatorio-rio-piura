@@ -9,7 +9,6 @@
 const LV_GEO_URL = "geo/distritos.json";
 const LV_DAYS_URL = "data/rain_days.json";
 const LV_ZONE_KEY = "observatorio-piura:mi-zona";
-const LV_PROVINCES = ["Piura", "Sullana", "Paita", "Talara", "Sechura", "Morropón", "Ayabaca", "Huancabamba"];
 const LV_TOP = 8;
 const LV_WEEKDAY = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 const lv = { geo: null, geoFailed: false, days: null, ubigeo: null, open: -1 };
@@ -22,52 +21,6 @@ function stationLatLon(code, geo) {
   if (geo && geo[code]) return [geo[code][0], geo[code][1]];
   const m = /^P(-?\d+(?:\.\d+)?)_(-?\d+(?:\.\d+)?)/.exec(String(code));
   return m ? [Number(m[1]), Number(m[2])] : null;
-}
-
-// Distancia en km entre dos puntos [lat, lon].
-function kmBetween(a, b) {
-  const rad = Math.PI / 180;
-  const h = Math.sin((b[0] - a[0]) * rad / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin((b[1] - a[1]) * rad / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.sqrt(h));
-}
-
-// Los anillos exteriores de un polígono o multipolígono de GeoJSON, en [lon, lat].
-function outerRings(g) {
-  if (!g) return [];
-  return g.type === "Polygon" ? [g.coordinates[0]] : g.type === "MultiPolygon" ? g.coordinates.map((p) => p[0]) : [];
-}
-
-// ¿Está el punto [lat, lon] dentro del distrito? (Dos distritos se llaman Salitral: la estación decide por su punto.)
-function inDistrict(pt, g) {
-  const [y, x] = pt;
-  return outerRings(g).some((ring) => {
-    let inside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [xi, yi] = ring[i], [xj, yj] = ring[j];
-      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
-    }
-    return inside;
-  });
-}
-
-// Centro del distrito: el centroide de su anillo exterior más grande. [lat, lon].
-function districtCenter(g) {
-  let best = null;
-  for (const ring of outerRings(g)) {
-    let a = 0, cx = 0, cy = 0;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const f = ring[j][0] * ring[i][1] - ring[i][0] * ring[j][1];
-      a += f; cx += (ring[j][0] + ring[i][0]) * f; cy += (ring[j][1] + ring[i][1]) * f;
-    }
-    if (a && (!best || Math.abs(a) > best.a)) best = { a: Math.abs(a), c: [cy / (3 * a), cx / (3 * a)] };
-  }
-  return best ? best.c : null;
-}
-
-// Los 65 distritos de geo/distritos.json: ubigeo, nombre, provincia, centro y geometría, en orden de provincia y nombre.
-function districtList(geo) {
-  return (geo.features || []).map((f) => ({ ubigeo: f.properties.ubigeo, name: f.properties.name, province: f.properties.province, center: districtCenter(f.geometry), geometry: f.geometry }))
-    .sort((a, b) => LV_PROVINCES.indexOf(a.province) - LV_PROVINCES.indexOf(b.province) || a.name.localeCompare(b.name, "es"));
 }
 
 // Nombre de una estación de SENAMHI («SAN MIGUEL» → «San Miguel»).
@@ -296,7 +249,7 @@ function rainListHtml(districts, byDistrict) {
 }
 
 function provincesHtml(districts, levels, stations, byDistrict) {
-  return LV_PROVINCES.map((prov) => {
+  return PROVINCES.map((prov) => {
     const list = districts.filter((d) => d.province === prov);
     if (!list.length) return "";
     const counts = [4, 3, 2].map((l) => [l, list.filter((d) => (levels[d.ubigeo] || {}).level === l).length]).filter(([, n]) => n);

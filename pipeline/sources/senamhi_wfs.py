@@ -61,6 +61,39 @@ def ravine_warnings(client: Client, department: str = "PIURA") -> list[dict]:
     return payload["features"]
 
 
+# Lo que cae dentro de las zonas del aviso de quebradas (D75): capas del mismo espacio de trabajo, una fila por centro
+# poblado, escuela, establecimiento de salud o tramo de vía. Cada una se filtra por departamento con su propio campo y
+# pide solo lo que se guarda, más fecha (y, en centros poblados, los totales por nivel de SENAMHI) para comprobarla. Las
+# vías van sin geometría. Ninguna pide respons (el usuario del analista).
+RAVINE_LAYERS = {
+    "ccpp": ("ccpp_filter", "nomb_dep", "arnombre,nomb_pro,nomb_dist,ubigeo,codccpp,pob_total,viv_total,nivel,longitud,latitud,"
+             "fecha,tot_dep,tot_dep_niv2,tot_dep_niv3,tot_dep_niv4"),
+    "iiee": ("iiee_filter", "nombdep", "cenedu,dircen,talumno,nombdist,iddistrito,nivel,longitud,latitud,fecha"),
+    "eess": ("eess_filter", "departamen", "nombre_del,categoria,distrito,estubigeo,nivel,longitud,latitud,fecha"),
+    "vial_nacional": ("vial_nacional_filter", "nombdep", "nivel,nombprov,nombdist,longitud,fecha"),
+    "vial_departamental": ("vial_departamental_filter", "nombdep", "nivel,nombprov,nombdist,longitud,fecha"),
+    "vial_vecinal": ("vial_vecinal_filter", "nombdep", "nivel,nombprov,nombdist,longitud,fecha"),
+}
+
+
+def ravine_layer(client: Client, key: str, department: str = "PIURA") -> list[dict]:
+    """Filas de una capa de RAVINE_LAYERS en un departamento: solo sus propiedades."""
+    layer, field, props = RAVINE_LAYERS[key]
+    params = {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "outputFormat": "application/json",
+        "typeName": f"g_acti_quebrada:{layer}",
+        "CQL_FILTER": f"{field}='{department}'",
+        "propertyName": props,
+    }
+    payload = client.get_json(SENAMHI_RAVINES_WFS, params)
+    if not isinstance(payload, dict) or not isinstance(payload.get("features"), list):
+        raise FetchError(f"Respuesta WFS inesperada para {layer}")
+    return [f.get("properties") or {} for f in payload["features"]]
+
+
 def rain_warning_map(client: Client, viewparams: str) -> list[dict]:
     """Polígonos de nivel 2 a 4 de un mapa (un día) de un aviso meteorológico que tocan Piura, con su geometría
     (MultiPolygon). viewparams: «qry:{aviso}_{mapa}_{año}», como lo da la API de avisos en maps[].wmsParameters.
