@@ -1,19 +1,18 @@
-*🌊 Observatorio Río Piura* · dom 20 dic · dato de las 09:00
-*Hacia el Bajo Piura: el caudal sube en Puente Ñácara y Tambogrande. Esa agua llegaría a la ciudad entre el 20 dic a las 15:00 y el 21 dic a las 20:00 (estimación del observatorio. Desde Puente Ñácara: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas; la subida puede empezar antes. Desde Tambogrande: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Río Chira: amarillo en Puente Simón Rodríguez (Amotape). Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · dom 20 dic · dato de las 10:00
+*Hacia el Bajo Piura: el caudal sube en Puente Ñácara. Esa agua llegaría a la ciudad entre el 20 dic a las 19:00 y el 21 dic a las 21:00 (estimación del observatorio: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas; la subida puede empezar antes). Río Chira: amarillo en Puente Simón Rodríguez (Amotape). Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 330 m³/s. Subió 171 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 209 m³/s, y Tambogrande, 411 m³/s, a las 08:00. Los dos en normal y con más agua que hace 6 horas
+• 330 m³/s. Subió 163 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 204 m³/s, y Tambogrande, 401 m³/s, a las 09:00. Puente Ñácara en normal y con más agua que hace 6 horas. Tambogrande en normal y casi igual que hace 3 horas
 • Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 330 m³/s
 
-🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO*
-• 786 m³/s. Subió 336 m³/s en las últimas 6 horas. El naranja empieza en 1 000 m³/s
+🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO, casi en naranja*
+• 935 m³/s. Subió 477 m³/s en las últimas 6 horas. El naranja empieza en 1 000 m³/s
 • SENAMHI tiene un aviso amarillo para esta estación (N.° 1938)
 
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel extremo hasta el 20 dic, y otro de nivel fuerte del 21 al 23 dic
 • Quebradas (aviso de SENAMHI hasta hoy a las 13:00): 62 zonas de nivel 4 en 10 distritos y 258 de nivel 3 en 29 distritos
-• Última hora (08:00): lluvia débil en la sierra; la mayor, 1,6 mm en Canchaque
 • Ayer (19 dic), 75,9 mm en Tambo Grande: la mayor del día
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
