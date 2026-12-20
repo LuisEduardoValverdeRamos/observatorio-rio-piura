@@ -1,10 +1,10 @@
-*🌊 Observatorio Río Piura* · sáb 19 dic · dato de las 18:00
+*🌊 Observatorio Río Piura* · sáb 19 dic · dato de las 19:00
 *Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 124 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 134 m³/s a las 17:00, y Tambogrande, 279 m³/s a las 16:00. Los dos en normal y casi igual que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 124 m³/s
+• 127 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 133 m³/s, y Tambogrande, 279 m³/s, a las 18:00. Los dos en normal y casi igual que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 127 m³/s
 
 🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL, casi en amarillo*
 • 581 m³/s, a las 17:00. Bajó 193 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
@@ -13,7 +13,6 @@
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel extremo hasta el 20 dic, y otro de nivel fuerte del 21 al 23 dic
 • Quebradas (aviso de SENAMHI hasta el 20 dic a las 13:00): 62 zonas de nivel 4 en 10 distritos y 258 de nivel 3 en 29 distritos
-• Última hora (17:00): lluvia moderada en la sierra; la mayor, 7,4 mm en Chalaco
 • Ayer (18 dic), 26,4 mm en San Miguel (Catacaos): un día extremadamente lluvioso para esa estación, según SENAMHI
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
