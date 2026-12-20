@@ -1,14 +1,14 @@
-*🌊 Observatorio Río Piura* · dom 20 dic · dato de las 10:00
-*Hacia el Bajo Piura: el caudal sube en Puente Ñácara. Esa agua llegaría a la ciudad entre el 20 dic a las 19:00 y el 21 dic a las 21:00 (estimación del observatorio: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas; la subida puede empezar antes). Río Chira: amarillo en Puente Simón Rodríguez (Amotape). Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · dom 20 dic · dato de las 11:00
+*Hacia el Bajo Piura: aguas arriba (Ñácara y Tambogrande), caudal normal y sin subir. Río Chira: naranja en Puente Simón Rodríguez (Amotape). Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 330 m³/s. Subió 163 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 204 m³/s, y Tambogrande, 401 m³/s, a las 09:00. Puente Ñácara en normal y con más agua que hace 6 horas. Tambogrande en normal y casi igual que hace 3 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 330 m³/s
+• 341 m³/s. Subió 150 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 198 m³/s a las 10:00, y Tambogrande, 401 m³/s a las 09:00. Puente Ñácara en normal y con menos agua que hace 6 horas. Tambogrande en normal y casi igual que hace 3 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 341 m³/s
 
-🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO, casi en naranja*
-• 935 m³/s. Subió 477 m³/s en las últimas 6 horas. El naranja empieza en 1 000 m³/s
-• SENAMHI tiene un aviso amarillo para esta estación (N.° 1938)
+🟠 *Río Chira en Amotape (Puente Simón Rodríguez): NARANJA*
+• 1 010 m³/s. Subió 547 m³/s en las últimas 6 horas. El rojo empieza en 1 300 m³/s
+• Pasó el umbral naranja de SENAMHI; el aviso vigente de SENAMHI para esta estación es amarillo (N.° 1938, emitido el 20 dic a las 08:00)
 
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel extremo hasta el 20 dic, y otro de nivel fuerte del 21 al 23 dic
@@ -17,6 +17,6 @@
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
-Datos de SENAMHI, provisionales. Tendencias y llegadas: estimación del observatorio.
+Datos de SENAMHI, provisionales. Tendencias: estimación del observatorio.
 
 Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
