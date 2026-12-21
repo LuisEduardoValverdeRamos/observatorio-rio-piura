@@ -61,14 +61,11 @@
     }).observe(bar);
   }
 
-  // Guía de uso: tres pantallas en un <dialog> (header.html). Se abre sola solo en la primera visita a la
-  // portada, y no si se llega a una estación con un enlace (#estacion=…): esa persona vino a ver un dato. El
-  // botón «?» la abre en cualquier página. Al cerrarla (Listo, Saltar, Escape, tocar fuera o seguir uno de sus
-  // enlaces) no vuelve a abrirse sola. Se recuerda en el teléfono (localStorage); si no se puede, en la
-  // sesión (sessionStorage); sin ninguno de los dos no se abre sola, para no aparecer en cada carga.
+  // Guía de uso: tres pantallas en un <dialog> (header.html). Solo la abre el botón «?», en cualquier página; no se
+  // abre sola, tampoco en la primera visita (D76, auditoría del 20-dic). Se cierra con Listo, Saltar, Escape o tocando
+  // fuera.
   const guide = document.getElementById("guide");
   if (guide && guide.showModal) {
-    const GUIDE_KEY = "observatorio-piura:guia";
     const pages = [...guide.querySelectorAll(".guide-page")];
     const dots = [...guide.querySelectorAll(".guide-dots span")];
     const back = guide.querySelector("[data-guide-back]");
@@ -78,22 +75,6 @@
     let step = 0;
     let opener = null;
 
-    const memory = () => {
-      for (const name of ["localStorage", "sessionStorage"]) {
-        try {
-          const store = window[name];
-          if (store.getItem(GUIDE_KEY)) return { store, seen: true };
-          store.setItem(GUIDE_KEY + ":prueba", "1");
-          store.removeItem(GUIDE_KEY + ":prueba");
-          return { store, seen: false };
-        } catch (_) { /* este almacenamiento no está disponible: se prueba el siguiente */ }
-      }
-      return null;
-    };
-    const remember = () => {
-      const m = memory();
-      try { if (m) m.store.setItem(GUIDE_KEY, "vista"); } catch (_) { /* no se pudo guardar: vale para esta visita */ }
-    };
     const show = (i) => {
       step = i;
       const last = i === pages.length - 1;
@@ -115,9 +96,8 @@
     const close = () => { if (guide.open) guide.close(); };
 
     guide.addEventListener("close", () => {
-      remember();
-      // El navegador devuelve el foco al botón «?»; se asegura por si no lo hace. Si la guía se abrió sola,
-      // el foco va al comienzo del contenido (el titular en la portada).
+      // El navegador devuelve el foco al botón «?»; se asegura por si no lo hace. Si el botón ya no está, el foco va
+      // al comienzo del contenido.
       const to = opener && document.contains(opener) ? opener : document.getElementById("contenido");
       if (to) to.focus();
       opener = null;
@@ -134,18 +114,11 @@
       else if (ev.target.closest("[data-guide-close]")) close();
       else if (ev.target.closest("[data-guide-next]")) show(Math.min(step + 1, pages.length - 1));
       else if (ev.target.closest("[data-guide-back]")) show(Math.max(step - 1, 0));
-      else if (ev.target.closest("a")) remember();
     });
     document.addEventListener("click", (ev) => {
       const btn = ev.target.closest("[data-guide-open]");
       if (btn) open(btn);
     });
-
-    const stationLink = /^#(estacion=|e-)/.test(location.hash);
-    if (document.getElementById("app") && !stationLink) {
-      const m = memory();
-      if (m && !m.seen) open(null);
-    }
   } else {
     // Un navegador sin <dialog> no puede mostrar la guía: el botón no aparece.
     document.querySelectorAll("[data-guide-open]").forEach((b) => { b.hidden = true; });

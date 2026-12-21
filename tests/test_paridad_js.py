@@ -197,6 +197,24 @@ def test_pisos_de_tendencia_iguales_en_el_borde():
     assert not differences, f"{len(differences)} de {len(stations)}:\n" + "\n".join(differences[:20])
 
 
+def test_tendencia_compuesta_igual_en_el_boletin_y_el_sitio():
+    """D76 (auditoría A4): si el cambio de 3 h contradice al de 6 h, «subió y ahora baja» o «bajó y ahora sube», con la
+    misma regla en derive.trend_label y en trendLabel (comun.js), también en los bordes del piso."""
+    base = json.loads(FIXTURE.read_text(encoding="utf-8"))["stations"][0]
+    stations = []
+    for prev6 in (300.0, 330.0, 345.0, 360.0, 380.0, 400.0, 420.0):
+        for prev3 in (300.0, 330.0, 345.0, 360.0, 380.0, 400.0, 420.0):
+            s = _trend_station(base, "m3/s", prev6, 360.0)
+            s["series_72h"][3][1] = prev3
+            stations.append(s)
+    want = [text.last_trend(StationState.model_validate(s)) for s in stations]
+    got = site_view([], stations)["tendencias"]
+    assert got == want
+    assert {"subió y ahora baja", "bajó y ahora sube", "subiendo", "bajando", "estable"} <= set(want)
+    # 300 → 400 → 360 m³/s: subió 60 en 6 h y bajó 40 en las últimas 3 (piso: 18 m³/s).
+    assert want[5 + 7 * 0] == "subió y ahora baja"
+
+
 # ---------- Veredicto del boletín y titular de la portada ----------
 # El veredicto (segunda línea del boletín) es el titular de la portada sin la hora (headline en site/js/comun.js),
 # con las mismas reglas portadas a Python (text.headline). Se prueba con los escenarios de los tests del titular
@@ -226,11 +244,13 @@ def test_veredicto_del_boletin_igual_al_titular_en_los_escenarios_del_titular():
     for case in out["escenarios"]:
         latest = Latest.model_validate(case["data"])
         now = datetime.fromtimestamp(case["ahora"] / 1000, tz=timezone.utc)
-        want = _joined((case["titular"]["bajo"], case["titular"]["river"]))
-        got = _joined(text.headline(latest, now))
+        want = _joined((case["titular"]["bajo"], case["titular"]["river"], case["titular"].get("rain")))
+        got = text.verdict(latest, now)
         if got != want:
             differences.append(f"{case['nombre']}:\n  sitio:   {want}\n  boletín: {got}")
     assert not differences, "\n".join(differences)
+    # D76 (auditoría A4): la portada lleva la oración del aviso de lluvias que tiene el boletín.
+    assert any(c["titular"].get("rain") for c in out["escenarios"])
     # Los escenarios usan la base de la estimación de transit.yml, que llega al paréntesis de la llegada.
     links = yaml.safe_load((ROOT / "pipeline" / "config" / "transit.yml").read_text(encoding="utf-8"))
     basis = {l["from_code"]: l["basis"] for l in links if l.get("use_for_eta") and l.get("to_code") == "210503"}
@@ -247,6 +267,19 @@ def test_veredicto_del_boletin_igual_al_titular_en_las_variantes_y_a_varias_hora
     by = {s["code"]: s for s in both["stations"]}
     _rising(by["47E0522C"], 400.0, 600.0)
     raws["las dos suben"] = both
+    # D76 (auditoría A4): Puente Eguiguren sube (con sus dos valores en el titular) y tendencias compuestas.
+    city = deepcopy(raws["copia"])
+    by = {s["code"]: s for s in city["stations"]}
+    _rising(by["210503"], 380.0, 420.0)
+    by["210503"]["trend"] = {"delta_1h": 6.67, "delta_3h": 20.0, "delta_6h": 40.0, "label": "subiendo"}
+    raws["la ciudad sube"] = city
+    turns = deepcopy(raws["copia"])
+    by = {s["code"]: s for s in turns["stations"]}
+    _rising(by["47E0415A"], 300.0, 360.0)
+    by["47E0415A"]["series_72h"][-4][1] = 400.0
+    by["47E0415A"]["trend"] = {"delta_1h": -13.33, "delta_3h": -40.0, "delta_6h": 60.0, "label": "subió y ahora baja"}
+    by["210503"]["trend"] = {"delta_1h": 8.0, "delta_3h": 25.0, "delta_6h": -40.0, "label": "bajó y ahora sube"}
+    raws["subió y ahora baja"] = turns
     cases, names = [], []
     for name, raw in raws.items():
         for s in raw["stations"]:
@@ -261,8 +294,8 @@ def test_veredicto_del_boletin_igual_al_titular_en_las_variantes_y_a_varias_hora
     got_site = site_headlines(cases)["casos"]
     differences, seen = [], set()
     for name, (data, now), site in zip(names, cases, got_site):
-        want = _joined((site["bajo"], site["river"]))
-        got = _joined(text.headline(Latest.model_validate(data), now))
+        want = _joined((site["bajo"], site["river"], site.get("rain")))
+        got = text.verdict(Latest.model_validate(data), now)
         seen.add(want)
         if got != want:
             differences.append(f"{name}:\n  sitio:   {want}\n  boletín: {got}")
@@ -270,3 +303,24 @@ def test_veredicto_del_boletin_igual_al_titular_en_las_variantes_y_a_varias_hora
     # Que la prueba toque la llegada con una y con dos estaciones y el caso de todo normal.
     assert any("Desde Puente Ñácara: " in h and "Desde Tambogrande: " in h for h in seen)
     assert any("con el último dato: " in h for h in seen)
+    assert any("Río Piura en la ciudad: sube en Puente Eguiguren, de 380" in h for h in seen)
+    assert any("el caudal subió y ahora baja en Puente Ñácara" in h for h in seen)
+
+
+def test_un_solo_criterio_para_contar_estaciones_sin_dato():
+    """D76 (auditoría C): el titular y el boletín cuentan igual las estaciones sin dato reciente: las de los ríos Piura
+    y Chira, con o sin umbral, que no están al día (staleStations). Antes el boletín contaba solo las que tienen umbral."""
+    raw = deepcopy(variants()["copia"])
+    now = datetime.fromisoformat(raw["generated_at_utc"].replace("Z", "+00:00"))
+    for s in raw["stations"]:
+        if s["status"] not in (None, "normal"):
+            _flat(s, 1.0 if s["unit"] == "m" else 50.0, "normal")
+    old = (now - timedelta(hours=8)).isoformat()
+    rated = next(s for s in raw["stations"] if s["thresholds"]["yellow"] and s["river_id"] == "chira")
+    bare = next(s for s in raw["stations"] if not s["thresholds"]["yellow"] and s["river_id"] in ("piura", "chira"))
+    for s in (rated, bare):
+        s["time_local"] = old
+    data = pipeline_at(raw, now)
+    site = site_headlines([(data, now)])["casos"][0]
+    assert text.verdict(Latest.model_validate(data), now) == _joined((site["bajo"], site["river"], site.get("rain")))
+    assert site["river"].endswith("; 2 sin dato reciente."), site["river"]

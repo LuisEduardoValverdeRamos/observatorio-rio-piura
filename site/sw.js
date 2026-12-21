@@ -87,7 +87,24 @@ self.addEventListener("message", (ev) => {
   })());
 });
 
-self.addEventListener("install", () => self.skipWaiting());
+// D76 (auditoría D2): al instalarse guarda «Qué hacer y teléfonos», aunque no se haya abierto: es la página que hace
+// falta sin conexión. Sin red, se instala igual y la guarda cuando se abra.
+const ON_INSTALL = ["que-hacer.html"];
+
+self.addEventListener("install", (ev) => {
+  self.skipWaiting();
+  ev.waitUntil((async () => {
+    let cache;
+    try { cache = await caches.open(CACHE); } catch (_) { return; /* almacenamiento bloqueado: sin copia */ }
+    for (const path of ON_INSTALL) {
+      try {
+        const request = new Request(new URL(path, self.registration.scope));
+        const response = await fetch(request);
+        if (storable(response)) await cache.put(keyOf(request), response);
+      } catch (_) { /* sin red o sin espacio: se guarda al abrirla */ }
+    }
+  })());
+});
 
 // Al activarse una versión nueva se borran las copias de las anteriores; las páginas abiertas pasan a esta.
 self.addEventListener("activate", (ev) => {

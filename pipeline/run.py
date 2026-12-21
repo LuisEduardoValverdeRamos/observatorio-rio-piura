@@ -92,7 +92,7 @@ from pipeline.settings import (
 )
 from pipeline.sources import pechp, reportes, senamhi_api, senamhi_wfs
 from pipeline.transform import derive, history, rain_districts, ravine_places, ravines
-from pipeline.transform.normalize import readings_from_hydrogram, thresholds_from_api
+from pipeline.transform.normalize import ResponseMismatch, check_hydrogram, readings_from_hydrogram, thresholds_from_api
 
 log = logging.getLogger("pipeline")
 
@@ -225,7 +225,7 @@ def load_daily(code: str) -> DailyContext | None:
 def is_calm(prev: dict | None) -> bool:
     if prev is None:
         return False
-    return prev.get("status") in (None, "normal") and (prev.get("trend") or {}).get("label") != "subiendo"
+    return prev.get("status") in (None, "normal") and (prev.get("trend") or {}).get("label") not in derive.TREND_RISES
 
 
 def resolve_thresholds(st: StationConfig, prev: dict | None) -> tuple[Thresholds, str]:
@@ -348,6 +348,7 @@ def fetch_stations(
 
     today = now.astimezone(LIMA).strftime("%Y-%m-%d")
     states, failed, added, revised = [], [], 0, 0
+    mismatched: dict[str, str] = {}
     for st in cfg.stations:
         prev = previous.get(st.code)
         thresholds, th_source = resolve_thresholds(st, prev)
@@ -359,6 +360,8 @@ def fetch_stations(
             use_daily = (daily_mode or fresh) and (daily is None or daily.date != today) and is_calm(prev)
             try:
                 payload = senamhi_api.hydrogram(client, st.code, st.variable, now, "DAILY" if use_daily else "HOURLY")
+                # D76 (auditoría B3): otra estación, variable o unidad no entra (ni sus umbrales ni sus lecturas).
+                check_hydrogram(payload, st)
                 api_th = thresholds_from_api(payload)
                 if not api_th.is_empty():
                     thresholds, th_source = api_th, "api"
@@ -370,6 +373,10 @@ def fetch_stations(
                     a, r = history.upsert(readings_from_hydrogram(payload, st, thresholds, now))
                     added, revised = added + a, revised + r
                     fetched_at, from_cache = now, False
+            except ResponseMismatch as exc:
+                log.error("%s (%s): la respuesta no es de lo pedido: %s", st.name, st.code, exc)
+                mismatched[st.code] = str(exc)
+                failed.append(st.code)
             except Exception as exc:  # una estación con datos raros no debe frenar a las demás
                 log.error("%s (%s): %s: %s", st.name, st.code, type(exc).__name__, exc)
                 failed.append(st.code)
@@ -382,7 +389,7 @@ def fetch_stations(
     if client:
         ok = len(failed) < len(cfg.stations)
         detail = f"{len(cfg.stations) - len(failed)}/{len(cfg.stations)} estaciones; {fmt.num(added)} lecturas nuevas, {fmt.num(revised)} revisadas"
-        error = ", ".join(failed) or None
+        error = ", ".join(f"{code} (no es de lo pedido: {mismatched[code]})" if code in mismatched else code for code in failed) or None
         # SENAMHI puede responder sin publicar horas nuevas: si ninguna estación consultada por hora trae una y su
         # último dato tiene más de NO_NEW_DATA, la fuente no queda como correcta, aunque haya respondido. Las que
         # pidieron la serie diaria no cuentan.
@@ -393,7 +400,9 @@ def fetch_stations(
             last = f"el último dato es del {fmt.day_hour(newest)}" if newest else "no hay datos en 72 horas"
             error = f"respondió sin lecturas nuevas: {last}" + (f" (fallaron {error})" if error else "")
             detail = f"Sin lecturas nuevas: {last}. {detail}"
-        tracker.record("senamhi_api_hydrogram", ok and not stalled, error, detail, responded=stalled)
+        # Una respuesta que no es de lo pedido deja la fuente marcada como falla (D76, B3), aunque SENAMHI respondió: su
+        # hora cuenta como respuesta, como la de una serie sin lecturas nuevas.
+        tracker.record("senamhi_api_hydrogram", ok and not stalled and not mismatched, error, detail, responded=stalled or bool(mismatched))
     return states
 
 

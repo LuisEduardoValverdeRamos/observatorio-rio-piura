@@ -420,3 +420,16 @@ def test_rain_station_places_go_inside_the_rain_page(tmp_path):
     assert places["200105"] == "catacaos"
     assert places == {p["ubigeo"]: p["id"] for p in load_places() if p["kind"] == "distrito"}
     assert "rain_geo.json" not in page
+
+
+def test_trend_says_when_the_last_three_hours_contradict_the_six():
+    """D76 (auditoría A4): si el cambio de 3 h contradice al de 6 h, «subió y ahora baja» o «bajó y ahora sube»."""
+    # 300 → 400 → 360 m³/s: +60 en 6 h y −40 en las últimas 3 (piso: 18 m³/s).
+    turned = derive.trend(_series([300, 330, 370, 400, 390, 375, 360]), "flow")
+    assert turned.label == "subió y ahora baja" and turned.delta_6h == 60 and turned.delta_3h == -40
+    assert derive.trend(_series([420, 380, 340, 300, 320, 340, 360]), "flow").label == "bajó y ahora sube"
+    # Un cambio de 3 h que no llega al piso no contradice: sigue «subiendo».
+    assert derive.trend(_series([300, 330, 370, 370, 370, 365, 360]), "flow").label == "subiendo"
+    # Sin el dato de hace 6 h no hay con qué contradecir.
+    assert derive.trend(_series([400, 380, 360, 340]), "flow").label == "bajando"
+    assert "subió y ahora baja" in derive.TREND_RISES and "bajó y ahora sube" in derive.TREND_UP_NOW

@@ -17,6 +17,9 @@
      los límites distritales y la lluvia de los últimos días. -->
 <main id="contenido" class="wrap lv">
   <h1>Lluvia</h1>
+  <!-- D76 (auditoría A6): el recuadro de datos desactualizados (renderHeader, comun.js), como en las demás páginas con
+       datos; solo la actualización vieja (data-scope="update"): el caudal de las estaciones no es el tema de la página. -->
+  <div class="banner" id="stale" role="alert" data-scope="update" hidden></div>
   <p class="lead" id="lv-lead" aria-live="polite">Cargando los datos…</p>
   <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://www.senamhi.gob.pe/?p=aviso-meteorologico">aviso meteorológico de SENAMHI</a>.</p></noscript>
   <div id="lv-body" hidden>

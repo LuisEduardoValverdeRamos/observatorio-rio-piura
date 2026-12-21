@@ -335,7 +335,7 @@ html:not(.js) .guide-btn { display: none; }
 .pc-block { display: flex; flex-direction: column; gap: 4px; }
 .pc-label { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--ink); }
 
-/* ---------- Guía de uso (primera visita y botón «?») ---------- */
+/* ---------- Guía de uso (botón «?») ---------- */
 .guide { width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); overflow-y: auto; overscroll-behavior: contain; }
 .guide[open] { animation: guide-in .2s ease-out; }
 @keyframes guide-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

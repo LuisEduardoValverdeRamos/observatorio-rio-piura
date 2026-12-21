@@ -14,7 +14,7 @@ from pipeline.settings import LIMA, SENAMHI_API
 HYDRO = f"{SENAMHI_API}/hydrology"
 SOURCE = "SENAMHI"
 
-_API_VARIABLE = {"flow": "FLOW", "level": "LEVEL"}
+API_VARIABLE = {"flow": "FLOW", "level": "LEVEL"}
 
 ALERT_LEVELS = {
     "NORMAL": "normal",
@@ -51,7 +51,7 @@ def monitoring_stations(client: Client) -> dict[str, dict]:
 
 def hydrogram(client: Client, code: str, variable: str, at: datetime, kind: str = "HOURLY") -> dict:
     """Serie de una estación hacia atrás desde `at` (~80 h si kind=HOURLY) y sus umbrales."""
-    params = {"type": kind, "variable": _API_VARIABLE[variable], "date": query_hour(at)}
+    params = {"type": kind, "variable": API_VARIABLE[variable], "date": query_hour(at)}
     return _data(client.get_json(f"{HYDRO}/stations/{code}/hydrogram", params))
 
 

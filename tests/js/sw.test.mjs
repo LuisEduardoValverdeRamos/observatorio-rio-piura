@@ -173,3 +173,22 @@ test("con el almacenamiento bloqueado, la red funciona igual y sin red queda el 
   sw.red.conectada = false;
   await assert.rejects(sw.pedir(url), /Failed to fetch/);
 });
+
+test("D2: al instalarse guarda «Qué hacer y teléfonos», y sin red se instala igual", async () => {
+  const sw = cargarSw();
+  const ev = { esperas: [], waitUntil(p) { this.esperas.push(p); } };
+  sw.handlers.install(ev);
+  await Promise.all(ev.esperas);
+  assert.deepEqual(sw.red.pedidos, [SITIO + "que-hacer.html"]);
+  // Sin conexión, la copia guardada al instalarse.
+  sw.red.conectada = false;
+  const copia = await sw.pedir(SITIO + "que-hacer.html");
+  assert.equal(await copia.text(), `${SITIO}que-hacer.html #1`);
+  assert.equal(copia.headers.get("X-Observatorio-Copia"), "1");
+  // Sin red al instalarse: no falla.
+  const otro = cargarSw();
+  otro.red.conectada = false;
+  const ev2 = { esperas: [], waitUntil(p) { this.esperas.push(p); } };
+  otro.handlers.install(ev2);
+  await Promise.all(ev2.esperas);
+});

@@ -472,7 +472,10 @@ function updateRavines(data) {
   map.ravines = [];
   const rw = data && ravineCurrent(data);
   const on = $("layer-ravines").checked;
-  $("ravines-state").textContent = !data ? "" : rw ? ravineShort(data) : "Hoy SENAMHI no marca zonas de Piura donde puedan activarse quebradas.";
+  // D76: vencido sin consulta posterior o sin consulta, lo dice; «no marca zonas» solo con una consulta que lo diga.
+  const st = data && ravineState(data);
+  $("ravines-state").textContent = !data ? "" : ravineFrontText(data)
+    || (st.kind === "failed" ? `${ravineStateText(st)}.` : "Hoy SENAMHI no marca zonas de Piura donde puedan activarse quebradas.");
   drawRavineOutlines(on && rw ? rw.zones.filter((z) => Array.isArray(z.outline) && z.outline.length > 2) : []);
   if (!on || !rw) return;
   const layer = $("overlay");
@@ -576,7 +579,7 @@ function showTip(code, hover) {
   const live = isLive(s, data);
   const when = !s.time_local ? "sin dato en 72 horas" : live ? `dato de las ${hour(s.time_local)}` : `último dato: ${dayHour(s.time_local)}, ${ago(s.time_local)}`;
   if (map.tipHover) {
-    const trend = live && s.trend.label ? `<p class="row t12">${icon(TREND_ICON[s.trend.label], "s")}${TREND_WORD[s.trend.label]}${s.trend.delta_6h !== null ? ` · ${signed(s.trend.delta_6h, s.unit)} en 6 h` : ""}</p>` : "";
+    const trend = live && s.trend.label ? `<p class="row t12">${icon(TREND_ICON[s.trend.label], "s")}${TREND_WORD[s.trend.label]}${s.trend.delta_6h !== null ? ` · ${signed(s.trend.delta_6h, s.unit)} en 6 h${trendRecent(s)}` : ""}</p>` : "";
     tip.className = "card tip-card";
     tip.innerHTML = `<p class="b">${esc(s.name)}</p>
       <p class="t12 muted">${esc(RIVER_NAME[s.river_id] || s.river)} · ${esc(s.place)} · ${when}</p>
@@ -792,7 +795,7 @@ function initMap() {
 // paréntesis de la llegada («(estimación del observatorio: …)») va sin negrita: es la base, no la noticia.
 function renderHeadline(data) {
   const h = headline(data);
-  const main = [h.bajo, h.river].filter(Boolean).map(esc).join(" ").replace(/\(estimación del observatorio[^)]*\)/g, '<span class="hl-note">$&</span>');
+  const main = [h.bajo, h.river, h.rain].filter(Boolean).map(esc).join(" ").replace(/\(estimación del observatorio[^)]*\)/g, '<span class="hl-note">$&</span>');
   const html = `<span class="hl-main">${main}</span> <span class="hl-time">${esc(h.time)}</span>`;
   if (state.headline === html) return;
   state.headline = html;
@@ -801,19 +804,22 @@ function renderHeadline(data) {
 
 // ---------- Resumen ----------
 
-// Resumen de las estaciones en una línea. Cuentan las estaciones al día y las que se cortaron en color (D49);
-// las que no tienen dato reciente se dicen aparte, y «ninguna sobre un umbral» solo vale si todas las que
-// tienen umbral están al día.
+// Resumen de las estaciones de los ríos Piura y Chira en una línea (el Tumbes va abajo, solo de referencia). Cuentan las
+// estaciones al día y las que se cortaron en color (D49); las que no tienen dato reciente se dicen aparte, con el mismo
+// criterio y la misma lista del titular y de Gráficos por río (staleStations; D76, auditoría C), y «ninguna sobre un
+// umbral» solo vale si todas las que tienen umbral están al día.
 function stationsText(data) {
-  const n = data.stations.length;
-  const colored = data.stations.filter((s) => toneOf(s, data) !== "none");
+  const list = riverGroups(data).filter((g) => g.rid === "piura" || g.rid === "chira").flatMap((g) => g.list);
+  const n = list.length;
+  const colored = list.filter((s) => toneOf(s, data) !== "none");
   const counts = listJoin(["rojo", "naranja", "amarillo"].map((l) => [l, colored.filter((s) => s.status === l).length]).filter(([, k]) => k).map(([l, k]) => `${k} en ${l}`));
-  const old = data.stations.filter((s) => !isLive(s, data)).length;
-  const allRatedLive = data.stations.filter(hasThresholds).every((s) => isLive(s, data));
-  if (old === n) return `Sin dato reciente de las ${n} estaciones.${counts ? ` En su último dato: ${counts}.` : ""}`;
-  if (counts) return `${n} estaciones; ${counts}${old ? `; ${old} sin dato reciente` : ""}.`;
-  if (allRatedLive) return `${n} estaciones, ninguna sobre un umbral${old ? `; ${old} sin dato reciente` : ""}.`;
-  return `${n} estaciones; ${old} sin dato reciente y ninguna de las demás sobre un umbral.`;
+  const old = staleStations(data).length;
+  const allRatedLive = list.filter(hasThresholds).every((s) => isLive(s, data));
+  const what = `${n} estaciones de los ríos Piura y Chira`;
+  if (old === n) return `Sin dato reciente de las ${what}.${counts ? ` En su último dato: ${counts}.` : ""}`;
+  if (counts) return `${what}; ${counts}${old ? `; ${old} sin dato reciente` : ""}.`;
+  if (allRatedLive) return `${what}, ninguna sobre un umbral${old ? `; ${old} sin dato reciente` : ""}.`;
+  return `${what}; ${old} sin dato reciente y ninguna de las demás sobre un umbral.`;
 }
 
 // Nota del río Piura en la portada (la misma de antes del rediseño). Lo que se sabe de la capacidad del cauce está en
@@ -833,9 +839,9 @@ const GLOSS = {
   "m3/s": ["m³/s", `Metros cúbicos por segundo, la unidad del caudal: cuánta agua pasa por el río en un segundo. Un metro cúbico son ${num(1000)} litros. Con ${num(1000)}${NBSP}m³/s, el río llenaría una piscina olímpica cada dos segundos y medio.`],
   m: ["el nivel en metros", "Altura del agua en la regla o el sensor de la estación, en metros. Cada estación tiene su propio cero: un nivel no se compara con el de otra estación."],
   umbral: ["un umbral", "Valor de caudal o nivel que SENAMHI fija para cada estación. Al pasarlo, el río pasa de un estado a otro: normal, amarillo, naranja o rojo. Cada estación tiene los suyos; el observatorio no fija umbrales propios."],
-  tendencia: ["la tendencia", `Cómo cambió el caudal en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que aumentó al menos un 5${NBSP}%, o 5${NBSP}m³/s si el río trae poca agua; «bajando», lo mismo hacia abajo; si no, «estable». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
+  tendencia: ["la tendencia", `Cómo cambió el caudal en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que aumentó al menos un 5${NBSP}%, o 5${NBSP}m³/s si el río trae poca agua; «bajando», lo mismo hacia abajo; si no, «estable». Si en las últimas 3 horas va al revés, «subió y ahora baja» o «bajó y ahora sube». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
   // Las estaciones que miden nivel usan 5 cm en vez de 5 m³/s (TREND_ABS en pipeline/transform/derive.py).
-  "tendencia-m": ["la tendencia", `Cómo cambió el nivel en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que subió al menos un 5${NBSP}%, o 5${NBSP}cm si el nivel es bajo; «bajando», lo mismo hacia abajo; si no, «estable». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
+  "tendencia-m": ["la tendencia", `Cómo cambió el nivel en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que subió al menos un 5${NBSP}%, o 5${NBSP}cm si el nivel es bajo; «bajando», lo mismo hacia abajo; si no, «estable». Si en las últimas 3 horas va al revés, «subió y ahora baja» o «bajó y ahora sube». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
 };
 
 // Término del glosario de cada botón «i» (id de su <dt> en glosario.html).
@@ -869,7 +875,7 @@ function riverCard(s, river, where, data, lines, notes = []) {
   const live = isLive(s, data);
   const when = !s.time_local ? "Sin dato en 72 horas" : live ? `Dato de las ${hour(s.time_local)}` : `Último dato: ${dayHour(s.time_local)} (${ago(s.time_local)})`;
   const trend = live && s.trend.label
-    ? `<span class="trend">${icon(TREND_ICON[s.trend.label], "s")}${TREND_WORD[s.trend.label]}${s.trend.delta_6h !== null ? ` · ${signed(s.trend.delta_6h, s.unit)} en 6 h` : ""}</span>`
+    ? `<span class="trend">${icon(TREND_ICON[s.trend.label], "s")}${TREND_WORD[s.trend.label]}${s.trend.delta_6h !== null ? ` · ${signed(s.trend.delta_6h, s.unit)} en 6 h${trendRecent(s)}` : ""}</span>`
     : `<span class="muted">${live ? "Sin dato de tendencia" : "Sin dato reciente"}</span>`;
   const th = live && hasThresholds(s) ? thresholdText(s) : isOldAlert(s, data) ? `${STATUS[s.status].label.toLowerCase()} en el último dato` : "";
   const warn = warningFor(s, data);
@@ -936,7 +942,7 @@ function renderSummary(data) {
     </div></div>`;
   html += `<nav class="quick" aria-label="Lluvia y avisos">
       <a class="card" href="lluvia.html">${icon("cloud-rain")}<span><span class="quick-title">Lluvia en la sierra</span><span class="quick-text">${rainText(data)}</span></span>${icon("chevron-right", "s")}</a>
-      ${ravineShort(data) ? `<a class="card" href="quebradas.html">${icon("droplets")}<span><span class="quick-title">Quebradas</span><span class="quick-text">${esc(ravineShort(data))}</span></span>${icon("chevron-right", "s")}</a>` : ""}
+      ${ravineFrontText(data) ? `<a class="card" href="quebradas.html">${icon("droplets")}<span><span class="quick-title">Quebradas</span><span class="quick-text">${esc(ravineFrontText(data))}</span></span>${icon("chevron-right", "s")}</a>` : ""}
       <a class="card" href="avisos.html">${icon("triangle-alert")}<span><span class="quick-title">Avisos de SENAMHI</span>${avisosLines(data).map((t) => `<span class="quick-text">${t}</span>`).join("")}</span>${icon("chevron-right", "s")}</a>
     </nav>`;
   if (amotape) html += riverCard(amotape, "Río Chira", "En Amotape", data, ["El Chira no pasa por el Bajo Piura."]);

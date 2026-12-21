@@ -55,14 +55,16 @@ function qcByDistrict(zones) {
 }
 
 // Lo que necesita cada parte de la página: estado del aviso (st, rw), el archivo de D75 si es del aviso vigente (file)
-// y si pasó la comprobación (doc, con centros poblados), las zonas y los distritos.
+// y si pasó la comprobación (doc, con centros poblados), las zonas y los distritos. Con el aviso vencido sin consulta
+// posterior (D76), lastBy: las zonas que marcaba por distrito, solo para decirlo (no se dibujan como vigentes).
 function qcContext(data, geo, file) {
   const districts = districtList(geo);
   const st = ravineState(data);
   const rw = st.kind === "zones" ? st.rw : null;
   const own = file && rw && file.date === rw.date ? file : null;
   const zones = rw ? (own ? own.zones : qcZonesFromLatest(rw, districts)) : [];
-  return { data, st, rw, file: own, doc: ravinePlacesDoc(file, data), districts, zones, byDistrict: qcByDistrict(zones) };
+  const lastBy = st.kind === "lapsed" ? qcByDistrict(qcZonesFromLatest(st.rw, districts)) : {};
+  return { data, st, rw, file: own, doc: ravinePlacesDoc(file, data), districts, zones, byDistrict: qcByDistrict(zones), lastBy };
 }
 
 // Por qué no hay centros poblados con un aviso vigente, en una oración; "" si los hay o si no hay aviso.
@@ -76,10 +78,12 @@ function qcWarnText(ctx, file, done) {
 
 // ---------- Textos ----------
 
-// Sin aviso vigente: lo que dice la frase de arriba y la ficha del distrito. Texto plano.
+// Sin aviso vigente: lo que dice la frase de arriba y la ficha del distrito. Texto plano. «No hay uno nuevo» solo con
+// una consulta posterior al vencimiento; sin ella, ravineLapsedText (D76).
 function qcNoWarningText(st) {
   if (st.kind === "failed") return `${ravineStateText(st)}.`;
-  if (st.expired) return `El aviso de activación de quebradas de SENAMHI venció ${ravineAt(ravineSpan(st.expired)[1])} y no hay uno nuevo.`;
+  if (st.kind === "lapsed") return ravineLapsedText(st, st.rw.zones || [], "Piura");
+  if (st.expired) return `El aviso de activación de quebradas de SENAMHI venció ${ravineAt(ravineSpan(st.expired)[1])} y en la consulta ${ofTime(st.at)} no había uno nuevo.`;
   return "SENAMHI no tiene un aviso de activación de quebradas vigente para Piura.";
 }
 
@@ -106,12 +110,13 @@ function qcWhenHtml(st, data) {
       ? ` La consulta ${esc(ofTime(checkedAt(data, "senamhi_wfs_quebradas")))} no trajo zonas; se muestran las de la consulta ${esc(ofTime(data.ravine_warnings_confirmed_utc))} hasta confirmarlo.` : "";
     return `${failed}Aviso de corto plazo: rige 24 horas, del ${dayHour(iso(from))} al ${dayHour(iso(to))}. Consultado ${atTime(st.rw.fetched_at_utc)}.${held}`;
   }
-  if (st.kind === "failed") return `Mientras tanto, vea el <a href="https://www.senamhi.gob.pe/?p=aviso-activacion-quebrada" rel="noopener">aviso oficial de SENAMHI</a>.`;
+  if (st.kind === "failed" || st.kind === "lapsed") return `Mientras tanto, vea el <a href="https://www.senamhi.gob.pe/?p=aviso-activacion-quebrada" rel="noopener">aviso oficial de SENAMHI</a>.`;
   return st.at ? `Consultado ${atTime(st.at)}.` : "";
 }
 
 // El titular de la ficha (D75): centros poblados y habitantes dentro del aviso y si la capital figura. Texto plano.
 function qcHeadText(d, ds, cps, cap, ctx) {
+  if (ctx.st.kind === "lapsed") return ravineLapsedText(ctx.st, (ctx.lastBy[d.ubigeo] || { zones: [] }).zones, d.name);
   if (!ctx.rw) return qcNoWarningText(ctx.st);
   if (!ds) return `El aviso de SENAMHI no marca zonas en ${d.name}.`;
   if (!cps) return `SENAMHI marca ${zonesText(ds.n)} en ${d.name}.`;

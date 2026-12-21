@@ -302,7 +302,8 @@ class TypeClient:
         self.asked.append(params["type"])
         if params["type"] == "DAILY":
             row = {"date": self.today, "current": 500.0, "previous": 412.5, "historicalAverage": None, "maximum": 611.0}
-            return {"status": True, "data": {"daily": [row], "thresholds": {"yellow": 900, "orange": 1290, "red": 1900}}}
+            return {"status": True, "data": {"station": {"code": "210503"}, "variable": "FLOW", "unit": "m3/s", "daily": [row],
+                                             "thresholds": {"yellow": 900, "orange": 1290, "red": 1900}}}
         return self.hourly
 
 

@@ -411,3 +411,7 @@ Luis pidió ampliar el aviso de quebradas hasta el centro poblado con las capas 
 ## 2026-12-19 (sábado, noche) — D75 publicado; arreglo de la tabla en el teléfono
 
 Con el OK de Luis se publicó D75 (merge `efa2fb1`). En la captura del sitio publicado a 390 px, las columnas de habitantes y viviendas de la tabla de centros poblados quedaban pegadas («214» y «71» se leían «21471»). Arreglo solo de CSS: margen a la izquierda de las cifras y, en pantallas angostas, anchos fijos para que las dos mitades de la tabla alineen sus columnas.
+
+## 2026-12-20 (domingo, noche) — Arreglos de la auditoría del 20-dic, rama `audit`
+
+Luis pidió los arreglos de la auditoría del 20-dic (D76). El documento de la auditoría no llegó al equipo; se trabajó con la lista del pedido. Hechos, cada uno con su prueba: quebradas con el aviso vencido sin consulta posterior (A1, A2), vigencia de los avisos de lluvia contra el reloj (A3), el titular con la tendencia compuesta, el aviso de lluvias y la subida de Eguiguren (A4), la edad del dato en el WhatsApp de la portada (A5), el recuadro de datos desactualizados en Lluvia y Quebradas y el título de la lluvia de ayer con su fecha (A6), tres de los diez arreglos C, la comprobación de la respuesta de SENAMHI (B3), `que-hacer.html` en el service worker (D2), la documentación de cómo se actualiza hoy el sitio y el script de Linux sin activar. Quedan los otros siete C y la sección E, que dependen del documento.

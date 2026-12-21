@@ -65,7 +65,7 @@ test("veredicto: tranquilo, con un aviso de lluvias fuerte o más vigente para e
   // De dos, el de mayor nivel; el próximo, el moderado, el vencido, el de otra cosa y el que solo rige en el Bajo Chira no cuentan.
   const otros = [
     aviso({ number: 1, level: "Fuerte", code: 3, end: "domingo, 20 de diciembre de 2026 a las 23:59 horas" }),
-    aviso({ number: 2, status: "Próximo", end: "lunes, 21 de diciembre de 2026 a las 23:59 horas" }),
+    aviso({ number: 2, status: "Próximo", start: "miércoles, 16 de diciembre de 2026 a las 00:00 horas", end: "lunes, 21 de diciembre de 2026 a las 23:59 horas" }),
     aviso({ number: 3, level: "Moderada", code: 2 }),
     aviso({ number: 4, end: "lunes, 14 de diciembre de 2026 a las 23:59 horas" }),
     aviso({ number: 5, title: "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA" }),
@@ -126,8 +126,10 @@ test("aviso de lluvias: dos vigentes con la misma fecha en una frase; con fechas
   const html = (avisos) => c.with({ data: { weather_warnings: avisos } }, "rainNoticeHtml(data)");
   assert.match(html([aviso(), aviso({ number: 519 })]), /<\/strong> Dos avisos vigentes hasta el 17 dic\. Incluye /);
   assert.doesNotMatch(html([aviso(), aviso({ number: 519 })]), /uno vigente/);
-  assert.match(html([aviso({ end: "lunes, 14 de diciembre de 2026 a las 23:59 horas" }), aviso({ number: 519 })]),
-    /Dos avisos: uno vigente hasta el 14 dic y otro vigente hasta el 17 dic\./);
+  assert.match(html([aviso({ end: "miércoles, 16 de diciembre de 2026 a las 23:59 horas" }), aviso({ number: 519 })]),
+    /Dos avisos: uno vigente hasta el 16 dic y otro vigente hasta el 17 dic\./);
+  // D76 (auditoría A3): el que terminó el 14 dic ya no se cuenta como vigente, aunque la consulta lo trajera así.
+  assert.match(html([aviso({ end: "lunes, 14 de diciembre de 2026 a las 23:59 horas" }), aviso({ number: 519 })]), /<\/strong> Vigente hasta el 17 dic\./);
   assert.match(html([aviso(), aviso({ number: 520, status: "Próximo", start: "jueves, 17 de diciembre de 2026 a las 00:00 horas" })]),
     /Dos avisos: uno vigente hasta el 17 dic y otro del 17 dic al 17 dic\./);
   assert.match(html([aviso()]), /<\/strong> Vigente hasta el 17 dic\./);

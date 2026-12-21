@@ -30,6 +30,7 @@ const RAIN_NONE = { label: "SIN AVISO", cls: "s-x", icon: "circle-check" };
 const RAIN_UNKNOWN = { label: "NO SE SABE", cls: "s-x", icon: "circle-dashed" };
 const RAVINE_NONE = { label: "SIN ZONAS", cls: "s-x", icon: "circle-dashed" };
 const RAVINE_FAILED = { label: "SIN CONSULTA", cls: "s-x", icon: "circle-dashed" };
+const RAVINE_LAPSED = { label: "AVISO VENCIDO", cls: "s-x", icon: "history" };
 const WEEKDAY = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 // geo: los distritos; days: data/rain_days.json (null mientras no llega, false si falló).
 const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false, ravines: null };
@@ -261,18 +262,22 @@ function districtToday(data, dist, f) {
 
 // ---------- Quebradas ----------
 
-// Quebradas del distrito (D59), por distrito y provincia (hay dos Salitral y dos Bellavista): { st, zones, max }.
+// Quebradas del distrito (D59), por distrito y provincia (hay dos Salitral y dos Bellavista): { st, zones, max, last }.
+// Con el aviso vencido sin consulta posterior (D76), zones va vacío y last lleva las zonas que marcaba el vencido.
 function placeRavines(p, data) {
   const st = ravineState(data);
-  const zones = st.kind === "zones" ? st.rw.zones.filter((z) => plain(z.district) === plain(p.district) && plain(z.province) === plain(p.province)) : [];
-  return { st, zones, max: zones.length ? Math.max(...zones.map((z) => z.level)) : 0 };
+  const mine = (rw) => (rw.zones || []).filter((z) => plain(z.district) === plain(p.district) && plain(z.province) === plain(p.province));
+  const zones = st.kind === "zones" ? mine(st.rw) : [];
+  return { st, zones, max: zones.length ? Math.max(...zones.map((z) => z.level)) : 0, last: st.kind === "lapsed" ? mine(st.rw) : [] };
 }
 
 // Las quebradas del lugar en una oración (texto plano). Sin zonas, «no marca zonas en …» y, en la ciudad y el Bajo
-// Piura, la nota fija; nunca «ninguna» como tranquilidad. Con la consulta caída, lo dice.
+// Piura, la nota fija; nunca «ninguna» como tranquilidad. Con la consulta caída, lo dice. Con el aviso vencido y sin
+// consulta posterior, que venció, qué marcaba en el distrito y que el siguiente no se consultó (D76).
 function ravineText(p, data) {
-  const { st, zones } = placeRavines(p, data);
+  const { st, zones, last } = placeRavines(p, data);
   if (st.kind === "failed") return `${ravineStateText(st)}.`;
+  if (st.kind === "lapsed") return ravineLapsedText(st, last, p.district);
   const held = st.kind === "zones" && st.failed ? ` No pudimos consultar el aviso${st.since ? ` ${sinceTime(st.since)}` : ""}: es el último que se tiene.` : "";
   if (!zones.length) return `El aviso de SENAMHI no marca zonas en ${p.district}.${p.rain_zone === "ciudad-bajo-piura" ? ` ${RAVINE_FLAT}` : ""}${held}`;
   return `SENAMHI marca ${zonesText(zones.length)} en ${p.district} ${ravineWhen(st.rw)}.${placeRavineCcpp(p, data)}${held}`;
@@ -302,6 +307,7 @@ function rainChip(today) {
 
 function ravineChip(q) {
   if (q.st.kind === "failed") return chip(RAVINE_FAILED);
+  if (q.st.kind === "lapsed") return chip(RAVINE_LAPSED);
   return chip(q.max ? ravineStatus(q.max) : RAVINE_NONE);
 }
 
@@ -740,9 +746,9 @@ function placeShareText(p, data) {
   if (rain) lines.push(rain);
   const later = laterMissing(p, data);
   if (later) lines.push(`• ${later}`);
-  const rw = ravineCurrent(data);
-  const zones = rw ? rw.zones.filter((z) => plain(z.district) === plain(p.district) && plain(z.province) === plain(p.province)) : [];
-  if (zones.length) lines.push(`• Quebradas: SENAMHI marca ${zonesText(zones.length)} en ${p.district} ${ravineWhen(rw)}.${placeRavineCcpp(p, data)}`);
+  const q = placeRavines(p, data);
+  if (q.zones.length) lines.push(`• Quebradas: SENAMHI marca ${zonesText(q.zones.length)} en ${p.district} ${ravineWhen(q.st.rw)}.${placeRavineCcpp(p, data)}`);
+  else if (q.st.kind === "lapsed") lines.push(`• Quebradas: ${ravineLapsedText(q.st, q.last, p.district).replace(/^E/, "e")}`);
   const base = ((data.project && data.project.public_url) || location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "")).replace(/\/?$/, "/");
   lines.push("", "☎️ 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU", "Datos de SENAMHI, provisionales. No es una fuente de alerta oficial.",
     `${base}mi-zona.html#lugar=${p.id}`);
@@ -914,6 +920,8 @@ function rememberZone(p) {
 // enlace dentro de la página: el foco va al título.
 function mzDraw(focus) {
   const { id, place: p } = placeOfHash();
+  mzStaleScope(p);
+  if (state.data) renderStaleStations(state.data);
   if (!p) {
     drawFind(id);
   } else {
@@ -957,6 +965,16 @@ function mzDraw(focus) {
     $("mz-name").focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
+}
+
+// D76 (auditoría C): el aviso de estaciones sin dato, debajo del veredicto, solo con la estación del lugar y las de aguas
+// arriba; en el tablero (sin lugar), las principales.
+function mzStaleScope(p) {
+  const box = $("stale-st");
+  if (!box) return;
+  // Un lugar sin estación: ninguna («-» no es el código de ninguna).
+  if (p) box.dataset.stations = [p.river_station, ...(p.upstream || [])].filter(Boolean).join(" ") || "-";
+  else delete box.dataset.stations;
 }
 
 // Sin datos ni copia guardada: la línea de la hora queda vacía y el recuadro de arriba lo dice (como app.js).

@@ -352,12 +352,20 @@ function drawPage() {
   const r = d ? p.levels[d.ubigeo] || {} : null;
   $("lv-info").textContent = d ? `${d.name}: ${r.level >= 2 ? `${rainLevelText(r.level)} ${shareWords(r)}, según el aviso ${warningNumbers(p.numbers)}` : "sin aviso de lluvias hoy"}.` : "";
   $("lv-keys").innerHTML = legendHtml(p.districts, p.levels, p.numbers);
+  $("h-lv-rain").textContent = lvRainTitle(data.rain_day);
   $("lv-rain").innerHTML = rainListHtml(p.districts, p.byDistrict);
   $("lv-provs").innerHTML = provincesHtml(p.districts, p.levels, p.stations, p.byDistrict);
   const rd = data.rain_day;
   $("lv-src").textContent = `Aviso de lluvias: SENAMHI${p.numbers.length ? `, aviso ${warningNumbers(p.numbers)}` : ""}; el cruce con los límites distritales (INEI) lo hace el observatorio.`
     + (rd ? ` Lluvia diaria: SENAMHI, ${dateLabel(rd.date)}${rd.fetched_at_utc ? `, consulta del ${dayHour(rd.fetched_at_utc)}` : ""}. Datos provisionales.` : "");
   $("lv-body").hidden = false;
+}
+
+// D76 (auditoría A6): el título de la lista con la fecha del dato: «Dónde llovió ayer, 19 dic» si la lista de SENAMHI es
+// de ayer; si no, «Dónde llovió el 18 dic». Sin lista, «Dónde llovió».
+function lvRainTitle(rd) {
+  if (!rd || !rd.date) return "Dónde llovió";
+  return /^ayer/.test(relDay(rd.date)) ? `Dónde llovió ayer, ${dateLabel(rd.date)}` : `Dónde llovió el ${dateLabel(rd.date)}`;
 }
 
 // El distrito del enlace (#distrito=UBIGEO) o, si no hay, el que guardó Mi zona.

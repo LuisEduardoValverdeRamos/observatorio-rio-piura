@@ -106,8 +106,10 @@ test("sin archivo del día o sin pasar la comprobación: solo zonas, y se dice p
 test("sin aviso vigente: lo dice, nunca un nivel", () => {
   const c = pagina();
   con(c, { ...LATEST, ravine_warnings: { ...LATEST.ravine_warnings, date: "2026-12-14" } });
-  assert.equal(c.run("qcLeadText(ctx)"), "El aviso de activación de quebradas de SENAMHI venció hoy a las 13:00 y no hay uno nuevo.");
-  assert.equal(c.run(`qcHeadText(d("Marcavelica"), null, null, null, ctx)`), "El aviso de activación de quebradas de SENAMHI venció hoy a las 13:00 y no hay uno nuevo.");
+  // D76: «no había uno nuevo», con la hora de la consulta posterior al vencimiento (15:22) que lo dice.
+  const nuevo = "El aviso de activación de quebradas de SENAMHI venció hoy a las 13:00 y en la consulta de las 15:22 no había uno nuevo.";
+  assert.equal(c.run("qcLeadText(ctx)"), nuevo);
+  assert.equal(c.run(`qcHeadText(d("Marcavelica"), null, null, null, ctx)`), nuevo);
   assert.equal(c.run("qcLevelsHtml(ctx) + qcProvincesHtml(ctx, null) + qcCityHtml(ctx)"), "");
   con(c, { ...LATEST, ravine_warnings: { ...LATEST.ravine_warnings, zones: [], date: null } });
   assert.equal(c.run("qcLeadText(ctx)"), "SENAMHI no tiene un aviso de activación de quebradas vigente para Piura.");

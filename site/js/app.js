@@ -11,7 +11,7 @@ Object.assign(state, { selected: null, modes: { piura: "72", chira: "72" }, rive
 
 function trendCell(t, unit) {
   if (!t || !t.label) return "sin dato";
-  const ref = t.delta_6h !== null ? `${signed(t.delta_6h, unit)} en 6 h` : t.delta_3h !== null ? `${signed(t.delta_3h, unit)} en 3 h` : "";
+  const ref = t.delta_6h !== null ? `${signed(t.delta_6h, unit)} en 6 h${trendRecent({ trend: t, unit })}` : t.delta_3h !== null ? `${signed(t.delta_3h, unit)} en 3 h` : "";
   return `<span class="trend">${icon(TREND_ICON[t.label], "s")}${t.label}</span>${ref ? `<span class="cell-note">${ref}</span>` : ""}`;
 }
 
@@ -571,10 +571,12 @@ function setupLowerPiura() {
 
 // ---------- Avisos ----------
 
-// Aviso del tiempo: número, nivel, vigencia, los lugares que consulta el observatorio en los que rige
-// (points, si vienen en el dato) y el texto plegado.
+// Aviso del tiempo: número, nivel, vigencia (warningPhase, contra el reloj), los lugares que consulta el observatorio
+// en los que rige (points, si vienen en el dato) y el texto plegado.
 function weatherCard(w) {
-  const when = w.status === "Próximo" ? `<strong>Próximo</strong> · del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}` : `Vigente hasta el ${senamhiDate(w.end)}`;
+  const phase = warningPhase(w);
+  const when = phase === "proximo" ? `<strong>Próximo</strong> · del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}`
+    : phase === "vencido" ? `<strong>Vencido</strong> · terminó el ${senamhiDate(w.end)}` : `Vigente hasta el ${senamhiDate(w.end)}`;
   const points = warningPoints([w]);
   return `<div class="warning l-meteo">
       <p class="warning-meta">${icon("cloud-rain", "s")}N.° ${esc(w.number)} · nivel ${warningLevel(w.level)} · ${when}</p>
@@ -647,15 +649,18 @@ function renderWarnings(data) {
     + (now.length ? groups.map(group).join("") : `<p class="muted">Sin avisos vigentes de ríos para Piura y Tumbes en la última consulta.</p>`)
     + (next.length ? `<section class="warn-group"><h3>Próximos</h3><p class="chart-sub">Todavía no rigen.</p>${next.map(hydroCard).join("")}</section>` : "");
 
-  // Lluvia: vigentes y, aparte, los próximos; los demás avisos del tiempo, plegados.
+  // Lluvia: vigentes y, aparte, los próximos y los que ya terminaron (warningPhase, contra el reloj: con el dato viejo,
+  // un aviso que la consulta trajo como vigente puede haber vencido); los demás avisos del tiempo, plegados.
   const rain = (data.weather_warnings || []).filter((w) => isRain(w.title));
-  const rainNow = rain.filter((w) => w.status !== "Próximo");
-  const rainNext = rain.filter((w) => w.status === "Próximo");
+  const rainNow = rain.filter((w) => warningPhase(w) === "vigente");
+  const rainNext = rain.filter((w) => warningPhase(w) === "proximo");
+  const rainOld = rain.filter((w) => warningPhase(w) === "vencido");
   const other = (data.weather_warnings || []).filter((w) => !isRain(w.title));
   $("weather-warnings").innerHTML = `<h2 id="h-lluvia">Lluvia</h2>${warningsSourceNote(data, "senamhi_api_avisos_meteo")}`
     + (rainNow.length ? `<section class="warn-group" aria-label="Avisos de lluvia vigentes"><h3>Vigentes</h3>${rainNow.map(weatherCard).join("")}</section>`
       : `<p class="muted">Sin avisos de lluvia vigentes para Catacaos, Chulucanas o Sullana en la última consulta.</p>`)
     + (rainNext.length ? `<section class="warn-group"><h3>Próximos</h3><p class="chart-sub">Todavía no rigen.</p>${rainNext.map(weatherCard).join("")}</section>` : "")
+    + (rainOld.length ? `<section class="warn-group"><h3>Vencidos</h3><p class="chart-sub">Ya terminaron: la última consulta del observatorio los trajo como vigentes o próximos.</p>${rainOld.map(weatherCard).join("")}</section>` : "")
     + (other.length ? `<details class="fold"><summary><span>Otros avisos del tiempo (${other.length})</span></summary>${other.map(weatherCard).join("")}</details>` : "");
 }
 
@@ -782,7 +787,7 @@ function groupSummary(list, data) {
   const atTop = others.filter(([, c]) => LEVEL_RANK[c.level] === topLevel);
   if (atTop.length === 1) parts.push(`${atTop[0][0].name} ${lower(passed(atTop[0][0]))}.`);
   else if (atTop.length > 1) parts.push(`${listJoin(atTop.map(([s]) => s.name))} pasaron el ${atTop[0][1].level} en las últimas 72 horas.`);
-  const rising = live.filter((s) => s.trend.label === "subiendo" && s !== lead);
+  const rising = live.filter((s) => TREND_UP_NOW.includes(s.trend.label) && s !== lead);
   if (rising.length) parts.push(`Sube en ${listJoin(rising.map(where))}.`);
   // Si el mapa de SENAMHI muestra otro color, se nombra ese color y el aviso vigente de cada estación.
   const differs = list.filter((s) => officialDiffers(s, data));
@@ -918,7 +923,7 @@ function poechosLines(data) {
 // El estado de un río en su pestaña, en una línea: el peor estado (ícono y palabra) y dónde sube.
 function riverTabState(list, data) {
   const sum = groupSummary(list, data);
-  const rising = list.filter((s) => isLive(s, data) && s.trend && s.trend.label === "subiendo").map((s) => s.name);
+  const rising = list.filter((s) => isLive(s, data) && s.trend && TREND_UP_NOW.includes(s.trend.label)).map((s) => s.name);
   return `${chip(sum.state, sum.state.old ? " chip-old" : "")}${rising.length ? `<span class="rt-rise">sube en ${esc(listJoin(rising))}</span>` : ""}`;
 }
 

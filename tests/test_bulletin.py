@@ -111,14 +111,18 @@ def test_encabezado_con_el_dia_y_la_hora_del_dato_de_la_ciudad():
 def test_veredicto_con_las_reglas_del_titular_y_el_aviso_de_lluvias():
     latest = _today()
     lines = render_bulletin(latest).splitlines()
-    assert lines[1] == ("*Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel "
+    # D76 (auditoría A4): Puente Eguiguren sube (de 370 a 397 m³/s en 6 h): el titular lo dice con sus dos valores y horas.
+    assert lines[1] == ("*Río Piura en la ciudad: sube en Puente Eguiguren, de 370 m³/s a las 05:00 a 397 m³/s a las 11:00. "
+                        "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel "
                         "extremo hasta el 14 dic: la lluvia puede inundar calles aunque el río esté normal.*")
-    assert headline(latest) == ("", "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.")
+    assert headline(latest) == ("", "Río Piura en la ciudad: sube en Puente Eguiguren, de 370\xa0m³/s a las 05:00 a 397\xa0m³/s a las 11:00. "
+                                "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.")
     # Con una llegada, el paréntesis lleva la base de transit.yml.
     yellow = render_bulletin(_today({"47E0522C": TAMBO_YELLOW})).splitlines()[1]
     assert yellow.startswith("*Hacia el Bajo Piura: Tambogrande en amarillo. Esa agua llegaría a la ciudad entre el 13 dic a las 17:00 y el "
                              "14 dic a las 04:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, "
-                             "el tiempo puede ser otro). Rige un aviso")
+                             "el tiempo puede ser otro). Río Piura en la ciudad: sube en Puente Eguiguren, de 370 m³/s a las 05:00 a "
+                             "397 m³/s a las 11:00. Rige un aviso")
 
 
 def test_veredicto_solo_con_un_aviso_de_lluvias_vigente_de_nivel_fuerte_o_mas():
