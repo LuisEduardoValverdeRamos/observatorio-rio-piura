@@ -1628,10 +1628,11 @@ ${text}`;
 }
 
 // Los botones de compartir de root con un texto: el boletín (state.bulletin, con bulletinShareText) o, en Mi zona, el
-// del lugar (D62). El enlace de WhatsApp y «Copiar texto» toman el texto al tocarlos.
+// del lugar (D62; desde D79, una función que lo arma al momento). El enlace de WhatsApp y «Copiar texto» toman el texto
+// al tocarlos.
 function bindShare(root, text) {
   const bulletin = text === undefined;
-  const get = () => (bulletin ? bulletinShareText(state.bulletin, state.data) : text);
+  const get = () => (bulletin ? bulletinShareText(state.bulletin, state.data) : typeof text === "function" ? text() : text);
   if (!get()) return;
   root.querySelectorAll('[data-share="wa"]').forEach((a) => {
     a.href = "https://wa.me/?text=" + encodeURIComponent(get());

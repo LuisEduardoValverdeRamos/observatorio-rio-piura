@@ -168,9 +168,8 @@ function placeRainToday(p, data) {
 // y el mapa no (pointRainWarnings). Con un nivel hoy y otro aviso de hoy sin mapa, que el nivel puede ser mayor. En un
 // centro poblado fuera del aviso, dice si el aviso cubre parte de su distrito.
 function placeRainClause(p, data) {
-  const where = rainWhere(p);
   const r = placeRain(p, data);
-  if (!r) return { sure: "", doubt: rainWarningsNow(data).length ? `Rige un aviso de lluvias de SENAMHI; estos datos todavía no dicen si incluye ${where}.` : "" };
+  if (!r) return { sure: "", doubt: rainDoubt(p, data) };
   let sure = "";
   const i = r.days.findIndex((d) => d.level >= 2);
   if (i >= 0) {
@@ -189,19 +188,27 @@ function placeRainClause(p, data) {
       sure += `; el ${dateLabel(top.date)}, de nivel ${RAIN_LEVEL[top.level]}${rainShareText(top)}`;
     }
   }
-  let doubt = "";
   const t = r.today;
-  if (t && t.level >= 2) {
-    doubt = higherText(rainTodayUnknown(data));
-  } else {
-    const unknown = rainTodayUnknown(data);
-    const points = pointConflicts(p, t, data, unknown);
-    if (t && t.pending.length) doubt = `Falta el mapa de hoy del aviso de lluvias ${warningNumbers(t.pending)}: todavía no se sabe si incluye ${where}.`;
-    else if (points.length) doubt = `SENAMHI da el aviso de lluvias ${warningNumbers(points)} como vigente en ${p.district}, pero su mapa por distrito no marca ${where}: vea Avisos.`;
-    else if (unknown.length) doubt = `El aviso de lluvias ${warningNumbers(unknown)} de SENAMHI rige hoy, pero no trae mapa por distrito para hoy: no se sabe si incluye ${where}.`;
-    else if (t && t.district && t.district.level >= 2) doubt = `${capitalize(rainDayText(p, t))}.`;
-  }
+  let doubt = rainDoubt(p, data);
+  if (!doubt && t && !(t.level >= 2) && t.district && t.district.level >= 2) doubt = `${capitalize(rainDayText(p, t))}.`;
   return { sure, doubt };
+}
+
+// Lo que no se sabe hoy del aviso de lluvias para el lugar, en una oración, o "" (placeRainClause y el mensaje, D79): sin
+// el cálculo por distrito, con el mapa de hoy pendiente, con la consulta por punto que da un aviso que el mapa no marca,
+// con un aviso de hoy sin mapa por distrito o, con un nivel hoy, si otro aviso de hoy sin mapa puede subirlo.
+function rainDoubt(p, data) {
+  const where = rainWhere(p);
+  const r = placeRain(p, data);
+  if (!r) return rainWarningsNow(data).length ? `Rige un aviso de lluvias de SENAMHI; estos datos todavía no dicen si incluye ${where}.` : "";
+  const t = r.today;
+  const unknown = rainTodayUnknown(data);
+  if (t && t.level >= 2) return higherText(unknown);
+  const points = pointConflicts(p, t, data, unknown);
+  if (t && t.pending.length) return `Falta el mapa de hoy del aviso de lluvias ${warningNumbers(t.pending)}: todavía no se sabe si incluye ${where}.`;
+  if (points.length) return `SENAMHI da el aviso de lluvias ${warningNumbers(points)} como vigente en ${p.district}, pero su mapa por distrito no marca ${where}: vea Avisos.`;
+  if (unknown.length) return `El aviso de lluvias ${warningNumbers(unknown)} de SENAMHI rige hoy, pero no trae mapa por distrito para hoy: no se sabe si incluye ${where}.`;
+  return "";
 }
 
 // «la mayor parte del distrito de Catacaos» o «el distrito de Catacaos», si lo cubre entero (D76, C5).
@@ -702,9 +709,12 @@ function placeVerdict(p, data) {
 }
 
 // D76 (auditoría C8): con dato al día, cuánto le falta al umbral siguiente de SENAMHI: «, al 80 % del umbral amarillo
-// (500 m³/s)». "" sin umbral siguiente (sin umbrales o sobre el rojo). Texto plano.
+// (500 m³/s)». Solo desde el 50 % (D79: «al 20 % del umbral amarillo» no ayuda a decidir nada). "" sin umbral siguiente
+// (sin umbrales o sobre el rojo). Texto plano.
+const NEXT_NOTE_FROM = 50;
 function nextThresholdNote(s, data) {
   if (!isLive(s, data) || !hasThresholds(s) || !s.next_threshold || typeof s.pct_next !== "number") return "";
+  if (s.pct_next < NEXT_NOTE_FROM) return "";
   const limit = (s.thresholds || {})[s.next_threshold];
   if (limit === null || limit === undefined) return "";
   return `, al ${num(pctOf(s.pct_next))}${NBSP}% del umbral ${TH_NAME[s.next_threshold]} (${val(limit, s.unit)})`;
@@ -715,55 +725,172 @@ function plainText(html) {
   return String(html).replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|#39);/g, (_, k) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" })[k]);
 }
 
-// La línea del aviso de lluvias en el boletín corto: «• Aviso de lluvias de SENAMHI para Catacaos: hoy, nivel 4
-// (extremo); 16 dic, nivel 4 (extremo)», con los días que lo incluyen (en un centro poblado, también los que cubren
-// parte de su distrito). "" si no hay ninguno: lo que no se sabe ya va en el veredicto, la segunda línea.
+// ---------- Mensaje de WhatsApp (D79) ----------
+// Cada dato una sola vez: el título con la fecha y la hora; el río en la estación de referencia, en negrita, con lo que
+// esa estación es para el lugar; aguas arriba; el aviso de lluvias; la lluvia de ayer; las quebradas si hay zonas; los
+// teléfonos, la advertencia y el enlace. El veredicto de la página ya no se copia: repetía el río y el aviso de lluvias
+// (1 056 caracteres en Pedregal Grande).
+
+// Dónde está la estación, para «Río Piura en …»: «la ciudad», «Chulucanas», «Las Lomas» (de «Río Chipillico (Las
+// Lomas)») o «Salitral» (de «Salitral (Morropón)»).
+function stationWhere(s) {
+  if (s.code === CITY) return "la ciudad";
+  const place = s.place || s.name;
+  const m = /^Río [^(]+\((.+)\)$/.exec(place) || /^([^(]+?) \(/.exec(place);
+  return m ? m[1].trim() : place;
+}
+
+// Qué es la estación para el lugar, en corto (placeRelation, la versión larga, va en el semáforo).
+function relationShort(p, s) {
+  if (s.code === CITY) return p.impacts_anchor === "impactos.html#ciudad" ? "la estación de la ciudad" : "la última estación antes del Bajo Piura";
+  if (s.code === AMOTAPE && p.district !== "Amotape") return CHIRA_ABOVE.has(p.id) ? `aguas abajo de ${p.name}` : `junto a ${p.name} o aguas arriba`;
+  return plain(stationWhere(s)) === plain(p.district) ? "en el distrito" : `la estación de referencia de ${p.name}`;
+}
+
+// «Río Piura en la ciudad (Puente Eguiguren, la última estación antes del Bajo Piura)»; con el nombre de la estación
+// igual al lugar, sin repetirlo: «Río Piura en Tambogrande (la estación del distrito)».
+function riverHead(p, s) {
+  const rel = relationShort(p, s);
+  const inside = plain(s.name) === plain(stationWhere(s)) ? (rel === "en el distrito" ? "la estación del distrito" : rel) : `${s.name}, ${rel}`;
+  return `Río ${s.river} en ${stationWhere(s)} (${inside})`;
+}
+
+// La segunda línea, en negrita: el río en la estación de referencia, con su estado, caudal y tendencia, o qué falta.
+function riverShareLine(p, data) {
+  const ref = byCode(data)[p.river_station];
+  if (!p.river_station) return `El observatorio no tiene una estación de río de referencia para ${p.name}.`;
+  if (!ref) return `Esta actualización no trae el dato de la estación de río de referencia de ${p.name}.`;
+  const now = isLive(ref, data)
+    ? `${stateWords(ref, data)}, ${val(ref.value, ref.unit)}${ref.trend && ref.trend.label ? `, ${ref.trend.label}` : ""}${nextThresholdNote(ref, data)}`
+    : oldShare(ref);
+  return `${riverHead(p, ref)}: ${now}.`;
+}
+
+// Después de las estaciones de aguas arriba: « Sin subir.», « Sube en Tambogrande.» o, río abajo de la ciudad, lo que
+// dice Bajo Piura de lo que viene (bajoSummary: si sube, cuándo llegaría esa agua a la ciudad). "" si no hay nada que
+// agregar a la lista (una estación sin dato reciente ya lo dice en la lista).
+function upstreamNote(p, ups, data) {
+  const by = byCode(data);
+  if (p.river_station === CITY) {
+    if (upstreamQuiet(by, data)) return " Sin subir.";
+    const up = UPSTREAM.map((c) => by[c]).filter(Boolean);
+    const high = up.some((s) => toneOf(s, data) !== "none" && s.status !== "normal");
+    const moving = up.some((s) => arrival(s, data).moving);
+    const text = bajoSummary(by, data);
+    // El estado ya va en la lista: «Tambogrande en amarillo.» sola no agrega nada.
+    if (/^sin dato reciente de /.test(text) || (high && !moving)) return "";
+    // Dos crecidas que ya pasaron, en una oración: «Esa agua puede estar en camino…» va una vez.
+    const passed = up.filter((s) => isLive(s, data) && passedPeak(s) !== null);
+    if (passed.length > 1 && / pasó una crecida hace /.test(text) && !moving) {
+      const each = passed.map((s, i) => `${i ? `por ${s.name}, hace` : `Por ${s.name} pasó una crecida hace`} ${passedPeak(s)} h (máximo de ${val(s.peak_72h.value, s.unit)})`);
+      return ` ${each.join("; ")}. Esa agua puede estar en camino a la ciudad (estimación del observatorio).`;
+    }
+    return ` ${capitalize(text)}`;
+  }
+  const live = ups.filter((s) => isLive(s, data));
+  const now = live.filter((s) => s.trend && TREND_UP_NOW.includes(s.trend.label));
+  if (now.length) return ` Sube en ${listJoin(now.map((s) => s.name))}.`;
+  const rises = live.some((s) => s.trend && TREND_RISES.includes(s.trend.label));
+  return live.length === ups.length && !rises ? " Sin subir." : "";
+}
+
+// Los días del aviso en el mensaje, agrupados si dicen lo mismo, y el lugar nombrado una sola vez: «hoy y 29 nov: nivel 4
+// (extremo) en la mayor parte del distrito»; en un centro poblado, «hoy: nivel 3 (fuerte) en Narihualá» y después
+// «29 nov: nivel 2 (moderado)», o «hoy: no incluye Pedregal Grande; sí una parte pequeña del distrito de Catacaos (nivel
+// 2, moderado)» y después «29 nov: la mayor parte del distrito (nivel 3, fuerte)».
+function rainShareGroups(p, days) {
+  const cp = p.kind !== "distrito";
+  const when = (d) => (d.date === todayLima() ? "hoy" : dateLabel(d.date));
+  const part = (d) => (typeof d.share === "number" && d.share < 1 ? districtShareWords(d.share) : "todo el distrito");
+  const key = (d) => (d.level >= 2 ? `${rainLevelText(d.level)}${cp ? "" : rainShareText(d)}` : `${d.district.level}|${part(d.district)}`);
+  const groups = [];
+  for (const d of days) {
+    const last = groups[groups.length - 1];
+    if (last && last.key === key(d) && d.date === nextDay(last.days[last.days.length - 1].date)) last.days.push(d);
+    else groups.push({ key: key(d), days: [d] });
+  }
+  let named = false, district = false;
+  return groups.map(({ days: ds }) => {
+    const d = ds[0];
+    let text;
+    if (d.level >= 2) {
+      text = `${rainLevelText(d.level)}${cp ? (named ? "" : ` en ${p.name}`) : rainShareText(d)}`;
+      named = true;
+    } else {
+      const lvl = d.district.level;
+      text = `${named ? "" : `no incluye ${p.name}; sí `}${part(d.district)}${district ? "" : ` de ${p.district}`} (nivel ${lvl}, ${RAIN_LEVEL[lvl]})`;
+      named = district = true;
+    }
+    return { when: listJoin(ds.map(when)), text };
+  });
+}
+
+// La línea del aviso de lluvias: «• Aviso de lluvias de SENAMHI, hoy: …» con un grupo de días, o «• Aviso de lluvias de
+// SENAMHI. Hoy: …. 22 dic: ….» con varios; los días que incluyen el lugar (en un centro poblado, también los que cubren
+// parte de su distrito). Con un aviso vigente que no lo incluye: «…, hoy: no incluye Catacaos.». Lo que no se sabe va
+// después, una vez (rainDoubt). "" sin nada que decir.
 function rainShareLine(p, data) {
   const r = placeRain(p, data);
   const cp = p.kind !== "distrito";
   const days = r ? r.days.filter((d) => d.level >= 2 || (cp && d.district && d.district.level >= 2)) : [];
-  if (!days.length) return "";
-  const when = (d) => (d.date === todayLima() ? "hoy" : dateLabel(d.date));
-  // En un centro poblado, el nivel solo: la línea ya dice «para Narihualá».
-  const level = (d) => (cp && d.level >= 2 ? rainLevelText(d.level) : rainDayText(p, d));
-  return `• Aviso de lluvias de SENAMHI para ${rainWhere(p)}: ${days.map((d) => `${when(d)}, ${level(d)}`).join("; ")}`;
+  const groups = rainShareGroups(p, days);
+  const doubt = rainDoubt(p, data);
+  let line = "";
+  if (groups.length === 1) line = `Aviso de lluvias de SENAMHI, ${groups[0].when}: ${groups[0].text}.`;
+  else if (groups.length) line = `Aviso de lluvias de SENAMHI. ${groups.map((g) => `${capitalize(g.when)}: ${g.text}.`).join(" ")}`;
+  else if (!doubt && rainWarningsNow(data).length) line = `Aviso de lluvias de SENAMHI, hoy: no incluye ${rainWhere(p)}.`;
+  const text = [line, doubt].filter(Boolean).join(" ");
+  return text ? `• ${text}` : "";
 }
 
-// La estación sin dato reciente en el boletín corto y en el semáforo: «sin dato reciente; el último, 689 m³/s
-// (amarillo), es del 15 dic, 18:00». El color va una sola vez y en minúscula (lastData lo escribe en mayúsculas y
-// stateWords lo repetía).
+// La estación sin dato reciente en el mensaje y en el semáforo: «sin dato reciente; el último, 689 m³/s (amarillo), es
+// del 15 dic, 18:00». El color va una sola vez y en minúscula (lastData lo escribe en mayúsculas y stateWords lo
+// repetía).
 function oldShare(s) {
   if (!s.time_local || s.value === null) return "sin dato en 72 horas";
   const color = s.status in LEVEL_RANK && s.status !== "normal" ? ` (${s.status})` : "";
   return `sin dato reciente; el último, ${val(s.value, s.unit)}${color}, es del ${dayHour(s.time_local)}`;
 }
 
-// Boletín corto del lugar para WhatsApp (la maqueta aprobada): veredicto, su estación, aguas arriba, lluvia de ayer, el
-// aviso de lluvias del distrito, las quebradas si hay zonas, los teléfonos y el enlace mi-zona.html#lugar={id}.
+// El mensaje del lugar para WhatsApp, con el enlace mi-zona.html#lugar={id}. Las negritas van entre asteriscos, como las
+// escribe WhatsApp.
 function placeShareText(p, data) {
   const by = byCode(data);
-  const ref = by[p.river_station];
-  const lines = [`*🌊 ${p.name}* · ${dayHour(data.generated_at_utc)}`, `*${plainText(placeVerdict(p, data))}*`];
-  if (ref) {
-    const now = isLive(ref, data) ? `${val(ref.value, ref.unit)} — ${stateOf(ref, data).label}${ref.trend && ref.trend.label ? `, ${ref.trend.label}` : ""}`
-      : oldShare(ref);
-    lines.push(`• ${ref.name}: ${now}. ${placeRelation(p, ref)}`);
-  }
+  const lines = [`*🌊 ${p.name}* · ${dayHour(data.generated_at_utc)}`, `*${riverShareLine(p, data)}*`];
   const ups = (p.upstream || []).map((c) => by[c]).filter(Boolean);
-  if (ups.length) lines.push(`• Aguas arriba: ${ups.map((s) => `${s.name} ${isLive(s, data) ? `${val(s.value, s.unit)} ` : ""}(${stateWords(s, data)})`).join("; ")}`);
-  const d = dailyFor(p, data);
-  if (d) lines.push(`• Lluvia ${relDay(d.date)}: ${num(d.row.value_mm, 1)} mm en ${d.st.name}`);
+  if (ups.length) {
+    const list = ups.map((s) => `${s.name} ${isLive(s, data) ? `${val(s.value, s.unit)} ` : ""}(${stateWords(s, data)})`).join("; ");
+    lines.push(`• Aguas arriba: ${list}.${upstreamNote(p, ups, data)}`);
+  }
   const rain = rainShareLine(p, data);
   if (rain) lines.push(rain);
   const later = laterMissing(p, data);
   if (later) lines.push(`• ${later}`);
+  const d = dailyFor(p, data);
+  if (d) lines.push(`• Lluvia ${relDay(d.date)}: ${num(d.row.value_mm, 1)} mm en ${d.st.name}`);
   const q = placeRavines(p, data);
   if (q.zones.length) lines.push(`• Quebradas: SENAMHI marca ${zonesText(q.zones.length)} en ${p.district} ${ravineWhen(q.st.rw)}.${placeRavineCcpp(p, data)}`);
   else if (q.st.kind === "lapsed") lines.push(`• Quebradas: ${ravineLapsedText(q.st, q.last, p.district).replace(/^E/, "e")}`);
   const base = ((data.project && data.project.public_url) || location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "")).replace(/\/?$/, "/");
   lines.push("", "☎️ 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU", "Datos de SENAMHI, provisionales. No es una fuente de alerta oficial.",
     `${base}mi-zona.html#lugar=${p.id}`);
-  return lines.join("\n").replace(/\u00a0/g, " ");
+  return lines.join("\n").replace(/[\u00a0\u202f]/g, " ");
+}
+
+// El mensaje al momento de compartirlo: con el dato viejo (pasado el plazo del recuadro de datos desactualizados),
+// empieza con «Dato de hace X horas.», como el boletín de la portada (bulletinShareText, D76). La hora del dato ya va en
+// el título. Las horas se cuentan al tocar el botón o al abrir «Ver el mensaje».
+function placeShareNow(p, data) {
+  const text = placeShareText(p, data);
+  const gen = data.generated_at_utc;
+  if (!gen || !isStale(gen, data)) return text;
+  const h = Math.floor((Date.now() - Date.parse(gen)) / HOUR_MS);
+  return `Dato de hace ${h} ${h === 1 ? "hora" : "horas"}.\n\n${text}`;
+}
+
+// «Ver el mensaje»: el mismo texto, con las negritas de WhatsApp (*…*) como negritas. HTML.
+function shareHtml(text) {
+  return esc(text).replace(/\*([^*\n]+)\*/g, "<strong>$1</strong>");
 }
 
 // ---------- Mapas ----------
@@ -797,9 +924,11 @@ function placeLabels(items) {
   const placed = [];
   for (const [i, it] of items.entries()) {
     const { x, y, r, w, h } = it;
-    const g = r + h * 0.2, d = r * 0.75;
-    const tries = [[x + g, y - h / 2], [x - g - w, y - h / 2], [x - w / 2, y - g - h], [x - w / 2, y + g],
+    // Los ocho lugares junto al punto y, si están ocupados, los mismos más lejos (D79: ningún nombre se pisa con otro).
+    const around = (g, d) => [[x + g, y - h / 2], [x - g - w, y - h / 2], [x - w / 2, y - g - h], [x - w / 2, y + g],
       [x + d, y - d - h], [x + d, y + d], [x - d - w, y - d - h], [x - d - w, y + d]];
+    const g = r + h * 0.2, d = r * 0.75;
+    const tries = [...around(g, d), ...around(g + h * 1.2, d + h * 0.9)];
     let best = null;
     for (const [l, t] of tries) {
       const box = [l, t, l + w, t + h];
@@ -812,36 +941,92 @@ function placeLabels(items) {
   return placed;
 }
 
-// El mapa chico: los distritos de INEI, el del lugar resaltado, sus estaciones (la de referencia y las de aguas arriba,
-// con el color de su estado) y el lugar, con sus nombres. El encuadre abarca el distrito, las estaciones, el lugar y los
-// nombres. Sin la geometría, lo dice.
+// Unidades del dibujo por kilómetro (la proyección de la portada: unas 2 por km).
+const mzKm = () => MZ.frame.ky / 110.6;
+// D79: un centro poblado se encuadra en el lugar, su estación de referencia y la capital del distrito, con al menos 8 km
+// de margen alrededor del lugar y unos 20 km de ancho y de alto como mínimo. La capital no va si está a menos de 1 km del
+// lugar (Cucungará es la capital de Cura Mori).
+const MZ_CP = { margin: 8, min: 20, capNear: 1 };
+
+// Encuadre del mapa chico antes de los nombres: [x0, y0, x1, y1]. En un distrito, el distrito, sus estaciones y el lugar
+// (como hasta D78); en un centro poblado, MZ_CP.
+function mzInner(p, own, sts, cap) {
+  const at = mzXY(p.lon, p.lat);
+  if (p.kind === "distrito") {
+    const pts = [...(own ? mzPoints(own.geometry) : []), ...sts.map((s) => mzXY(s.lon, s.lat)), at];
+    const [x0, y0, x1, y1] = frameOf(pts, 0);
+    const pad = Math.max(4, 0.12 * Math.max(x1 - x0, y1 - y0));
+    return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
+  }
+  const km = mzKm(), m = MZ_CP.margin * km;
+  const pts = [[at[0] - m, at[1] - m], [at[0] + m, at[1] + m], ...sts.map((s) => mzXY(s.lon, s.lat)), ...(cap ? [cap.xy] : [])];
+  let [x0, y0, x1, y1] = frameOf(pts, 0);
+  const min = MZ_CP.min * km;
+  if (x1 - x0 < min) [x0, x1] = [(x0 + x1 - min) / 2, (x0 + x1 + min) / 2];
+  if (y1 - y0 < min) [y0, y1] = [(y0 + y1 - min) / 2, (y0 + y1 + min) / 2];
+  return [x0 - km, y0 - km, x1 + km, y1 + km];
+}
+
+// La capital del distrito de un centro poblado ({ name, xy }), o null en un distrito, sin dato o a menos de 1 km del lugar.
+function mzCapital(p) {
+  const c = p.kind !== "distrito" && (MZ.capitals || {})[p.ubigeo];
+  if (!c) return null;
+  const [name, lat, lon] = c;
+  const xy = mzXY(lon, lat), at = mzXY(p.lon, p.lat);
+  return Math.hypot(xy[0] - at[0], xy[1] - at[1]) < MZ_CP.capNear * mzKm() ? null : { name, xy };
+}
+
+// El mapa chico (D62; D79). Abajo, la tierra y los distritos de INEI; encima, los afluentes y el río principal de la
+// portada, las estaciones (con el color de su estado), la capital del distrito en gris (en un centro poblado), el anillo
+// del lugar, el lugar y los nombres. En un distrito, el distrito va pintado y encima de los demás, para que el borde
+// tenga el mismo grosor en todo el contorno. En un centro poblado, solo su punto: INEI publica los centros poblados como
+// puntos y no hay límites oficiales; el distrito no se pinta (parecía que Pedregal Grande era todo Catacaos). Sin la
+// geometría, lo dice.
 function mzMap(p, data, by) {
   const fig = $("mz-map");
   if (!fig || !MZ.frame) return;
-  const sts = [p.river_station, ...(p.upstream || [])].map((c) => by[c]).filter((s) => s && typeof s.lat === "number");
-  fig.setAttribute("aria-label", `Mapa: ${p.name}${p.kind !== "distrito" ? `, en el distrito de ${p.district}` : ""}${sts.length ? `, y ${sts.length === 1 ? "la estación" : "las estaciones"} de río ${listJoin(sts.map((s) => s.name))}` : ""}.`);
+  const cp = p.kind !== "distrito";
+  const ref = by[p.river_station];
+  const all = [p.river_station, ...(p.upstream || [])].map((c) => by[c]).filter((s) => s && typeof s.lat === "number");
+  // En un centro poblado, la estación de referencia (las de aguas arriba, a 45 km o más, agrandaban el mapa otra vez; van en
+  // el mensaje y en el semáforo); después se agregan las que caen dentro del encuadre.
+  const cap = mzCapital(p);
+  const credit = $("mz-credit");
+  if (credit) {
+    const river = ref && ref.basin ? `río ${ref.basin} y afluentes` : "ríos y afluentes";
+    credit.textContent = `${cp ? `Queda en el distrito de ${p.district}. ` : ""}Línea azul: ${river}. Puntos de color: estaciones de río de SENAMHI, con su estado. El nombre en negrita es el lugar. Límites distritales referenciales de INEI (2023).`;
+  }
+  const town = (MZ.bajo_towns || {})[p.id];
+  if ($("mz-bajo")) {
+    $("mz-bajo").hidden = !town;
+    if (town) $("mz-bajo").querySelector("a").href = `bajo-piura.html#pueblo=${encodeURIComponent(town)}`;
+  }
   if (!mz.geo) {
+    fig.setAttribute("aria-label", `Mapa: ${p.name}.`);
     fig.innerHTML = `<p class="mz-map-msg">${mz.geoFailed ? "No se pudo cargar el mapa de distritos." : "Cargando el mapa de distritos…"}</p>`;
     return;
   }
   const feats = mz.geo.features || [];
-  const own = feats.find((f) => f.properties.ubigeo === p.ubigeo);
-  const pts = [...(own ? mzPoints(own.geometry) : []), ...sts.map((s) => mzXY(s.lon, s.lat)), mzXY(p.lon, p.lat)];
-  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
-  let [x0, y0, x1, y1] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-  const pad = Math.max(4, 0.12 * Math.max(x1 - x0, y1 - y0));
-  const inner = [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
+  const own = cp ? null : feats.find((f) => f.properties.ubigeo === p.ubigeo);
+  const inner = mzInner(p, own, cp ? all.filter((s) => s.code === p.river_station) : all, cap);
+  const inside = (x, y) => x >= inner[0] && x <= inner[2] && y >= inner[1] && y <= inner[3];
+  const sts = cp ? all.filter((s) => inside(...mzXY(s.lon, s.lat))) : all;
+  fig.setAttribute("aria-label", `Mapa: ${p.name}${cp ? `, en el distrito de ${p.district}` : ""}${sts.length ? `, y ${sts.length === 1 ? "la estación" : "las estaciones"} de río ${listJoin(sts.map((s) => s.name))}` : ""}.`);
   const short = (n) => n.replace(/^Puente /, "Pte. ");
   const [px, py] = mzXY(p.lon, p.lat);
   // Letra y puntos en unidades del dibujo: unos 13 px en un mapa de 380 px, es decir, 1/28 del ancho final. Los nombres
   // agrandan el encuadre, y con él achicaban la letra (en Sullana, con las estaciones lejos, quedaba en unos 9 px): se
   // repite el cálculo con el ancho que resulta hasta que la letra cambie menos de 2 %.
-  let fs = (inner[2] - inner[0]) / 28, items, boxes;
+  let fs = (inner[2] - inner[0]) / 28, items, boxes, ringR, x0, y0, x1, y1;
   for (let k = 0; k < 6; k++) {
     const width = (text, bold) => text.length * fs * (bold ? 0.62 : 0.58);
     const rs = fs * 28 / 75, rme = fs * 28 / 85;
-    items = [{ x: px, y: py, r: rme * 1.6, w: width(p.name, true), h: fs * 1.3, text: p.name, bold: true },
-      ...sts.map((s) => { const [x, y] = mzXY(s.lon, s.lat); return { x, y, r: rs * 1.4, w: width(short(s.name)), h: fs * 1.2, text: short(s.name) }; })];
+    ringR = rme * 2.6;
+    // La capital no va si su punto cae dentro del anillo.
+    const capShown = cap && Math.hypot(cap.xy[0] - px, cap.xy[1] - py) > ringR + rs;
+    items = [{ x: px, y: py, r: ringR, w: width(p.name, true), h: fs * 1.3, text: p.name, cls: "b" },
+      ...sts.map((s) => { const [x, y] = mzXY(s.lon, s.lat); return { x, y, r: rs * 1.4, w: width(short(s.name)), h: fs * 1.2, text: short(s.name) }; }),
+      ...(capShown ? [{ x: cap.xy[0], y: cap.xy[1], r: rs * 0.9, w: width(cap.name), h: fs * 1.2, text: cap.name, cls: "g", cap: true }] : [])];
     boxes = placeLabels(items);
     [x0, y0, x1, y1] = inner;
     for (const b of boxes) [x0, y0, x1, y1] = [Math.min(x0, b[0] - fs * 0.4), Math.min(y0, b[1] - fs * 0.4), Math.max(x1, b[2] + fs * 0.4), Math.max(y1, b[3] + fs * 0.4)];
@@ -851,12 +1036,22 @@ function mzMap(p, data, by) {
   }
   const rs = fs * 28 / 75, rme = fs * 28 / 85;
   const n = (v) => v.toFixed(1);
+  const base = MZ.base || { land: "", rivers: [], tribs: [] };
+  const path = (cls, d) => `<path class="${cls}" d="${d}"/>`;
+  const capItem = items.find((it) => it.cap);
   const dots = sts.map((s) => { const [x, y] = mzXY(s.lon, s.lat); return `<circle class="mz-st t-${toneOf(s, data)}" cx="${n(x)}" cy="${n(y)}" r="${n(rs)}"/>`; }).join("");
-  const labels = items.map((it, i) => `<text class="mz-lbl${it.bold ? " b" : ""}" x="${n(boxes[i][0])}" y="${n(boxes[i][1] + it.h * 0.76)}" font-size="${n(it.bold ? fs * 1.08 : fs)}">${esc(it.text)}</text>`).join("");
+  const labels = items.map((it, i) => `<text class="mz-lbl${it.cls ? ` ${it.cls}` : ""}" x="${n(boxes[i][0])}" y="${n(boxes[i][1] + it.h * 0.76)}" font-size="${n(it.cls === "b" ? fs * 1.08 : fs)}">${esc(it.text)}</text>`).join("");
   fig.innerHTML = `<svg viewBox="${n(x0)} ${n(y0)} ${n(x1 - x0)} ${n(y1 - y0)}" aria-hidden="true" focusable="false">`
     + `<rect class="mz-sea" x="${n(x0)}" y="${n(y0)}" width="${n(x1 - x0)}" height="${n(y1 - y0)}"/>`
-    + feats.map((f) => `<path class="mz-d${f === own ? " on" : ""}" d="${mzPath(f.geometry)}"/>`).join("")
-    + `${dots}<circle class="mz-me" cx="${n(px)}" cy="${n(py)}" r="${n(rme)}"/>${labels}</svg>`;
+    + (base.land ? path("mz-land", base.land) : "")
+    + feats.filter((f) => f !== own).map((f) => path("mz-d", mzPath(f.geometry))).join("")
+    + (own ? path("mz-d on", mzPath(own.geometry)) : "")
+    + base.tribs.map((d) => path("mz-trib", d)).join("")
+    + base.rivers.map((d) => path("mz-river", d)).join("")
+    + dots
+    + (capItem ? `<circle class="mz-cap" cx="${n(capItem.x)}" cy="${n(capItem.y)}" r="${n(rs * 0.6)}"/>` : "")
+    + `<circle class="mz-ring" cx="${n(px)}" cy="${n(py)}" r="${n(ringR)}"/>`
+    + `<circle class="mz-me" cx="${n(px)}" cy="${n(py)}" r="${n(rme)}"/>${labels}</svg>`;
 }
 
 // La geometría de los distritos, una sola vez; sin conexión la da la copia de sw.js, si la página se abrió antes.
@@ -971,9 +1166,12 @@ function mzDraw(focus) {
       const rain = yesterdayHtml(p, data);
       $("h-mz-ayer").textContent = rain.title;
       $("mz-ayer").innerHTML = rain.html;
-      const text = placeShareText(p, data);
-      $("mz-wa-text").textContent = text;
-      bindShare($("contenido"), text);
+      // El mensaje se arma al tocar WhatsApp o «Copiar texto» y al abrir «Ver el mensaje» (placeShareNow): con el dato
+      // viejo, las horas son las de ese momento. Los tres dan el mismo texto.
+      const share = () => placeShareNow(p, state.data);
+      $("mz-wa-text").innerHTML = shareHtml(share());
+      $("mz-wa-fold").ontoggle = () => { if ($("mz-wa-fold").open && state.data) $("mz-wa-text").innerHTML = shareHtml(share()); };
+      bindShare($("contenido"), share);
       $("mz-actions").hidden = false;
       mzMap(p, data, by);
     } else {

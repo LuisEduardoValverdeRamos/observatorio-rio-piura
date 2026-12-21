@@ -41,7 +41,7 @@ def test_no_page_carries_a_search_box_or_a_marker(site):
 def test_mi_zona_page_has_the_view_of_every_place(site):
     page = (site / "mi-zona.html").read_text(encoding="utf-8")
     cfg = embedded(page, "mz-cfg")
-    assert set(cfg) == {"frame", "places", "zones", "facts", "write", "ravines_doc"}
+    assert set(cfg) == {"frame", "places", "zones", "facts", "write", "ravines_doc", "base", "capitals", "bajo_towns"}
     assert [p["id"] for p in cfg["places"]] == [p["id"] for p in places()]
     assert all(set(p) == set(PLACE_VIEW) for p in cfg["places"])
     # La proyección es la del mapa de la portada; las zonas y los hechos, los de sus YAML.

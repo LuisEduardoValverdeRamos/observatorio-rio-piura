@@ -427,3 +427,7 @@ Luis aprobó cerrar lo pendiente de la auditoría que es poco trabajo. Hechos, c
 ## 2026-12-21 (lunes, tarde) — El resto de la auditoría (D78)
 
 Con el OK de Luis se cambió la energía del laptop (sin suspensión con el cargador puesto; la tarea puede despertarlo). En código: el latido para Healthchecks.io (falta que Luis cree la cuenta y pase la dirección), `fetch.yml` prueba el código desde la última publicación buena, el nivel 4 con cuadriculado en los mapas, los rótulos de Quebradas a 11 px en el teléfono y la portada impresa entera. De la auditoría ya no queda nada en código; quedan la cuenta de Healthchecks y comprobar, en unos días, que las noches tengan datos.
+
+## 2026-12-21 (lunes, noche) — Mi zona: mapa chico y compartir (D79)
+
+Pedido de Luis: en un centro poblado el mapa chico ya no pinta el distrito (solo el punto, con su estación y la capital del distrito en gris, en unos 20 km), lleva los ríos de la portada y la tierra debajo, y el distrito resaltado va encima con el borde parejo; desde los centros poblados del Bajo Piura, un enlace a ese mapa con el pueblo resaltado (Pedregal Chico agregado). El mensaje de WhatsApp dice cada dato una vez y se ve en «Ver el mensaje», junto al botón. La máquina se quedó sin memoria durante la última verificación: las pruebas de node y pytest terminaron bien; la segunda pasada del script de navegador quedó pendiente.

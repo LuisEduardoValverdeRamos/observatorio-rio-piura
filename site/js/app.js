@@ -267,6 +267,12 @@ function renderBajo(data) {
   $("bajo-city").innerHTML = cityCard(by[CITY], data);
   if ($("bajo-up")) renderUpstream(by, data);
   renderBajoMap(data);
+  // D79: con #pueblo=, el mapa a la vista otra vez: los datos cambian el alto de lo que va antes y lo corrían hacia abajo.
+  if (/^#pueblo=/.test(location.hash) && !state.townShown) {
+    state.townShown = true;
+    const fig = document.querySelector(".bp-map");
+    if (fig) fig.scrollIntoView({ block: "start" });
+  }
 }
 
 // La parte del dibujo que se ve sale de style.css (--vbx y --vbw de .bp-mapcol, que dan la proporción de la caja):
@@ -545,6 +551,20 @@ function setupTowns() {
   });
   if (narrow.addEventListener) narrow.addEventListener("change", close);
   $("bp-tap").hidden = false;
+  // D79: bajo-piura.html#pueblo=Pedregal%20Grande abre la ficha de ese pueblo, resaltado (el enlace «Ver de cerca en el
+  // mapa del Bajo Piura» de Mi zona), con el mapa a la vista.
+  const fromHash = () => {
+    const m = /^#pueblo=(.+)$/.exec(location.hash);
+    if (!m) return;
+    let name = "";
+    try { name = decodeURIComponent(m[1]); } catch (_) { return; }
+    const g = towns.find((t) => plain(t.dataset.name) === plain(name));
+    if (!g) return;
+    fig.scrollIntoView({ block: "start" });
+    open(g, true);
+  };
+  fromHash();
+  addEventListener("hashchange", fromHash);
 }
 
 // La animación del flujo del río se detiene cuando el esquema no está a la vista.

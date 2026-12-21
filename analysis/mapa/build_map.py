@@ -151,6 +151,8 @@ BAJO_LABELS = [
     # El río pasa justo al oeste de Narihualá y Pedregal Grande: un rótulo va al este y el otro, más afuera.
     ("Narihualá", "Narihualá", 7, 3, "start", "m-place"),
     ("Pedregal Grande", "Pedregal Grande", -28, 8, "end", "m-place"),
+    # D79: Pedregal Chico (un centro poblado de Mi zona), al oeste de Pedregal Grande, con el rótulo a su izquierda.
+    ("Pedregal Chico", "Pedregal Chico", -7, -2, "end", "m-place"),
 ]
 BAJO_PLACE_TYPES = ("city", "town", "village", "hamlet")
 

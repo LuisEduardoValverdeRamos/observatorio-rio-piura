@@ -53,7 +53,8 @@ def test_the_2023_seepage_is_in_catacaos_not_in_rinconada_llicuar():
 def test_towns_are_on_the_map_and_the_rest_say_there_is_no_fact():
     svg = SVG.read_text(encoding="utf-8")
     on_map = re.findall(r'<g class="m-town-g" data-name="([^"]+)">', svg)
-    assert len(on_map) == 15 and len(set(on_map)) == 15
+    # D79: con Pedregal Chico (un centro poblado de Mi zona), 16.
+    assert len(on_map) == 16 and len(set(on_map)) == 16 and "Pedregal Chico" in on_map
     doc = towns_doc()
     assert {t["name"] for t in doc["towns"]} == {"Catacaos", "Cura Mori", "El Tallán", "Pedregal Grande", "Narihualá", "Simbilá"}
     assert {t["name"] for t in doc["towns"]} <= set(on_map)
