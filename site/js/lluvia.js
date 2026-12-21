@@ -228,13 +228,14 @@ function mapHtml(districts, levels) {
     const what = r.level >= 2 ? `${lvlName(r.level)} ${shareWords(r)}` : "sin aviso";
     return `<path class="lv-d ${r.level >= 2 ? `l${r.level}` : "none"}${d.ubigeo === lv.ubigeo ? " on" : ""}" data-ubigeo="${esc(d.ubigeo)}" d="${path}"><title>${esc(d.name)}: ${esc(what)}</title></path>`;
   }).join("");
-  return `<svg viewBox="-4 -4 568 ${pr.h + 8}" role="img" aria-label="Mapa de los distritos de Piura según el nivel del aviso de lluvias de hoy">${paths}</svg>`;
+  return `<svg viewBox="-4 -4 568 ${pr.h + 8}" role="img" aria-label="Mapa de los distritos de Piura según el nivel del aviso de lluvias de hoy"><defs>${level4Pattern("lv-h4")}</defs>${paths}</svg>`;
 }
 
 function legendHtml(districts, levels, numbers) {
   const counts = [4, 3, 2].map((l) => [l, districts.filter((d) => (levels[d.ubigeo] || {}).level === l).length]).filter(([, n]) => n);
   const none = districts.length - counts.reduce((a, [, n]) => a + n, 0);
-  const items = counts.map(([l, n]) => `<li>${pill(l)} ${n} ${n === 1 ? "distrito" : "distritos"}</li>`).join("") + (none ? `<li>${pill(0)} ${none}</li>` : "");
+  // Cada nivel con su muestra del mapa: el 4, cuadriculado (D78).
+  const items = counts.map(([l, n]) => `<li><i class="lv-sw l${l}"></i>${pill(l)} ${n} ${n === 1 ? "distrito" : "distritos"}</li>`).join("") + (none ? `<li><i class="lv-sw"></i>${pill(0)} ${none}</li>` : "");
   return `<ul class="lv-keys">${items}</ul><p class="lv-small">${numbers.length ? `Aviso de SENAMHI ${warningNumbers(numbers)}. ` : ""}Es un pronóstico, no una medición. Toque un distrito para ver su nivel. El nivel es el más alto que cubre al menos el 1${NBSP}% del distrito. ${RAIN_SHARE_NOTE}</p>`;
 }
 

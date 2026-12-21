@@ -20,14 +20,34 @@ fuentes: las consulta el laptop de Luis.
 - Una corrida a la vez (archivo de bloqueo `data/cache/actualizar_local.lock`). Registro: `data/cache/actualizar_local.log`.
 - Si el laptop está apagado o sin red, no hay datos nuevos: el sitio sigue mostrando los últimos con su hora, y a las
   3 horas sale el recuadro «Datos desactualizados». La vigilancia (abajo) avisa por correo.
+- Energía del laptop (21-dic-2026, D78): con el cargador puesto ya no se suspende por inactividad
+  (`powercfg /change standby-timeout-ac 0`; antes, a las 5 horas) y la tarea puede despertarlo (`WakeToRun`; Windows
+  lo permite solo con el cargador puesto). Con la tapa cerrada el laptop se duerme igual, y la tarea lo despierta cada
+  hora si está enchufado. Para deshacerlo: `powercfg /change standby-timeout-ac 300` y, en PowerShell,
+  `$t = Get-ScheduledTask -TaskName ObservatorioRioPiura; $t.Settings.WakeToRun = $false; Set-ScheduledTask -InputObject $t`.
+- Latido para Healthchecks.io (D78, `pipeline/latido.py`): al terminar bien cada corrida, el script avisa a
+  Healthchecks si la última consulta de caudales a SENAMHI tiene menos de 2 horas. Si el aviso no llega a tiempo
+  (equipo apagado, dormido o sin red; SENAMHI que no responde; una VPN activa), Healthchecks escribe a las personas del
+  proyecto por el medio que se elija allá. A diferencia de la vigilancia de GitHub, no depende de que GitHub corra su
+  cron. Para activarlo (una vez):
+  1. Crear una cuenta gratuita en https://healthchecks.io y un «check» llamado «Observatorio Río Piura», con
+     «Period» de 1 hora y «Grace Time» de 1 hora.
+  2. En «Integrations», agregar los medios (Telegram, ntfy, correo) e invitar a la segunda persona al proyecto
+     («Team»).
+  3. Copiar la dirección del check (https://hc-ping.com/…) en `data/cache/healthchecks.url` de este equipo, en una sola
+     línea (git no lo sube: es privada; quien la tenga puede mandar avisos falsos). También vale la variable de entorno
+     `OBSERVATORIO_HC_URL`.
+  4. Probar con `python -m pipeline.latido`: debe decir «latido: enviado», y el check pasa a verde.
+  Sin esa dirección, el script no hace nada.
 - Para un equipo Linux con cron está preparado `pipeline/actualizar_local.sh`, sin activar (abajo).
 
 ## Publicación: GitHub Actions, en cada push a `main`
 
 - `.github/workflows/fetch.yml` («Publicar el sitio»): con cada push a `main` arma el sitio
   (`python pipeline/build_site.py --out _site`), dibuja `data/boletin.png` y lo publica en Pages. Si desde la última
-  publicación cambió algo fuera de `data/`, antes corre los tests (pytest y node); los commits horarios de datos se
-  publican sin esperarlos. No tiene cron: no consulta fuentes.
+  publicación buena cambió algo fuera de `data/`, antes corre los tests (pytest y node); los commits horarios de datos
+  se publican sin esperarlos. Si los tests fallan, el siguiente commit de datos los vuelve a correr: mientras el código
+  esté roto, no se publican datos nuevos (D78). No tiene cron: no consulta fuentes.
 - `.github/workflows/tests.yml` («Tests»): pytest (Python 3.12 y 3.14), los tests del sitio en node y los del Worker,
   en cada push que cambia algo fuera de `data/`.
 - `.github/workflows/vigilancia.yml` («Vigilar el sitio»): cada hora en el minuto 50 lee el `latest.json` publicado y

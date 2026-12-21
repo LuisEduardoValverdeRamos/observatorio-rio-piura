@@ -10,6 +10,8 @@ data/boletin.tmp.png
 data/rio-corredor.tmp.png
 data/cache/*.log
 data/cache/*.lock
+# Dirección privada del latido de Healthchecks (D78, pipeline/latido.py).
+data/cache/*.url
 # Fotos de reportes ciudadanos: copia local del pipeline. El público las ve desde el Worker y no deben
 # quedar en el historial público de git (D50).
 data/reportes/fotos/

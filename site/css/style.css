@@ -78,7 +78,9 @@
   --panel-w: clamp(360px, 34vw, 440px);
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
+/* Los colores oscuros, solo en pantalla: al imprimir no sale el fondo y el texto claro quedaría sobre el papel blanco
+   (D78). */
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0d1317; --surface: #131b21; --surface-2: #19232a; --line: #24303a; --line-2: #33414c;
     --ink: #e8eef2; --ink-2: #c3cdd5; --muted: #93a0ab; --brand: #b6dafa; --brand-ink: #0b2233;
@@ -93,6 +95,7 @@
     color-scheme: dark;
   }
 }
+@media screen {
 :root[data-theme="dark"] {
   --bg: #0d1317; --surface: #131b21; --surface-2: #19232a; --line: #24303a; --line-2: #33414c;
   --ink: #e8eef2; --ink-2: #c3cdd5; --muted: #93a0ab; --brand: #b6dafa; --brand-ink: #0b2233;
@@ -106,6 +109,22 @@
   --map-water: #7d95a7; --map-river-label: #7db5e8; --sk: #1c262e; --sk-hi: #24313a; --shadow: 0 4px 16px rgba(0, 0, 0, .35);
   color-scheme: dark;
 }
+}
+
+/* Nivel 4 de los avisos de lluvias y de quebradas con cuadriculado (D78, auditoría D4; level4Pattern en comun.js): el
+   fondo, el rojo de cada mapa; las líneas, un rojo más oscuro (más claro en modo oscuro). --h4-sw, la muestra de las
+   leyendas. */
+:root {
+  --h4-ln: color-mix(in srgb, var(--s-rojo) 55%, var(--ink));
+  --h4-sw: repeating-linear-gradient(45deg, transparent 0 3px, var(--h4-ln) 3px 4.5px),
+    repeating-linear-gradient(-45deg, transparent 0 3px, var(--h4-ln) 3px 4.5px), color-mix(in srgb, var(--s-rojo) 55%, var(--map-land));
+}
+.h4-ln { fill: none; stroke: var(--h4-ln); stroke-width: 1.3; }
+#lv-h4 .h4-bg { fill: color-mix(in srgb, var(--s-rojo) 55%, var(--map-land)); }
+#qc-h4r .h4-bg { fill: color-mix(in srgb, var(--s-rojo) 70%, var(--map-land)); }
+#qc-h4d .h4-bg { fill: var(--s-rojo); fill-opacity: .6; }
+#qc-h4d .h4-ln { stroke-width: 1; }
+#mz-h4 .h4-bg { fill: color-mix(in srgb, var(--s-rojo) 40%, var(--map-land)); }
 
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
@@ -1029,7 +1048,7 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .qc-dmap svg { display: block; width: 100%; height: auto; max-height: 620px; }
 .qc-dl { fill: var(--map-land); stroke: var(--muted); stroke-width: 1.2; stroke-linejoin: round; }
 .qc-za { fill-opacity: .5; stroke-width: 1; stroke-linejoin: round; }
-.qc-za.l4 { fill: var(--s-rojo); stroke: var(--s-rojo); }
+.qc-za.l4 { fill: url(#qc-h4d); fill-opacity: .8; stroke: var(--s-rojo); }
 .qc-za.l3 { fill: var(--s-naranja); stroke: var(--s-naranja); }
 .qc-za.l2 { fill: var(--s-amarillo); stroke: var(--s-amarillo); }
 .qc-zp { stroke: var(--ink); stroke-width: 1; }
@@ -1039,14 +1058,15 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .qc-cp { fill: var(--ink); }
 .qc-cp.on { fill: var(--ink); stroke: var(--map-land); stroke-width: 2; paint-order: stroke; }
 .qc-cap { fill: var(--surface); stroke: var(--ink); stroke-width: 2.4; }
-.qc-cpl, .qc-capl { font: 500 9.5px/1 Inter, sans-serif; fill: var(--ink); paint-order: stroke; stroke: var(--map-land); stroke-width: 2.6px; }
-.qc-capl, .qc-cpl.on { font-weight: 700; font-size: 10.5px; }
+/* 11 y 12 unidades: el mapa del distrito mide unas 260 unidades y en el teléfono unos 270 px (D78, auditoría D6). */
+.qc-cpl, .qc-capl { font: 500 11px/1 Inter, sans-serif; fill: var(--ink); paint-order: stroke; stroke: var(--map-land); stroke-width: 3px; }
+.qc-capl, .qc-cpl.on { font-weight: 700; font-size: 12px; }
 .qc-scale path { fill: none; stroke: var(--ink); stroke-width: 2; }
 .qc-scale text { font: 500 9.5px/1 Inter, sans-serif; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--map-sea); stroke-width: 2.6px; }
 .page main.qc .qc-dkey { margin: 8px 0 0; max-width: none; font-size: 12px; line-height: 17px; color: var(--muted); }
 .qc-sw { display: inline-block; width: 11px; height: 11px; margin: 0 4px 0 8px; vertical-align: -1px; border-radius: 2px; }
 .qc-sw:first-child { margin-left: 0; }
-.qc-sw.l4 { background: var(--s-rojo); }
+.qc-sw.l4 { background: var(--h4-sw); }
 .qc-sw.l3 { background: var(--s-naranja); }
 .qc-sw.l2 { background: var(--s-amarillo); }
 .page main.qc .qc-a { margin: 0 0 6px; max-width: none; font-size: 22px; line-height: 30px; font-weight: 700; }
@@ -1075,13 +1095,14 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .qc-mapbox { padding: 8px; border-radius: 14px; background: var(--map-sea); }
 .qc-mapbox svg { display: block; width: 100%; height: auto; }
 .qc-r { stroke: var(--surface); stroke-width: .9; stroke-linejoin: round; cursor: pointer; fill: var(--map-land); }
-.qc-r.q4 { fill: color-mix(in srgb, var(--s-rojo) 70%, var(--map-land)); }
+.qc-r.q4 { fill: url(#qc-h4r); }
 .qc-r.q3 { fill: color-mix(in srgb, var(--s-naranja) 70%, var(--map-land)); }
 .qc-r.q2 { fill: color-mix(in srgb, var(--s-amarillo) 70%, var(--map-land)); }
 .qc-r:hover { stroke: var(--ink-2); stroke-width: 2; }
 .qc-r.on { stroke: var(--ink); stroke-width: 3; }
-.qc-rl { font: 600 10.5px/1 Inter, sans-serif; text-anchor: middle; pointer-events: none; fill: var(--ink); paint-order: stroke; stroke: var(--map-land); stroke-width: 2.6px; }
-.qc-rl.on { font-weight: 700; font-size: 12px; }
+/* --k: unidades del dibujo por píxel (qcRegionMap): 11 px en la pantalla con cualquier ancho; el elegido, 13 (D78). */
+.qc-rl { font: 600 calc(11px * var(--k, 1))/1 Inter, sans-serif; text-anchor: middle; pointer-events: none; fill: var(--ink); paint-order: stroke; stroke: var(--map-land); stroke-width: calc(3px * var(--k, 1)); }
+.qc-rl.on { font-weight: 700; font-size: calc(13px * var(--k, 1)); }
 .qc-levels { margin: 12px 2px 0; padding: 0; list-style: none; }
 .page main.qc .qc-levels li { max-width: none; padding: 3px 0; font-size: 14.5px; line-height: 22px; }
 .qc-levels small { color: var(--muted); font-size: 13px; }
@@ -1154,7 +1175,7 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .mz-dd { fill: var(--map-land); stroke: var(--line-2); stroke-width: .7px; vector-effect: non-scaling-stroke; }
 .mz-dd.l2 { fill: var(--s-amarillo); fill-opacity: .45; }
 .mz-dd.l3 { fill: var(--s-naranja); fill-opacity: .45; }
-.mz-dd.l4 { fill: var(--s-rojo); fill-opacity: .4; }
+.mz-dd.l4 { fill: url(#mz-h4); }
 .mz-dd.unk { fill: url(#mz-unk); }
 .mz-unk-bg { fill: var(--map-land); }
 .mz-unk-line { stroke: var(--ink-2); stroke-width: 1.5; stroke-opacity: .45; }
@@ -1170,7 +1191,7 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 /* Sin color-mix (Chrome anterior al 111), el color lleno: las muestras no se confunden con «Sin aviso». */
 .mz-sw.l2 { background: var(--s-amarillo); background: color-mix(in srgb, var(--s-amarillo) 45%, var(--map-land)); }
 .mz-sw.l3 { background: var(--s-naranja); background: color-mix(in srgb, var(--s-naranja) 45%, var(--map-land)); }
-.mz-sw.l4 { background: var(--s-rojo); background: color-mix(in srgb, var(--s-rojo) 40%, var(--map-land)); }
+.mz-sw.l4 { background: var(--s-rojo); background: var(--h4-sw); }
 .mz-sw.unk { background: repeating-linear-gradient(45deg, var(--map-land) 0 3px, var(--line-2) 3px 4.5px); }
 .mz-count { margin: 0 0 8px; }
 .mz-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
@@ -1495,13 +1516,19 @@ table.refs td { font-weight: 600; white-space: nowrap; padding: 8px 0; }
 .lv-mapbox { padding: 8px; border: 2px dashed var(--line-2); border-radius: 14px; background: var(--map-sea); }
 .lv-mapbox svg { display: block; width: 100%; height: auto; }
 .lv-d { stroke: var(--surface); stroke-width: 1; stroke-linejoin: round; cursor: pointer; fill: var(--map-land); }
-.lv-d.l4 { fill: color-mix(in srgb, var(--s-rojo) 55%, var(--map-land)); }
+.lv-d.l4 { fill: url(#lv-h4); }
 .lv-d.l3 { fill: color-mix(in srgb, var(--s-naranja) 55%, var(--map-land)); }
 .lv-d.l2 { fill: color-mix(in srgb, var(--s-amarillo) 55%, var(--map-land)); }
 .lv-d:hover { stroke: var(--ink-2); stroke-width: 2; }
 .lv-d.on { stroke: var(--ink); stroke-width: 3; }
 .page main.lv .lv-info { margin: 8px 0 0; min-height: 24px; max-width: none; font-weight: 600; }
 .lv-keys { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; padding: 0; list-style: none; }
+.lv-keys li { display: flex; align-items: center; gap: 6px; }
+/* Muestra de cada nivel en la leyenda, con el relleno del mapa (D78). */
+.lv-sw { flex: none; width: 16px; height: 12px; border: 1px solid var(--line-2); border-radius: 2px; background: var(--map-land); }
+.lv-sw.l2 { background: color-mix(in srgb, var(--s-amarillo) 55%, var(--map-land)); }
+.lv-sw.l3 { background: color-mix(in srgb, var(--s-naranja) 55%, var(--map-land)); }
+.lv-sw.l4 { background: var(--h4-sw); }
 .lv-rain { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .page main.lv .lv-rain li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(48px, 1fr) 76px; gap: 12px; align-items: center; max-width: none; padding: 8px 2px; border-bottom: 1px solid var(--line); }
 .lv-rain li small { display: block; font-size: 12px; line-height: 16px; color: var(--muted); }
@@ -1936,6 +1963,16 @@ main.wrap > #revisados, main.wrap > #datos { margin-top: 48px; padding-top: 24px
   .topbar .live, .topbar .theme-btn, .topbar .menu, .share, .skip, .tabs, .foot-cols, .foot-bar { display: none; }
   /* Al imprimir no sale el fondo azul: el aviso del pie va en tinta oscura sobre el papel. */
   footer { --ink: #12202b; --ink-2: #3a4955; --link: #0f5fa6; --line: #cdd5dc; background: none; }
+  /* D78 (auditoría D8): la portada es una aplicación de pantalla completa (mapa fijo y panel con su propia barra de
+     desplazamiento) y salía cortada en una hoja. Impresa, va en el orden del documento: el titular, las tarjetas de los
+     ríos, la lista de estaciones y el pie, sin botones. El mapa no va: está dibujado para la pantalla y salía recortado;
+     la lista de estaciones dice lo mismo. */
+  .topbar .mz-go, .topbar .call, .topbar .guide-btn, .hl-share, .hl-mz, .sheet-bar, .app .map, .howto { display: none !important; }
+  .app-page { height: auto; overflow: visible; display: block; }
+  .app { position: static; }
+  .app .panel { position: static; width: auto; height: auto; border: 0; border-radius: 0; box-shadow: none; }
+  .app .panel-scroll { overflow: visible; }
+  .app .card, .app .river { break-inside: avoid; }
 }
 
 /* Sin animaciones si el sistema lo pide: sin pulso, sin halo, sin brillo, sin entradas. */

@@ -30,19 +30,21 @@ jobs:
         with:
           persist-credentials: false
 
-      # Los tests corren antes de publicar solo si cambió algo fuera de data/: los commits horarios de datos se
-      # publican sin esperar tests, para que un test roto no deje el sitio sin datos nuevos. Se compara con el
-      # commit de la última corrida de este flujo que terminó (bien o con error), no solo con el commit anterior al
-      # push: si un push con código se canceló porque llegó otro (concurrency), sus cambios se prueban en la corrida
-      # siguiente. Si no se puede saber qué cambió, se prueba.
+      # Los tests corren antes de publicar solo si cambió algo fuera de data/ desde la última publicación buena: los
+      # commits horarios de datos se publican sin esperar tests. Se compara con el commit de la última corrida de
+      # este flujo que terminó bien, no con el commit anterior al push: si un push con código se canceló porque llegó
+      # otro (concurrency), sus cambios se prueban en la corrida siguiente; y si los tests fallaron, el commit de
+      # datos que viene después los vuelve a correr en vez de publicar ese código sin probar (D78, auditoría B4).
+      # Mientras el código esté roto no se publican datos nuevos: lo avisan el correo de GitHub y la vigilancia.
+      # Si no se puede saber qué cambió, se prueba.
       - name: Cambios fuera de data/
         id: cambios
         env:
           GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
         run: |
-          terminada='[.[] | select(.status == "completed" and (.conclusion == "success" or .conclusion == "failure"))][0].headSha // empty'
-          base=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow fetch.yml --branch main --limit 30 --json headSha,status,conclusion --jq "$terminada" 2>/dev/null || true)
+          buena='[.[] | select(.status == "completed" and .conclusion == "success")][0].headSha // empty'
+          base=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow fetch.yml --branch main --limit 100 --json headSha,status,conclusion --jq "$buena" 2>/dev/null || true)
           [ -n "$base" ] || base="${BEFORE:-}"
           tests=si
           if [ -n "${base//0/}" ] && { git cat-file -e "$base^{commit}" 2>/dev/null || git fetch --quiet --no-tags --depth=1 origin "$base"; }; then
