@@ -121,3 +121,6 @@ if [ "$ahead" -gt 0 ]; then
 else
   log_line INFO "Fin: sin cambios que subir."
 fi
+# Latido para Healthchecks (D78, pipeline/latido.py): solo se llega aquí con los datos subidos o sin nada que subir.
+# Sin la dirección configurada no hace nada; nunca hace fallar la corrida.
+run_logged "$python" -m pipeline.latido || true

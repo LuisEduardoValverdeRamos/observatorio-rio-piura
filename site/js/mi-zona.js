@@ -412,7 +412,8 @@ function drawDistrictMap(data) {
   }).join("");
   // Rayado de «no se sabe»: en unidades de la pantalla, del mismo ancho con cualquier encuadre.
   const hatch = `<defs><pattern id="mz-unk" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45) scale(${((x1 - x0) / 600).toFixed(3)})">`
-    + `<rect width="6" height="6" class="mz-unk-bg"/><line x1="0" y1="0" x2="0" y2="6" class="mz-unk-line"/></pattern></defs>`;
+    + `<rect width="6" height="6" class="mz-unk-bg"/><line x1="0" y1="0" x2="0" y2="6" class="mz-unk-line"/></pattern>`
+    + `${level4Pattern("mz-h4", 7, Number(((x1 - x0) / 600).toFixed(3)))}</defs>`;
   fig.innerHTML = `<svg viewBox="${n(x0)} ${n(y0)} ${n(x1 - x0)} ${n(y1 - y0)}" aria-hidden="true" focusable="false">${hatch}`
     + `<rect class="mz-sea" x="${n(x0)}" y="${n(y0)}" width="${n(x1 - x0)}" height="${n(y1 - y0)}"/>${paths}${dots}</svg>`;
 }

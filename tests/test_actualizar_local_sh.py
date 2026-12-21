@@ -44,6 +44,8 @@ def repo(tmp_path: Path) -> Path:
     (work / "data").mkdir()
     (work / "pipeline" / "actualizar_local.sh").write_bytes(SCRIPT.read_bytes())
     (work / "pipeline" / "run.py").write_text(FAKE_RUN, encoding="utf-8")
+    # El latido de Healthchecks (D78): uno falso que solo deja su línea en el registro.
+    (work / "pipeline" / "latido.py").write_text('print("latido: prueba")\n', encoding="utf-8")
     (work / "data" / "schema.md").write_text("esquema\n", encoding="utf-8")
     (work / ".gitignore").write_text("data/cache/\n", encoding="utf-8")
     _git(work, "add", ".")
@@ -78,11 +80,11 @@ def test_corre_el_pipeline_y_sube_solo_data_sin_el_esquema(repo: Path):
     # data/schema.md cambió en el equipo, pero no se sube.
     assert "data/schema.md" in _git(repo, "status", "--porcelain")
     log = (repo / "data" / "cache" / "actualizar_local.log").read_text(encoding="utf-8")
-    assert " INFO actualizar_local: Inicio (PID " in log and log.rstrip().endswith("Fin: 1 commit(s) subido(s).")
-    # Otra corrida sin cambios: nada que subir.
+    assert " INFO actualizar_local: Inicio (PID " in log and log.rstrip().endswith("Fin: 1 commit(s) subido(s).\nlatido: prueba")
+    # Otra corrida sin cambios: nada que subir, y el latido igual.
     assert _run(repo).returncode == 0
     log = (repo / "data" / "cache" / "actualizar_local.log").read_text(encoding="utf-8")
-    assert log.rstrip().endswith("Fin: sin cambios que subir.")
+    assert log.rstrip().endswith("Fin: sin cambios que subir.\nlatido: prueba")
 
 
 def test_fuera_de_main_no_consulta_ni_sube(repo: Path):
@@ -91,4 +93,6 @@ def test_fuera_de_main_no_consulta_ni_sube(repo: Path):
     assert result.returncode == 1
     log = (repo / "data" / "cache" / "actualizar_local.log").read_text(encoding="utf-8")
     assert "ERROR actualizar_local: La rama actual es 'otra', no main: no se consulta ni se sube nada." in log
+    # Sin terminar bien no hay latido (D78): Healthchecks avisa cuando vence el plazo.
+    assert "latido" not in log
     assert not (repo / "data" / "latest.json").exists()

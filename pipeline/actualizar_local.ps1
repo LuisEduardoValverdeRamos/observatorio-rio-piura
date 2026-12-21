@@ -134,4 +134,7 @@ if ([int]$ahead -gt 0) {
 } else {
     Write-Log "INFO" "Fin: sin cambios que subir."
 }
+# Latido para Healthchecks (D78, pipeline/latido.py): solo se llega aquí con los datos subidos o sin nada que subir.
+# Sin la dirección configurada no hace nada; nunca hace fallar la corrida.
+Invoke-Logged "python -m pipeline.latido" | Out-Null
 $lock.Dispose()

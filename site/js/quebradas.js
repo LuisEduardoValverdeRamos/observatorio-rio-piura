@@ -18,7 +18,7 @@ const QC_ROWS = 20;
 // Ancho del dibujo del mapa de un distrito y del de la región, en unidades del SVG.
 const QC_DW = 260;
 const QC_RW = 560;
-const qc = { geo: null, geoFailed: false, doc: null, docDone: false, sel: null, open: -1, all: false };
+const qc = { geo: null, geoFailed: false, doc: null, docDone: false, sel: null, open: -1, all: false, region: null };
 
 // ---------- Datos ----------
 
@@ -158,7 +158,7 @@ function qcDistrictMap(d, ds, cps, cap, selCode) {
   const xy = ([lon, lat]) => [pad + (lon - x0) * k * s, pad + (y1 - lat) * s];
   const f = (v) => v.toFixed(1);
   const ring = (r) => `M${r.map((p) => xy(p).map(f).join(" ")).join("L")}Z`;
-  const out = [`<path class="qc-dl" d="${outerRings(d.geometry).map(ring).join("")}"/>`];
+  const out = [`<defs>${level4Pattern("qc-h4d", 5)}</defs>`, `<path class="qc-dl" d="${outerRings(d.geometry).map(ring).join("")}"/>`];
   for (const z of [...zones].sort((a, b) => a.level - b.level)) {
     if (z.rings) out.push(`<path class="qc-za l${z.level}" d="${z.rings.map(ring).join("")}"/>`);
   }
@@ -167,13 +167,13 @@ function qcDistrictMap(d, ds, cps, cap, selCode) {
   }
   const taken = [];
   const free = (x, y, w) => {
-    const box = [x - 2, y - 10, x + w + 2, y + 3];
+    const box = [x - 2, y - 12, x + w + 2, y + 3];
     if (box[0] < 0 || box[2] > W || box[1] < 0 || taken.some((b) => box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3])) return false;
     taken.push(box);
     return true;
   };
   const label = (text, x, y, cls) => {
-    const w = text.length * 5.4;
+    const w = text.length * 6.3;
     const right = x + 7 + w <= W - 2;
     const lx = right ? x + 7 : x - 7 - w;
     return free(lx, y + 3, w) ? `<text class="${cls}" x="${f(lx)}" y="${f(y + 3)}">${esc(text)}</text>` : "";
@@ -256,9 +256,20 @@ function qcCardHtml(d, ctx, selCode) {
 
 // ---------- Región ----------
 
-// Mapa de los 65 distritos con el color de su zona de nivel más alto; el elegido, con borde oscuro y encima. Rótulos: las
-// capitales de provincia y el elegido. SVG.
-function qcRegionMap(ctx, selU) {
+// Unidades del dibujo de la región por píxel de la pantalla, según el ancho de su recuadro (8 px de relleno a cada lado);
+// sin recuadro o sin ancho (pruebas, página oculta), el de un teléfono de 360 px.
+const QC_RVIEW = QC_RW + 12;
+function qcMapK() {
+  const box = typeof document !== "undefined" ? $("qc-map") : null;
+  const px = box ? box.clientWidth - 16 : 0;
+  return QC_RVIEW / (px > 0 ? px : 312);
+}
+
+// Mapa de los 65 distritos con el color de su zona de nivel más alto; el elegido, con borde oscuro y encima. Rótulos: el
+// elegido y las capitales de provincia, a 11 px en la pantalla (13 el elegido) con cualquier ancho (D78, auditoría D6:
+// en el teléfono se veían a 6 px): upx son las unidades del dibujo por píxel (--k en style.css). Si dos rótulos se tapan,
+// queda el primero: el elegido, Piura y las demás capitales de provincia, de norte a sur. SVG.
+function qcRegionMap(ctx, selU, upx = qcMapK()) {
   const ds = ctx.districts;
   const pts = ds.flatMap((d) => outerRings(d.geometry).flat());
   const lons = pts.map((p) => p[0]), lats = pts.map((p) => p[1]);
@@ -274,12 +285,21 @@ function qcRegionMap(ctx, selU) {
     return `<path class="qc-r q${z ? z.max : 0}${d.ubigeo === selU ? " on" : ""}" data-ubigeo="${esc(d.ubigeo)}" d="${path}"><title>${esc(d.name)}: ${esc(what)}</title></path>`;
   }).join("");
   const caps = QB.capitals || {};
-  const labels = ds.filter((d) => d.ubigeo === selU || (caps[d.ubigeo] && caps[d.ubigeo][2] <= 2)).map((d) => {
-    const [x, y] = xy([d.center[1], d.center[0]]);
+  const rank = (d) => (d.ubigeo === selU ? 0 : caps[d.ubigeo][2]);
+  const named = ds.filter((d) => d.ubigeo === selU || (caps[d.ubigeo] && caps[d.ubigeo][2] <= 2))
+    .sort((a, b) => rank(a) - rank(b) || b.center[0] - a.center[0]);
+  const taken = [];
+  const labels = named.map((d) => {
+    const [x, y] = xy([d.center[1], d.center[0]]).map(Number);
+    const size = (d.ubigeo === selU ? 13 : 11) * upx;
+    const half = (d.name.length * 0.6 * size) / 2 + 2 * upx;
+    const box = [x - half, y - 0.8 * size, x + half, y + 0.3 * size];
+    if (taken.some((b) => box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3])) return "";
+    taken.push(box);
     const z = ctx.byDistrict[d.ubigeo];
-    return `<text class="qc-rl t${z ? z.max : 0}${d.ubigeo === selU ? " on" : ""}" x="${x}" y="${y}">${esc(d.name)}</text>`;
+    return `<text class="qc-rl t${z ? z.max : 0}${d.ubigeo === selU ? " on" : ""}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${esc(d.name)}</text>`;
   }).join("");
-  return `<svg viewBox="-6 -6 ${QC_RW + 12} ${Math.round((y1 - y0) * s) + 12}" role="img" aria-label="Mapa de los distritos de Piura según el nivel más alto del aviso de quebradas">${paths}${labels}</svg>`;
+  return `<svg viewBox="-6 -6 ${QC_RVIEW} ${Math.round((y1 - y0) * s) + 12}" style="--k:${upx.toFixed(3)}" role="img" aria-label="Mapa de los distritos de Piura según el nivel más alto del aviso de quebradas"><defs>${level4Pattern("qc-h4r")}</defs>${paths}${labels}</svg>`;
 }
 
 // Leyenda de la región en centros poblados y personas (D75); sin archivo comprobado, en distritos.
@@ -290,7 +310,7 @@ function qcLevelsHtml(ctx) {
     const nd = Object.values(ctx.byDistrict).filter((z) => z.max === l).length;
     const cps = ctx.doc ? ctx.doc.places.filter((c) => c.level === l) : null;
     if (cps ? !cps.length && !nd : !nd) return "";
-    return `<li>${qcPill(l)} ${cps ? `${cpText(cps.length)} · ${peopleText(popOf(cps))}` : `${nd} ${nd === 1 ? "distrito" : "distritos"}`}</li>`;
+    return `<li><i class="qc-sw l${l}"></i>${qcPill(l)} ${cps ? `${cpText(cps.length)} · ${peopleText(popOf(cps))}` : `${nd} ${nd === 1 ? "distrito" : "distritos"}`}</li>`;
   }).join("");
   return items + (n0 ? `<li><small>En blanco: ${n0 === 1 ? "el distrito" : `los ${n0} distritos`} donde SENAMHI no marca zonas.</small></li>` : "");
 }
@@ -474,6 +494,7 @@ function drawQc() {
   const city = qcCityHtml(ctx);
   $("qc-city").innerHTML = city;
   $("qc-city").hidden = !city;
+  qc.region = [ctx, d ? d.ubigeo : null];
   $("qc-map").innerHTML = qcRegionMap(ctx, d ? d.ubigeo : null);
   $("qc-levels").innerHTML = qcLevelsHtml(ctx);
   $("qc-top").innerHTML = qcTopHtml(ctx);
@@ -522,6 +543,14 @@ if (typeof document !== "undefined" && $("qc-body")) {
     $("qc-more-list").innerHTML = [...ctx.doc.places].sort((a, b) => (b.pop || 0) - (a.pop || 0) || b.level - a.level).slice(QC_TOP).map((c) => qcRankRow(c, names)).join("");
   }, true);
   addEventListener("hashchange", () => { const s = qcStart(); if (s) { qc.sel = s; drawQc(); } });
+  // Con otro ancho, el mapa de la región se vuelve a dibujar: sus rótulos van a 11 px de la pantalla (D78).
+  let regionW = 0;
+  addEventListener("resize", () => {
+    const w = $("qc-map").clientWidth;
+    if (!qc.region || Math.abs(w - regionW) < 8) return;
+    regionW = w;
+    $("qc-map").innerHTML = qcRegionMap(...qc.region);
+  });
   startData({
     render: (data, fromCache) => { renderHeader(data, fromCache); drawQc(); },
     failed: () => { $("qc-lead").textContent = "No se pudieron cargar los datos. Revise su conexión y vuelva a intentar."; },

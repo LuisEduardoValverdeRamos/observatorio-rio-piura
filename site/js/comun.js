@@ -1667,6 +1667,16 @@ function fitFrame(info, width, maxH, pad) {
   return { w: w * s + 2 * pad, h: h * s + 2 * pad, view: [x - m, y - m, w + 2 * m, h + 2 * m].map((v) => Math.round(v * 10) / 10) };
 }
 
+// Nivel 4 con cuadriculado diagonal además del rojo (D78, auditoría D4): entre los rellenos de los niveles 3 y 4 el
+// contraste es de 1,6 a 1,9, y sin color no se distinguen. Cuadriculado y no rayado: el rayado simple es «no se sabe» en
+// el mapa de Mi zona. Patrón SVG con id, lado en unidades del dibujo y escala (para que se vea igual con cualquier
+// encuadre); los colores salen de .h4-bg y .h4-ln en style.css.
+function level4Pattern(id, size = 7, scale = 1) {
+  const h = size / 2;
+  return `<pattern id="${id}" width="${size}" height="${size}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)${scale === 1 ? "" : ` scale(${scale})`}">`
+    + `<rect class="h4-bg" width="${size}" height="${size}"/><path class="h4-ln" d="M${h} 0V${size}M0 ${h}H${size}"/></pattern>`;
+}
+
 // ---------- Dos columnas sin una columna muerta (D60) ----------
 
 // En la computadora (desde min px), la columna más corta de un par acompaña el desplazamiento (clase «stick»: sticky
