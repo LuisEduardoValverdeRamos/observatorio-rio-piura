@@ -1,30 +1,5 @@
 [
  {
-  "id": 29465,
-  "number": 522,
-  "title": "PRECIPITACIONES EN LA COSTA NORTE Y CENTRO; Y SIERRA",
-  "description": "El SENAMHI informa que, desde el viernes 18 hasta el domingo 20 de diciembre, continuarán registrándose precipitaciones de moderada a extrema intensidad en la sierra norte, y de moderada a fuerte intensidad en la sierra centro y sur. Estas precipitaciones estarán acompañadas de descargas eléctricas y ráfagas de viento con velocidades cercanas a los 45 km/h. Asimismo, se prevé la ocurrencia de granizo en localidades ubicadas por encima de los 2800 m s. n. m. y nevadas sobre los 3800 m s. n. m. en la sierra centro y sur. En la costa norte, se esperan lluvias de moderada a extrema intensidad, principalmente en los departamentos de Tumbes, Piura, Lambayeque y la Libertad.",
-  "level": "Extrema",
-  "level_code": 4,
-  "start": "viernes, 18 de diciembre de 2026 a las 00:00 horas",
-  "end": "domingo, 20 de diciembre de 2026 a las 23:59 horas",
-  "published": "16/12/2026 16:44 horas",
-  "points": [
-   "Bajo Piura (Catacaos)",
-   "Cuenca media y alta del Piura (Chulucanas)",
-   "Bajo Chira (Sullana)"
-  ],
-  "status": "Vigente",
-  "source": "SENAMHI",
-  "maps": [
-   {
-    "number": 3,
-    "date": "2026-12-20",
-    "viewparams": "qry:522_3_2026"
-   }
-  ]
- },
- {
   "id": 29468,
   "number": 525,
   "title": "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA",
@@ -43,9 +18,9 @@
   "source": "SENAMHI",
   "maps": [
    {
-    "number": 2,
-    "date": "2026-12-20",
-    "viewparams": "qry:525_2_2026"
+    "number": 3,
+    "date": "2026-12-21",
+    "viewparams": "qry:525_3_2026"
    }
   ]
  },
@@ -68,9 +43,9 @@
   "source": "SENAMHI",
   "maps": [
    {
-    "number": 2,
-    "date": "2026-12-20",
-    "viewparams": "qry:526_2_2026"
+    "number": 3,
+    "date": "2026-12-21",
+    "viewparams": "qry:526_3_2026"
    }
   ]
  },
@@ -85,25 +60,15 @@
   "end": "miércoles, 23 de diciembre de 2026 a las 23:59 horas",
   "published": "19/12/2026 16:18 horas",
   "points": [
-   "Departamento de Piura"
+   "Cuenca media y alta del Piura (Chulucanas)"
   ],
-  "status": "Próximo",
+  "status": "Vigente",
   "source": "SENAMHI",
   "maps": [
    {
     "number": 1,
     "date": "2026-12-21",
     "viewparams": "qry:529_1_2026"
-   },
-   {
-    "number": 2,
-    "date": "2026-12-22",
-    "viewparams": "qry:529_2_2026"
-   },
-   {
-    "number": 3,
-    "date": "2026-12-23",
-    "viewparams": "qry:529_3_2026"
    }
   ]
  }

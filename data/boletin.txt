@@ -1,20 +1,18 @@
-*🌊 Observatorio Río Piura* · dom 20 dic · dato de las 21:00
-*Hacia el Bajo Piura: aguas arriba (Ñácara y Tambogrande), caudal normal y sin subir. Río Chira: amarillo en Puente Simón Rodríguez (Amotape). Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · lun 21 dic · dato de las 06:00
+*Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel fuerte hasta el 23 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 255 m³/s. Bajó 27 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 178 m³/s, y Tambogrande, 344 m³/s, a las 20:00. Los dos en normal y con menos agua que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 255 m³/s
+• 182 m³/s. Bajó 60 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 158 m³/s, y Tambogrande, 344 m³/s. Puente Ñácara en normal y con menos agua que hace 6 horas. Tambogrande en normal y casi igual que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 182 m³/s
 
-🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO*
-• 606 m³/s. Bajó 458 m³/s en las últimas 6 horas. El naranja empieza en 1 000 m³/s
-• Pasó el umbral amarillo de SENAMHI y en la consulta de las 21:20 SENAMHI no tenía un aviso de ríos vigente para esta estación
+🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL*
+• 353 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 600 m³/s
 
 🌧️ *Lluvia*
-• Aviso de SENAMHI de nivel extremo hasta el 20 dic, y otro de nivel fuerte del 21 al 23 dic
-• Quebradas (aviso de SENAMHI hasta el 21 dic a las 13:00): 1 zona de nivel 4 (Pacaipampa) y 136 de nivel 3 en 21 distritos
-• Última hora (20:00): lluvia débil en la sierra; la mayor, 1,5 mm en Chulucanas
-• Ayer (19 dic), 75,9 mm en Tambo Grande: la mayor del día
+• Aviso de SENAMHI de nivel fuerte hasta el 23 dic
+• Quebradas (aviso de SENAMHI hasta hoy a las 13:00): 1 zona de nivel 4 (Pacaipampa) y 136 de nivel 3 en 21 distritos
+• El 19 dic, 75,9 mm en Tambo Grande: la mayor del día
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
