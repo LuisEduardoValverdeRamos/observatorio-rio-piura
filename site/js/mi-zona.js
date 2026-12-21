@@ -26,7 +26,8 @@ const RAVINE_FLAT = "Es un aviso para huaicos: en sus avisos del 26 de noviembre
   + "eso está el aviso de lluvias.";
 // Etiquetas de la lista y del semáforo que no son un estado de SENAMHI.
 const NO_STATION = { label: "SIN ESTACIÓN", cls: "s-x", icon: "circle-dashed" };
-const RAIN_NONE = { label: "SIN AVISO", cls: "s-x", icon: "circle-check" };
+// «Sin aviso por ahora», como en Lluvia: «sin aviso» se leía como «no lloverá» (D76, C6).
+const RAIN_NONE = { label: "SIN AVISO POR AHORA", cls: "s-x", icon: "circle-check" };
 const RAIN_UNKNOWN = { label: "NO SE SABE", cls: "s-x", icon: "circle-dashed" };
 const RAVINE_NONE = { label: "SIN ZONAS", cls: "s-x", icon: "circle-dashed" };
 const RAVINE_FAILED = { label: "SIN CONSULTA", cls: "s-x", icon: "circle-dashed" };
@@ -122,10 +123,9 @@ const rainWhere = (p) => (p.kind === "distrito" ? p.district : p.name);
 
 
 
-// Avisos de lluvias de weather_warnings que rigen ahora (no «Próximo») y no vencieron.
+// Avisos de lluvias de weather_warnings que rigen ahora, con su inicio y su fin contra el reloj (warningPhase, D76).
 function rainWarningsNow(data) {
-  const today = todayLima();
-  return (data.weather_warnings || []).filter((w) => isRain(w.title) && w.status !== "Próximo" && !(senamhiDay(w.end) && senamhiDay(w.end) < today));
+  return (data.weather_warnings || []).filter((w) => isRain(w.title) && warningPhase(w) === "vigente");
 }
 
 
@@ -204,9 +204,9 @@ function placeRainClause(p, data) {
   return { sure, doubt };
 }
 
-// «el 60 % del distrito de Catacaos» o «el distrito de Catacaos», si lo cubre entero.
+// «la mayor parte del distrito de Catacaos» o «el distrito de Catacaos», si lo cubre entero (D76, C5).
 function districtPart(p, d) {
-  return typeof d.share === "number" && d.share < 1 ? `el ${num(Math.round(d.share * 100))}${NBSP}% del distrito de ${p.district}` : `el distrito de ${p.district}`;
+  return typeof d.share === "number" && d.share < 1 ? `${districtShareWords(d.share)} de ${p.district}` : `el distrito de ${p.district}`;
 }
 
 // Nivel de un día para el lugar, en palabras: «nivel 4 (extremo) en el 79 % del distrito», «nivel 4 (extremo) en
@@ -243,7 +243,7 @@ function districtLevels(data) {
   } else {
     text = today ? "Hoy el aviso de lluvias de SENAMHI no incluye distritos de Piura." : "Hoy no rige un aviso de lluvias de SENAMHI con mapa para Piura.";
   }
-  const missing = areas.missing.filter((w) => w.status !== "Próximo" && !unknown.includes(w.number));
+  const missing = areas.missing.filter((w) => warningPhase(w) !== "proximo" && !unknown.includes(w.number));
   if (missing.length) text += ` El aviso ${numbers(missing.map((w) => w.number))} no trae mapa por distrito.`;
   return { levels, unknown, computed: !!today, text };
 }
@@ -383,7 +383,7 @@ function drawDistrictMap(data) {
   const dist = districtLevels(data);
   const wait = mz.failed ? "No se pudieron cargar los datos de la última hora." : "Cargando el aviso de lluvias de hoy…";
   $("mz-dlegend").innerHTML = `<span><i class="mz-sw l2"></i>Nivel 2 · moderado</span><span><i class="mz-sw l3"></i>Nivel 3 · fuerte</span>`
-    + `<span><i class="mz-sw l4"></i>Nivel 4 · extremo</span><span><i class="mz-sw unk"></i>No se sabe</span><span><i class="mz-sw"></i>Sin aviso</span>`
+    + `<span><i class="mz-sw l4"></i>Nivel 4 · extremo</span><span><i class="mz-sw unk"></i>No se sabe</span><span><i class="mz-sw"></i>Sin aviso por ahora</span>`
     + `<p>${esc(dist.text || wait)} Toque un distrito o un punto para ver su zona.</p>`;
   if (!mz.geo || !MZ.frame) {
     fig.innerHTML = `<p class="mz-map-msg">${mz.geoFailed ? "No se pudo cargar el mapa de distritos." : "Cargando el mapa de distritos…"}</p>`;
@@ -425,7 +425,7 @@ function riverRowHtml(p, data, by) {
   if (!p.river_station) return esc(`El observatorio no tiene una estación de río de referencia para ${p.name}.`);
   const ref = by[p.river_station];
   if (!ref) return esc("Esta actualización no trae el dato de su estación de referencia.");
-  const now = isLive(ref, data) ? `${val(ref.value, ref.unit)}${ref.trend && ref.trend.label ? `, ${ref.trend.label}` : ""}` : capitalize(oldShare(ref));
+  const now = isLive(ref, data) ? `${val(ref.value, ref.unit)}${ref.trend && ref.trend.label ? `, ${ref.trend.label}` : ""}${nextThresholdNote(ref, data)}` : capitalize(oldShare(ref));
   const ups = (p.upstream || []).map((c) => by[c]).filter((s) => s && LEVEL_RANK[toneOf(s, data)] > 0);
   const up = ups.length ? ` Aguas arriba: ${listJoin(ups.map((s) => `${s.name}, ${stateWords(s, data)}`))}.` : "";
   const note = warningNote(ref, data);
@@ -530,7 +530,7 @@ function warningStripHtml(p, data) {
       lv = d.district.level;
       what = `${rainLevelText(lv)} en parte de su distrito, no en su punto`;
     } else {
-      what = "sin aviso";
+      what = "sin aviso por ahora";
     }
     const name = k === 0 ? "Hoy" : k === 1 ? "Mañana" : capitalize(WEEKDAY[new Date(`${iso}T12:00:00Z`).getUTCDay()]);
     return `<li class="mz-day${lv ? ` l${lv}` : ""}"><span class="mz-dname">${name}<small>${dateLabel(iso)}</small></span>`
@@ -538,7 +538,8 @@ function warningStripHtml(p, data) {
   }).join("");
   const how = !r ? "Estos datos todavía no traen el aviso de lluvias por distrito."
     : `${p.kind === "distrito" ? "El del distrito es el más alto que cubre al menos el 1 % de su área" : `El de ${esc(p.name)} es el de su punto`}`
-      + ` (cálculo del observatorio con el mapa de SENAMHI${r.numbers.length ? `, aviso ${warningNumbers(r.numbers)}` : ""}).`;
+      + ` (cálculo del observatorio con el mapa de SENAMHI${r.numbers.length ? `, aviso ${warningNumbers(r.numbers)}` : ""}).`
+      + `${p.kind === "distrito" ? ` ${RAIN_SHARE_NOTE}` : ""}`;
   return `<ol class="mz-strip">${cells}</ol><p class="bp-small">Nivel del aviso de lluvias de SENAMHI en ${esc(rainWhere(p))}, cada día de 00:00 a 23:59. `
     + `${how} <a href="avisos.html">Ver avisos</a></p>`;
 }
@@ -691,12 +692,21 @@ function placeVerdict(p, data) {
   const { sure, doubt } = placeRainClause(p, data);
   const tail = doubt ? ` ${esc(doubt)}` : "";
   const now = (s) => `El río ${esc(s.river)} en ${esc(s.name)}: <strong>${esc(stateWords(s, data))}</strong>`
-    + `${isLive(s, data) ? `, ${val(s.value, s.unit)}${s.trend && s.trend.label ? `, ${s.trend.label}` : ""}` : ""}.`;
+    + `${isLive(s, data) ? `, ${val(s.value, s.unit)}${s.trend && s.trend.label ? `, ${s.trend.label}` : ""}${nextThresholdNote(s, data)}` : ""}.`;
   if (p.river_station === CITY) return `${ref && !cityCalm(ref, data) ? `${now(ref)} ` : ""}${bajoVerdict(data, esc(sure))}${tail}`;
   const rain = sure ? ` <strong>${esc(capitalize(sure))}.</strong>` : "";
   if (!p.river_station) return `El observatorio no tiene una estación de río de referencia para ${esc(p.name)}.${rain}${tail}`;
   if (!ref) return `Esta actualización no trae el dato de la estación de río de referencia de ${esc(p.name)}.${rain}${tail}`;
   return `${now(ref)}${rain}${tail}`;
+}
+
+// D76 (auditoría C8): con dato al día, cuánto le falta al umbral siguiente de SENAMHI: «, al 80 % del umbral amarillo
+// (500 m³/s)». "" sin umbral siguiente (sin umbrales o sobre el rojo). Texto plano.
+function nextThresholdNote(s, data) {
+  if (!isLive(s, data) || !hasThresholds(s) || !s.next_threshold || typeof s.pct_next !== "number") return "";
+  const limit = (s.thresholds || {})[s.next_threshold];
+  if (limit === null || limit === undefined) return "";
+  return `, al ${num(pctOf(s.pct_next))}${NBSP}% del umbral ${TH_NAME[s.next_threshold]} (${val(limit, s.unit)})`;
 }
 
 // HTML a texto plano (el veredicto para WhatsApp).

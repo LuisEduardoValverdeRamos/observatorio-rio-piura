@@ -15,7 +15,7 @@ const TH = { "47E0415A": { yellow: 647, orange: 830, red: 1100 }, "47E0522C": { 
 const NAME = { "47E0415A": "Puente Ñácara", "47E0522C": "Tambogrande", "210503": "Puente Eguiguren" };
 // Tiempos de tránsito a la ciudad de pipeline/config/transit.yml, con su base (D57).
 const TRAMO = {
-  "47E0415A": [10, 36, "en 11 crecidas de 2026, el pico tardó de 14 a 37 horas; la subida puede empezar antes"],
+  "47E0415A": [10, 36, "en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas"],
   "47E0522C": [7, 18, "en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro"],
 };
 
@@ -147,7 +147,9 @@ test("aviso de lluvias: el color de su nivel (moderado amarillo, fuerte naranja,
   assert.match(html([aviso()]), /^<div class="notice rain-rojo">/);
   assert.match(html([aviso({ level: "Fuerte", code: 3 })]), /^<div class="notice rain-naranja">/);
   // Con varios, el color del de mayor nivel, que es el que nombra la línea.
-  assert.match(html([aviso({ level: "Fuerte", code: 3 }), aviso({ number: 2 })]), /^<div class="notice rain-rojo">.*nivel extremo\./);
+  // D76 (auditoría C4): con dos niveles, el de cada aviso; el color, el del más alto.
+  assert.match(html([aviso({ level: "Fuerte", code: 3 }), aviso({ number: 2 })]),
+    /^<div class="notice rain-rojo">.*<strong>Dos avisos de lluvias de SENAMHI\.<\/strong> Uno de nivel extremo, vigente hasta el 17 dic; otro de nivel fuerte, vigente hasta el 17 dic\./);
 });
 
 // ---------- Tarjetas (app.js) ----------

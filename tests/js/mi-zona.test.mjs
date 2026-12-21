@@ -36,7 +36,7 @@ const dia = (date, districts = {}, places = {}, pending = []) => ({
   date, warnings: [{ number: 486, title: "PRECIPITACIONES EN LA COSTA NORTE Y SIERRA", level: 4 }], districts, places, pending,
 });
 const nivel = (id, level, share = 1) => ({ [place(id).ubigeo]: { level, share } });
-// Chulucanas en nivel 4 en el 79 % del distrito hoy y mañana; Catacaos en 3 hoy y en 2 mañana; Narihualá, en su punto.
+// Chulucanas en nivel 4 en el 79 % del distrito (la mayor parte, D76) hoy y mañana; Catacaos en 3 hoy y en 2 mañana; Narihualá, en su punto.
 const AREAS = [
   dia("2026-11-28", { ...nivel("chulucanas", 4, 0.79), ...nivel("catacaos", 3) }, { narihuala: 3 }),
   dia("2026-11-29", { ...nivel("chulucanas", 4, 0.79), ...nivel("catacaos", 2) }, { narihuala: 2 }),
@@ -68,8 +68,8 @@ test("veredicto: la ciudad y el Bajo Piura usan el de Bajo Piura, con el aviso d
 test("veredicto: los demás, el estado de su estación y el aviso de su distrito, con la fracción", () => {
   const c = pagina();
   assert.equal(llamar(c, "placeVerdict(P, DATA)", "chulucanas", datos()),
-    "El río Piura en Puente Ñácara: <strong>normal</strong>, 200 m³/s, bajando. "
-    + "<strong>Rige un aviso de lluvias de nivel extremo en el 79 % del distrito hasta el 29 nov.</strong>");
+    "El río Piura en Puente Ñácara: <strong>normal</strong>, 200 m³/s, bajando, al 31 % del umbral amarillo (647 m³/s). "
+    + "<strong>Rige un aviso de lluvias de nivel extremo en la mayor parte del distrito hasta el 29 nov.</strong>");
   assert.equal(llamar(c, "placeVerdict(P, DATA)", "sullana", datos()),
     "El río Chira en Pte. Simón Rodríguez: <strong>rojo</strong>, 1 770 m³/s, bajando.");
   // Paita no tiene estación de río de referencia (places.json): lo dice, sin inventar una.
@@ -79,7 +79,7 @@ test("veredicto: los demás, el estado de su estación y el aviso de su distrito
 test("aviso de lluvias: hoy solo, hasta un día, o solo los días que vienen", () => {
   const c = pagina();
   assert.equal(clausula(c, "catacaos", datos()).sure, "hoy rige un aviso de lluvias de nivel fuerte");
-  assert.equal(clausula(c, "chulucanas", datos()).sure, "rige un aviso de lluvias de nivel extremo en el 79 % del distrito hasta el 29 nov");
+  assert.equal(clausula(c, "chulucanas", datos()).sure, "rige un aviso de lluvias de nivel extremo en la mayor parte del distrito hasta el 29 nov");
   const futuro = [dia("2026-11-29", nivel("sullana", 3)), dia("2026-11-30", nivel("sullana", 3))];
   assert.equal(clausula(c, "sullana", datos(futuro)).sure, "SENAMHI tiene un aviso de lluvias de nivel fuerte del 29 nov al 30 nov");
   assert.equal(clausula(c, "sullana", datos(futuro.slice(0, 1))).sure, "SENAMHI tiene un aviso de lluvias de nivel fuerte para el 29 nov");
@@ -107,7 +107,7 @@ test("aviso de lluvias: lo que no se sabe va aparte, nunca como «no hay aviso»
 test("nivel de un día en palabras: la fracción del distrito o el punto del centro poblado", () => {
   const c = pagina();
   const texto = (id, d) => sin(c.with({ P: place(id), D: d }, "rainDayText(P, D)"));
-  assert.equal(texto("chulucanas", { level: 4, share: 0.79, pending: [] }), "nivel 4 (extremo) en el 79 % del distrito");
+  assert.equal(texto("chulucanas", { level: 4, share: 0.79, pending: [] }), "nivel 4 (extremo) en la mayor parte del distrito");
   assert.equal(texto("catacaos", { level: 3, share: 1, pending: [] }), "nivel 3 (fuerte)");
   assert.equal(texto("narihuala", { level: 2, share: null, pending: [] }), "nivel 2 (moderado) en Narihualá");
   assert.equal(texto("catacaos", { level: 0, share: null, pending: [486] }), "falta el mapa del aviso N.° 486");
@@ -120,14 +120,17 @@ test("franja del aviso: hoy, mañana y pasado con el nivel escrito y cómo se ca
   const dias = html.match(/<li class="mz-day[^"]*">.*?<\/li>/g);
   assert.equal(dias.length, 3);
   assert.ok(dias[0].startsWith('<li class="mz-day l4"><span class="mz-dname">Hoy<small>28 nov</small></span>'), dias[0]);
-  assert.ok(dias[0].includes("Nivel 4 (extremo) en el 79 % del distrito"));
+  assert.ok(dias[0].includes("Nivel 4 (extremo) en la mayor parte del distrito"));
+  // D76 (C5): la parte del distrito es territorio, no probabilidad; la nota lo dice.
+  assert.ok(html.includes("no la probabilidad de que llueva"));
   assert.ok(dias[1].includes("Mañana<small>29 nov</small>") && dias[1].includes("mz-day l4"));
   assert.ok(dias[2].includes("Lun<small>30 nov</small>"), dias[2]);
   assert.ok(html.includes("El del distrito es el más alto que cubre al menos el 1 % de su área (cálculo del observatorio con el mapa de SENAMHI, aviso N.° 486)."));
   assert.ok(llamar(c, "warningStripHtml(P, DATA)", "narihuala", datos()).includes("El de Narihualá es el de su punto"));
-  // Sin el distrito en el aviso de hoy: «sin aviso», sin color, y el semáforo lo dice.
+  // Sin el distrito en el aviso de hoy: «sin aviso por ahora» (D76, C6: no «no lloverá»), sin color, y el semáforo lo dice.
   const fuera = datos([dia("2026-11-28", nivel("catacaos", 3))]);
-  assert.ok(llamar(c, "warningStripHtml(P, DATA)", "sullana", fuera).includes('<li class="mz-day"><span class="mz-dname">Hoy<small>28 nov</small></span><span class="mz-dlvl">Sin aviso</span></li>'));
+  assert.ok(llamar(c, "warningStripHtml(P, DATA)", "sullana", fuera).includes('<li class="mz-day"><span class="mz-dname">Hoy<small>28 nov</small></span><span class="mz-dlvl">Sin aviso por ahora</span></li>'));
+  assert.match(llamar(c, "rainChip(placeRainToday(P, DATA))", "sullana", fuera), /SIN AVISO POR AHORA/);
   assert.equal(llamar(c, "rainRowText(P, DATA)", "sullana", fuera), "Hoy no hay aviso de lluvias de SENAMHI para Sullana.");
 });
 
@@ -136,10 +139,10 @@ test("texto para compartir: veredicto, estación, aguas arriba, aviso y enlace a
   const t = crudo(c, "placeShareText(P, DATA)", "chulucanas", datos());
   assert.deepEqual(t.split("\n"), [
     "*🌊 Chulucanas* · 28 nov, 16:36",
-    "*El río Piura en Puente Ñácara: normal, 200 m³/s, bajando. Rige un aviso de lluvias de nivel extremo en el 79 % del distrito hasta el 29 nov.*",
+    "*El río Piura en Puente Ñácara: normal, 200 m³/s, bajando, al 31 % del umbral amarillo (647 m³/s). Rige un aviso de lluvias de nivel extremo en la mayor parte del distrito hasta el 29 nov.*",
     "• Puente Ñácara: 200 m³/s — NORMAL, bajando. La estación está en Chulucanas.",
     "• Aguas arriba: San Pedro 7 m³/s (normal); Hacienda Barrios 10 m³/s (normal); Salitral 1,30 m (normal)",
-    "• Aviso de lluvias de SENAMHI para Chulucanas: hoy, nivel 4 (extremo) en el 79 % del distrito; 29 nov, nivel 4 (extremo) en el 79 % del distrito",
+    "• Aviso de lluvias de SENAMHI para Chulucanas: hoy, nivel 4 (extremo) en la mayor parte del distrito; 29 nov, nivel 4 (extremo) en la mayor parte del distrito",
     "",
     "☎️ 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU",
     "Datos de SENAMHI, provisionales. No es una fuente de alerta oficial.",
@@ -230,9 +233,10 @@ test("lluvia de ayer: las estaciones convencionales llegan con el nombre pegado 
 test("veredicto de la ciudad: si el río en la ciudad está en color, va primero", () => {
   const c = pagina();
   const data = datos();
-  Object.assign(data.stations.find((s) => s.code === "210503"), { status: "amarillo", value: 1000 });
+  // Con el umbral siguiente que calcularía el pipeline para 1 000 m³/s (naranja desde 1 290).
+  Object.assign(data.stations.find((s) => s.code === "210503"), { status: "amarillo", value: 1000, next_threshold: "orange", pct_next: 77.5 });
   const v = llamar(c, "placeVerdict(P, DATA)", "piura", data);
-  assert.ok(v.startsWith("El río Piura en Puente Eguiguren: <strong>amarillo</strong>, 1 000 m³/s, estable. Hacia el Bajo Piura:"), v);
+  assert.ok(v.startsWith("El río Piura en Puente Eguiguren: <strong>amarillo</strong>, 1 000 m³/s, estable, al 78 % del umbral naranja (1 290 m³/s). Hacia el Bajo Piura:"), v);
   // Con el río normal, no se agrega.
   assert.ok(llamar(c, "placeVerdict(P, DATA)", "piura", datos()).startsWith("Hacia el Bajo Piura:"));
 });
@@ -249,12 +253,12 @@ test("centro poblado fuera del aviso: dice que el aviso cubre parte de su distri
   const areas = [dia("2026-11-28", nivel("catacaos", 4, 0.6), {})];
   const cl = clausula(c, "pedregal-grande", datos(areas));
   assert.equal(cl.sure, "");
-  assert.equal(cl.doubt, "El aviso no incluye el punto de Pedregal Grande, pero sí el 60 % del distrito de Catacaos, con nivel 4 (extremo).");
+  assert.equal(cl.doubt, "El aviso no incluye el punto de Pedregal Grande, pero sí la mayor parte del distrito de Catacaos, con nivel 4 (extremo).");
   assert.deepEqual(JSON.parse(c.with({ P: place("pedregal-grande"), DATA: datos(areas) }, "JSON.stringify(placeRainToday(P, DATA))")), { kind: "district", level: 4, share: 0.6 });
   assert.equal(llamar(c, "rainRowText(P, DATA)", "pedregal-grande", datos(areas)), cl.doubt);
   assert.ok(llamar(c, "warningStripHtml(P, DATA)", "pedregal-grande", datos(areas)).includes("Nivel 4 (extremo) en parte de su distrito, no en su punto"));
   assert.ok(llamar(c, "placeShareText(P, DATA)", "pedregal-grande", datos(areas))
-    .includes("• Aviso de lluvias de SENAMHI para Pedregal Grande: hoy, el aviso no incluye el punto de Pedregal Grande, pero sí el 60 % del distrito de Catacaos"));
+    .includes("• Aviso de lluvias de SENAMHI para Pedregal Grande: hoy, el aviso no incluye el punto de Pedregal Grande, pero sí la mayor parte del distrito de Catacaos"));
 });
 
 test("si la consulta por punto da el aviso en el distrito y el mapa no, no dice «no incluye»", () => {
@@ -306,7 +310,7 @@ test("mapa de distritos del tablero: sin color no es «sin aviso» si falta un m
   const ficha = (dist) => JSON.parse(sin(c.with({ D: dist, DATA: datos() }, "JSON.stringify(districtToday(DATA, D, { properties: { ubigeo: '200101', name: 'PIURA' } }))")));
   assert.deepEqual(ficha({ levels: {}, unknown: [486], computed: true }), { kind: "unknown", level: 0, text: "No se sabe si el aviso N.° 486 lo incluye (falta su mapa por distrito)." });
   assert.deepEqual(ficha({ levels: {}, unknown: [], computed: true }), { kind: "none", level: 0, text: "El aviso de lluvias de SENAMHI no lo incluye." });
-  assert.deepEqual(ficha({ levels: { 200101: { level: 4, share: 0.79 } }, unknown: [], computed: true }), { kind: "level", level: 4, text: "Nivel 4 (extremo) en el 79 % del distrito." });
+  assert.deepEqual(ficha({ levels: { 200101: { level: 4, share: 0.79 } }, unknown: [], computed: true }), { kind: "level", level: 4, text: "Nivel 4 (extremo) en la mayor parte del distrito." });
 });
 
 // ---------- Tablero y ficha (D64) ----------
@@ -352,8 +356,8 @@ test("semáforo: el río con su relación con el lugar, el aviso de lluvias y la
   const c = pagina();
   const html = sin(c.with({ P: place("chulucanas"), DATA: datos() }, "semaphoreHtml(P, DATA, byCode(DATA))"));
   assert.equal(html.match(/<div class="mz-srow">/g).length, 3);
-  assert.ok(html.includes('<p class="mz-stitle">El río Piura · Puente Ñácara</p><p class="mz-stext">200 m³/s, bajando. La estación está en Chulucanas.</p>'), html);
-  assert.ok(html.includes('<p class="mz-stitle">Aviso de lluvias</p><p class="mz-stext">Rige un aviso de lluvias de nivel extremo en el 79 % del distrito hasta el 29 nov. <a href="avisos.html">Ver avisos</a></p>'), html);
+  assert.ok(html.includes('<p class="mz-stitle">El río Piura · Puente Ñácara</p><p class="mz-stext">200 m³/s, bajando, al 31 % del umbral amarillo (647 m³/s). La estación está en Chulucanas.</p>'), html);
+  assert.ok(html.includes('<p class="mz-stitle">Aviso de lluvias</p><p class="mz-stext">Rige un aviso de lluvias de nivel extremo en la mayor parte del distrito hasta el 29 nov. <a href="avisos.html">Ver avisos</a></p>'), html);
   assert.ok(html.includes("No pudimos consultar el aviso de quebradas"), html);
   // Paita: sin estación de referencia.
   assert.ok(sin(c.with({ P: place("paita"), DATA: datos() }, "semaphoreHtml(P, DATA, byCode(DATA))")).includes("El observatorio no tiene una estación de río de referencia para Paita."));
@@ -447,7 +451,7 @@ test("un aviso sin mapa por distrito: la franja dice «no se sabe» o que el niv
   assert.ok(paita.includes("No se sabe: falta el mapa del aviso N.° 490"), paita);
   // Chulucanas tiene nivel 4 hoy y mañana por el 486: el 490 puede subirlo... o no, pero se dice.
   const chu = llamar(c, "warningStripHtml(P, DATA)", "chulucanas", con490());
-  assert.ok(chu.includes("Nivel 4 (extremo) en el 79 % del distrito; falta el mapa del aviso N.° 490: puede ser mayor"), chu);
+  assert.ok(chu.includes("Nivel 4 (extremo) en la mayor parte del distrito; falta el mapa del aviso N.° 490: puede ser mayor"), chu);
   // El veredicto, el semáforo y WhatsApp lo dicen una vez.
   assert.equal(clausula(c, "chulucanas", con490()).doubt, "Falta el mapa por distrito del aviso de lluvias N.° 490: el nivel puede ser mayor.");
   assert.ok(llamar(c, "rainRowText(P, DATA)", "chulucanas", con490()).endsWith("Falta el mapa por distrito del aviso de lluvias N.° 490: el nivel puede ser mayor."));
@@ -472,7 +476,7 @@ test("mapa del tablero: un distrito sin color es «no se sabe» si falta un mapa
   // Con nivel y otro aviso de hoy sin mapa.
   const nivel4 = JSON.parse(sin(c.with({ DATA: con490(), F: { properties: { name: "CHULUCANAS", ubigeo: place("chulucanas").ubigeo } } },
     "JSON.stringify(districtToday(DATA, districtLevels(DATA), F))")));
-  assert.equal(nivel4.text, "Nivel 4 (extremo) en el 79 % del distrito. Falta el mapa por distrito del aviso de lluvias N.° 490: el nivel puede ser mayor.");
+  assert.equal(nivel4.text, "Nivel 4 (extremo) en la mayor parte del distrito. Falta el mapa por distrito del aviso de lluvias N.° 490: el nivel puede ser mayor.");
 });
 
 test("Enter abre el lugar más parecido a lo escrito, no el primero de la lista", () => {

@@ -19,7 +19,7 @@ const ESPERADO = {
   "13:10 del mismo día": {
     fases: ["vigente", "proximo"], rige: 522,
     lluvia: "<strong>Lluvia: dos avisos, uno de nivel extremo vigente hasta el 20 dic y otro de nivel fuerte del 21 dic al 23 dic.</strong>",
-    nota: /nivel extremo\.<\/strong> Dos avisos: uno vigente hasta el 20 dic y otro del 21 dic al 23 dic\./,
+    nota: /<strong>Dos avisos de lluvias de SENAMHI\.<\/strong> Uno de nivel extremo, vigente hasta el 20 dic; otro de nivel fuerte, del 21 dic al 23 dic\./,
     tarjetas: ["Vigente hasta el 20 dic", "<strong>Próximo</strong> · del 21 dic al 23 dic"],
   },
   "00:30 del día siguiente": {

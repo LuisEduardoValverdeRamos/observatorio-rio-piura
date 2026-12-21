@@ -374,14 +374,26 @@ function qcMatches(query, items) {
   return [...byKind(starts), ...byKind(inside)].slice(0, 8);
 }
 
+// D76 (auditoría C10): con centros poblados en la lista, la última opción es ««pedregal» no figura en el aviso»: un
+// homónimo de otro distrito no es el lugar de quien busca. Al elegirla, qcNotListed lo explica.
+function qcOptions(query, items) {
+  const found = qcMatches(query, items);
+  return found.some((o) => o.kind === "c")
+    ? [...found, { kind: "n", ubigeo: "", code: null, name: `«${query.trim()}» no figura en el aviso`, note: "su centro poblado no está en esta lista" }]
+    : found;
+}
+
+const QC_NOT_LISTED = "Si su centro poblado no está en la lista, SENAMHI no lo señala en este aviso (los de la lista con el mismo nombre son de otros distritos). Escriba su distrito para ver qué zonas marca allí.";
+
 function setupQcFind() {
   const input = $("qc-q"), list = $("qc-opts");
   const items = () => (qc.geo && state.data ? qcItems(qcContext(state.data, qc.geo, qc.doc)) : []);
+  const notListed = () => { input.value = ""; $("qc-where").textContent = QC_NOT_LISTED; input.focus(); };
   const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); qc.open = -1; };
   const show = () => {
-    const found = qcMatches(input.value, items());
-    list.innerHTML = found.map((o, i) => `<li role="option" id="qc-o-${i}" data-ubigeo="${esc(o.ubigeo)}"${o.code ? ` data-code="${esc(o.code)}"` : ""} aria-selected="${i === qc.open}">${esc(o.name)} <small>${esc(o.note)}</small></li>`).join("")
-      || `<li class="qc-empty" role="presentation">No hay un distrito ni un centro poblado del aviso con ese nombre.</li>`;
+    const found = qcOptions(input.value, items());
+    list.innerHTML = found.map((o, i) => `<li role="option" id="qc-o-${i}" data-ubigeo="${esc(o.ubigeo)}"${o.code ? ` data-code="${esc(o.code)}"` : ""}${o.kind === "n" ? ' data-none="1" class="qc-none"' : ""} aria-selected="${i === qc.open}">${esc(o.name)} <small>${esc(o.note)}</small></li>`).join("")
+      || `<li class="qc-empty" role="presentation">No hay un distrito ni un centro poblado del aviso con ese nombre. Si su centro poblado no figura, SENAMHI no lo señala en este aviso: escriba su distrito.</li>`;
     list.hidden = !input.value.trim();
     input.setAttribute("aria-expanded", String(!list.hidden));
     if (found[qc.open]) input.setAttribute("aria-activedescendant", `qc-o-${qc.open}`);
@@ -389,7 +401,7 @@ function setupQcFind() {
   };
   input.addEventListener("input", () => { qc.open = -1; show(); });
   input.addEventListener("keydown", (ev) => {
-    const found = qcMatches(input.value, items());
+    const found = qcOptions(input.value, items());
     if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
       ev.preventDefault();
       if (!found.length) return;
@@ -397,7 +409,7 @@ function setupQcFind() {
       show();
     } else if (ev.key === "Enter") {
       const pick = found[Math.max(0, qc.open)];
-      if (pick) { ev.preventDefault(); close(); qcSelect(pick.ubigeo, pick.code, true); }
+      if (pick) { ev.preventDefault(); close(); if (pick.kind === "n") notListed(); else qcSelect(pick.ubigeo, pick.code, true); }
     } else if (ev.key === "Escape") {
       close();
     }
@@ -407,7 +419,8 @@ function setupQcFind() {
     if (!li) return;
     ev.preventDefault();
     close();
-    qcSelect(li.dataset.ubigeo, li.dataset.code || null, true);
+    if (li.dataset.none) notListed();
+    else qcSelect(li.dataset.ubigeo, li.dataset.code || null, true);
   });
   input.addEventListener("blur", () => setTimeout(close, 100));
 }

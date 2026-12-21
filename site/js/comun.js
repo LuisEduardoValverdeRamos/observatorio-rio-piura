@@ -970,17 +970,16 @@ function renderHeader(data, fromCache) {
 
   renderStaleStations(data);
   if (!$("stale")) return;
-  const stale = data.stations.filter((s) => s.key && isStale(s.time_local, data));
+  // Sin #stale-st (Fuentes y actualización), las estaciones van aquí, con el criterio de staleStations (D76, C3).
+  const stale = staleStations(data);
   const senamhi = `<a href="${safeUrl((data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>`;
   let msg = "";
   if (isStale(gen, data)) {
     msg = `Datos desactualizados: la última actualización fue ${ago(gen)}. Consulte el ${senamhi}.`;
   } else if ($("stale").dataset.scope === "update" || $("stale-st")) {
     // Gráficos por río (D72): las estaciones sin dato reciente van en su propia línea, bajo el veredicto. Lluvia y
-    // Quebradas (D76): el caudal no es su tema; el recuadro sale solo con la actualización vieja.
-  } else if (stale.length && $("stale").dataset.compact === "rios") {
-    // En Quebradas (D65) el caudal es contexto: una sola línea, con el detalle en Fuentes y actualización.
-    msg = `Ríos: ${stale.length === 1 ? "1 estación" : `${stale.length} estaciones`} sin dato reciente de SENAMHI. <a href="estado.html">Ver fuentes y actualización</a>`;
+    // Quebradas (D76): el caudal no es su tema; el recuadro sale solo con la actualización vieja. Las páginas con
+    // #stale-st dicen las estaciones abajo, debajo del veredicto (renderStaleStations).
   } else if (stale.length) {
     msg = `Sin dato reciente de ${listJoin(stale.map((s) => `${esc(s.name)} (${s.time_local ? `último dato ${ago(s.time_local)}` : "sin dato en 72 horas"})`))}.`;
   }
@@ -992,16 +991,17 @@ function renderHeader(data, fromCache) {
   }
 }
 
-// D76 (auditoría C): el aviso de estaciones sin dato va debajo del veredicto (#stale-st) y solo con las estaciones que
-// importan en esa página: las de data-stations (códigos separados por espacios: Bajo Piura, las de aguas arriba y la
-// ciudad; Mi zona, la del lugar y las de aguas arriba, mzStaleScope) o, sin esa lista, las principales (key). Arriba
-// (#stale) queda solo «Datos desactualizados». Con la actualización vieja, este aviso no sale: ya lo dice el de arriba.
+// D76 (auditoría C2 y C3): el aviso de estaciones sin dato va debajo del veredicto (#stale-st) y solo con las estaciones
+// que importan en esa página: las de data-stations (códigos separados por espacios: Bajo Piura, las de aguas arriba y
+// la ciudad; Mi zona, la del lugar y las de aguas arriba, mzStaleScope) o, sin esa lista (portada y Avisos), las de
+// staleStations, las mismas que cuentan el titular, el resumen de estaciones y Gráficos por río. Arriba (#stale) queda
+// solo «Datos desactualizados». Con la actualización vieja, este aviso no sale: ya lo dice el de arriba.
 function renderStaleStations(data) {
   const box = $("stale-st");
   if (!box) return;
   const codes = (box.dataset.stations || "").split(/\s+/).filter(Boolean);
-  // Sin dato reciente es lo que no está al día (isLive), el mismo criterio de staleStations.
-  const list = data.stations.filter((s) => (codes.length ? codes.includes(s.code) : s.key) && !isLive(s, data));
+  // Sin dato reciente es lo que no está al día (isLive), el criterio de staleStations.
+  const list = codes.length ? data.stations.filter((s) => codes.includes(s.code) && !isLive(s, data)) : staleStations(data);
   const msg = isStale(data.generated_at_utc, data) || !list.length ? ""
     : `Sin dato reciente de ${listJoin(list.map((s) => `${esc(s.name)} (${s.time_local ? `último dato ${ago(s.time_local)}` : "sin dato en 72 horas"})`))}.`;
   box.hidden = !msg;
@@ -1045,14 +1045,19 @@ function rainNoticeHtml(data) {
   const count = { 2: "Dos", 3: "Tres", 4: "Cuatro" }[rain.length] || rain.length;
   const parts = rain.map((w, i) => `${i ? "otro" : "uno"} ${span(w)}`);
   const sameEnd = rain.every((w) => warningPhase(w) === "vigente" && senamhiDate(w.end) === senamhiDate(rain[0].end));
+  // D76 (auditoría C4): con avisos de distinto nivel, el nivel de cada uno; el encabezado no lleva un nivel solo.
+  const sameLevel = rain.every((w) => warningLevel(w.level) === warningLevel(rain[0].level));
   const text = rain.length === 1
     ? `${span(rain[0]).charAt(0).toUpperCase()}${span(rain[0]).slice(1)}.`
-    : sameEnd ? `${count} avisos vigentes hasta el ${senamhiDate(rain[0].end)}.`
-      : `${count} avisos: ${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}.`;
+    : !sameLevel ? `${capitalize(rain.map((w, i) => `${i ? "otro" : "uno"} de nivel ${warningLevel(w.level)}, ${span(w)}`).join("; "))}.`
+      : sameEnd ? `${count} avisos vigentes hasta el ${senamhiDate(rain[0].end)}.`
+        : `${count} avisos: ${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}.`;
   const points = warningPoints(rain);
   const held = heldText(data, "weather");
   const tone = rainTone(rain[0]);
-  return `<div class="notice${tone ? ` rain-${tone}` : ""}">${icon("cloud-rain")}<p><strong>Aviso de lluvias de SENAMHI, nivel ${warningLevel(rain[0].level)}.</strong> ${text}${points ? ` Incluye ${esc(points)}.` : ""}${held ? ` ${held}` : ""} <a href="avisos.html">Ver avisos</a></p></div>`;
+  const head = sameLevel ? `Aviso de lluvias de SENAMHI, nivel ${warningLevel(rain[0].level)}.` : `${count} avisos de lluvias de SENAMHI.`;
+  return `<div class="notice${tone ? ` rain-${tone}` : ""}">${icon("cloud-rain")}<p><strong>${head}</strong> ${text}${points ? ` Incluye ${esc(points)}.` : ""}${held ? ` ${held}` : ""} `
+    + `El nivel cambia de un distrito a otro: <a href="lluvia.html">ver Lluvia</a>. <a href="avisos.html">Ver avisos</a></p></div>`;
 }
 
 // «jueves, 17 de diciembre de 2026 a las 23:59 horas» → «2026-12-17»; null si no se entiende.
@@ -1373,11 +1378,23 @@ function rainLevelText(level) {
   return `nivel ${level}${RAIN_LEVEL[level] ? ` (${RAIN_LEVEL[level]})` : ""}`;
 }
 
-// « en el 79 % del distrito» si el nivel no cubre todo el distrito (share, de rain_warning_areas); "" si lo cubre
+// « en la mayor parte del distrito» si el nivel no cubre todo el distrito (share, de rain_warning_areas); "" si lo cubre
 // entero o si no hay fracción (un centro poblado: el nivel es el de su punto).
 function rainShareText(r) {
-  return typeof r.share === "number" && r.share < 1 ? ` en el ${num(Math.round(r.share * 100))}${NBSP}% del distrito` : "";
+  return typeof r.share === "number" && r.share < 1 ? ` en ${districtShareWords(r.share)}` : "";
 }
+
+// D76 (auditoría C5): cuánto del distrito cubre el nivel, en palabras y no en porcentaje («nivel 4 en el 51 % del
+// distrito» se leía como probabilidad de lluvia). Es territorio: la parte del área del distrito que cubre el aviso.
+// RAIN_SHARE_NOTE lo aclara donde se explica el nivel.
+function districtShareWords(share) {
+  if (share >= 0.9) return "casi todo el distrito";
+  if (share >= 0.6) return "la mayor parte del distrito";
+  if (share >= 0.45) return "la mitad del distrito";
+  if (share >= 0.2) return "menos de la mitad del distrito";
+  return "una parte pequeña del distrito";
+}
+const RAIN_SHARE_NOTE = "«La mitad del distrito» y las demás partes son territorio: cuánto de su área cubre el aviso, no la probabilidad de que llueva.";
 
 // Avisos que reemplaza una actualización: «… (ACTUALIZACIÓN DEL AVISO 515)» → [515] (como updated_numbers en
 // pipeline/transform/rain_districts.py).
