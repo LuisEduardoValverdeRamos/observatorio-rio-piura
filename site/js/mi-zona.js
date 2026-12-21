@@ -34,7 +34,7 @@ const RAVINE_FAILED = { label: "SIN CONSULTA", cls: "s-x", icon: "circle-dashed"
 const RAVINE_LAPSED = { label: "AVISO VENCIDO", cls: "s-x", icon: "history" };
 const WEEKDAY = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 // geo: los distritos; days: data/rain_days.json (null mientras no llega, false si falló).
-const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false, ravines: null };
+const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false, ravines: null, ravinesAsked: false };
 // Filtro del tablero: provincia ("" = todas) y lo escrito.
 const board = { prov: "", text: "" };
 
@@ -357,7 +357,7 @@ function drawBoard(data) {
   const what = [board.prov ? ` de la provincia de ${board.prov}` : "", board.text.trim() ? ` con «${board.text.trim()}»` : ""].join("");
   const count = places.length
     ? `${places.length === total ? `Los ${total} lugares` : `${places.length} de ${total} lugares`}${what}. Primero, los de aviso de lluvias más alto hoy.`
-    : `Ningún lugar${what}. Pruebe con el nombre de su distrito.`;
+    : `Ningún lugar${what}. Pruebe con el nombre de su distrito. Mi zona tiene ${coverageText()}; los demás distritos están en Lluvia y en Quebradas.`;
   const list = places.map((p) => boardRowHtml(p, data, by)).join("");
   // Se reescribe solo si cambió: el redibujo de cada 10 minutos no debe sacar el foco de una fila ni repetir el aviso
   // para lectores de pantalla.
@@ -871,8 +871,10 @@ async function mzLoadGeo() {
   mzDraw(false);
 }
 
-// Los centros poblados del aviso de quebradas (D75), una sola vez: la tarjeta de quebradas y el mensaje los nombran.
+// Los centros poblados del aviso de quebradas (D75), una sola vez y solo al abrir una ficha: la tarjeta de quebradas y el
+// mensaje los nombran; el tablero no los usa (D77, auditoría D7).
 async function mzLoadRavines() {
+  mz.ravinesAsked = true;
   try {
     const res = await fetch(RAVINE_PLACES_URL, { cache: "no-cache" });
     if (!res.ok) throw new Error("HTTP " + res.status);
@@ -905,6 +907,17 @@ function drawRiverChart(p, data) {
   $("mz-rio").innerHTML = riverChartHtml(p, data, byCode(data), $("mz-rio").clientWidth);
 }
 
+// D77 (auditoría, menores): cuántos lugares tiene Mi zona y adónde ir con los demás distritos. «38 lugares de Piura: 32
+// distritos y 6 centros poblados».
+function coverageText() {
+  const places = MZ.places || [];
+  const towns = places.filter((p) => p.kind !== "distrito").length;
+  const parts = [[places.length - towns, "distrito", "distritos"], [towns, "centro poblado", "centros poblados"]]
+    .filter(([n]) => n).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
+  return `${places.length} lugares de Piura: ${listJoin(parts)}`;
+}
+const MZ_OTHERS = "Los demás distritos están en <a href=\"lluvia.html\">Lluvia</a> (el aviso de lluvias y la lluvia de ayer) y en <a href=\"quebradas.html\">Quebradas</a>.";
+
 // Sin lugar o con un id que no existe: el tablero y un mensaje.
 function drawFind(id) {
   document.title = "Mi zona · Observatorio Río Piura";
@@ -912,9 +925,9 @@ function drawFind(id) {
   $("mz-name").textContent = "Mi zona";
   for (const el of ["mz-sub", "mz-verdict", "mz-actions", "mz-body"]) $(el).hidden = true;
   $("mz-find").hidden = false;
-  $("mz-find-msg").textContent = id
-    ? `No encontramos «${id}» entre los lugares del observatorio. Elija su distrito o centro poblado en el mapa o en la lista.`
-    : "Cómo están el río, la lluvia y las quebradas en su distrito o centro poblado. Elíjalo en el mapa (los distritos con punto) o en la lista; arriba puede filtrar por nombre o por provincia.";
+  $("mz-find-msg").innerHTML = id
+    ? `No encontramos «${esc(id)}» entre los ${esc(coverageText())}. Elija su distrito o centro poblado en el mapa o en la lista. ${MZ_OTHERS}`
+    : `Cómo están el río, la lluvia y las quebradas en ${esc(coverageText())}. Elija el suyo en el mapa (los distritos con punto) o en la lista; arriba puede filtrar por nombre o por provincia. ${MZ_OTHERS}`;
   drawBoard(state.data);
 }
 
@@ -945,6 +958,7 @@ function mzDraw(focus) {
     $("mz-body").hidden = false;
     $("mz-paso").innerHTML = historyHtml(p);
     if (!mz.daysAsked) mzLoadDays();
+    if (!mz.ravinesAsked) mzLoadRavines();
     $("mz-7d").innerHTML = weekHtml(p, mz.days, state.data);
     const data = state.data;
     if (data) {
@@ -1029,7 +1043,6 @@ addEventListener("resize", () => {
 document.querySelectorAll("[data-updated]").forEach((el) => { el.textContent = "Cargando datos…"; });
 mzDraw(false);
 mzLoadGeo();
-mzLoadRavines();
 // En la computadora, la columna más corta (qué pasó aquí o el mapa con el mensaje) acompaña el desplazamiento.
 stickShorter($("mz-cards"), $("mz-side"));
 addEventListener("hashchange", () => mzDraw(true));

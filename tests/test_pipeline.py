@@ -171,9 +171,11 @@ def test_menu_has_two_groups_and_the_footer_keeps_the_rest(tmp_path):
     page = (out / "glosario.html").read_text(encoding="utf-8")
     menu = re.search(r'<nav class="service-nav".*?</nav>', page, re.S).group(0)
     # «Ahora» en el orden de D66 (Mapa, Lluvia, Quebradas, Mi zona, Bajo Piura…) y «Para entender»; «Qué hacer» y «Mi
-    # zona» son también botones de la barra; Glosario y Estado van en el pie.
+    # zona» son también botones de la barra; Glosario y Fuentes y actualización van en «Para entender» (D77, auditoría C11)
+    # y también en el pie. En el glosario, su entrada del menú es la página actual.
     hrefs = re.findall(r'<a href="([^"]+)"', menu)
-    assert hrefs == ["./", "lluvia.html", "quebradas.html", "mi-zona.html", "bajo-piura.html", "avisos.html", "rios.html", "rio.html", "impactos.html", "acerca.html"]
+    assert hrefs == ["./", "lluvia.html", "quebradas.html", "mi-zona.html", "bajo-piura.html", "avisos.html", "rios.html", "rio.html", "impactos.html", "glosario.html", "estado.html", "acerca.html"]
+    assert '<li><a href="glosario.html" aria-current="page">Glosario</a></li>' in menu
     assert re.search(r'<a class="btn mz-go" href="mi-zona.html">.*?Mi zona</span></a>', page)
     assert 'aria-labelledby="menu-ahora"' in menu and 'aria-labelledby="menu-entender"' in menu and "data-theme-toggle" in menu
     foot = re.search(r"<footer>.*?</footer>", page, re.S).group(0)

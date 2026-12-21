@@ -338,10 +338,17 @@ function pageData() {
 function selectDistrict(ubigeo, user) {
   lv.ubigeo = ubigeo;
   if (user) history.replaceState(null, "", `#distrito=${ubigeo}`);
-  drawPage();
+  drawPage(true);
 }
 
-function drawPage() {
+// El buscador muestra el distrito elegido, pero el redibujo de cada actualización no borra lo que la persona está
+// escribiendo (D77, auditoría: menores). picked: se acaba de elegir un distrito.
+function syncQuery(d, picked) {
+  const input = $("lv-q");
+  if (d && (picked || document.activeElement !== input)) input.value = d.name;
+}
+
+function drawPage(picked = false) {
   const data = state.data;
   if (!data) return;
   if (!lv.geo) {
@@ -351,7 +358,7 @@ function drawPage() {
   const p = pageData();
   const d = p.districts.find((x) => x.ubigeo === lv.ubigeo) || null;
   $("lv-lead").textContent = leadText(data, p.districts, p.byDistrict);
-  if (d) $("lv-q").value = d.name;
+  syncQuery(d, picked);
   $("lv-where").textContent = d ? `Distrito, provincia de ${d.province}` : "Escriba el nombre de su distrito para ver qué espera SENAMHI y cuánto llovió.";
   $("lv-place").innerHTML = d ? mineHtml(d, data, p.stations, p.byDistrict, p.places) : "";
   $("lv-place").hidden = !d;
@@ -405,6 +412,7 @@ if (typeof document !== "undefined" && $("lv-body")) {
   startData({
     render: (data, fromCache) => { renderHeader(data, fromCache); drawPage(); },
     failed: () => { $("lv-lead").textContent = "No se pudieron cargar los datos. Revise su conexión y vuelva a intentar."; },
-    tick: drawPage,
+    // tick(data): sin argumento, para que drawPage no tome los datos por «se acaba de elegir un distrito».
+    tick: () => drawPage(),
   });
 }

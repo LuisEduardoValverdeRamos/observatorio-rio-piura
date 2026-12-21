@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import yaml
@@ -247,6 +247,37 @@ def test_avisos_de_rios_en_el_bloque_de_cada_rio_y_sin_el_tumbes():
     # Sin avisos para el río, no hay línea ni nota.
     only_chira = render_bulletin(_today(hydro_warnings=warnings[1:2], hydro_warnings_unconfirmed=True, hydro_warnings_confirmed_utc="2026-12-13T15:20:08Z"))
     assert "no trajo avisos de ríos" not in "\n".join(_block(only_chira, "🟢 *Río Piura"))
+
+
+def _hydro_failing(hours: float) -> list[dict]:
+    """Las fuentes del 13-dic con la consulta de avisos de ríos sin responder a las 11:20; la última que respondió, `hours`
+    antes."""
+    data = json.loads(TODAY.read_text(encoding="utf-8"))
+    generated = datetime.fromisoformat(data["generated_at_utc"].replace("Z", "+00:00"))
+    for src in data["sources"]:
+        if src["source"] == "senamhi_wfs_avisos":
+            src.update(ok=False, last_attempt_utc=data["generated_at_utc"], last_success_utc=(generated - timedelta(hours=hours)).isoformat())
+    return data["sources"]
+
+
+def test_avisos_de_rios_sin_respuesta_6_horas_se_dicen_como_los_de_la_ultima_consulta():
+    """D77 (auditoría B4): con la consulta de avisos de ríos sin responder 6 horas o más, la lista que se conserva se dice
+    como la de la última consulta que respondió, como en el sitio (heldWhy en comun.js). Antes de las 6 horas, igual que
+    hasta ahora."""
+    red = {"value": 1400.0, "status": "rojo", "next_threshold": None, "pct_next": None}
+    warnings = [_warning(1901, "PTE. SIMÓN RODRÍGUEZ", "CHIRA", "naranja")]
+    fresh = render_bulletin(_today({"47E0B1DE": red}, hydro_warnings=warnings, sources=_hydro_failing(5.9)))
+    assert "el aviso vigente de SENAMHI para esta estación es naranja (N.° 1901" in fresh and "no respondió" not in fresh
+    old = render_bulletin(_today({"47E0B1DE": red}, hydro_warnings=warnings, sources=_hydro_failing(7)))
+    assert ("• Pasó el umbral rojo de SENAMHI; en la consulta de las 04:20, el aviso vigente de SENAMHI para esta estación era "
+            "naranja (N.° 1901, emitido el 13 dic a las 09:00). SENAMHI no respondió a la consulta de avisos de ríos de las 11:20\n") in old
+    # Con el aviso del mismo nivel que el estado, la nota va al final del bloque del río, como la de la lista sin confirmar.
+    named = render_bulletin(_today(hydro_warnings=warnings, sources=_hydro_failing(7)))
+    assert _block(named, "🟢 *Río Chira")[-1] == ("• SENAMHI no respondió a la consulta de avisos de ríos de las 11:20; se repiten los "
+                                                  "de la consulta de las 04:20 hasta confirmarlo")
+    none = render_bulletin(_today({"47E0B1DE": red}, sources=_hydro_failing(30)))
+    assert ("• Pasó el umbral rojo de SENAMHI. SENAMHI no respondió a la consulta de avisos de ríos de las 11:20; en la del 12 dic "
+            "a las 05:20, SENAMHI no tenía un aviso vigente para esta estación") in none
 
 
 def test_avisos_de_nivel_menor_y_sin_aviso_sobre_un_umbral():

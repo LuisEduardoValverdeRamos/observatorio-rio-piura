@@ -21,8 +21,9 @@
       <div class="view" id="view-summary">
         <div class="banner" id="stale" role="alert" hidden></div>
         <div class="view-head headline">
-          <!-- Titular: lo arma principal.js con los datos (headline); este texto queda sin JavaScript y mientras cargan. -->
-          <h1 id="contenido" tabindex="-1">Ríos Piura y Chira ahora</h1>
+          <!-- Titular: build_site.py escribe el de la última corrida (verdict_heading, D77) y principal.js lo reemplaza
+               con los datos (headline). Sin latest.json al construir, queda este texto. -->
+          <h1 id="contenido" tabindex="-1"><!--VERDICT-->Ríos Piura y Chira ahora</h1>
           <div class="hl-share">
             <div class="share-btns">
               <a class="btn wa" data-share="wa" href="data/boletin.txt" rel="noopener"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span><span class="wa-long">Enviar por </span>WhatsApp</span></a>
