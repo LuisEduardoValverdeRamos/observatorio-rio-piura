@@ -55,14 +55,16 @@ function qcByDistrict(zones) {
 }
 
 // Lo que necesita cada parte de la página: estado del aviso (st, rw), el archivo de D75 si es del aviso vigente (file)
-// y si pasó la comprobación (doc, con centros poblados), las zonas y los distritos.
+// y si pasó la comprobación (doc, con centros poblados), las zonas y los distritos. Con el aviso vencido sin consulta
+// posterior (D76), lastBy: las zonas que marcaba por distrito, solo para decirlo (no se dibujan como vigentes).
 function qcContext(data, geo, file) {
   const districts = districtList(geo);
   const st = ravineState(data);
   const rw = st.kind === "zones" ? st.rw : null;
   const own = file && rw && file.date === rw.date ? file : null;
   const zones = rw ? (own ? own.zones : qcZonesFromLatest(rw, districts)) : [];
-  return { data, st, rw, file: own, doc: ravinePlacesDoc(file, data), districts, zones, byDistrict: qcByDistrict(zones) };
+  const lastBy = st.kind === "lapsed" ? qcByDistrict(qcZonesFromLatest(st.rw, districts)) : {};
+  return { data, st, rw, file: own, doc: ravinePlacesDoc(file, data), districts, zones, byDistrict: qcByDistrict(zones), lastBy };
 }
 
 // Por qué no hay centros poblados con un aviso vigente, en una oración; "" si los hay o si no hay aviso.
@@ -76,10 +78,12 @@ function qcWarnText(ctx, file, done) {
 
 // ---------- Textos ----------
 
-// Sin aviso vigente: lo que dice la frase de arriba y la ficha del distrito. Texto plano.
+// Sin aviso vigente: lo que dice la frase de arriba y la ficha del distrito. Texto plano. «No hay uno nuevo» solo con
+// una consulta posterior al vencimiento; sin ella, ravineLapsedText (D76).
 function qcNoWarningText(st) {
   if (st.kind === "failed") return `${ravineStateText(st)}.`;
-  if (st.expired) return `El aviso de activación de quebradas de SENAMHI venció ${ravineAt(ravineSpan(st.expired)[1])} y no hay uno nuevo.`;
+  if (st.kind === "lapsed") return ravineLapsedText(st, st.rw.zones || [], "Piura");
+  if (st.expired) return `El aviso de activación de quebradas de SENAMHI venció ${ravineAt(ravineSpan(st.expired)[1])} y en la consulta ${ofTime(st.at)} no había uno nuevo.`;
   return "SENAMHI no tiene un aviso de activación de quebradas vigente para Piura.";
 }
 
@@ -106,12 +110,13 @@ function qcWhenHtml(st, data) {
       ? ` La consulta ${esc(ofTime(checkedAt(data, "senamhi_wfs_quebradas")))} no trajo zonas; se muestran las de la consulta ${esc(ofTime(data.ravine_warnings_confirmed_utc))} hasta confirmarlo.` : "";
     return `${failed}Aviso de corto plazo: rige 24 horas, del ${dayHour(iso(from))} al ${dayHour(iso(to))}. Consultado ${atTime(st.rw.fetched_at_utc)}.${held}`;
   }
-  if (st.kind === "failed") return `Mientras tanto, vea el <a href="https://www.senamhi.gob.pe/?p=aviso-activacion-quebrada" rel="noopener">aviso oficial de SENAMHI</a>.`;
+  if (st.kind === "failed" || st.kind === "lapsed") return `Mientras tanto, vea el <a href="https://www.senamhi.gob.pe/?p=aviso-activacion-quebrada" rel="noopener">aviso oficial de SENAMHI</a>.`;
   return st.at ? `Consultado ${atTime(st.at)}.` : "";
 }
 
 // El titular de la ficha (D75): centros poblados y habitantes dentro del aviso y si la capital figura. Texto plano.
 function qcHeadText(d, ds, cps, cap, ctx) {
+  if (ctx.st.kind === "lapsed") return ravineLapsedText(ctx.st, (ctx.lastBy[d.ubigeo] || { zones: [] }).zones, d.name);
   if (!ctx.rw) return qcNoWarningText(ctx.st);
   if (!ds) return `El aviso de SENAMHI no marca zonas en ${d.name}.`;
   if (!cps) return `SENAMHI marca ${zonesText(ds.n)} en ${d.name}.`;
@@ -369,14 +374,26 @@ function qcMatches(query, items) {
   return [...byKind(starts), ...byKind(inside)].slice(0, 8);
 }
 
+// D76 (auditoría C10): con centros poblados en la lista, la última opción es ««pedregal» no figura en el aviso»: un
+// homónimo de otro distrito no es el lugar de quien busca. Al elegirla, qcNotListed lo explica.
+function qcOptions(query, items) {
+  const found = qcMatches(query, items);
+  return found.some((o) => o.kind === "c")
+    ? [...found, { kind: "n", ubigeo: "", code: null, name: `«${query.trim()}» no figura en el aviso`, note: "su centro poblado no está en esta lista" }]
+    : found;
+}
+
+const QC_NOT_LISTED = "Si su centro poblado no está en la lista, SENAMHI no lo señala en este aviso (los de la lista con el mismo nombre son de otros distritos). Escriba su distrito para ver qué zonas marca allí.";
+
 function setupQcFind() {
   const input = $("qc-q"), list = $("qc-opts");
   const items = () => (qc.geo && state.data ? qcItems(qcContext(state.data, qc.geo, qc.doc)) : []);
+  const notListed = () => { input.value = ""; $("qc-where").textContent = QC_NOT_LISTED; input.focus(); };
   const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); qc.open = -1; };
   const show = () => {
-    const found = qcMatches(input.value, items());
-    list.innerHTML = found.map((o, i) => `<li role="option" id="qc-o-${i}" data-ubigeo="${esc(o.ubigeo)}"${o.code ? ` data-code="${esc(o.code)}"` : ""} aria-selected="${i === qc.open}">${esc(o.name)} <small>${esc(o.note)}</small></li>`).join("")
-      || `<li class="qc-empty" role="presentation">No hay un distrito ni un centro poblado del aviso con ese nombre.</li>`;
+    const found = qcOptions(input.value, items());
+    list.innerHTML = found.map((o, i) => `<li role="option" id="qc-o-${i}" data-ubigeo="${esc(o.ubigeo)}"${o.code ? ` data-code="${esc(o.code)}"` : ""}${o.kind === "n" ? ' data-none="1" class="qc-none"' : ""} aria-selected="${i === qc.open}">${esc(o.name)} <small>${esc(o.note)}</small></li>`).join("")
+      || `<li class="qc-empty" role="presentation">No hay un distrito ni un centro poblado del aviso con ese nombre. Si su centro poblado no figura, SENAMHI no lo señala en este aviso: escriba su distrito.</li>`;
     list.hidden = !input.value.trim();
     input.setAttribute("aria-expanded", String(!list.hidden));
     if (found[qc.open]) input.setAttribute("aria-activedescendant", `qc-o-${qc.open}`);
@@ -384,7 +401,7 @@ function setupQcFind() {
   };
   input.addEventListener("input", () => { qc.open = -1; show(); });
   input.addEventListener("keydown", (ev) => {
-    const found = qcMatches(input.value, items());
+    const found = qcOptions(input.value, items());
     if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
       ev.preventDefault();
       if (!found.length) return;
@@ -392,7 +409,7 @@ function setupQcFind() {
       show();
     } else if (ev.key === "Enter") {
       const pick = found[Math.max(0, qc.open)];
-      if (pick) { ev.preventDefault(); close(); qcSelect(pick.ubigeo, pick.code, true); }
+      if (pick) { ev.preventDefault(); close(); if (pick.kind === "n") notListed(); else qcSelect(pick.ubigeo, pick.code, true); }
     } else if (ev.key === "Escape") {
       close();
     }
@@ -402,7 +419,8 @@ function setupQcFind() {
     if (!li) return;
     ev.preventDefault();
     close();
-    qcSelect(li.dataset.ubigeo, li.dataset.code || null, true);
+    if (li.dataset.none) notListed();
+    else qcSelect(li.dataset.ubigeo, li.dataset.code || null, true);
   });
   input.addEventListener("blur", () => setTimeout(close, 100));
 }

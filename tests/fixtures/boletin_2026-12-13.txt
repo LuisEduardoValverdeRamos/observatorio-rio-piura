@@ -1,5 +1,5 @@
 *🌊 Observatorio Río Piura* · dom 13 dic · dato de las 11:00
-*Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel extremo hasta el 14 dic: la lluvia puede inundar calles aunque el río esté normal.*
+*Río Piura en la ciudad: sube en Puente Eguiguren, de 370 m³/s a las 05:00 a 397 m³/s a las 11:00. Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel extremo hasta el 14 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
 • 397 m³/s. Subió 27 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s

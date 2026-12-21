@@ -43,7 +43,7 @@ Lo que lee el sitio. Un solo archivo por carga (≈65 KB, ≈14 KB comprimido; 4
   - `status`: estado según los umbrales oficiales (`normal`, `amarillo`, `naranja`, `rojo`; `null` si no hay umbrales);
   - `status_official`: estado que muestra el mapa de SENAMHI para esa misma hora, si coincide la hora;
   - `next_threshold`, `pct_next`: siguiente umbral y porcentaje del valor actual respecto a él;
-  - `trend`: variación en 1, 3 y 6 h y etiqueta (`subiendo`, `estable`, `bajando`) — estimación del observatorio;
+  - `trend`: variación en 1, 3 y 6 h y etiqueta (`subiendo`, `estable`, `bajando` y, si el cambio de 3 h contradice al de 6 h, `subió y ahora baja` o `bajó y ahora sube`, D76) — estimación del observatorio;
   - `peak_72h`, `series_72h` (pares `[hora local "YYYY-MM-DDTHH:MM", valor]`, con el valor redondeado a 2 decimales);
   - `daily`: contexto diario de SENAMHI (`date`, valor del día `current`, mismo día del año hidrológico anterior `previous_year`, `historical_average`, máximo de la temporada `season_max` y su fecha `season_max_date`, `fetched_at_utc`);
   - `season_peaks[]`: máximo archivado por el observatorio en el año hidrológico actual y en el anterior (`season`, `value`, `time_local` y `data_from`, la primera hora con dato en el archivo);

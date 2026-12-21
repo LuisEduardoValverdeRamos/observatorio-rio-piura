@@ -18,6 +18,9 @@
      latest.json (estado y vigencia), data/quebradas.json y los límites distritales. -->
 <main id="contenido" class="wrap qc">
   <h1>Quebradas</h1>
+  <!-- D76 (auditoría A6): el recuadro de datos desactualizados (renderHeader, comun.js), como en las demás páginas con
+       datos; solo la actualización vieja (data-scope="update"): el caudal de las estaciones no es el tema de la página. -->
+  <div class="banner" id="stale" role="alert" data-scope="update" hidden></div>
   <p class="lead" id="qc-lead" aria-live="polite">Cargando el aviso de quebradas…</p>
   <p class="qc-when" id="qc-when" hidden></p>
   <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://www.senamhi.gob.pe/?p=aviso-activacion-quebrada">aviso de activación de quebradas de SENAMHI</a>.</p></noscript>

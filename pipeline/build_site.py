@@ -189,11 +189,20 @@ def write_rain_geo(out: Path) -> None:
     stations = doc.get("stations") or {}
     geo = {code: [s["lat"], s["lon"], s.get("alt")] for code, s in stations.items() if s.get("lat") is not None and s.get("lon") is not None}
     places = {p["ubigeo"]: p["id"] for p in load_places() if p["kind"] == "distrito" and p.get("ubigeo")}
+    # D76 (auditoría C7): la estación más cercana se mide desde la capital del distrito, el mismo punto de Mi zona
+    # (capitales_piura.json: el de Mi zona si el distrito tiene lugar; si no, el de INEI), y, si el distrito tiene lugar
+    # en Mi zona, con la distancia que Mi zona da a cada estación de lluvia diaria (places.json), para que las dos
+    # páginas digan el mismo número. {ubigeo: [nombre, lat, lon, {código: km}]}.
+    caps = json.loads((CONFIG_DIR / "capitales_piura.json").read_text(encoding="utf-8"))["capitals"]
+    known = {p["ubigeo"]: {s["code"]: s["km"] for s in p.get("rain_stations") or [] if s.get("network") == "diaria" and s.get("km") is not None}
+             for p in load_places() if p["kind"] == "distrito" and p.get("ubigeo")}
+    capitals = {u: [c["name"], c["lat"], c["lon"], known.get(u, {})] for u, c in caps.items()}
     pack = lambda obj: json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     page = out / "lluvia.html"
     text = page.read_text(encoding="utf-8")
     text = text.replace("<!--RAIN_GEO-->", f'<script type="application/json" id="rain-geo">{pack(geo)}</script>\n'
-                        f'<script type="application/json" id="rain-places">{pack(places)}</script>')
+                        f'<script type="application/json" id="rain-places">{pack(places)}</script>\n'
+                        f'<script type="application/json" id="rain-capitals">{pack(capitals)}</script>')
     page.write_text(text, encoding="utf-8", newline="\n")
 
 

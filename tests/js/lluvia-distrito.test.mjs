@@ -108,7 +108,7 @@ test("sin estación: la más cercana con lluvia de ayer y su distancia en km", (
 test("los tres días: nivel y parte del distrito, falta el mapa o sin aviso; nunca «no lloverá»", () => {
   const c = pagina();
   const dias = (name, prov) => plano(c.run(`[0, 1, 2].map((k) => dayCell(d("${name}", "${prov}"), DATA, nextDay(todayLima(), k)).text)`));
-  assert.deepEqual(dias("Catacaos", "Piura"), ["Nivel 4 (extremo) en el 32\u00a0% del distrito", "Aún no se sabe: falta el mapa del aviso N.° 522", "Sin aviso por ahora"]);
+  assert.deepEqual(dias("Catacaos", "Piura"), ["Nivel 4 (extremo) en menos de la mitad del distrito", "Aún no se sabe: falta el mapa del aviso N.° 522", "Sin aviso por ahora"]);
   assert.equal(dias("Castilla", "Piura")[0], "Nivel 3 (fuerte) en todo el distrito");
   // Sin nivel hoy en un día con mapa: sin aviso por ahora (el 525 es de temperatura, no cuenta).
   assert.equal(dias("Chulucanas", "Morropón")[0], "Sin aviso por ahora");
@@ -156,7 +156,7 @@ test("¿Llovió en X? sin estación: lo dice, con la más cercana y su distancia
   const c = pagina();
   const html = c.run(`measuredHtml(d("Castilla"), DATA, ST, BY)`);
   assert.match(html, /Castilla no tiene estación de lluvia\./);
-  assert.match(html, /La más cercana es San Miguel, a 16 km, en Catacaos\. Ayer, 26,4 mm/);
+  assert.match(html, /La más cercana es San Miguel, a 15,7 km, en Catacaos\. Ayer, 26,4 mm/);
   assert.equal((html.match(/<li/g) || []).length, 7);
   const own = c.run(`measuredHtml(d("Catacaos"), DATA, ST, BY)`);
   assert.match(own, /estación San Miguel, dentro del distrito/);
@@ -194,7 +194,7 @@ test("las provincias: conteo por nivel y abierta solo la del distrito elegido", 
   assert.deepEqual(provs, [["Piura", true], ["Sullana", false], ["Morropón", false]]);
   assert.match(html, /<b>Piura<\/b><span class="lv-cnt">2 distritos<\/span><span class="lv-pills"><span class="lv-pill l4">Nivel 4 \(extremo\): 1<\/span><span class="lv-pill l3">Nivel 3 \(fuerte\): 1<\/span>/);
   assert.match(html, /<tr class="me"><th scope="row"><button type="button" class="lv-pick" data-ubigeo="200105">Catacaos<\/button>/);
-  assert.match(html, /Sin estación de lluvia; la más cercana, San Miguel, a 16 km/);
+  assert.match(html, /Sin estación de lluvia; la más cercana, San Miguel, a 15,7 km/);
   // Ningún nivel solo con color: cada pastilla dice su nombre.
   assert.match(html, /<span class="lv-pill none">Sin aviso<\/span>/);
 });
@@ -207,7 +207,7 @@ test("el mapa: un trazo por distrito con su nivel; el elegido, resaltado y al fi
   assert.equal(paths.length, 5);
   assert.deepEqual(paths.at(-1), ["200104", "lv-d l3 on"]);
   assert.deepEqual(paths.find((p) => p[0] === "200401"), ["200401", "lv-d none"]);
-  assert.match(svg, /<title>Catacaos: Nivel 4 \(extremo\) en el 32\u00a0% del distrito<\/title>/);
+  assert.match(svg, /<title>Catacaos: Nivel 4 \(extremo\) en menos de la mitad del distrito<\/title>/);
   const keys = c.run(`legendHtml(D, DATA.rain_warning_areas[0].districts, [522])`);
   assert.match(keys, /Nivel 4 \(extremo\)<\/span> 2 distritos/);
   assert.match(keys, /Nivel 3 \(fuerte\)<\/span> 1 distrito</);

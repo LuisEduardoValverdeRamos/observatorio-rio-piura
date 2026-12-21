@@ -10,7 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field, SerializationInfo, model_seri
 Variable = Literal["flow", "level", "rain", "volume"]
 Quality = Literal["ok", "stale", "missing", "suspect"]
 Status = Literal["normal", "amarillo", "naranja", "rojo"]
-TrendLabel = Literal["subiendo", "estable", "bajando"]
+# «subió y ahora baja» y «bajó y ahora sube»: el cambio de 3 h contradice al de 6 h (D76, derive.trend_label).
+TrendLabel = Literal["subiendo", "estable", "bajando", "subió y ahora baja", "bajó y ahora sube"]
 
 UNITS: dict[str, str] = {"flow": "m3/s", "level": "m", "rain": "mm", "volume": "MMC"}
 

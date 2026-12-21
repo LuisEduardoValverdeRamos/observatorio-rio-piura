@@ -31,6 +31,10 @@ _NEXT = {"normal": "yellow", "amarillo": "orange", "naranja": "red"}
 # el mayor entre un porcentaje del valor actual y un piso absoluto por variable (D09, D31).
 TREND_REL = 0.05
 TREND_ABS = {"flow": 5.0, "level": 0.05}
+# Tendencias que cuentan como subida para la llegada a la ciudad y el titular (D76): «subiendo» y las dos compuestas
+# (subió en 6 h: esa agua sigue en camino; bajó en 6 h, pero ahora sube). TREND_RISES en site/js/comun.js.
+TREND_RISES = ("subiendo", "subió y ahora baja", "bajó y ahora sube")
+TREND_UP_NOW = ("subiendo", "bajó y ahora sube")
 
 
 def status_for(value: float | None, th: Thresholds) -> Status | None:
@@ -80,11 +84,22 @@ def trend(series: list[tuple[datetime, float | None]], variable: str) -> Trend:
 
     d1, d3, d6 = delta(1), delta(3), delta(6)
     label = None
-    reference = d6 if d6 is not None else d3
-    if reference is not None:
-        floor = max(TREND_REL * abs(v0), TREND_ABS.get(variable, 0.0))
-        label = "subiendo" if reference >= floor else "bajando" if reference <= -floor else "estable"
+    if d6 is not None or d3 is not None:
+        label = trend_label(d6, d3, max(TREND_REL * abs(v0), TREND_ABS.get(variable, 0.0)))
     return Trend(delta_1h=d1, delta_3h=d3, delta_6h=d6, label=label)
+
+
+def trend_label(d6: float | None, d3: float | None, floor: float) -> str:
+    """La palabra con el cambio de 6 h (o de 3 h, si falta el de 6) contra el piso; si están los dos y el de 3 h va al
+    revés, «subió y ahora baja» o «bajó y ahora sube» (D76, auditoría A4; trendLabel en site/js/comun.js)."""
+    word = lambda d: "subiendo" if d >= floor else "bajando" if d <= -floor else "estable"  # noqa: E731
+    main = word(d6 if d6 is not None else d3)
+    recent = word(d3) if d6 is not None and d3 is not None else None
+    if main == "subiendo" and recent == "bajando":
+        return "subió y ahora baja"
+    if main == "bajando" and recent == "subiendo":
+        return "bajó y ahora sube"
+    return main
 
 
 # Sensor trabado: el valor casi no cambia hora tras hora mientras el río cambia (Tambogrande, 9-dic: 17 h entre

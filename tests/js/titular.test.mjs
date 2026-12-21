@@ -76,11 +76,16 @@ test("titular: con todo normal, una sola oración y sin espacio de más en el HT
   const [nombre, armar] = ESCENARIOS.find(([n]) => n.startsWith("1. "));
   const data = armar();
   const c = cargarPortada({ ahora: T });
+  // D76 (auditoría A4): con el aviso de lluvias 486 vigente, la oración que el boletín agrega al veredicto.
+  const lluvia = "Rige un aviso de lluvias de nivel extremo hasta el 29 nov: la lluvia puede inundar calles aunque el río esté normal.";
   assert.deepEqual({ ...c.with({ data }, "headline(data)") },
-    { bajo: "", river: "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.", time: "Actualizado a las 16:36, hora de Perú." }, nombre);
+    { bajo: "", river: "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.", rain: lluvia, time: "Actualizado a las 16:36, hora de Perú." }, nombre);
   c.with({ data }, "renderHeadline(data)");
   assert.equal(c.run("state.headline"),
-    '<span class="hl-main">Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.</span> <span class="hl-time">Actualizado a las 16:36, hora de Perú.</span>');
+    `<span class="hl-main">Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. ${lluvia}</span> <span class="hl-time">Actualizado a las 16:36, hora de Perú.</span>`);
+  // Sin aviso de lluvias vigente, una sola oración.
+  data.weather_warnings = [];
+  assert.equal(c.with({ data }, "headline(data).rain"), "");
 });
 
 test("titular: la base de la llegada va entre paréntesis y sin negrita", () => {
@@ -89,5 +94,5 @@ test("titular: la base de la llegada va entre paréntesis y sin negrita", () => 
   const c = cargarPortada({ ahora: T });
   c.with({ data }, "renderHeadline(data)");
   const html = c.run("state.headline");
-  assert.ok(html.includes(`a las 03:00 <span class="hl-note">(estimación del observatorio: ${BASE_LLEGADA["47E0415A"]})</span>.</span>`), nombre);
+  assert.ok(html.includes(`a las 03:00 <span class="hl-note">(estimación del observatorio: ${BASE_LLEGADA["47E0415A"]})</span>. `), nombre);
 });

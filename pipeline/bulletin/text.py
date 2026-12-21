@@ -42,6 +42,9 @@ RAIN_INTENSITY = [(2, "débil"), (15, "moderada"), (30, "fuerte"), (60, "muy fue
 # Línea de quebradas: hasta tantos distritos por nombre; si son más, cuántos. El aviso empieza a esta hora de Lima.
 RAVINE_NAMED = 3
 RAVINE_START = time(13, 0)
+# Verbo de lo que hace el caudal aguas arriba en el titular, por tendencia (bajoSummary en comun.js, D76).
+RISE_VERB = {"subiendo": "sube", "subió y ahora baja": "subió y ahora baja", "bajó y ahora sube": "bajó y ahora sube"}
+RISE_VERB_OLD = {"subiendo": "subía", "subió y ahora baja": "subió y después bajaba", "bajó y ahora sube": "bajó y después subía"}
 
 
 # ---------- Dato al día y dato viejo (D49) ----------
@@ -339,7 +342,7 @@ def arrival(s: StationState, now: datetime) -> tuple[datetime, datetime, bool] |
     live = is_live(s, now)
     links = [l for l in s.downstream if is_city(l.to_code, l.to_name) and l.hours_min is not None and l.hours_max is not None]
     trend = s.trend.label if live else last_trend(s)
-    moving = (not s.thresholds.is_empty() and LEVEL_RANK.get(s.status, 0) > 0) or trend == "subiendo"
+    moving = (not s.thresholds.is_empty() and LEVEL_RANK.get(s.status, 0) > 0) or trend in derive.TREND_RISES
     if not moving or not links or (not live and old_expired(s, now)):
         return None
     start = min(l.eta_from_local if live and l.eta_from_local else s.time_local + timedelta(hours=l.hours_min) for l in links)
@@ -390,15 +393,17 @@ def bajo_summary(by: dict[str, StationState], now: datetime) -> str:
     ok = [s for s in up if is_live(s, now)]
     names = lambda items: " y ".join(s.name for s in items)  # noqa: E731
     high = [s for s in up if shown_status(s, now) is not None and s.status != "normal"]
-    rising = [s for s in ok if s.trend.label == "subiendo"]
-    rising_old = [s for s in up if not is_live(s, now) and s not in high and s.value is not None and not old_expired(s, now) and last_trend(s) == "subiendo"]
+    rising = [s for s in ok if s.trend.label in derive.TREND_RISES]
+    rising_old = [s for s in up if not is_live(s, now) and s not in high and s.value is not None and not old_expired(s, now) and last_trend(s) in derive.TREND_RISES]
     no_data = [s for s in up if not is_live(s, now) and s not in high and s not in rising_old]
     since = lambda s: f" (último dato {_at_time(s.time_local, now)}; sin dato desde entonces)"  # noqa: E731
     if high:
         what = _list_join([f"{s.name} en {s.status}{'' if is_live(s, now) else since(s)}" for s in high])
     else:
-        parts = [f"el caudal sube en {names(rising)}"] if rising else []
-        what = "; ".join(parts + [f"el caudal subía en {s.name}{since(s)}" for s in rising_old])
+        # «el caudal sube en …» y, con la tendencia compuesta (D76), «el caudal subió y ahora baja en …».
+        groups = [[s for s in rising if s.trend.label == label] for label in derive.TREND_RISES]
+        parts = [f"el caudal {RISE_VERB[g[0].trend.label]} en {names(g)}" for g in groups if g]
+        what = "; ".join(parts + [f"el caudal {RISE_VERB_OLD[last_trend(s)]} en {s.name}{since(s)}" for s in rising_old])
     coming = arrival_sentence(up, now)
     if coming:
         return f"{what}. {coming}"
@@ -420,7 +425,7 @@ def upstream_quiet(by: dict[str, StationState], now: datetime) -> bool:
     """Aguas arriba sin nada que decir, el último caso de bajo_summary (upstreamQuiet en comun.js)."""
     up = [by[c] for c in UPSTREAM if c in by]
     return bool(up) and all(
-        is_live(s, now) and not (shown_status(s, now) is not None and s.status != "normal") and s.trend.label != "subiendo" and passed_peak(s, now) is None
+        is_live(s, now) and not (shown_status(s, now) is not None and s.status != "normal") and s.trend.label not in derive.TREND_RISES and passed_peak(s, now) is None
         for s in up
     )
 
@@ -456,8 +461,10 @@ def headline(latest: Latest, now: datetime | None = None) -> tuple[str, str]:
     since = lambda s: "" if is_live(s, now) else f" {_at_time(s.time_local, now)}; sin dato desde entonces"  # noqa: E731
     clauses = []
     city = by.get(CITY)
+    # D76 (auditoría A4): si Puente Eguiguren sube, con sus dos valores y horas (city_rise).
+    rise = city_rise(city, now)
     if _rank(city, now) > 0:
-        clauses.append((_rank(city, now), f"Río Piura en la ciudad: {city.status} en {city.name}{since(city)}."))
+        clauses.append((_rank(city, now), f"Río Piura en la ciudad: {city.status} en {city.name}{since(city)}{f' y sube {rise}' if rise else ''}."))
     chira = worst_station([s for s in main if s.river_id == "chira"], now)
     if chira:
         clauses.append((_rank(chira, now), f"Río Chira: {chira.status} en {where(chira)}{since(chira)}."))
@@ -477,9 +484,28 @@ def headline(latest: Latest, now: datetime | None = None) -> tuple[str, str]:
         if upstream_quiet(by, now):
             bajo, river = "", "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI."
     else:
-        n = sum(1 for s in stations if not s.thresholds.is_empty() and not is_live(s, now))
+        # Un solo criterio para contar estaciones sin dato (D76, auditoría C): las de los ríos Piura y Chira, con o sin
+        # umbral, que no están al día (staleStations en comun.js).
+        n = sum(1 for s in stations if not is_live(s, now))
         river = f"Ríos Piura y Chira: ninguna estación con dato reciente sobre un umbral de SENAMHI; {n} sin dato reciente."
+    if rise and _rank(city, now) == 0:
+        river = " ".join(x for x in (f"Río Piura en la ciudad: sube en {city.name}, {rise}.", river) if x)
     return bajo, river
+
+
+def city_rise(city: StationState | None, now: datetime) -> str:
+    """La subida del río en la ciudad para el titular (D76, auditoría A4; cityRise en comun.js): con dato al día y la
+    tendencia que sube ahora, «de 350 m³/s a las 08:00 a 420 m³/s a las 14:00», con el valor de hace 6 h (o de hace 3 h,
+    si falta, o si bajó y ahora sube) y el último. Vacío si no sube."""
+    if city is None or not is_live(city, now) or city.trend.label not in derive.TREND_UP_NOW:
+        return ""
+    t = city.trend
+    delta, hours = (t.delta_6h, 6) if t.label == "subiendo" and t.delta_6h is not None else (t.delta_3h, 3)
+    if delta is None:
+        return ""
+    before = city.time_local - timedelta(hours=hours)
+    return (f"de {fmt.value(city.value - delta, city.unit)} {_at_time(before, now)} "
+            f"a {fmt.value(city.value, city.unit)} {_at_time(city.time_local, now)}")
 
 
 # ---------- Lluvia ----------
@@ -497,26 +523,51 @@ def _senamhi_date(text: str) -> date | None:
         return None
 
 
-def rain_warnings(latest: Latest) -> list[WeatherWarning]:
-    """Avisos de lluvias de SENAMHI de nivel fuerte o más (nivel 3 o 4, como rainNoticeHtml en comun.js): primero
-    los vigentes y después los próximos, cada grupo por fecha de fin. Uno que ya terminó (una lista vieja que se
-    repite sin confirmar) no va."""
-    today = latest.generated_at_utc.astimezone(LIMA).date()
-    rain = [w for w in latest.weather_warnings if is_rain_warning(w.title) and (w.level_code or 0) >= 3 and (_senamhi_date(w.end) or today) >= today]
-    return sorted(rain, key=lambda w: (w.status == "Próximo", _senamhi_date(w.end) or date.max))
+def _senamhi_time(text: str, default: time) -> datetime | None:
+    """«viernes, 18 de diciembre de 2026 a las 00:00 horas» → esa hora de Lima; sin hora, la de default (senamhiMs en
+    comun.js). None si el texto no trae la fecha."""
+    day = _senamhi_date(text)
+    if day is None:
+        return None
+    match = re.search(r"a las (\d{1,2}):(\d{2})", text or "")
+    return datetime.combine(day, time(int(match.group(1)), int(match.group(2))) if match else default, tzinfo=LIMA)
 
 
-def rain_in_force(latest: Latest) -> WeatherWarning | None:
-    """Aviso de lluvias vigente (no «Próximo») de nivel fuerte o más; entre varios, el de mayor nivel y, a igual
-    nivel, el que termina más tarde."""
-    now = [w for w in rain_warnings(latest) if w.status != "Próximo"]
-    return max(now, key=lambda w: (w.level_code or 0, _senamhi_date(w.end) or date.min), default=None)
+def warning_phase(w: WeatherWarning, now: datetime) -> str:
+    """D76 (auditoría A3): «vigente», «proximo» o «vencido» con el inicio y el fin del aviso contra la hora now, no con
+    el campo status de la consulta (warningPhase en comun.js). El fin incluye su último minuto; sin fechas legibles,
+    el campo status."""
+    start = _senamhi_time(w.start, time(0, 0))
+    end = _senamhi_time(w.end, time(23, 59))
+    if end is not None and now >= end + timedelta(minutes=1):
+        return "vencido"
+    if start is not None and now < start:
+        return "proximo"
+    if start is not None or end is not None:
+        return "vigente"
+    return "proximo" if w.status == "Próximo" else "vigente"
 
 
-def _warning_span(w: WeatherWarning) -> str:
+def rain_warnings(latest: Latest, now: datetime | None = None) -> list[WeatherWarning]:
+    """Avisos de lluvias de SENAMHI de nivel fuerte o más (nivel 3 o 4, como rainNoticeHtml en comun.js) que no
+    vencieron a la hora now (warning_phase): primero los vigentes y después los próximos, cada grupo por fecha de fin."""
+    now = now or latest.generated_at_utc
+    rain = [w for w in latest.weather_warnings if is_rain_warning(w.title) and (w.level_code or 0) >= 3 and warning_phase(w, now) != "vencido"]
+    return sorted(rain, key=lambda w: (warning_phase(w, now) == "proximo", _senamhi_date(w.end) or date.max))
+
+
+def rain_in_force(latest: Latest, now: datetime | None = None) -> WeatherWarning | None:
+    """Aviso de lluvias que rige a la hora now (warning_phase), de nivel fuerte o más; entre varios, el de mayor nivel
+    y, a igual nivel, el que termina más tarde (rainInForce en comun.js, sin los lugares: el boletín es de Piura)."""
+    now = now or latest.generated_at_utc
+    rules = [w for w in rain_warnings(latest, now) if warning_phase(w, now) == "vigente"]
+    return max(rules, key=lambda w: (w.level_code or 0, _senamhi_date(w.end) or date.min), default=None)
+
+
+def _warning_span(w: WeatherWarning, now: datetime) -> str:
     """«hasta el 14 dic» si rige; «del 15 al 17 dic» o «del 30 nov al 2 dic» si es próximo."""
     end = fmt.short_from_text(w.end)
-    if w.status != "Próximo":
+    if warning_phase(w, now) != "proximo":
         return f"hasta el {end}"
     start = fmt.short_from_text(w.start)
     if start.split()[-1] == end.split()[-1] and start != end:
@@ -524,13 +575,13 @@ def _warning_span(w: WeatherWarning) -> str:
     return f"del {start} al {end}"
 
 
-def rain_warning_text(rain: list[WeatherWarning]) -> str:
+def rain_warning_text(rain: list[WeatherWarning], now: datetime) -> str:
     """«Aviso de SENAMHI de nivel extremo hasta el 14 dic, y otro del 15 al 17 dic», sin número de aviso."""
     first = fmt.warning_level(rain[0].level)
-    parts = [f"Aviso de SENAMHI de nivel {first} {_warning_span(rain[0])}"]
+    parts = [f"Aviso de SENAMHI de nivel {first} {_warning_span(rain[0], now)}"]
     for w in rain[1:]:
         level = fmt.warning_level(w.level)
-        parts.append(f"otro{'' if level == first else f' de nivel {level}'} {_warning_span(w)}")
+        parts.append(f"otro{'' if level == first else f' de nivel {level}'} {_warning_span(w, now)}")
     return parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])}, y {parts[-1]}"
 
 
@@ -618,9 +669,9 @@ def ravine_line(latest: Latest, now: datetime) -> str:
 
 def _rain_lines(latest: Latest, now: datetime) -> list[str]:
     lines = []
-    rain = rain_warnings(latest)
+    rain = rain_warnings(latest, now)
     if rain:
-        lines.append(rain_warning_text(rain))
+        lines.append(rain_warning_text(rain, now))
         held = held_line(latest, "lluvia ni del tiempo")
         if held:
             lines.append(_capital(held))
@@ -635,7 +686,7 @@ def verdict(latest: Latest, now: datetime | None = None) -> str:
     fuerte o más, que la lluvia puede inundar calles aunque el río esté normal."""
     now = now or latest.generated_at_utc
     text = " ".join(part for part in headline(latest, now) if part)
-    w = rain_in_force(latest)
+    w = rain_in_force(latest, now)
     if w:
         text += (f" Rige un aviso de lluvias de nivel {fmt.warning_level(w.level)} hasta el {fmt.short_from_text(w.end)}: "
                  "la lluvia puede inundar calles aunque el río esté normal.")
@@ -668,6 +719,10 @@ def _change(s: StationState) -> str:
         return ""
     if t.label == "estable":
         return f"Casi igual que hace {hours} horas"
+    if t.label in ("subió y ahora baja", "bajó y ahora sube"):
+        # D76: el cambio de 3 h contradice al de 6 h; se dan los dos.
+        first, then = ("Subió", "bajó") if t.label == "subió y ahora baja" else ("Bajó", "subió")
+        return f"{first} {fmt.value(abs(delta), s.unit)} en las últimas 6 horas y {then} {fmt.value(abs(t.delta_3h), s.unit)} en las últimas 3"
     return f"{'Subió' if t.label == 'subiendo' else 'Bajó'} {fmt.value(abs(delta), s.unit)} en las últimas {hours} horas"
 
 
@@ -745,6 +800,8 @@ def _trend_words(s: StationState) -> str:
         "subiendo": f"con más agua que hace {hours} horas",
         "bajando": f"con menos agua que hace {hours} horas",
         "estable": f"casi igual que hace {hours} horas",
+        "subió y ahora baja": "subió en 6 horas y ahora baja",
+        "bajó y ahora sube": "bajó en 6 horas y ahora sube",
     }.get(s.trend.label, "sin dato de tendencia")
 
 

@@ -50,13 +50,19 @@ function rainByDistrict(stations) {
   return by;
 }
 
-// La estación con lluvia de ayer más cercana al centro de un distrito sin estación: { station, km }, o null.
-function nearestStation(d, stations) {
-  if (!d.center) return null;
+// La estación con lluvia de ayer más cercana a un distrito sin estación: { station, km }, o null. Se mide desde su
+// capital (capitals: {ubigeo: [nombre, lat, lon, {código: km}]}), el mismo punto de Mi zona, y con la distancia que da
+// Mi zona a esa estación si la tiene, para que las dos páginas digan el mismo número (D76, C7); sin capital, desde el
+// centro del distrito.
+function nearestStation(d, stations, capitals = {}) {
+  const cap = capitals[d.ubigeo];
+  const from = cap ? [cap[1], cap[2]] : d.center;
+  if (!from) return null;
+  const known = (cap && cap[3]) || {};
   let best = null;
   for (const s of stations) {
     if (!s.pt) continue;
-    const km = kmBetween(d.center, s.pt);
+    const km = typeof known[s.code] === "number" ? known[s.code] : kmBetween(from, s.pt);
     if (!best || km < best.km) best = { station: s, km };
   }
   return best;
@@ -165,7 +171,7 @@ function measuredHtml(d, data, stations, byDistrict) {
   const rd = data.rain_day;
   if (!rd) return `<p class="lv-a">Todavía no hay lluvia diaria de SENAMHI.</p>`;
   const own = byDistrict[d.ubigeo];
-  const near = own ? null : nearestStation(d, stations);
+  const near = own ? null : nearestStation(d, stations, lv.capitals);
   const s = own || (near && near.station);
   if (!s) return `<p class="lv-a">${esc(d.name)} no tiene estación de lluvia.</p>`;
   const week = weekOf(s.code, rd, lv.days);
@@ -178,7 +184,7 @@ function measuredHtml(d, data, stations, byDistrict) {
   const said = measuredText(s, rd);
   const head = own
     ? `<p class="lv-a">${esc(said)}</p>`
-    : `<p class="lv-a">${esc(d.name)} no tiene estación de lluvia.</p><p class="lv-near">La más cercana es ${esc(stationName(s.name))}, a ${num(near.km, 0)}${NBSP}km, en ${esc(s.place)}. ${esc(said)}</p>`;
+    : `<p class="lv-a">${esc(d.name)} no tiene estación de lluvia.</p><p class="lv-near">La más cercana es ${esc(stationName(s.name))}, a ${num(near.km, 1)}${NBSP}km${(lv.capitals || {})[d.ubigeo] ? ` de ${esc(lv.capitals[d.ubigeo][0])}, la capital del distrito` : ""}, en ${esc(s.place)}. ${esc(said)}</p>`;
   return `${head}<ul class="lv-week" aria-label="Milímetros de cada día en la estación ${esc(stationName(s.name))}">${bars}</ul>`
     + `<p class="lv-small">Milímetros de cada día, de 07:00 a 07:00, en la estación ${esc(stationName(s.name))}${own ? ", dentro del distrito" : ""}.</p>`;
 }
@@ -229,7 +235,7 @@ function legendHtml(districts, levels, numbers) {
   const counts = [4, 3, 2].map((l) => [l, districts.filter((d) => (levels[d.ubigeo] || {}).level === l).length]).filter(([, n]) => n);
   const none = districts.length - counts.reduce((a, [, n]) => a + n, 0);
   const items = counts.map(([l, n]) => `<li>${pill(l)} ${n} ${n === 1 ? "distrito" : "distritos"}</li>`).join("") + (none ? `<li>${pill(0)} ${none}</li>` : "");
-  return `<ul class="lv-keys">${items}</ul><p class="lv-small">${numbers.length ? `Aviso de SENAMHI ${warningNumbers(numbers)}. ` : ""}Es un pronóstico, no una medición. Toque un distrito para ver su nivel. El nivel es el más alto que cubre al menos el 1${NBSP}% del distrito.</p>`;
+  return `<ul class="lv-keys">${items}</ul><p class="lv-small">${numbers.length ? `Aviso de SENAMHI ${warningNumbers(numbers)}. ` : ""}Es un pronóstico, no una medición. Toque un distrito para ver su nivel. El nivel es el más alto que cubre al menos el 1${NBSP}% del distrito. ${RAIN_SHARE_NOTE}</p>`;
 }
 
 function rainRowHtml(d, s, max) {
@@ -257,9 +263,9 @@ function provincesHtml(districts, levels, stations, byDistrict) {
     const rows = list.map((d) => {
       const r = levels[d.ubigeo] || {};
       const own = byDistrict[d.ubigeo];
-      const near = own ? null : nearestStation(d, stations);
+      const near = own ? null : nearestStation(d, stations, lv.capitals);
       const rain = own ? `<b>${num(own.value_mm, 1)}${NBSP}mm</b> <small>en ${esc(stationName(own.name))}${own.extreme ? ` · ${esc(own.extreme.replace(/^Día /, "").toLowerCase())}` : ""}</small>`
-        : `<small class="none">Sin estación de lluvia${near ? `; la más cercana, ${esc(stationName(near.station.name))}, a ${num(near.km, 0)}${NBSP}km: ${num(near.station.value_mm, 1)}${NBSP}mm` : ""}</small>`;
+        : `<small class="none">Sin estación de lluvia${near ? `; la más cercana, ${esc(stationName(near.station.name))}, a ${num(near.km, 1)}${NBSP}km: ${num(near.station.value_mm, 1)}${NBSP}mm` : ""}</small>`;
       return `<tr${d.ubigeo === lv.ubigeo ? ' class="me"' : ""}><th scope="row"><button type="button" class="lv-pick" data-ubigeo="${esc(d.ubigeo)}">${esc(d.name)}</button></th>`
         + `<td class="lv-exp">${pill(r.level)}${r.level >= 2 ? ` <small>${esc(shareWords(r))}</small>` : ""}</td><td>${rain}</td></tr>`;
     }).join("");
@@ -323,6 +329,7 @@ function pageData() {
   const data = state.data;
   const geo = JSON.parse(($("rain-geo") || {}).textContent || "{}");
   const places = JSON.parse(($("rain-places") || {}).textContent || "{}");
+  lv.capitals = lv.capitals || JSON.parse(($("rain-capitals") || {}).textContent || "{}");
   const districts = districtList(lv.geo);
   const stations = rainStations(data.rain_day, districts, geo);
   return { data, districts, stations, byDistrict: rainByDistrict(stations), places, ...todayLevels(data) };
@@ -352,12 +359,26 @@ function drawPage() {
   const r = d ? p.levels[d.ubigeo] || {} : null;
   $("lv-info").textContent = d ? `${d.name}: ${r.level >= 2 ? `${rainLevelText(r.level)} ${shareWords(r)}, según el aviso ${warningNumbers(p.numbers)}` : "sin aviso de lluvias hoy"}.` : "";
   $("lv-keys").innerHTML = legendHtml(p.districts, p.levels, p.numbers);
+  $("h-lv-rain").textContent = lvRainTitle(data.rain_day);
+  $("lv-provs-sub").textContent = lvProvsSub(data.rain_day);
   $("lv-rain").innerHTML = rainListHtml(p.districts, p.byDistrict);
   $("lv-provs").innerHTML = provincesHtml(p.districts, p.levels, p.stations, p.byDistrict);
   const rd = data.rain_day;
   $("lv-src").textContent = `Aviso de lluvias: SENAMHI${p.numbers.length ? `, aviso ${warningNumbers(p.numbers)}` : ""}; el cruce con los límites distritales (INEI) lo hace el observatorio.`
     + (rd ? ` Lluvia diaria: SENAMHI, ${dateLabel(rd.date)}${rd.fetched_at_utc ? `, consulta del ${dayHour(rd.fetched_at_utc)}` : ""}. Datos provisionales.` : "");
   $("lv-body").hidden = false;
+}
+
+// D76 (auditoría A6): el título de la lista y la línea de «Distrito por distrito» con la fecha del dato: «Dónde llovió
+// ayer, 19 dic» si la lista de SENAMHI es de ayer; si no, «Dónde llovió el 18 dic». Sin lista, sin fecha.
+function lvRainTitle(rd) {
+  if (!rd || !rd.date) return "Dónde llovió";
+  return /^ayer/.test(relDay(rd.date)) ? `Dónde llovió ayer, ${dateLabel(rd.date)}` : `Dónde llovió el ${dateLabel(rd.date)}`;
+}
+
+function lvProvsSub(rd) {
+  const when = !rd || !rd.date ? "" : /^ayer/.test(relDay(rd.date)) ? ` ayer (${dateLabel(rd.date)})` : ` el ${dateLabel(rd.date)}`;
+  return `Qué espera SENAMHI hoy y cuánto llovió${when} en cada distrito. Toque una provincia.`;
 }
 
 // El distrito del enlace (#distrito=UBIGEO) o, si no hay, el que guardó Mi zona.

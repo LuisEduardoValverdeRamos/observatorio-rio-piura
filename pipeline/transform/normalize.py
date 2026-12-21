@@ -6,7 +6,22 @@ import math
 from datetime import UTC, datetime
 
 from pipeline.models import UNITS, Quality, Reading, StationConfig, Thresholds
-from pipeline.sources.senamhi_api import SOURCE, parse_local
+from pipeline.sources.senamhi_api import API_VARIABLE, SOURCE, parse_local
+
+
+class ResponseMismatch(ValueError):
+    """La respuesta de SENAMHI no es de lo que se pidió: otra estación, otra variable u otra unidad (D76, B3)."""
+
+
+def check_hydrogram(payload: dict, station: StationConfig) -> None:
+    """D76 (auditoría B3): la serie tiene que ser de la estación, la variable y la unidad que se pidieron (station.code,
+    FLOW o LEVEL, m3/s o m). Si no, ResponseMismatch: la estación conserva su último dato y la fuente queda marcada
+    (run.fetch_stations). Un campo que falta cuenta como distinto: SENAMHI los manda en la serie horaria y en la diaria."""
+    want = (station.code, API_VARIABLE[station.variable], UNITS[station.variable])
+    got = ((payload.get("station") or {}).get("code"), payload.get("variable"), payload.get("unit"))
+    if tuple(None if v is None else str(v) for v in got) != want:
+        shown = ", ".join("sin dato" if v is None else str(v) for v in got)
+        raise ResponseMismatch(f"se pidió {', '.join(want)} y llegó {shown}")
 
 
 def thresholds_from_api(payload: dict) -> Thresholds:
@@ -35,6 +50,7 @@ def readings_from_hydrogram(
     thresholds: Thresholds,
     fetched_at: datetime,
 ) -> list[Reading]:
+    check_hydrogram(payload, station)
     readings = []
     for row in payload.get("hourly") or []:
         time_local = parse_local(row["time"])

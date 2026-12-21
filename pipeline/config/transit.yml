@@ -51,7 +51,8 @@
   url: "https://servicios.senamhi.gob.pe/api/hydrology/stations/210503/hydrogram?type=HOURLY&variable=FLOW&date=2026-03-15T12:00"
   status: "estimate"
   use_for_eta: true
-  basis: "en 11 crecidas de 2026, el pico tardó de 14 a 37 horas; la subida puede empezar antes"
+  # D76 (auditoría C9): la base dice también la ventana que se muestra (10 a 36 h, D32) y por qué no coincide con los picos.
+  basis: "en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas"
   note: "Rango 10-36 h (D32): la ciudad puede empezar a subir desde unas 10 h después de Ñácara (cruce del 50 % de la subida: 10, 24 y 5 h en tres crecidas) y el pico llega entre 20 y 36 h después. Los picos emparejados de 11 crecidas dan mediana 21 h y extremos 14-37 h, pero en 10 de 11 el pico de la ciudad supera 1,2 veces al de Ñácara: el desfase mide sobre todo la llegada de los aportes laterales. Solo crecidas con Ñácara por debajo de 650 m3/s. Con lluvia en la ciudad, Eguiguren puede subir antes. Ñácara 627 m3/s (13-mar-2026, 14:00-15:00) -> Eguiguren 997 m3/s (14-mar, 21:00): 30-31 h. Ñácara 425 m3/s (27-nov-2026, 05:00) -> Eguiguren 539 m3/s (28-nov, 11:00): 30 h; tomando toda la meseta de Eguiguren (05:00-14:00), 24-33 h. Esas dos son las mayores de las 11, con aportes laterales grandes. SENAMHI puede corregir los datos."
 
 - from_code: "47E0415A"

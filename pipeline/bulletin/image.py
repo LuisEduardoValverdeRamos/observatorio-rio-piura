@@ -148,7 +148,7 @@ def render_png(latest: Latest, path: Path) -> None:
     # Los avisos de lluvia como en el boletín de texto: en lenguaje llano y sin número de aviso.
     rain = rain_warnings(latest)
     if rain:
-        text = rain_warning_text(rain)
+        text = rain_warning_text(rain, latest.generated_at_utc)
         y = _wrapped(draw, y, f"Lluvia: {text[:1].lower()}{text[1:]}.", 28, True) + 12
 
     now = latest.generated_at_utc
