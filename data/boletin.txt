@@ -1,18 +1,18 @@
-*🌊 Observatorio Río Piura* · lun 21 dic · dato de las 06:00
-*Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel fuerte hasta el 23 dic: la lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · lun 21 dic · dato de las 08:00
+*Río Piura en la ciudad: sube en Puente Eguiguren, de 153 m³/s a las 05:00 a 209 m³/s a las 08:00. Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel fuerte hasta el 23 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 182 m³/s. Bajó 60 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 158 m³/s, y Tambogrande, 344 m³/s. Puente Ñácara en normal y con menos agua que hace 6 horas. Tambogrande en normal y casi igual que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 182 m³/s
+• 209 m³/s. Bajó 16 m³/s en las últimas 6 horas y subió 56 m³/s en las últimas 3. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 157 m³/s, y Tambogrande, 344 m³/s, a las 07:00. Puente Ñácara en normal y con menos agua que hace 6 horas. Tambogrande en normal y casi igual que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 209 m³/s
 
 🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL*
-• 353 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 600 m³/s
+• 375 m³/s. Subió 81 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
 
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel fuerte hasta el 23 dic
 • Quebradas (aviso de SENAMHI hasta hoy a las 13:00): 1 zona de nivel 4 (Pacaipampa) y 136 de nivel 3 en 21 distritos
-• El 19 dic, 75,9 mm en Tambo Grande: la mayor del día
+• Ayer (20 dic), 22,2 mm en Partidor (Las Lomas): un día extremadamente lluvioso para esa estación, según SENAMHI
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
