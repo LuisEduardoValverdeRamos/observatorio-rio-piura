@@ -1,18 +1,18 @@
-*🌊 Observatorio Río Piura* · lun 21 dic · dato de las 11:00
+*🌊 Observatorio Río Piura* · lun 21 dic · dato de las 12:00
 *Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel fuerte hasta el 23 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 187 m³/s. Subió 34 m³/s en las últimas 6 horas y bajó 23 m³/s en las últimas 3. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 150 m³/s, y Tambogrande, 344 m³/s, a las 10:00. Puente Ñácara en normal y con menos agua que hace 6 horas. Tambogrande en normal y casi igual que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 187 m³/s
+• 184 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 148 m³/s, y Tambogrande, 344 m³/s, a las 11:00. Puente Ñácara en normal y con menos agua que hace 6 horas. Tambogrande en normal y casi igual que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 184 m³/s
 
 🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL*
-• 398 m³/s. Subió 62 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
+• 406 m³/s. Subió 52 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
 • Poechos descargaba 400 m³/s al Chira a las 07:00 del 21 dic (PECHP)
 
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel fuerte hasta el 23 dic
-• Quebradas (aviso de SENAMHI hasta hoy a las 13:00): 1 zona de nivel 4 (Pacaipampa) y 136 de nivel 3 en 21 distritos
+• Quebradas (aviso de SENAMHI desde hoy a las 13:00 hasta el 22 dic a las 13:00): 3 zonas de nivel 3 (Las Lomas y Lancones)
 • Ayer (20 dic), 22,2 mm en Partidor (Las Lomas): un día extremadamente lluvioso para esa estación, según SENAMHI
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
