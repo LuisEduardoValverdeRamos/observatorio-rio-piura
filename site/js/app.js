@@ -870,7 +870,7 @@ function stripHtml(s, data) {
   const warn = warningFor(s, data);
   const past = pastCrossing(s, data);
   const official = (officialDiffers(s, data) ? `<span class="cell-note">Mapa de SENAMHI: ${STATUS[s.status_official].label.toLowerCase()}</span>` : "")
-    + (warn ? `<span class="cell-note"><a href="avisos.html">Aviso SENAMHI N.° ${esc(warn.number)}: ${esc(warn.level)}</a>${heldSince(data, "hydro") ? " (sin confirmar: la última consulta no trajo avisos de ríos)" : ""}</span>` : "")
+    + (warn ? `<span class="cell-note"><a href="avisos.html">Aviso SENAMHI N.° ${esc(warn.number)}: ${esc(warn.level)}</a>${heldSince(data, "hydro") ? ` (sin confirmar: ${esc(heldWhy(data, "hydro").replace(/^La /, "la "))})` : ""}</span>` : "")
     + (flatNote(s) ? `<span class="cell-note">${flatNote(s)}</span>` : "");
   return `<div class="strip${live ? "" : " old"}" id="e-${esc(s.code)}" data-code="${esc(s.code)}">
     <div class="st-data">

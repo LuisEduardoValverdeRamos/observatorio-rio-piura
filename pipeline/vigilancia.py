@@ -8,7 +8,11 @@ publicando (pasó el 15-dic desde las 19:20). Falla si el corte tiene 2 horas o 
 GitHub manda un correo por cada corrida programada que falla, y así llega uno por corte y no uno por hora. El
 workflow le pasa la hora de la última corrida de vigilancia que falló (--ultimo-aviso); si es posterior al
 momento en que el corte cumplió 2 horas, el aviso ya salió. Así no importa si GitHub atrasa u omite una
-corrida. Si no se puede leer el archivo, lo dice en el registro sin fallar (un sitio caído fallaría cada hora).
+corrida.
+
+Si no se puede leer el archivo (el sitio caído, latest.json roto o sin la hora), lo vuelve a intentar a los 3 minutos;
+si la segunda lectura también falla, falla (D77, auditoría B2). Para no mandar un correo por hora con el sitio caído,
+no falla si la última corrida de vigilancia que falló es de las 24 horas anteriores: lo dice en el registro.
 
 Solo usa la biblioteca estándar: corre con el Python del sistema, sin instalar nada.
 
@@ -26,6 +30,10 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 ALERT_FROM = timedelta(hours=2)
+# Archivo ilegible (D77): segunda lectura a los 3 minutos; un aviso por día como mucho mientras siga ilegible.
+RETRY_AFTER_S = 180
+UNREADABLE_REPEAT = timedelta(hours=24)
+READ_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError)
 LIMA = timezone(timedelta(hours=-5))
 # Las series de caudal: la misma consulta que mira run.py para no repetir consultas (minutes_since_last_fetch).
 RIVERS_SOURCE = "senamhi_api_hydrogram"
@@ -117,6 +125,18 @@ def download(url: str, attempts: int = 3) -> dict:
             time.sleep(10 * attempt)
 
 
+def check(args: argparse.Namespace, now: datetime, last_alert: datetime | None) -> tuple[bool, str, str]:
+    """(falla, título, mensaje) con el latest.json publicado. Lanza READ_ERRORS si no se puede leer o le falta la hora."""
+    if args.url:
+        latest = download(args.url)
+    else:
+        with open(args.archivo, encoding="utf-8") as f:
+            latest = json.load(f)
+    failed, message = verdict(latest, now, last_alert)
+    title = "Sitio desactualizado" if age_of(latest, now) >= ALERT_FROM else "SENAMHI no responde"
+    return failed, title, message
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     source = parser.add_mutually_exclusive_group(required=True)
@@ -124,24 +144,31 @@ def main(argv: list[str] | None = None) -> int:
     source.add_argument("--archivo")
     parser.add_argument("--ahora", help="hora del reloj en ISO 8601 (para probar)")
     parser.add_argument("--ultimo-aviso", default="", help="hora de la última corrida de vigilancia que falló (ISO 8601)")
+    parser.add_argument("--pausa", type=int, default=RETRY_AFTER_S, help="segundos antes de la segunda lectura (para probar)")
     args = parser.parse_args(argv)
     now = parse_utc(args.ahora) if args.ahora else datetime.now(timezone.utc)
     try:
         last_alert = parse_utc(args.ultimo_aviso) if args.ultimo_aviso.strip() else None
     except ValueError:
         last_alert = None
+    where = args.url or args.archivo
     try:
-        if args.url:
-            latest = download(args.url)
-        else:
-            with open(args.archivo, encoding="utf-8") as f:
-                latest = json.load(f)
-        failed, message = verdict(latest, now, last_alert)
-        title = "Sitio desactualizado" if age_of(latest, now) >= ALERT_FROM else "SENAMHI no responde"
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as err:
-        # Formato de anotación de GitHub Actions: queda resaltado en el registro, sin hacer fallar la corrida.
-        print(f"::warning title=No se pudo leer latest.json::{args.url or args.archivo}: {err}")
-        return 0
+        failed, title, message = check(args, now, last_alert)
+    except READ_ERRORS as err:
+        # Formato de anotación de GitHub Actions: queda resaltado en el registro.
+        print(f"::warning title=No se pudo leer latest.json::{where}: {err}. Segunda lectura en {args.pausa} s.")
+        time.sleep(args.pausa)
+        try:
+            failed, title, message = check(args, now, last_alert)
+        except READ_ERRORS as err2:
+            if last_alert is not None and timedelta(0) <= now - last_alert < UNREADABLE_REPEAT:
+                print(f"::warning title=No se puede leer latest.json::{where}: {err2}. El último aviso de vigilancia salió el "
+                      f"{lima(last_alert)}, hora de Perú: no se repite antes de 24 horas.")
+                return 0
+            print(f"::error title=No se puede leer latest.json::{where}: {err2}. Falló dos veces seguidas, con "
+                  f"{args.pausa} s entre una y otra. Revisar si el sitio abre y si latest.json se publicó entero "
+                  "(pestaña Actions de GitHub, «Publicar el sitio»).")
+            return 1
     if failed:
         print(f"::error title={title}::{message}")
         return 1

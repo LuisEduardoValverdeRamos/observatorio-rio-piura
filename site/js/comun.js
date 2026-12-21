@@ -325,10 +325,23 @@ const HELD = {
   weather: { key: "weather_warnings", source: "senamhi_api_avisos_meteo", what: "avisos del tiempo" },
 };
 
-// Hora de la última consulta que trajo avisos, si la lista está sin confirmar; si no, null.
+// D77 (auditoría B4): si la consulta de avisos de ríos no responde, el pipeline conserva los de la última que respondió,
+// sin plazo (run.fetch_hydro_warnings). Con 6 horas o más sin respuesta, a la hora de la corrida, esa lista deja de
+// decirse como la de ahora: se dice como una sin confirmar, con la hora de la consulta que respondió (failed_since en
+// pipeline/bulletin/text.py).
+const FAILED_HOLD_MS = 6 * 3600e3;
+function failedSince(data, kind) {
+  const src = (data.sources || []).find((x) => x.source === HELD[kind].source);
+  if (!src || src.ok !== false || !src.last_success_utc) return null;
+  return Date.parse(data.generated_at_utc) - Date.parse(src.last_success_utc) >= FAILED_HOLD_MS ? src.last_success_utc : null;
+}
+
+// Hora de la última consulta que trajo avisos, si la lista está sin confirmar (o, la de ríos, sin respuesta hace 6 horas
+// o más); si no, null.
 function heldSince(data, kind) {
   const k = HELD[kind].key;
-  return data[`${k}_unconfirmed`] && data[`${k}_confirmed_utc`] ? data[`${k}_confirmed_utc`] : null;
+  if (data[`${k}_unconfirmed`] && data[`${k}_confirmed_utc`]) return data[`${k}_confirmed_utc`];
+  return kind === "hydro" ? failedSince(data, kind) : null;
 }
 
 // «de las 16:57» si es de hoy; «del 9 dic a las 16:57» si no.
@@ -336,12 +349,21 @@ function ofTime(iso) {
   return atTime(iso).replace(/^a las/, "de las").replace(/^el /, "del ");
 }
 
+// Por qué la lista está sin confirmar: «La consulta de las 16:57 no trajo avisos de ríos» o, si no responde (D77),
+// «SENAMHI no respondió a la consulta de avisos de ríos de las 16:20». who: « del observatorio». Texto plano.
+function heldWhy(data, kind, who = "") {
+  const k = HELD[kind].key;
+  const src = (data.sources || []).find((x) => x.source === HELD[kind].source) || {};
+  if (!data[`${k}_unconfirmed`] && src.last_attempt_utc) return `SENAMHI no respondió a la consulta${who} de ${HELD[kind].what} ${ofTime(src.last_attempt_utc)}`;
+  return `La consulta${who} ${ofTime(checkedAt(data, HELD[kind].source))} no trajo ${HELD[kind].what}`;
+}
+
 // «La consulta de las 16:57 no trajo avisos de ríos; se muestran los de la consulta de las 15:57 hasta
 // confirmarlo.» (one: «se muestra el de…»). Texto plano, o "" si la lista está confirmada.
 function heldText(data, kind, one = false) {
   const since = heldSince(data, kind);
   if (!since) return "";
-  return `La consulta ${ofTime(checkedAt(data, HELD[kind].source))} no trajo ${HELD[kind].what}; se muestra${one ? " el" : "n los"} de la consulta ${ofTime(since)} hasta confirmarlo.`;
+  return `${heldWhy(data, kind)}; se muestra${one ? " el" : "n los"} de la consulta ${ofTime(since)} hasta confirmarlo.`;
 }
 
 // «emitido el 8 dic a las 09:00», o "" si el aviso no trae la hora.
@@ -372,14 +394,13 @@ function sameRiverWarnings(s, data) {
 function noWarningHtml(s, data) {
   const link = ` <a href="${SENAMHI_HYDRO_URL}" rel="noopener">Ver avisos en senamhi.gob.pe</a>`;
   const since = heldSince(data, "hydro");
-  const now = ofTime(warningsCheckedAt(data));
   const lower = lowerWarning(s, data);
   if (lower) {
     const what = `${esc(lower.level)} (N.° ${esc(lower.number)}${lower.issued_utc ? `, ${issuedText(lower)}` : ""})`;
-    if (since) return `Pasó el umbral ${esc(s.status)} de SENAMHI; en la consulta del observatorio ${ofTime(since)}, el aviso vigente de SENAMHI para esta estación era ${what}. La consulta ${now} no trajo avisos de ríos.${link}`;
+    if (since) return `Pasó el umbral ${esc(s.status)} de SENAMHI; en la consulta del observatorio ${ofTime(since)}, el aviso vigente de SENAMHI para esta estación era ${what}. ${heldWhy(data, "hydro")}.${link}`;
     return `Pasó el umbral ${esc(s.status)} de SENAMHI; el aviso vigente de SENAMHI para esta estación es ${what}.${link}`;
   }
-  if (since) return `Pasó el umbral ${esc(s.status)} de SENAMHI. La consulta del observatorio ${now} no trajo avisos de ríos; en la ${ofTime(since)}, SENAMHI no tenía un aviso hidrológico vigente para esta estación.${sameRiverWarnings(s, data)}${link}`;
+  if (since) return `Pasó el umbral ${esc(s.status)} de SENAMHI. ${heldWhy(data, "hydro", " del observatorio")}; en la ${ofTime(since)}, SENAMHI no tenía un aviso hidrológico vigente para esta estación.${sameRiverWarnings(s, data)}${link}`;
   return `Pasó el umbral ${esc(s.status)} de SENAMHI. En la última consulta del observatorio (${dayHour(warningsCheckedAt(data))}), SENAMHI no tenía un aviso hidrológico vigente para esta estación.${sameRiverWarnings(s, data)}${link}`;
 }
 

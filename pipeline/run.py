@@ -1168,7 +1168,10 @@ def main(argv: list[str] | None = None) -> int:
             rain_days.update(rain_day, now)
         except Exception:  # el archivo de lluvia diaria es secundario: nunca debe impedir publicar los datos
             log.exception("No se pudo actualizar data/rain_days.json")
-    files.write_text(BULLETIN_TXT, render_bulletin(latest))
+    try:
+        files.write_text(BULLETIN_TXT, render_bulletin(latest))
+    except Exception:  # D77 (auditoría B4): queda el boletín anterior, con su hora; latest.json ya está escrito y se sube
+        log.exception("No se pudo generar %s", BULLETIN_TXT)
     try:
         render_png(latest, BULLETIN_PNG)
     except Exception:  # la imagen es secundaria: nunca debe impedir publicar los datos

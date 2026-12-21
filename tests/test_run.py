@@ -285,6 +285,33 @@ def test_offline_recomputes_as_of_last_run_and_is_repeatable(tmp_path, monkeypat
     assert city["age_minutes"] == 96  # 16:36 menos 15:00, a la hora de la corrida original
 
 
+def test_bulletin_error_does_not_stop_the_run(tmp_path, monkeypatch, history_root):
+    # D77 (auditoría B4): un error al armar el boletín dejaba la corrida en falla y actualizar_local.ps1 no subía nada.
+    latest = tmp_path / "latest.json"
+    shutil.copy(FIXTURES / "latest.json", latest)
+    bulletin = tmp_path / "boletin.txt"
+    bulletin.write_text("boletín anterior\n", encoding="utf-8")
+    for name, path in {
+        "LATEST_PATH": latest, "STATUS_PATH": tmp_path / "status.json", "SEASON_PATH": tmp_path / "season.json",
+        "BULLETIN_TXT": bulletin, "CACHE_DIR": tmp_path / "cache", "PECHP_DIR": tmp_path / "pechp",
+        "AVISOS_DIR": tmp_path / "avisos", "STORY_PNG": tmp_path / "rio-corredor.png",
+    }.items():
+        monkeypatch.setattr(run, name, path)
+    monkeypatch.setattr(run, "render_story", lambda path, url: None)
+    monkeypatch.setattr(run, "Client", NoNetwork)
+    reached = []
+
+    def broken(latest):
+        raise ValueError("dato raro")
+
+    monkeypatch.setattr(run, "render_bulletin", broken)
+    monkeypatch.setattr(run, "render_png", lambda latest, path: reached.append("imagen"))
+    assert run.main(["--offline"]) == 0
+    # latest.json se escribió antes; la corrida siguió con la imagen y el boletín anterior quedó.
+    assert json.loads(latest.read_text(encoding="utf-8"))["stations"] and reached == ["imagen"]
+    assert bulletin.read_text(encoding="utf-8") == "boletín anterior\n"
+
+
 def test_broken_display_yaml_keeps_previous_list(tmp_path, monkeypatch):
     # El error del 4-dic: dos puntos sin comillas dentro de un texto.
     (tmp_path / "contacts.yml").write_text('- number: "119"\n  label: Mensajes de voz: marque 1\n', encoding="utf-8")

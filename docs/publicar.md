@@ -32,7 +32,8 @@ fuentes: las consulta el laptop de Luis.
   en cada push que cambia algo fuera de `data/`.
 - `.github/workflows/vigilancia.yml` («Vigilar el sitio»): cada hora en el minuto 50 lee el `latest.json` publicado y
   falla, y GitHub avisa por correo, si la última actualización o la última consulta de caudales que respondió tiene
-  2 horas o más (`pipeline/vigilancia.py`, D63). Un correo por corte.
+  2 horas o más (`pipeline/vigilancia.py`, D63). Un correo por corte. Si no puede leer `latest.json`, lo vuelve a
+  intentar a los 3 minutos y, si tampoco puede, falla; como mucho, un correo por día mientras siga así (D77).
 
 ## Cambios de código
 

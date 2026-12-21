@@ -70,18 +70,39 @@ def test_main_con_archivo(tmp_path, capsys):
     assert vigilancia.main(["--archivo", str(path), "--ahora", "2026-12-10T21:50:00Z", "--ultimo-aviso", "null"]) == 1
 
 
-def test_si_no_se_puede_leer_no_falla(tmp_path, capsys):
-    assert vigilancia.main(["--archivo", str(tmp_path / "no-existe.json")]) == 0
-    assert capsys.readouterr().out.startswith("::warning title=No se pudo leer latest.json::")
+def test_si_no_se_puede_leer_dos_veces_seguidas_falla(tmp_path, capsys):
+    # D77 (auditoría B2): antes lo decía en el registro sin fallar; ahora falla si la segunda lectura también falla.
     bad = tmp_path / "malo.json"
     bad.write_text("<html>", encoding="utf-8")
-    assert vigilancia.main(["--archivo", str(bad)]) == 0
     no_field = tmp_path / "sin-campo.json"
     no_field.write_text("{}", encoding="utf-8")
-    assert vigilancia.main(["--archivo", str(no_field)]) == 0
     a_list = tmp_path / "lista.json"
     a_list.write_text("[]", encoding="utf-8")
-    assert vigilancia.main(["--archivo", str(a_list)]) == 0
+    for path in (tmp_path / "no-existe.json", bad, no_field, a_list):
+        assert vigilancia.main(["--archivo", str(path), "--pausa", "0"]) == 1
+        out = capsys.readouterr().out.splitlines()
+        assert out[0].startswith("::warning title=No se pudo leer latest.json::") and out[0].endswith("Segunda lectura en 0 s.")
+        assert out[1].startswith("::error title=No se puede leer latest.json::") and "Falló dos veces seguidas" in out[1]
+
+
+def test_si_la_segunda_lectura_responde_no_falla(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "latest.json"
+    path.write_text("<html>", encoding="utf-8")
+    # Entre la primera y la segunda lectura se publica el archivo bueno (un corte de unos segundos de GitHub Pages).
+    monkeypatch.setattr(vigilancia.time, "sleep", lambda s: path.write_text(json.dumps({"generated_at_utc": GENERATED}), encoding="utf-8"))
+    assert vigilancia.main(["--archivo", str(path), "--ahora", "2026-12-10T18:00:00Z"]) == 0
+    assert capsys.readouterr().out.splitlines()[-1].startswith("Al día:")
+
+
+def test_archivo_ilegible_un_aviso_por_dia(tmp_path, capsys):
+    path = str(tmp_path / "no-existe.json")
+    now = "2026-12-10T19:50:00Z"
+    # El aviso salió hace 23 horas: no se repite.
+    assert vigilancia.main(["--archivo", path, "--pausa", "0", "--ahora", now, "--ultimo-aviso", "2026-12-09T20:50:00Z"]) == 0
+    assert "no se repite antes de 24 horas" in capsys.readouterr().out
+    # Hace 24 horas o más (o nunca): falla otra vez.
+    assert vigilancia.main(["--archivo", path, "--pausa", "0", "--ahora", now, "--ultimo-aviso", "2026-12-09T19:50:00Z"]) == 1
+    assert vigilancia.main(["--archivo", path, "--pausa", "0", "--ahora", now]) == 1
 
 
 # ---------- SENAMHI no responde aunque el sitio se actualice (D63) ----------

@@ -33,13 +33,14 @@ from datetime import date, datetime
 import yaml
 
 from pipeline import fmt
-from pipeline.bulletin.text import headlines
-from pipeline.models import PlacesConfig
+from pipeline.bulletin.text import headlines, verdict
+from pipeline.models import Latest, PlacesConfig
 from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, IMPACTS_PATH, LATEST_PATH, PUBLIC_URL, REPO_URL, ROOT, load_config
 from pipeline.sources import reportes
 
 PUBLIC_DATA = ["latest.json", "quebradas.json", "season.json", "boletin.txt", "boletin.png", "rio-corredor.png", "status.json", "runs.json", "rain_days.json", "schema.md", "avisos", "history", "pechp", "reportes"]
 MARKER = "<!--SNAPSHOT-->"
+VERDICT_MARKER = "<!--VERDICT-->"
 OG_MARKER = "<!--OPENGRAPH-->"
 INCLUDE = re.compile(r"<!--@include ([\w.-]+)-->")
 SW_VERSION = "__VERSION__"
@@ -76,7 +77,8 @@ def page_meta(out: Path, version: str) -> None:
     attr = lambda text: html.escape(text, quote=True)
     for page in sorted(out.glob("*.html")):
         text = page.read_text(encoding="utf-8")
-        if 'rel="canonical"' in text or "</head>" not in text:
+        # 404.html no es una página con dirección propia: sin canonical ni vista previa (D77).
+        if 'rel="canonical"' in text or "</head>" not in text or page.name == "404.html":
             continue
         url = base if page.name == "index.html" else base + page.name
         tags = [f'<link rel="canonical" href="{attr(url)}">']
@@ -94,6 +96,40 @@ def page_meta(out: Path, version: str) -> None:
             ]
         text = text.replace("</head>", "\n".join(tag for tag in tags if tag) + "\n</head>", 1)
         page.write_text(text, encoding="utf-8", newline="\n")
+
+
+# Direcciones relativas de una página: ni las que empiezan con esquema (https:, mailto:, tel:, data:), ni «/», ni «#».
+RELATIVE_URL = re.compile(r'\b(href|src)="(?![a-z][a-z0-9+.-]*:|/|#)([^"]*)"')
+
+
+def not_found_page(out: Path) -> None:
+    """404.html (D77, auditoría: menores): GitHub Pages la sirve en cualquier dirección que no existe, también dentro de
+    una carpeta inventada (…/observatorio-rio-piura/a/b.html), donde las direcciones relativas (la hoja de estilos, el
+    menú) no llevan a nada. Con PUBLIC_URL pasan a ser absolutas; los saltos dentro de la página (#…) quedan."""
+    page = out / "404.html"
+    if not PUBLIC_URL or not page.exists():
+        return
+    base = PUBLIC_URL.rstrip("/") + "/"
+    text = RELATIVE_URL.sub(lambda m: f'{m.group(1)}="{base}{"" if m.group(2) in (".", "./") else m.group(2)}"', page.read_text(encoding="utf-8"))
+    page.write_text(text, encoding="utf-8", newline="\n")
+
+
+def verdict_heading(path: Path | None = None) -> str | None:
+    """D77 (auditoría D1): el titular de la portada escrito en el HTML, para que se lea sin esperar a latest.json ni a
+    JavaScript. Es el veredicto del boletín (text.verdict, igual al titular de comun.js: tests/test_paridad_js.py) a la
+    hora de la corrida, con la hora de la actualización; principal.js lo reemplaza al llegar los datos
+    (renderHeadline). None si no se puede armar: queda el texto fijo de index.html y el sitio se publica igual."""
+    try:
+        latest = Latest.model_validate_json((path or LATEST_PATH).read_text(encoding="utf-8"))
+        text = verdict(latest)
+    except Exception:  # noqa: BLE001 — el titular es secundario: nunca debe impedir publicar el sitio
+        return None
+    if not text:
+        return None
+    t = latest.generated_at_utc
+    main = re.sub(r"\(estimación del observatorio[^)]*\)", lambda m: f'<span class="hl-note">{m.group(0)}</span>', html.escape(text))
+    when = f"Actualizado el {fmt.short_date(t.astimezone(fmt.LIMA).date().isoformat())} a las {fmt.hour(t)}, hora de Perú."
+    return f'<span class="hl-main">{main}</span> <span class="hl-time">{html.escape(when)}</span>'
 
 
 def expand_includes(out: Path) -> None:
@@ -808,6 +844,12 @@ def build(out: Path) -> Path:
             shutil.copytree(src, out / "data" / name, ignore=shutil.ignore_patterns("fotos"))
         elif src.exists():
             shutil.copy2(src, out / "data" / name)
+    # reportar.html pide la lista de reportes revisados (D50). Mientras el Worker no esté configurado, el pipeline no la
+    # escribe: una lista vacía evita pedir un archivo que no existe (D77, auditoría: menores).
+    recent = out / "data" / "reportes" / "recientes.json"
+    if not recent.exists():
+        recent.parent.mkdir(parents=True, exist_ok=True)
+        recent.write_text(json.dumps({"generado_utc": None, "ventana_horas": 48, "reportes": []}) + "\n", encoding="utf-8")
 
     # impactos.json con las series de SENAMHI en su copia del sitio (dirección completa) y, al lado, la tabla en CSV
     # para «Datos abiertos» (D70), con BOM para que la hoja de cálculo lea las tildes.
@@ -822,6 +864,12 @@ def build(out: Path) -> Path:
     version = str(LATEST_PATH.stat().st_mtime_ns if LATEST_PATH.exists() else 0)
     index = out / "index.html"
     page = index.read_text(encoding="utf-8")
+    heading = verdict_heading()
+    if heading and VERDICT_MARKER in page:
+        start = page.index(VERDICT_MARKER)
+        page = page[:start] + heading + page[page.index("</h1>", start):]
+    page = page.replace(VERDICT_MARKER, "")
+    index.write_text(page, encoding="utf-8", newline="\n")
     if BULLETIN_TXT.exists():
         bulletin = BULLETIN_TXT.read_text(encoding="utf-8").strip()
         start = page.index(MARKER)
@@ -836,6 +884,7 @@ def build(out: Path) -> Path:
             page = page.replace(OG_MARKER, "")
         index.write_text(page, encoding="utf-8", newline="\n")
     page_meta(out, version)
+    not_found_page(out)
     (out / ".nojekyll").touch()
     return out
 

@@ -1219,7 +1219,7 @@ function stationHtml(s, data) {
       ${crests ? `<button class="switch" type="button" role="switch" aria-checked="${state.crests}" id="crests"><span class="tr"></span>Mostrar máximos históricos</button>` : ""}
       <div class="hydro" id="hydro"><span class="sk"></span></div>
       <p class="t12 muted" id="hydro-note"></p>
-      <details class="table"><summary><span>Ver los datos en tabla</span></summary><div class="table-scroll" id="hydro-table"></div></details>
+      <details class="table"><summary><span id="hydro-table-sum">Ver los datos en tabla</span></summary><div class="table-scroll" id="hydro-table" tabindex="0" role="region" aria-labelledby="hydro-table-sum"></div></details>
     </section>
 
     ${h24 ? `<section class="sec" aria-labelledby="h-24">

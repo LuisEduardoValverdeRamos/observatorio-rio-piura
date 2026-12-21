@@ -220,18 +220,51 @@ def _checked_at(latest: Latest, source: str) -> datetime:
     return (src.last_success_utc if src else None) or latest.generated_at_utc
 
 
+# D77 (auditoría B4): si la consulta de avisos de ríos no responde, run.fetch_hydro_warnings conserva los de la última que
+# respondió, sin plazo. Con 6 horas o más sin respuesta, a la hora de la corrida, esa lista se dice como una sin
+# confirmar, con la hora de la consulta que respondió (failedSince en site/js/comun.js).
+FAILED_HOLD = timedelta(hours=6)
+HYDRO_SOURCE = "senamhi_wfs_avisos"
+
+
+def failed_since(latest: Latest, source: str) -> datetime | None:
+    """Hora de la última consulta que respondió, si la fuente falla y esa consulta tiene FAILED_HOLD o más; si no, None."""
+    src = next((x for x in latest.sources if x.source == source), None)
+    if src is None or src.ok or src.last_success_utc is None:
+        return None
+    return src.last_success_utc if latest.generated_at_utc - src.last_success_utc >= FAILED_HOLD else None
+
+
+def hydro_held_since(latest: Latest) -> datetime | None:
+    """Hora de la última consulta con avisos de ríos, si la lista está sin confirmar o sin respuesta hace 6 horas o más
+    (heldSince en comun.js); si no, None."""
+    if latest.hydro_warnings_unconfirmed and latest.hydro_warnings_confirmed_utc is not None:
+        return latest.hydro_warnings_confirmed_utc
+    return failed_since(latest, HYDRO_SOURCE)
+
+
+def _held_why(latest: Latest, source: str, unconfirmed: bool, what: str) -> str:
+    """«la consulta de las 16:57 no trajo avisos de ríos» o, si no responde, «SENAMHI no respondió a la consulta de
+    avisos de ríos de las 16:20» (heldWhy en comun.js)."""
+    now = latest.generated_at_utc
+    src = next((x for x in latest.sources if x.source == source), None)
+    if not unconfirmed and src is not None and src.last_attempt_utc is not None:
+        return f"SENAMHI no respondió a la consulta de avisos de {what} {_of_time(src.last_attempt_utc, now)}"
+    return f"la consulta {_of_time(_checked_at(latest, source), now)} no trajo avisos de {what}"
+
+
 def held_line(latest: Latest, what: str) -> str:
-    """Lista de avisos sin confirmar (la última consulta volvió vacía, D53): qué trajo cada consulta. what es «ríos»
-    o «lluvia ni del tiempo». Vacío si la lista está confirmada."""
+    """Lista de avisos sin confirmar (la última consulta volvió vacía, D53; o, la de ríos, sin respuesta hace 6 horas o
+    más, D77): qué trajo cada consulta. what es «ríos» o «lluvia ni del tiempo». Vacío si la lista está confirmada."""
     now = latest.generated_at_utc
     if what == "ríos":
-        since, source, held = latest.hydro_warnings_confirmed_utc, "senamhi_wfs_avisos", latest.hydro_warnings_unconfirmed
+        since, source, unconfirmed = hydro_held_since(latest), HYDRO_SOURCE, latest.hydro_warnings_unconfirmed
     else:
-        since, source, held = latest.weather_warnings_confirmed_utc, "senamhi_api_avisos_meteo", latest.weather_warnings_unconfirmed
-    if not held or since is None:
+        unconfirmed = latest.weather_warnings_unconfirmed
+        since, source = latest.weather_warnings_confirmed_utc if unconfirmed else None, "senamhi_api_avisos_meteo"
+    if since is None:
         return ""
-    checked = _of_time(_checked_at(latest, source), now)
-    return f"la consulta {checked} no trajo avisos de {what}; se repiten los de la consulta {_of_time(since, now)} hasta confirmarlo"
+    return f"{_held_why(latest, source, unconfirmed, what)}; se repiten los de la consulta {_of_time(since, now)} hasta confirmarlo"
 
 
 # Orden de los avisos de ríos, como sortedHydroWarnings en site/js/comun.js: río Piura, Chira, otros ríos y,
@@ -261,19 +294,20 @@ def warning_note(s: StationState, latest: Latest) -> str:
     if not is_live(s, now) or s.thresholds.is_empty() or s.status not in COLORED:
         return ""
     w = warning_for(s, latest.hydro_warnings)
-    held = latest.hydro_warnings_unconfirmed and latest.hydro_warnings_confirmed_utc is not None
-    since = _of_time(latest.hydro_warnings_confirmed_utc, now) if held else ""
-    checked = _of_time(_checked_at(latest, "senamhi_wfs_avisos"), now)
+    held_since = hydro_held_since(latest)
+    since = _of_time(held_since, now) if held_since else ""
+    checked = _of_time(_checked_at(latest, HYDRO_SOURCE), now)
+    why = _capital(_held_why(latest, HYDRO_SOURCE, latest.hydro_warnings_unconfirmed, "ríos")) if held_since else ""
     if w and derive.LEVEL_ORDER.index(w.level) >= derive.LEVEL_ORDER.index(s.status):
         return ""
     if w:
         issued = f", emitido el {fmt.short_date(w.issued_utc.astimezone(LIMA).date().isoformat())} a las {fmt.hour(w.issued_utc)}" if w.issued_utc else ""
         what = f"{w.level} (N.° {w.number}{issued})"
-        if held:
-            return f"Pasó el umbral {s.status} de SENAMHI; en la consulta {since}, el aviso vigente de SENAMHI para esta estación era {what}. La consulta {checked} no trajo avisos de ríos"
+        if held_since:
+            return f"Pasó el umbral {s.status} de SENAMHI; en la consulta {since}, el aviso vigente de SENAMHI para esta estación era {what}. {why}"
         return f"Pasó el umbral {s.status} de SENAMHI; el aviso vigente de SENAMHI para esta estación es {what}"
-    if held:
-        return f"Pasó el umbral {s.status} de SENAMHI. La consulta {checked} no trajo avisos de ríos; en la {since}, SENAMHI no tenía un aviso vigente para esta estación"
+    if held_since:
+        return f"Pasó el umbral {s.status} de SENAMHI. {why}; en la {since}, SENAMHI no tenía un aviso vigente para esta estación"
     return f"Pasó el umbral {s.status} de SENAMHI y en la consulta {checked} SENAMHI no tenía un aviso de ríos vigente para esta estación"
 
 

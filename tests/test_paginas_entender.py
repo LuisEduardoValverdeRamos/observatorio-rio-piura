@@ -39,6 +39,10 @@ def test_every_page_has_its_link_preview_and_canonical(site):
             # Redirige a Gráficos por río: conserva su canonical y no lleva otro.
             assert text.count('rel="canonical"') == 1
             continue
+        if page.name == "404.html":
+            # D77: no es una página con dirección propia.
+            assert 'rel="canonical"' not in text and "og:url" not in text
+            continue
         assert text.count('rel="canonical"') == 1, page.name
         if page.name == "index.html":
             continue
@@ -277,3 +281,16 @@ def test_rivers_page_has_tabs_strips_and_one_stale_line(site):
     # El detalle: umbrales, para comparar, tabla y descarga.
     for part in ('id="chart-legend"', 'id="chart-refs"', 'id="chart-table"', 'id="chart-csv"'):
         assert part in page, part
+
+
+def test_not_found_page_works_from_any_folder(site):
+    # D77 (auditoría, menores): GitHub Pages sirve 404.html en cualquier dirección que no existe, también dentro de una
+    # carpeta inventada: sus direcciones son absolutas, menos los saltos dentro de la página.
+    page = read(site, "404.html")
+    assert '<meta name="robots" content="noindex">' in page and "<h1>Esta página no existe</h1>" in page
+    assert f'<link rel="stylesheet" href="{URL}css/style.css">' in page and f'<script src="{URL}js/ui.js" defer></script>' in page
+    assert f'<a href="{URL}">Mapa de los ríos Piura y Chira, ahora</a>' in page and f'<a href="{URL}que-hacer.html">' in page
+    assert '<a class="skip" href="#contenido">' in page and '<use href="#i-waves"/>' in page
+    relative = re.findall(r'\b(?:href|src)="(?!https?:|#|mailto:|tel:|data:)([^"]*)"', page)
+    assert relative == [], relative
+
