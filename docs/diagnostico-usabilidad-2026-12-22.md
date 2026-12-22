@@ -114,7 +114,7 @@ importa entender:
 
 - **Paquete 1** (D80, hecho el 22-dic): puntos 1, 2, 4, 5, 9 y 12.
 - **Paquete 2** (D81, hecho el 22-dic): puntos 6, 7 y 8.
-- **Paquete 3**: puntos 10, 11, 14, 15, 17, 18, 19 y 21.
+- **Paquete 3** (D82, hecho el 22-dic): puntos 10, 11, 14, 15, 17, 18, 19 y 21.
 - **Paquete 4**, con las decisiones de Luis del 22-dic:
   - Punto 3: «EN VIVO» se enciende con Puente Eguiguren o con cualquiera de las de referencia. Interpretado como Puente
     Eguiguren, Ñácara, Tambogrande o Simón Rodríguez; El Ciruelo y La Ardilla solas ya no (hoy lo encienden las seis

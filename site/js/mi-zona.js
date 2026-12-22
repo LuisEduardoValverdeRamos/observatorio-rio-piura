@@ -461,8 +461,9 @@ function laterMissing(p, data) {
 
 function semaphoreHtml(p, data, by) {
   const ref = by[p.river_station];
-  // D82: con el botón «i» del glosario (el caudal, el nivel de un aviso, la activación de quebradas), como en la portada.
-  const row = (title, chipHtml, text, link, gloss) => `<div class="mz-srow"><div>${chipHtml}</div><div><p class="mz-stitle">${title}${gloss ? info(gloss) : ""}</p>`
+  // D82: con el botón «i» del glosario (el caudal, el nivel de un aviso, la activación de quebradas), como en la portada. El
+  // título va en un <div>: un <details> dentro de un <p> lo cierra y el botón caía en otra línea.
+  const row = (title, chipHtml, text, link, gloss) => `<div class="mz-srow"><div>${chipHtml}</div><div><div class="mz-stitle">${title}${gloss ? info(gloss) : ""}</div>`
     + `<p class="mz-stext">${text}${link ? ` ${link}` : ""}</p></div></div>`;
   // D80: cada fila lleva a lo mismo en la página que lo detalla: la estación en Gráficos por río, el distrito en Lluvia y
   // en Quebradas. Antes, a las páginas generales (Avisos decía el nivel del país, no el del distrito).
