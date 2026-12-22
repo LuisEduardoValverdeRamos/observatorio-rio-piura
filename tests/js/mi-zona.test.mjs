@@ -405,7 +405,8 @@ test("gráfico del río: 72 horas con el umbral amarillo; sin dato reciente, en 
   const svg = (id, data, w = 640) => sin(c.with({ P: place(id), DATA: data, W: w }, "riverChartHtml(P, DATA, byCode(DATA), W)"));
   const html = svg("chulucanas", datos());
   assert.ok(html.startsWith('<svg class="mz-chart" viewBox="0 0 640 240" role="img" aria-label="Puente Ñácara: caudal de las últimas 72 horas; el último dato, 200 m³/s · 15:00">'), html.slice(0, 200));
-  assert.ok(html.includes('class="mz-th th-y"') && html.includes(">amarillo 647</text>"));
+  // D82: el rótulo, como en Gráficos por río (tests/js/mi-zona-grafico-d82.test.mjs).
+  assert.ok(html.includes('class="mz-th th-y"') && html.includes(">Amarillo · 647</text>"));
   assert.ok(html.includes("Líneas: umbrales de SENAMHI."));
   // En el celular, más bajo; nunca más angosto que 300.
   assert.ok(svg("chulucanas", datos(), 200).startsWith('<svg class="mz-chart" viewBox="0 0 300 200"'));
