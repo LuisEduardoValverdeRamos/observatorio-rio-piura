@@ -1230,6 +1230,15 @@ function ravineStatus(level) {
   return { label: `NIVEL ${level}`, cls: st.cls, icon: st.icon };
 }
 
+// Etiquetas del aviso de lluvias y de quebradas que no son un nivel: las de la lista y el semáforo de Mi zona y, desde
+// D81, las del resumen de la portada. «Sin aviso por ahora», como en Lluvia: «sin aviso» se leía como «no lloverá» (D76,
+// C6).
+const RAIN_NONE = { label: "SIN AVISO POR AHORA", cls: "s-x", icon: "circle-check" };
+const RAIN_UNKNOWN = { label: "NO SE SABE", cls: "s-x", icon: "circle-dashed" };
+const RAVINE_NONE = { label: "SIN ZONAS", cls: "s-x", icon: "circle-dashed" };
+const RAVINE_FAILED = { label: "SIN CONSULTA", cls: "s-x", icon: "circle-dashed" };
+const RAVINE_LAPSED = { label: "AVISO VENCIDO", cls: "s-x", icon: "history" };
+
 // «2026-12-15», la fecha de hoy en Lima.
 function todayLima() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
@@ -1722,6 +1731,52 @@ function pointRainWarnings(data, district) {
     const m = String(pt).match(/\(([^)]+)\)/);
     return m && plain(m[1]) === d;
   }));
+}
+
+// ---------- Qué recomiendan ahora (D81) ----------
+
+// Antes, el cierre de la portada, de Mi zona y del boletín era el mismo con el río en normal que en rojo. Ahora, lo que
+// recomiendan SENAMHI e INDECI para lo que pasa, citado tal cual (actions de latest.json, de actions.yml): con una
+// estación en naranja o rojo, al día o con el color de su último dato aún vigente (isOldAlert, D49: dicho en pasado),
+// «Con el río crecido» (INDECI); con un aviso de lluvias de hoy de nivel 3 o 4, lo de SENAMHI para ese nivel y «Ante
+// lluvias intensas» (INDECI). stations: las que cuentan; rain: [nivel más alto de hoy, dónde] o null. [{ why, ids }],
+// primero el río; [] si nada. actions_for en pipeline/bulletin/text.py (paridad).
+function actionsFor(data, stations, rain) {
+  const out = [];
+  const top = worstStation(stations.filter((s) => s && LEVEL_RANK[s.status] >= 2 && (isLive(s, data) || isOldAlert(s, data))), data);
+  if (top) {
+    const level = STATUS[top.status].label.toLowerCase();
+    const why = isLive(top, data) ? `El río ${top.river} está en ${level} en ${top.name}.`
+      : `El río ${top.river} estaba en ${level} en ${top.name} ${atTime(top.time_local)}; no hay dato después.`;
+    out.push({ why, ids: ["rio-crecido"] });
+  }
+  if (rain && rain[0] >= 3) out.push({ why: `Aviso de lluvias de SENAMHI de ${rainLevelText(rain[0])} ${rain[1]}.`, ids: [`lluvias-${rain[0]}`, "lluvias"] });
+  return out;
+}
+
+// Para la portada y el boletín: las estaciones principales de los ríos Piura y Chira (key en stations.yml) y el nivel más
+// alto del aviso de lluvias de hoy en los distritos de Piura: «en 12 de los 65 distritos de Piura».
+function actionsNow(data) {
+  const r = piuraRain(data);
+  const top = r && r.counts.length ? r.counts[0] : null;
+  const where = top && `en ${top[1] === PIURA_DISTRICTS ? `los ${top[1]}` : `${top[1]} de los ${PIURA_DISTRICTS}`} distritos de Piura`;
+  return actionsFor(data, data.stations.filter((s) => s.key && (s.river_id === "piura" || s.river_id === "chira")), top && [top[0], where]);
+}
+
+// El recuadro: por cada motivo, sus citas con la fuente y el enlace a su lugar en Qué hacer (que-hacer.html#id). Sin las
+// recomendaciones con id (datos de antes de D81), "".
+function actionsNowHtml(groups, data) {
+  const by = Object.fromEntries((data.actions || []).filter((a) => a.id).map((a) => [a.id, a]));
+  const items = groups.map((g) => {
+    const quotes = g.ids.map((id) => by[id]).filter(Boolean).map((a) => `<blockquote>«${esc(a.quote)}»</blockquote>`
+      + `<p class="t12 todo-src"><a href="${safeUrl(a.url)}" rel="noopener">${esc(a.source)}</a> · <a href="que-hacer.html#${esc(a.id)}">Ver en Qué hacer</a></p>`).join("");
+    return quotes ? `<div class="todo-item"><p class="b">${esc(g.why)}</p>${quotes}</div>` : "";
+  }).join("");
+  if (!items) return "";
+  // «En estos casos»: son textos generales de SENAMHI e INDECI, no un comunicado de hoy.
+  return `<section class="todo" aria-labelledby="todo-h"><h2 class="todo-h" id="todo-h">Qué recomiendan SENAMHI e INDECI en estos casos</h2>${items}`
+    + `<p class="t12 todo-foot">La alerta y la orden de evacuar las dan su municipalidad o el COER Piura, no este observatorio. `
+    + `<a href="que-hacer.html#alerta">Qué hacer si anuncian una alerta o una alarma</a> · Emergencias: <a href="tel:115">115</a></p></section>`;
 }
 
 // ---------- Avisos hidrológicos en el orden de los ríos ----------

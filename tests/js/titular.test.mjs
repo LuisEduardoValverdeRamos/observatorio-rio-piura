@@ -82,8 +82,10 @@ test("titular: con todo normal, una sola oración y sin espacio de más en el HT
   assert.deepEqual({ ...c.with({ data }, "headline(data)") },
     { bajo: "", river: "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.", rain: lluvia, time: "Actualizado a las 16:36, hora de Perú." }, nombre);
   c.with({ data }, "renderHeadline(data)");
+  // D81: en la portada, la oración del aviso de lluvias va en su fila, debajo del titular.
   assert.equal(c.run("state.headline"),
-    `<span class="hl-main">Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. ${lluvia}</span> <span class="hl-time">Actualizado a las 16:36, hora de Perú.</span>`);
+    `<span class="hl-main">Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.</span> <span class="hl-time">Actualizado a las 16:36, hora de Perú.</span>`);
+  assert.ok(c.with({ data }, "frontRowsHtml(data)").includes(lluvia));
   // Sin aviso de lluvias vigente, una sola oración.
   data.weather_warnings = [];
   assert.equal(c.with({ data }, "headline(data).rain"), "");
@@ -95,5 +97,6 @@ test("titular: la base de la llegada va entre paréntesis y sin negrita", () => 
   const c = cargarPortada({ ahora: T });
   c.with({ data }, "renderHeadline(data)");
   const html = c.run("state.headline");
-  assert.ok(html.includes(`a las 03:00 <span class="hl-note">(estimación del observatorio: ${BASE_LLEGADA["47E0415A"]})</span>. `), nombre);
+  // D81: sin la oración del aviso de lluvias, la del Bajo Piura puede cerrar el titular.
+  assert.ok(html.includes(`a las 03:00 <span class="hl-note">(estimación del observatorio: ${BASE_LLEGADA["47E0415A"]})</span>.`), nombre);
 });

@@ -921,6 +921,51 @@ def verdict(latest: Latest, now: datetime | None = None) -> str:
     return " ".join(part for part in (*headline(latest, now), piura_rain_sentence(latest, now)) if part)
 
 
+# ---------- Qué recomiendan ahora (D81) ----------
+
+def actions_for(stations: list[StationState], rain: tuple[int, str] | None, now: datetime) -> list[tuple[str, list[str]]]:
+    """D81 (actionsFor en comun.js, con paridad): con una estación en naranja o rojo, al día o con el color de su último
+    dato aún vigente (is_old_alert, D49: dicho en pasado), «Con el río crecido»; con un aviso de lluvias de hoy de nivel 3
+    o 4 (rain: el nivel y dónde), lo de SENAMHI para ese nivel y «Ante lluvias intensas». [(motivo, ids de
+    actions.yml)], primero el río."""
+    out: list[tuple[str, list[str]]] = []
+    colored = [s for s in stations if LEVEL_RANK.get(s.status or "", 0) >= 2 and (is_live(s, now) or is_old_alert(s, now))]
+    top = worst_station(colored, now)
+    if top:
+        why = (f"El río {top.river} está en {top.status} en {top.name}." if is_live(top, now)
+               else f"El río {top.river} estaba en {top.status} en {top.name} {_at_time(top.time_local, now)}; no hay dato después.")
+        out.append((why, ["rio-crecido"]))
+    if rain and rain[0] >= 3:
+        out.append((f"Aviso de lluvias de SENAMHI de {rain_level_text(rain[0])} {rain[1]}.", [f"lluvias-{rain[0]}", "lluvias"]))
+    return out
+
+
+def actions_now(latest: Latest, now: datetime) -> list[tuple[str, list[str]]]:
+    """Las estaciones principales de los ríos Piura y Chira y el nivel más alto del aviso de lluvias de hoy en Piura
+    (actionsNow en comun.js)."""
+    r = piura_rain(latest, now)
+    top = r["counts"][0] if r and r["counts"] else None
+    rain = None
+    if top:
+        level, n = top
+        rain = (level, f"en {f'los {n}' if n == PIURA_DISTRICTS else f'{n} de los {PIURA_DISTRICTS}'} distritos de Piura")
+    return actions_for([s for s in latest.stations if s.key and s.river_id in ("piura", "chira")], rain, now)
+
+
+def action_lines(latest: Latest, now: datetime) -> list[str]:
+    """Las líneas del boletín: por cada motivo, la primera cita con su título y quien la da: «🛟 Con el río crecido,
+    INDECI: «Nunca se debe intentar cruzar ríos…»». El río y el aviso ya están arriba en el boletín: aquí no se repiten
+    (el mensaje va en un enlace de WhatsApp y no debe crecer mucho). Sin las recomendaciones con id (datos de antes de
+    D81), ninguna."""
+    by = {a.id: a for a in latest.actions if a.id}
+    lines = []
+    for _, ids in actions_now(latest, now):
+        a = by.get(ids[0])
+        if a:
+            lines.append(f"🛟 {a.title}, {a.source.split(',')[0].split(' ')[0]}: «{a.quote}»")
+    return lines
+
+
 # ---------- Bloques de río ----------
 
 def _header(city: StationState | None, now: datetime) -> str:
@@ -1124,6 +1169,10 @@ def render_bulletin(latest: Latest) -> str:
     rain = _rain_lines(latest, now)
     if rain:
         blocks.append(["🌧️ *Lluvia*", *[f"• {line}" for line in rain]])
+    # D81: con el río en naranja o rojo o un aviso de lluvias de nivel 3 o 4, lo que recomiendan SENAMHI o INDECI.
+    todo = action_lines(latest, now)
+    if todo:
+        blocks.append(todo)
 
     # D80: el mensaje se reenvía solo, sin el sitio: dice que no es oficial.
     closing = "☎️ Este observatorio no es oficial: la alerta y la orden de evacuar las dan su municipalidad o el COER Piura."

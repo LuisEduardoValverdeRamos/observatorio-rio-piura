@@ -316,6 +316,11 @@ html:not(.js) .guide-btn { display: none; }
 .service-nav a { display: flex; align-items: center; min-height: 44px; padding: 8px; border-radius: 4px; color: var(--ink); text-decoration: none; }
 .service-nav a:hover { background: var(--surface-2); }
 .service-nav a[aria-current="page"] { font-weight: 600; box-shadow: inset 3px 0 0 var(--brand); background: var(--surface-2); }
+.nav-guide { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 8px; border: 0; border-radius: 4px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.nav-guide:hover { background: var(--surface-2); }
+html:not(.js) .nav-guide { display: none; }
+/* En la computadora la guía sigue en la barra («?»): no se repite en el menú. */
+@media (min-width: 600px) { .nav-guide { display: none; } }
 
 @media (max-width: 899px) {
   .topbar-row { min-height: 56px; gap: 8px; padding: 0 8px 0 16px; }
@@ -348,6 +353,13 @@ html:not(.js) .guide-btn { display: none; }
   .theme-btn { display: none; }
   .theme-in-menu { display: inline-flex; }
   .call, .mz-go, .guide-btn, .menu > summary { border: 0; }
+}
+/* D81: en el celular, «Mi zona» y «Más» con su palabra debajo del ícono (antes, «Mi zona» era un alfiler sin palabra), y
+   la guía de uso pasa al menú «Más» para dejarles lugar. «Qué hacer y teléfonos» sigue como el botón del teléfono. */
+@media (max-width: 599px) {
+  .guide-btn { display: none; }
+  .mz-go, .menu > summary { width: auto; min-width: 44px; height: 44px; padding: 0 4px; flex-direction: column; gap: 2px; font-size: 12px; line-height: 14px; }
+  .mz-go-text, .menu-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 }
 /* Hasta 399 px no cabe el cuadro del logo: queda el nombre, que también lleva a la portada. */
 @media (max-width: 399px) {
@@ -596,17 +608,19 @@ html:not(.js) .skeleton { display: none; }
 .view-head h1 { margin: 0; }
 .view-head h1:focus { outline: none; }
 /* Titular (headline en principal.js): lo que viene al Bajo Piura y el río con el peor color, en tamaño de
-   título; la hora, debajo y más chica. WhatsApp y «Copiar texto» justo debajo, en una fila. */
+   título; la hora, debajo y más chica. Debajo, el resumen de tres filas (D81). */
 .headline { display: flex; flex-direction: column; gap: 16px; }
 .hl-main { display: block; }
 .hl-time { display: block; margin-top: 8px; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--muted); }
 /* Base de la hora de llegada, entre paréntesis: sin negrita. */
 .hl-note { font-weight: 400; }
-.hl-share .share-btns { flex-wrap: nowrap; }
-.hl-share .share-btns .wa { flex: 1 1 auto; }
+/* D81: WhatsApp a lo ancho y, debajo, «Copiar texto» y «Descargar imagen» a medias: los tres no caben en una fila del
+   panel. */
+.hl-share .share-btns .wa { flex: 1 1 100%; }
+.hl-share .share-btns .btn:not(.wa) { flex: 1 1 0; min-width: 0; }
 .hl-share p { margin: 0; }
 /* Acceso a «Mi zona» en el panel de la portada (D66): una fila que lleva a la página, sin buscador. */
-.hl-mz { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 12px 16px; color: var(--ink); text-decoration: none; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; font-weight: 600; line-height: 20px; }
+.hl-mz { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 16px; color: var(--ink); text-decoration: none; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; font-weight: 600; line-height: 20px; }
 .hl-mz small { display: block; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--ink-2); }
 .hl-mz > span { flex: 1; }
 .hl-mz .i { flex: none; color: var(--brand); }
@@ -614,8 +628,32 @@ html:not(.js) .skeleton { display: none; }
 .hl-mz:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 html:not(.js) .hl-mz { display: none; }
 .hl-share p:not(:empty) { margin-top: 8px; }
-/* En el celular el titular va en 15 px: con la hoja a media altura se ven el titular, los botones y el
-   comienzo de la tarjeta del río Piura. */
+/* D81: un solo bloque para compartir, con «Descargar imagen» («Imagen» en el celular) y el boletín en texto plegado. */
+.share.hl-share { gap: 8px; }
+.hl-share p:empty { display: none; }
+.hl-share details.fold { margin: 0; }
+.wa-short { display: none; }
+/* D81: resumen de tres filas de la portada (frontRowsHtml): en el panel angosto, el título con su etiqueta a la derecha
+   y el texto debajo, a lo ancho. */
+.hl-front { display: flex; flex-direction: column; gap: 16px; }
+.hl-sema { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.hl-srow { padding: 12px 16px; }
+.hl-srow + .hl-srow { border-top: 1px solid var(--line); }
+.hl-shead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 0; font-weight: 700; }
+.hl-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.hl-stext { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+/* D81: «Qué recomiendan ahora SENAMHI e INDECI» (actionsNowHtml): solo con el río en naranja o rojo o un aviso de lluvias de
+   nivel 3 o 4. En la portada y en la ficha de Mi zona. */
+.todo { padding: 16px; border: 1px solid var(--line-2); border-left: 4px solid var(--brand); border-radius: 8px; background: var(--surface); }
+.todo-h { margin: 0; font-size: 16px; line-height: 24px; }
+.todo-item { margin: 12px 0 0; }
+.todo-item > p { margin: 0; }
+.todo blockquote { margin: 4px 0 0; padding: 0; font-size: 15px; line-height: 22px; }
+.todo-src { margin: 4px 0 0; color: var(--ink-2); }
+.todo-foot { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink-2); }
+.howto-link { margin: 16px 0 0; font-size: 14px; }
+.st-fold > summary { font-size: 14px; }
+/* En el celular el titular va en 15 px: con la hoja a media altura se ven el titular y el resumen de tres filas. */
 @media (max-width: 899px) {
   .headline { gap: 8px; }
   .headline h1 { font-size: 15px; line-height: 24px; }
@@ -623,6 +661,7 @@ html:not(.js) .hl-mz { display: none; }
 }
 @media (max-width: 479px) {
   .wa-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .wa-short { display: inline; }
 }
 /* Bloques del resumen, en el orden de renderSummary: el mismo espacio que entre las partes del panel. */
 #summary { display: flex; flex-direction: column; gap: 24px; }
@@ -694,13 +733,6 @@ html:not(.js) .hl-mz { display: none; }
 .share-btns .btn { min-height: 48px; }
 .share-btns .wa { flex: 1 1 200px; }
 pre.bulletin { white-space: pre-wrap; word-break: break-word; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin: 8px 0 0; font: 12px/16px var(--mono); }
-.howto ol { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step; }
-.howto li { position: relative; counter-increment: step; padding: 0 0 16px 40px; }
-.howto li::before { content: counter(step); position: absolute; left: 0; top: 0; z-index: 1; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--chart); background: var(--surface); font-weight: 700; font-size: 12px; line-height: 20px; text-align: center; }
-.howto li::after { content: ""; position: absolute; left: 11px; top: 24px; bottom: 0; width: 2px; background: var(--chart); }
-.howto li:last-child::after { background: repeating-linear-gradient(to bottom, var(--chart) 0 4px, transparent 4px 8px); }
-.howto strong { display: block; }
-.howto span { display: block; color: var(--ink-2); font-size: 12px; line-height: 16px; }
 .app footer .wrap { padding: 24px; }
 .legal { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; line-height: 16px; color: var(--muted); }
 
@@ -1217,6 +1249,7 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 /* Ficha: semáforo. */
 .mz-back { margin: 0 0 16px; }
 .mz-sema { display: flex; flex-direction: column; margin: 0 0 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.mz-todo { margin: 0 0 16px; }
 .mz-srow { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 12px 16px; }
 .mz-srow + .mz-srow { border-top: 1px solid var(--line); }
 .mz-stitle { margin: 0; font-weight: 700; }
@@ -1991,7 +2024,7 @@ main.wrap > #revisados, main.wrap > #datos { margin-top: 48px; padding-top: 24px
      desplazamiento) y salía cortada en una hoja. Impresa, va en el orden del documento: el titular, las tarjetas de los
      ríos, la lista de estaciones y el pie, sin botones. El mapa no va: está dibujado para la pantalla y salía recortado;
      la lista de estaciones dice lo mismo. */
-  .topbar .mz-go, .topbar .call, .topbar .guide-btn, .hl-share, .hl-mz, .sheet-bar, .app .map, .howto { display: none !important; }
+  .topbar .mz-go, .topbar .call, .topbar .guide-btn, .hl-share, .hl-mz, .sheet-bar, .app .map, .howto-link { display: none !important; }
   .app-page { height: auto; overflow: visible; display: block; }
   .app { position: static; }
   .app .panel { position: static; width: auto; height: auto; border: 0; border-radius: 0; box-shadow: none; }

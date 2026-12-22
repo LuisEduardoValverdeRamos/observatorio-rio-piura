@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from pipeline import build_site
-from pipeline.bulletin.text import verdict
+from pipeline.bulletin.text import headline
 from pipeline.models import Latest
 from pipeline.settings import ROOT
 
@@ -34,10 +34,11 @@ def read(out: Path, name: str) -> str:
 
 
 def test_portada_trae_el_titular_en_el_html(site):
-    # D1: el veredicto del boletín, con la hora de la actualización, en el h1; principal.js lo reemplaza con los datos.
+    # D1: el titular del boletín, con la hora de la actualización, en el h1; principal.js lo reemplaza con los datos. D81:
+    # sin la oración del aviso de lluvias, que en la portada va en su fila.
     page = read(site, "index.html")
     h1 = re.search(r'<h1 id="contenido" tabindex="-1">(.*?)</h1>', page, re.S).group(1)
-    text = verdict(Latest.model_validate_json(DAY.read_text(encoding="utf-8")))
+    text = " ".join(part for part in headline(Latest.model_validate_json(DAY.read_text(encoding="utf-8"))) if part)
     main = re.search(r'<span class="hl-main">(.*?)</span> <span class="hl-time">', h1, re.S).group(1)
     assert html.unescape(re.sub(r"<[^>]+>", "", main)) == text
     assert '<span class="hl-time">Actualizado el 13 dic a las 11:20, hora de Perú.</span>' in h1

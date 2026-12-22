@@ -12,7 +12,8 @@ const PLACES = JSON.parse(readFileSync(new URL("../../pipeline/config/places.jso
 
 test("C: la guía solo la abre el botón «?»: no hay apertura sola ni memoria de primera visita", () => {
   const ui = leer("js/ui.js");
-  assert.deepEqual([...ui.matchAll(/\bopen\(([^)]*)\)/g)].map((m) => m[1]), ["btn"], "la única llamada es la del botón");
+  // D81: el botón «?» o «Guía de uso» del menú «Más» (entonces el foco vuelve a «Más»).
+  assert.deepEqual([...ui.matchAll(/\bopen\(([^)]*)\)/g)].map((m) => m[1]), ["focusTo"], "la única llamada es la del botón");
   assert.doesNotMatch(ui, /observatorio-piura:guia|open\(null\)|getElementById\("app"\)/);
 });
 
@@ -146,7 +147,8 @@ test("C5: la parte del distrito en palabras, nunca en porcentaje, y la aclaraci�
 
 test("C6: Mi zona dice «sin aviso por ahora», como Lluvia", () => {
   const mz = leer("js/mi-zona.js");
-  assert.match(mz, /const RAIN_NONE = \{ label: "SIN AVISO POR AHORA"/);
+  // D81: la etiqueta está en comun.js: también la usa el resumen de la portada.
+  assert.match(leer("js/comun.js"), /const RAIN_NONE = \{ label: "SIN AVISO POR AHORA"/);
   assert.match(mz, /<i class="mz-sw"><\/i>Sin aviso por ahora<\/span>/);
   assert.doesNotMatch(mz, /what = "sin aviso";/);
 });

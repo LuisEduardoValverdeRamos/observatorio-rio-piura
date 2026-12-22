@@ -48,6 +48,27 @@
     });
   }
 
+  // D81: «Mi zona» recuerda el lugar. Con uno guardado (rememberZone, mi-zona.js), los enlaces a Mi zona (la barra, el
+  // menú, la portada, el pie) llevan a su ficha (mi-zona.html#lugar=…) y no a la lista de los 38 lugares, que queda a un
+  // toque («Todos los lugares»). Al tocarlos se vuelven a armar: el lugar pudo cambiar en esta misma página o en otra
+  // pestaña. En la portada, el acceso dice el nombre del lugar.
+  const savedZone = () => {
+    try {
+      const z = JSON.parse(localStorage.getItem("observatorio-piura:mi-zona") || "null");
+      return z && /^[\w-]+$/.test(z.lugar || "") ? z : null;
+    } catch (_) { return null; /* sin almacenamiento */ }
+  };
+  const zoneLinks = [...document.querySelectorAll('a[href="mi-zona.html"]')];
+  const pointZone = () => {
+    const z = savedZone();
+    zoneLinks.forEach((a) => { a.href = z ? `mi-zona.html#lugar=${z.lugar}` : "mi-zona.html"; });
+    return z;
+  };
+  const saved = pointZone();
+  zoneLinks.forEach((a) => a.addEventListener("click", pointZone));
+  const title = document.querySelector(".hl-mz-title");
+  if (title && saved && typeof saved.nombre === "string" && saved.nombre) title.textContent = `¿Cómo está ${saved.nombre}?`;
+
   // Portada: la línea de la hora bajo la barra guarda su alto desde el principio (style.css), pero puede
   // crecer (una fuente que no respondió, la copia del teléfono). Entonces el mapa y la hoja inferior se
   // vuelven a medir con el evento resize, como al girar el teléfono.
@@ -117,7 +138,12 @@
     });
     document.addEventListener("click", (ev) => {
       const btn = ev.target.closest("[data-guide-open]");
-      if (btn) open(btn);
+      if (!btn) return;
+      // Desde el menú «Más» (D81): el menú se cierra y, al cerrar la guía, el foco vuelve a su botón.
+      const inMenu = btn.closest("details.menu");
+      if (inMenu) inMenu.open = false;
+      const focusTo = inMenu ? inMenu.querySelector("summary") : btn;
+      open(focusTo);
     });
   } else {
     // Un navegador sin <dialog> no puede mostrar la guía: el botón no aparece.

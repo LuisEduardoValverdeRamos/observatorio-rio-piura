@@ -24,14 +24,9 @@ const CHIRA_ABOVE = new Set(["sullana", "bellavista", "ignacio-escudero", "marca
 const RAVINE_FLAT = "Es un aviso para huaicos: en sus avisos del 26 de noviembre y del 10, 13 y 15 de diciembre no marcó "
   + "ninguna zona en la ciudad de Piura ni en el Bajo Piura. Aquí inundan la lluvia, las cuencas ciegas y los drenes: para "
   + "eso está el aviso de lluvias.";
-// Etiquetas de la lista y del semáforo que no son un estado de SENAMHI.
+// Etiquetas de la lista y del semáforo que no son un estado de SENAMHI (las del aviso de lluvias y de quebradas están en
+// comun.js desde D81: también las usa el resumen de la portada).
 const NO_STATION = { label: "SIN ESTACIÓN", cls: "s-x", icon: "circle-dashed" };
-// «Sin aviso por ahora», como en Lluvia: «sin aviso» se leía como «no lloverá» (D76, C6).
-const RAIN_NONE = { label: "SIN AVISO POR AHORA", cls: "s-x", icon: "circle-check" };
-const RAIN_UNKNOWN = { label: "NO SE SABE", cls: "s-x", icon: "circle-dashed" };
-const RAVINE_NONE = { label: "SIN ZONAS", cls: "s-x", icon: "circle-dashed" };
-const RAVINE_FAILED = { label: "SIN CONSULTA", cls: "s-x", icon: "circle-dashed" };
-const RAVINE_LAPSED = { label: "AVISO VENCIDO", cls: "s-x", icon: "history" };
 const WEEKDAY = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 // geo: los distritos; days: data/rain_days.json (null mientras no llega, false si falló).
 const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false, ravines: null, ravinesAsked: false };
@@ -470,6 +465,16 @@ function semaphoreHtml(p, data, by) {
     ref ? `<a href="rios.html?estacion=${esc(ref.code)}#e-${esc(ref.code)}">Ver la estación</a>` : "")
     + row("Aviso de lluvias", rainChip(placeRainToday(p, data)), esc(rainRowText(p, data)), `<a href="lluvia.html${district}">Ver ${of} en Lluvia</a>`)
     + row("Quebradas", ravineChip(placeRavines(p, data)), esc(ravineText(p, data)), `<a href="quebradas.html${district}">Ver ${of} en Quebradas</a>`);
+}
+
+// D81: lo que recomiendan SENAMHI e INDECI para el lugar (actionsFor, comun.js): con su estación de río o una de aguas
+// arriba al día en naranja o rojo, o con un aviso de lluvias de hoy de nivel 3 o 4 en el lugar o, en un centro poblado
+// fuera del aviso, en su distrito.
+function placeActions(p, data, by) {
+  const t = placeRainToday(p, data);
+  const where = t.kind === "level" ? `en ${rainWhere(p)}` : `en el distrito de ${p.district}`;
+  const rain = t.kind === "level" || t.kind === "district" ? [t.level, where] : null;
+  return actionsFor(data, [p.river_station, ...(p.upstream || [])].map((c) => by[c]).filter(Boolean), rain);
 }
 
 // ---------- Ficha: gráficos ----------
@@ -1124,8 +1129,13 @@ function drawFind(id) {
   document.title = "Mi zona · Observatorio Río Piura";
   $("mz-crumb").textContent = "Mi zona";
   $("mz-name").textContent = "Mi zona";
-  for (const el of ["mz-sub", "mz-verdict", "mz-actions", "mz-body"]) $(el).hidden = true;
+  for (const el of ["mz-sub", "mz-verdict", "mz-sema", "mz-todo", "mz-actions", "mz-body"]) $(el).hidden = true;
   $("mz-find").hidden = false;
+  // D81: un lugar guardado que ya no existe (otro id) deja de guardarse: si no, la barra seguiría llevando aquí.
+  try {
+    const saved = JSON.parse(localStorage.getItem(MY_ZONE_KEY) || "null");
+    if (id && saved && saved.lugar === id) localStorage.removeItem(MY_ZONE_KEY);
+  } catch (_) { /* sin almacenamiento */ }
   $("mz-find-msg").innerHTML = id
     ? `No encontramos «${esc(id)}» entre los ${esc(coverageText())}. Elija su distrito o centro poblado en el mapa o en la lista. ${MZ_OTHERS}`
     : `Cómo están el río, la lluvia y las quebradas en ${esc(coverageText())}. Elija el suyo en el mapa (los distritos con punto) o en la lista; arriba puede filtrar por nombre o por provincia. ${MZ_OTHERS}`;
@@ -1133,11 +1143,12 @@ function drawFind(id) {
 }
 
 // El último lugar que se abrió, su zona de «Qué pasó en cada zona» (D70) y su distrito (D74): impactos.html y lluvia.html
-// abren esa zona y ese distrito si se llega sin hash. Queda solo en este teléfono.
+// abren esa zona y ese distrito si se llega sin hash. D81: con su nombre, la barra, el menú y la portada llevan a su ficha
+// (ui.js). Queda solo en este teléfono.
 const MY_ZONE_KEY = "observatorio-piura:mi-zona";
 function rememberZone(p) {
   const zona = /^impactos\.html#([\w-]+)$/.exec(p.impacts_anchor || "");
-  try { localStorage.setItem(MY_ZONE_KEY, JSON.stringify({ lugar: p.id, zona: zona ? zona[1] : null, distrito: p.ubigeo || null })); } catch (_) { /* vale para esta visita */ }
+  try { localStorage.setItem(MY_ZONE_KEY, JSON.stringify({ lugar: p.id, nombre: p.name, zona: zona ? zona[1] : null, distrito: p.ubigeo || null })); } catch (_) { /* vale para esta visita */ }
 }
 
 // Dibuja el lugar del hash, o el tablero, con los datos que hay (state.data, de startData). focus: se llegó con un
@@ -1166,6 +1177,10 @@ function mzDraw(focus) {
       const by = byCode(data);
       $("mz-verdict").innerHTML = placeVerdict(p, data);
       $("mz-sema").innerHTML = semaphoreHtml(p, data, by);
+      $("mz-sema").hidden = false;
+      const todo = actionsNowHtml(placeActions(p, data, by), data);
+      $("mz-todo").innerHTML = todo;
+      $("mz-todo").hidden = !todo;
       drawRiverChart(p, data);
       $("mz-aviso").innerHTML = warningStripHtml(p, data);
       const rain = yesterdayHtml(p, data);
@@ -1183,6 +1198,8 @@ function mzDraw(focus) {
       $("mz-verdict").textContent = mz.failed ? "No se pudieron cargar los datos de la última hora." : "Cargando los datos de la última hora…";
       const wait = `<p class="muted">${mz.failed ? "Sin datos." : "Cargando…"}</p>`;
       $("mz-sema").innerHTML = "";
+      $("mz-sema").hidden = true;
+      $("mz-todo").hidden = true;
       for (const el of ["mz-rio", "mz-aviso", "mz-ayer"]) $(el).innerHTML = wait;
       $("mz-actions").hidden = true;
       mzMap(p, { stations: [] }, {});

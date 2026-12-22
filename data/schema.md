@@ -67,7 +67,7 @@ Lo que lee el sitio. Un solo archivo por carga (≈65 KB, ≈14 KB comprimido; 4
 
   Niveles: 2 moderado (amarillo), 3 fuerte (naranja), 4 extremo (rojo), como en la leyenda de SENAMHI. `[]`: ningún aviso de lluvias con mapas de hoy en adelante. `null`: un `latest.json` anterior al 15-dic-2026. Con los tres días del aviso 519 pesa unos 8,7 KB, 0,8 KB comprimido.
 - `ravine_warnings`: aviso de activación de quebradas de SENAMHI para Piura (D59): `date` (día del aviso; rige 24 horas desde las 13:00 de ese día), `zones[]` (centro de cada zona del aviso, de 1 a 2 km: `lat`, `lon`, `level` 2, 3 o 4, `province`, `district`, `city_or_lower`, si está en la ciudad de Piura o el Bajo Piura, y, solo en las zonas de más de 3 km, `outline`: el anillo exterior de su parte mayor, simplificado, como `[[lon, lat], …]` con 3 decimales; D60), `texts[]` (descripción y recomendación de SENAMHI por nivel), `source` y `fetched_at_utc`. `zones` vacía: SENAMHI no marca zonas. `null`: nunca se consultó. `ravine_warnings_unconfirmed` y `ravine_warnings_confirmed_utc` siguen la regla de respuesta vacía de los avisos. SENAMHI no da el nombre de la quebrada.
-- `actions[]`: recomendaciones oficiales citadas literalmente, con su fuente (`pipeline/config/actions.yml`).
+- `actions[]`: recomendaciones oficiales citadas literalmente, con su fuente (`pipeline/config/actions.yml`); `id` es su ancla en `que-hacer.html` y `level`, el nivel del aviso de lluvias al que corresponde (3 o 4), si es de uno (D81).
 - `sources[]`: resultado de la consulta a cada fuente y hora del último éxito.
 - `notes[]`: advertencias fijas.
 
