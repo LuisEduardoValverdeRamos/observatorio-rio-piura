@@ -1,20 +1,20 @@
-*🌊 Observatorio Río Piura* · mar 22 dic · dato de las 13:00
-*Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel fuerte hasta el 23 dic: la lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · mar 22 dic · dato de las 14:00
+*Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Aviso de lluvias de SENAMHI para hoy: nivel 2 (moderado) en 50 de los 65 distritos de Piura; rige hasta el 23 dic. La lluvia puede inundar calles aunque el río esté normal.*
 
-🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 120 m³/s. Bajó 7 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 130 m³/s, y Tambogrande, 269 m³/s, a las 12:00. Puente Ñácara en normal y casi igual que hace 6 horas. Tambogrande en normal y con menos agua que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 120 m³/s
+🔵 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
+• 121 m³/s. Bajó 9 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 128 m³/s, y Tambogrande, 269 m³/s, a las 13:00. Puente Ñácara en normal y casi igual que hace 6 horas. Tambogrande en normal y con menos agua que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 121 m³/s
 
-🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL*
-• 438 m³/s, a las 12:00. Bajó 84 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
+🔵 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL*
+• 438 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 600 m³/s
 • Poechos descargaba 500 m³/s al Chira a las 07:00 del 22 dic (PECHP)
 
 🌧️ *Lluvia*
-• Aviso de SENAMHI de nivel fuerte hasta el 23 dic
+• Aviso de lluvias de hoy en el Bajo Piura: nivel 2 (moderado) en Catacaos, Cura Mori (una parte pequeña) y Sechura (una parte pequeña)
 • Ayer (21 dic), 19,6 mm en El Ciruelo (Suyo): la mayor del día
 
-☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
+☎️ Este observatorio no es oficial: la alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
 Datos de SENAMHI y PECHP, provisionales. Tendencias: estimación del observatorio.
 
