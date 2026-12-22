@@ -1,6 +1,7 @@
 // D79: Mi zona en un navegador de verdad (Chrome sin ventana), en los 38 lugares, a 390 y a 1366 px de ancho: sin errores de
 // JavaScript; en el mapa chico, ningún nombre se pisa con otro ni se sale del dibujo y la letra no baja de 11,5 px; en los
 // centros poblados, ningún distrito resaltado; «Ver el mensaje», «Copiar texto» y el enlace de WhatsApp dan el mismo texto.
+// D82: en el gráfico del río, ningún texto se pisa con otro ni se sale del dibujo y la letra no baja de 12 px.
 // Y bajo-piura.html#pueblo=… abre ese pueblo resaltado. No corre con `node --test` (necesita Chrome y el sitio servido):
 //
 //   python -m pipeline.build_site --out <carpeta>
@@ -18,6 +19,7 @@ const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application
 const PLACES = JSON.parse(readFileSync(new URL("../../pipeline/config/places.json", import.meta.url), "utf8")).places;
 const WIDTHS = [[390, 844, true], [1366, 768, false]];
 const MIN_PX = 11.5;
+const MIN_CHART_PX = 12;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const profile = mkdtempSync(join(tmpdir(), "mz38_"));
@@ -64,6 +66,13 @@ const MEASURE = `(async () => {
     const px = parseFloat(t.getAttribute("font-size")) * svg.getScreenCTM().a;
     return { text: t.textContent, l: r.left, t: r.top, r: r.right, b: r.bottom, px };
   });
+  // El gráfico del río (D82): sus textos en pantalla y su cuadro; sin gráfico (sin estación), nada.
+  const chart = document.querySelector("#mz-rio svg");
+  const cb = chart ? chart.getBoundingClientRect() : null;
+  const chartTexts = chart ? [...chart.querySelectorAll("text")].filter((t) => t.textContent.trim()).map((t) => {
+    const r = t.getBoundingClientRect();
+    return { text: t.textContent, l: r.left, t: r.top, r: r.right, b: r.bottom, px: parseFloat(getComputedStyle(t).fontSize) * chart.getScreenCTM().a };
+  }) : [];
   const on = svg.querySelectorAll("path.mz-d.on").length;
   const paths = [...svg.querySelectorAll("path.mz-d")];
   const lastOn = paths.length ? paths[paths.length - 1].classList.contains("on") : false;
@@ -78,12 +87,13 @@ const MEASURE = `(async () => {
   fold.open = true;
   await new Promise((r) => setTimeout(r, 50));
   const shown = document.getElementById("mz-wa-text").innerHTML.replace(/<\\/?strong>/g, "*").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-  return { box: { l: box.left, t: box.top, r: box.right, b: box.bottom }, labels, on, lastOn, copied, href, shown, foldClosed: !fold.hasAttribute("data-was-open") };
+  return { box: { l: box.left, t: box.top, r: box.right, b: box.bottom }, labels, on, lastOn, copied, href, shown, foldClosed: !fold.hasAttribute("data-was-open"),
+    chartBox: cb && { l: cb.left, t: cb.top, r: cb.right, b: cb.bottom }, chartTexts };
 })()`;
 
 const fails = [];
 const fail = (msg) => { fails.push(msg); };
-let minPx = Infinity, checked = 0;
+let minPx = Infinity, minChartPx = Infinity, checked = 0;
 try {
   await json("/json/version");
   for (const [w, h, mobile] of WIDTHS) {
@@ -110,6 +120,16 @@ try {
           if (ox > 0.5 && oy > 0.5) fail(`${where}: «${a.text}» pisa a «${b.text}»`);
         }
       }
+      if (p.river_station && !m.chartBox) fail(`${where}: sin gráfico del río`);
+      for (const [i, a] of m.chartTexts.entries()) {
+        minChartPx = Math.min(minChartPx, a.px);
+        if (a.px < MIN_CHART_PX - 0.01) fail(`${where}: gráfico del río, «${a.text}» a ${a.px.toFixed(1)} px`);
+        if (a.l < m.chartBox.l - 0.5 || a.r > m.chartBox.r + 0.5 || a.t < m.chartBox.t - 0.5 || a.b > m.chartBox.b + 0.5) fail(`${where}: gráfico del río, «${a.text}» se sale del dibujo`);
+        for (const b of m.chartTexts.slice(i + 1)) {
+          const ox = Math.min(a.r, b.r) - Math.max(a.l, b.l), oy = Math.min(a.b, b.b) - Math.max(a.t, b.t);
+          if (ox > 0.5 && oy > 0.5) fail(`${where}: gráfico del río, «${a.text}» pisa a «${b.text}»`);
+        }
+      }
       if (p.id === "cucungara" && m.labels.some((l) => l.text === "Cura Mori")) fail(`${where}: rótulo «Cura Mori»`);
       if (m.copied !== m.href || m.shown !== m.href) fail(`${where}: «Copiar texto», «Ver el mensaje» y WhatsApp no dan el mismo texto`);
       if (pg.errors.length) fail(`${where}: errores de JavaScript: ${pg.errors.join(" | ")}`);
@@ -133,7 +153,7 @@ try {
   await sleep(500);
   try { rmSync(profile, { recursive: true, force: true }); } catch (_) { /* Chrome puede tardar en soltar la carpeta */ }
 }
-console.log(`${checked} vistas (38 lugares a 390 y a 1366 px); letra más chica del mapa: ${minPx.toFixed(1)} px; bajo-piura.html#pueblo: 6 pueblos.`);
+console.log(`${checked} vistas (38 lugares a 390 y a 1366 px); letra más chica del mapa: ${minPx.toFixed(1)} px; del gráfico del río: ${minChartPx.toFixed(1)} px; bajo-piura.html#pueblo: 6 pueblos.`);
 if (fails.length) {
   console.log(`${fails.length} fallas:\n${fails.map((f) => `- ${f}`).join("\n")}`);
   process.exit(1);
