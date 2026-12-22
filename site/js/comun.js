@@ -1207,7 +1207,8 @@ function warningPhase(w) {
 
 // Lluvia de la última hora en la parte alta de los ríos (rain_now, las estaciones automáticas de la sierra),
 // con la misma regla de lluvia.html: solo cuentan los datos de las últimas 3 horas. Dice a qué hora y dónde;
-// sin dato reciente, lo dice en vez de dar un número viejo. En la portada y en quebradas.html.
+// sin dato reciente, lo dice en vez de dar un número viejo. En la portada y, desde D82, en «Ahora en la sierra» de
+// lluvia.html (nowHtml), a la que lleva la tarjeta de la portada: las dos dicen la misma oración.
 function rainText(data) {
   const rows = data.rain_now || [];
   const mm = (v) => `${num(v, 1)}${NBSP}mm`;
