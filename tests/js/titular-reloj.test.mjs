@@ -43,7 +43,7 @@ function datos() {
 
 const ESPERADO = {
   "13:10 del mismo día": {
-    river: "Río Piura en la ciudad: sube en Puente Eguiguren, de 380 m³/s a las 06:00 a 420 m³/s a las 12:00. Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.",
+    river: "Río Piura en la ciudad: sube en Puente Eguiguren, de 380 m³/s a las 06:00 a 420 m³/s a las 12:00. Los ríos Piura y Chira están normales, por debajo del amarillo de SENAMHI.",
     // D80: el nivel de los distritos de Piura, no el del aviso (extremo en el país).
     rain: "Aviso de lluvias de SENAMHI para hoy en 2 de los 65 distritos de Piura: nivel 3 (fuerte) en 1 y nivel 2 (moderado) en 1; "
       + "rige hasta el 20 dic. La lluvia puede inundar calles aunque el río esté normal.",

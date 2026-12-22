@@ -15,16 +15,19 @@ const DAY_MS = 24 * HOUR_MS;
 const NBSP = " ";
 
 // Estados de SENAMHI: nombre escrito, clase de color y un ícono distinto para cada uno (D51: nunca
-// solo el color).
+// solo el color). D82: las etiquetas van en tres familias. Con color, un nivel o estado (s-n, s-a, s-o, s-r); en gris
+// liso, lo conocido y tranquilo (s-x: «SIN AVISO POR AHORA», «FUERA DEL AVISO»); con borde punteado, lo que no se sabe
+// (s-u: sin dato, dato viejo, sin umbral, no se sabe, sin consulta). Antes las dos últimas iban iguales y «sin dato» se
+// leía como «normal».
 const STATUS = {
   normal: { label: "NORMAL", cls: "s-n", icon: "circle-check" },
   amarillo: { label: "AMARILLO", cls: "s-a", icon: "circle-alert" },
   naranja: { label: "NARANJA", cls: "s-o", icon: "triangle-alert" },
   rojo: { label: "ROJO", cls: "s-r", icon: "octagon-alert" },
 };
-const NO_STATUS = { label: "SIN UMBRAL", cls: "s-x", icon: "circle-dashed" };
-const NO_DATA = { label: "SIN DATO", cls: "s-x", icon: "circle-dashed" };
-const OLD_DATA = { label: "SIN DATO RECIENTE", cls: "s-x", icon: "circle-dashed" };
+const NO_STATUS = { label: "SIN UMBRAL", cls: "s-u", icon: "circle-dashed" };
+const NO_DATA = { label: "SIN DATO", cls: "s-u", icon: "circle-dashed" };
+const OLD_DATA = { label: "SIN DATO RECIENTE", cls: "s-u", icon: "circle-dashed" };
 const LEVEL_RANK = { normal: 0, amarillo: 1, naranja: 2, rojo: 3 };
 const COUNT_WORD = { 2: "dos", 3: "tres", 4: "cuatro", 5: "cinco", 6: "seis", 7: "siete", 8: "ocho", 9: "nueve", 10: "diez" };
 const TH_KEYS = ["yellow", "orange", "red"];
@@ -721,12 +724,21 @@ function windowText(fromIso, toIso) {
 // es la hora que calcula el pipeline. Si la estación se cortó, se calcula aquí desde la hora de su último
 // dato con los mismos tiempos de tránsito (transit.yml, que llegan en latest.json): «estimación con el
 // último dato». Devuelve la ventana en milisegundos (from, to).
+// D82: una subida chica no da hora de llegada (diagnóstico de usabilidad, punto 14): en normal, la estación tiene que
+// estar desde la mitad de su umbral amarillo (ARRIVAL_FROM). Sin umbral, cuenta cualquier subida. arrival_from en
+// pipeline/bulletin/text.py.
+const ARRIVAL_FROM = 0.5;
+function bigEnough(s) {
+  const y = (s.thresholds || {}).yellow;
+  return typeof y !== "number" || s.value >= ARRIVAL_FROM * y;
+}
+
 function arrival(s, data) {
   const live = isLive(s, data);
   if (s.value === null || !s.time_local) return { text: "Sin dato", moving: false };
   const links = (s.downstream || []).filter((l) => isCity(l) && typeof l.hours_min === "number" && typeof l.hours_max === "number");
   const trend = live ? s.trend.label : lastTrend(s);
-  const moving = (hasThresholds(s) && LEVEL_RANK[s.status] > 0) || TREND_RISES.includes(trend);
+  const moving = (hasThresholds(s) && LEVEL_RANK[s.status] > 0) || (TREND_RISES.includes(trend) && bigEnough(s));
   if (!moving || !links.length) return { text: live ? "Sin subida ahora" : "Sin dato reciente", moving: false };
   // Una estación cortada hace 24 horas o más, o cuya ventana ya terminó, no da hora de llegada (D49).
   if (!live && oldExpired(s)) return { text: "Sin dato reciente", moving: false, passed: travelWindow(s).to < Date.now(), old: true };
@@ -947,13 +959,14 @@ function headline(data) {
   if (clauses.length) river = clauses.sort((a, b) => b[0] - a[0]).map(([, t]) => t).join(" ");
   else if (upstream) river = "";
   else if (!all.some((s) => isLive(s, data))) river = staleRiversText(all, data) || "Ríos Piura y Chira: sin dato reciente de SENAMHI.";
-  else if (trib) river = `Ríos Piura y Chira: ninguna estación del cauce principal sobre un umbral de SENAMHI.${tribText}`;
+  // D82: «el amarillo de SENAMHI» y no «umbral», que no es palabra de uso común (sigue en las tarjetas, con «Qué es»).
+  else if (trib) river = `Ríos Piura y Chira: ninguna estación del cauce principal llega al amarillo de SENAMHI.${tribText}`;
   else if (all.filter(hasThresholds).every((s) => isLive(s, data))) {
-    river = "Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI.";
-    if (upstreamQuiet(by, data)) [bajo, river] = ["", "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI."];
+    river = "Ríos Piura y Chira: ninguna estación llega al amarillo de SENAMHI.";
+    if (upstreamQuiet(by, data)) [bajo, river] = ["", "Los ríos Piura y Chira están normales, por debajo del amarillo de SENAMHI."];
   } else {
     const n = staleStations(data).length;
-    river = staleRiversText(all, data) || `Ríos Piura y Chira: las estaciones con dato al día están bajo los umbrales de SENAMHI; ${n === 1 ? "1 no tiene" : `${n} no tienen`} dato reciente.`;
+    river = staleRiversText(all, data) || `Ríos Piura y Chira: las estaciones con dato al día están normales, por debajo del amarillo de SENAMHI; ${n === 1 ? "1 no tiene" : `${n} no tienen`} dato reciente.`;
   }
   if (rise && rank(city) === 0) river = [`Río Piura en la ciudad: sube en ${city.name}, ${rise}.`, river].filter(Boolean).join(" ");
   // D76 (auditoría A4): la oración del aviso de lluvias del boletín (verdict en pipeline/bulletin/text.py); desde D80, con
@@ -1233,11 +1246,13 @@ function ravineStatus(level) {
 // Etiquetas del aviso de lluvias y de quebradas que no son un nivel: las de la lista y el semáforo de Mi zona y, desde
 // D81, las del resumen de la portada. «Sin aviso por ahora», como en Lluvia: «sin aviso» se leía como «no lloverá» (D76,
 // C6).
+// D82: «FUERA DEL AVISO» (antes, «SIN ZONAS»: «zona» es una capa del mapa, no un lugar), conocido y tranquilo; lo que no se
+// sabe, con borde punteado (s-u).
 const RAIN_NONE = { label: "SIN AVISO POR AHORA", cls: "s-x", icon: "circle-check" };
-const RAIN_UNKNOWN = { label: "NO SE SABE", cls: "s-x", icon: "circle-dashed" };
-const RAVINE_NONE = { label: "SIN ZONAS", cls: "s-x", icon: "circle-dashed" };
-const RAVINE_FAILED = { label: "SIN CONSULTA", cls: "s-x", icon: "circle-dashed" };
-const RAVINE_LAPSED = { label: "AVISO VENCIDO", cls: "s-x", icon: "history" };
+const RAIN_UNKNOWN = { label: "NO SE SABE", cls: "s-u", icon: "circle-dashed" };
+const RAVINE_NONE = { label: "FUERA DEL AVISO", cls: "s-x", icon: "circle-check" };
+const RAVINE_FAILED = { label: "SIN CONSULTA", cls: "s-u", icon: "circle-dashed" };
+const RAVINE_LAPSED = { label: "AVISO VENCIDO", cls: "s-u", icon: "history" };
 
 // «2026-12-15», la fecha de hoy en Lima.
 function todayLima() {
@@ -1718,7 +1733,7 @@ function warningPiuraLevel(w, data) {
 // marca distritos de Piura» o, sin mapa, «de nivel fuerte en el país (aún sin mapa por distrito)».
 function warningPiuraText(w, data) {
   const p = warningPiuraLevel(w, data);
-  if (p === null) return `de nivel ${warningLevel(w.level)} en el país (aún sin mapa por distrito)`;
+  if (p === null) return `de ${w.level_code ? rainLevelText(w.level_code) : `nivel ${warningLevel(w.level)}`} en el país (aún sin mapa por distrito)`;
   return p >= 2 ? `de ${rainLevelText(p)} en Piura` : "que no marca distritos de Piura";
 }
 
@@ -1853,6 +1868,48 @@ function avisosLines(data) {
   return [rivers, strong ? `<strong>${lluvia}</strong>` : lluvia];
 }
 
+// ---------- Botones «i» con el glosario (estaban en principal.js; D82: también fuera de la portada) ----------
+
+// Explicaciones cortas de los botones «i», tomadas del glosario (la tendencia en 6 horas es la de D33).
+const GLOSS = {
+  "m3/s": ["m³/s", `Metros cúbicos por segundo, la unidad del caudal: cuánta agua pasa por el río en un segundo. Un metro cúbico son ${num(1000)} litros. Con ${num(1000)}${NBSP}m³/s, el río llenaría una piscina olímpica cada dos segundos y medio.`],
+  // D82: «altura del agua» y no «nivel», que el sitio usa para los niveles 2, 3 y 4 de los avisos.
+  m: ["la altura del agua en metros", "Altura del agua en la regla o el sensor de la estación, en metros. Cada estación tiene su propio cero: una altura no se compara con la de otra estación."],
+  umbral: ["un umbral", "Valor de caudal o nivel que SENAMHI fija para cada estación. Al pasarlo, el río pasa de un estado a otro: normal, amarillo, naranja o rojo. Cada estación tiene los suyos; el observatorio no fija umbrales propios."],
+  tendencia: ["la tendencia", `Cómo cambió el caudal en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que aumentó al menos un 5${NBSP}%, o 5${NBSP}m³/s si el río trae poca agua; «bajando», lo mismo hacia abajo; si no, «estable». Si en las últimas 3 horas va al revés, «subió y ahora baja» o «bajó y ahora sube». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
+  // Las estaciones que miden nivel usan 5 cm en vez de 5 m³/s (TREND_ABS en pipeline/transform/derive.py).
+  "tendencia-m": ["la tendencia", `Cómo cambió el nivel en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que subió al menos un 5${NBSP}%, o 5${NBSP}cm si el nivel es bajo; «bajando», lo mismo hacia abajo; si no, «estable». Si en las últimas 3 horas va al revés, «subió y ahora baja» o «bajó y ahora sube». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
+  // D82: para el semáforo de Mi zona.
+  aviso: ["el nivel de un aviso", "SENAMHI da a cada aviso un nivel: 2 (moderado), 3 (fuerte) o 4 (extremo). El del aviso es el más alto en todo el país; en cada distrito puede ser menor o no haber aviso. El sitio usa el de los distritos de Piura, del mapa del aviso."],
+  quebrada: ["la activación de quebradas", "Una quebrada es un cauce que pasa seco casi todo el año y lleva agua cuando llueve fuerte, a veces como huaico: lodo y piedras. SENAMHI marca las zonas donde prevé que pueden activarse, con nivel 2, 3 o 4."],
+};
+
+// Término del glosario de cada botón «i» (id de su <dt> en glosario.html).
+const GLOSS_ID = { "m3/s": "m3s", m: "nivel", umbral: "umbral", tendencia: "tendencia", "tendencia-m": "tendencia",
+  aviso: "nivel-de-aviso", quebrada: "quebrada" };
+
+// Botón «i» con su explicación: un <details>, que funciona con el dedo, con el teclado y sin JavaScript. La
+// explicación se abre debajo de la línea, a lo ancho de la tarjeta (style.css).
+function info(key) {
+  const [term, text] = GLOSS[key];
+  return `<details class="info"><summary>${icon("info", "s")}<span class="sr-only">Qué es ${term}</span></summary><div class="info-pop">${text} <a href="glosario.html#${GLOSS_ID[key]}">Ver el glosario</a></div></details>`;
+}
+
+// Un botón «i» abierto a la vez: un toque fuera lo cierra; Escape también, sin cerrar la estación (root: donde están los
+// botones; en la portada, el panel). Una vez por página.
+function setupInfo(root = document.body) {
+  document.addEventListener("click", (ev) => {
+    document.querySelectorAll("details.info[open]").forEach((d) => { if (!d.contains(ev.target)) d.open = false; });
+  });
+  root.addEventListener("keydown", (ev) => {
+    const open = ev.key === "Escape" && ev.target.closest && ev.target.closest("details.info[open]");
+    if (!open) return;
+    ev.preventDefault();
+    open.open = false;
+    open.querySelector("summary").focus();
+  });
+}
+
 // ---------- Compartir el boletín ----------
 
 // Botones de compartir de la página: [data-share="wa"], [data-share="copy"] y su mensaje [data-share="msg"].
@@ -1870,6 +1927,41 @@ async function setupShare() {
   const pre = document.querySelector("pre.bulletin");
   if (pre) pre.textContent = text.trim();
   bindShare(document);
+  setupImageShare();
+}
+
+// D82: la imagen del boletín (data/boletin.png) como botón principal, con el menú de compartir del teléfono (Web Share con
+// un archivo: en WhatsApp llega como imagen). Solo si el navegador puede compartir un PNG; entonces el texto por WhatsApp
+// pasa a segundo botón y «Descargar imagen» se oculta. Si compartir falla (no por cancelar), se descarga.
+const BULLETIN_PNG = "data/boletin.png";
+function canShareImage() {
+  try {
+    return !!(navigator.canShare && navigator.canShare({ files: [new File([""], "b.png", { type: "image/png" })] }));
+  } catch (_) { return false; }
+}
+function setupImageShare() {
+  const btn = document.querySelector('[data-share="img"]');
+  if (!btn || !canShareImage()) return;
+  btn.hidden = false;
+  document.querySelectorAll('.hl-share [data-share="wa"]').forEach((a) => { a.classList.remove("wa"); a.classList.add("wa-text"); });
+  document.querySelectorAll('.hl-share [data-share="png"]').forEach((a) => { a.hidden = true; });
+  const msg = btn.parentElement.parentElement.querySelector('[data-share="msg"]');
+  btn.onclick = async () => {
+    try {
+      const blob = await (await fetch(BULLETIN_PNG, { cache: "no-cache" })).blob();
+      await navigator.share({ files: [new File([blob], "observatorio-rio-piura.png", { type: "image/png" })] });
+      if (msg) msg.textContent = "";
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      const a = document.createElement("a");
+      a.href = BULLETIN_PNG;
+      a.download = "observatorio-rio-piura.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (msg) msg.textContent = "No se pudo abrir el menú de compartir: la imagen se descargó. Adjúntela en WhatsApp.";
+    }
+  };
 }
 
 // D76 (auditoría A5): el boletín como se comparte. Pasados los 180 minutos del dato (isStale, el mismo plazo del

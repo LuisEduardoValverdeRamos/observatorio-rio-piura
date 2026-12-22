@@ -96,7 +96,9 @@ test("veredicto: con una crecida en camino, la frase de bajoSummary con su llega
     + "(estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). "
     + "<strong>Además, rige un aviso de lluvias de nivel 3 (fuerte) en Catacaos y de nivel 2 (moderado) en La Arena hasta el 17 dic.</strong>");
   // Subiendo sin color también es «no tranquilo».
-  assert.match(veredicto(datos({ nacara: { trend: "subiendo", delta6: 60 } })), /^Hacia el Bajo Piura: el caudal sube en Puente Ñácara\. Esa agua llegaría/);
+  // D82: desde la mitad del umbral amarillo; con una subida chica, sin hora de llegada.
+  assert.match(veredicto(datos({ nacara: { value: 400, trend: "subiendo", delta6: 60 } })), /^Hacia el Bajo Piura: el caudal sube en Puente Ñácara\. Esa agua llegaría/);
+  assert.equal(veredicto(datos({ nacara: { trend: "subiendo", delta6: 60 } })).split(". Además")[0], "Hacia el Bajo Piura: el caudal sube en Puente Ñácara.");
 });
 
 test("veredicto: con dato viejo aguas arriba o en la ciudad, no dice que no viene una crecida", () => {
@@ -148,7 +150,7 @@ test("aviso de lluvias (D80): el nivel de hoy en el Bajo Piura y en todo Piura, 
     /<strong>Próximo:<\/strong> aviso de nivel 2 \(moderado\) en Piura, del 17 dic al 18 dic\./);
   // Solo el próximo, sin mapa: el nivel del país, dicho como del país.
   assert.match(html(base({ weather_warnings: [proximo], rain_warning_areas: [] })),
-    /^<div class="notice"><svg[^]*<strong>Próximo:<\/strong> aviso de nivel fuerte en el país \(aún sin mapa por distrito\), del 17 dic al 18 dic\./);
+    /^<div class="notice"><svg[^]*<strong>Próximo:<\/strong> aviso de nivel 3 \(fuerte\) en el país \(aún sin mapa por distrito\), del 17 dic al 18 dic\./);
   // El vencido no cuenta; sin nada, nada.
   assert.equal(html(base({ weather_warnings: [aviso({ end: "lunes, 14 de diciembre de 2026 a las 23:59 horas" })], rain_warning_areas: [] })), "");
 });

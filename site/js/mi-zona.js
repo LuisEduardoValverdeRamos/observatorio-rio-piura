@@ -21,12 +21,17 @@ const CHIRA_ABOVE = new Set(["sullana", "bellavista", "ignacio-escudero", "marca
   "salitral-sullana", "la-huaca", "tamarindo"]);
 // Nota fija de D59 para la ciudad y el Bajo Piura (la misma de quebradas.html): el aviso de quebradas no marcó zonas allí
 // en los avisos revisados. Sin ella, «no marca zonas» se leería como que allí no hay peligro.
+// D82: si el distrito tiene quebradas que se activaron en lluvias anteriores (places.json, ravines: Catacaos, Castilla, La
+// Arena, La Unión, Vice…), lo dice: la nota sola las descartaba y «Qué pasó aquí», en la misma página, las registra.
 const RAVINE_FLAT = "Es un aviso para huaicos: en sus avisos del 26 de noviembre y del 10, 13 y 15 de diciembre no marcó "
-  + "ninguna zona en la ciudad de Piura ni en el Bajo Piura. Aquí inundan la lluvia, las cuencas ciegas y los drenes: para "
+  + "ninguna zona en la ciudad de Piura ni en el Bajo Piura.";
+const RAVINE_KNOWN = "Aun así, en el distrito hay quebradas que se activaron en lluvias anteriores: están en «Qué pasó aquí».";
+const RAVINE_RAIN = "Aquí inundan sobre todo la lluvia, las cuencas ciegas (zonas bajas donde se empoza el agua) y los drenes: para "
   + "eso está el aviso de lluvias.";
+const ravineFlatText = (p) => [RAVINE_FLAT, (p.ravines || []).length ? RAVINE_KNOWN : "", RAVINE_RAIN].filter(Boolean).join(" ");
 // Etiquetas de la lista y del semáforo que no son un estado de SENAMHI (las del aviso de lluvias y de quebradas están en
 // comun.js desde D81: también las usa el resumen de la portada).
-const NO_STATION = { label: "SIN ESTACIÓN", cls: "s-x", icon: "circle-dashed" };
+const NO_STATION = { label: "SIN ESTACIÓN", cls: "s-u", icon: "circle-dashed" };
 const WEEKDAY = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 // geo: los distritos; days: data/rain_days.json (null mientras no llega, false si falló).
 const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false, ravines: null, ravinesAsked: false };
@@ -174,13 +179,14 @@ function placeRainClause(p, data) {
       if (d.level !== first.level || d.date !== nextDay(last.date)) break;
       last = d;
     }
-    const what = `un aviso de lluvias de nivel ${RAIN_LEVEL[first.level]}${rainShareText(first)}`;
+    // D82: «de nivel 3 (fuerte)», como el resto del sitio (antes, «de nivel fuerte»).
+    const what = `un aviso de lluvias de ${rainLevelText(first.level)}${rainShareText(first)}`;
     if (first.date === todayLima()) sure = last === first ? `hoy rige ${what}` : `rige ${what} hasta el ${dateLabel(last.date)}`;
     else sure = `SENAMHI tiene ${what} ${last === first ? `para el ${dateLabel(first.date)}` : `del ${dateLabel(first.date)} al ${dateLabel(last.date)}`}`;
     const higher = r.days.slice(r.days.indexOf(last) + 1).filter((d) => d.level > first.level);
     if (higher.length) {
       const top = higher.reduce((a, d) => (d.level > a.level ? d : a));
-      sure += `; el ${dateLabel(top.date)}, de nivel ${RAIN_LEVEL[top.level]}${rainShareText(top)}`;
+      sure += `; el ${dateLabel(top.date)}, de ${rainLevelText(top.level)}${rainShareText(top)}`;
     }
   }
   const t = r.today;
@@ -281,7 +287,7 @@ function ravineText(p, data) {
   if (st.kind === "failed") return `${ravineStateText(st)}.`;
   if (st.kind === "lapsed") return ravineLapsedText(st, last, p.district);
   const held = st.kind === "zones" && st.failed ? ` No pudimos consultar el aviso${st.since ? ` ${sinceTime(st.since)}` : ""}: es el último que se tiene.` : "";
-  if (!zones.length) return `El aviso de SENAMHI no marca zonas en ${p.district}.${p.rain_zone === "ciudad-bajo-piura" ? ` ${RAVINE_FLAT}` : ""}${held}`;
+  if (!zones.length) return `El aviso de SENAMHI no marca zonas en ${p.district}.${p.rain_zone === "ciudad-bajo-piura" ? ` ${ravineFlatText(p)}` : ""}${held}`;
   return `SENAMHI marca ${zonesText(zones.length)} en ${p.district} ${ravineWhen(st.rw)}.${placeRavineCcpp(p, data)}${held}`;
 }
 
@@ -455,16 +461,17 @@ function laterMissing(p, data) {
 
 function semaphoreHtml(p, data, by) {
   const ref = by[p.river_station];
-  const row = (title, chipHtml, text, link) => `<div class="mz-srow"><div>${chipHtml}</div><div><p class="mz-stitle">${title}</p>`
+  // D82: con el botón «i» del glosario (el caudal, el nivel de un aviso, la activación de quebradas), como en la portada.
+  const row = (title, chipHtml, text, link, gloss) => `<div class="mz-srow"><div>${chipHtml}</div><div><p class="mz-stitle">${title}${gloss ? info(gloss) : ""}</p>`
     + `<p class="mz-stext">${text}${link ? ` ${link}` : ""}</p></div></div>`;
   // D80: cada fila lleva a lo mismo en la página que lo detalla: la estación en Gráficos por río, el distrito en Lluvia y
   // en Quebradas. Antes, a las páginas generales (Avisos decía el nivel del país, no el del distrito).
   const district = p.ubigeo ? `#distrito=${esc(p.ubigeo)}` : "";
   const of = esc(p.district || p.name);
   return row(ref ? `El río ${esc(ref.river)} · ${esc(ref.name)}` : "El río", riverChip(p, data, by), riverRowHtml(p, data, by),
-    ref ? `<a href="rios.html?estacion=${esc(ref.code)}#e-${esc(ref.code)}">Ver la estación</a>` : "")
-    + row("Aviso de lluvias", rainChip(placeRainToday(p, data)), esc(rainRowText(p, data)), `<a href="lluvia.html${district}">Ver ${of} en Lluvia</a>`)
-    + row("Quebradas", ravineChip(placeRavines(p, data)), esc(ravineText(p, data)), `<a href="quebradas.html${district}">Ver ${of} en Quebradas</a>`);
+    ref ? `<a href="rios.html?estacion=${esc(ref.code)}#e-${esc(ref.code)}">Ver la estación</a>` : "", ref ? (ref.unit === "m" ? "m" : "m3/s") : "")
+    + row("Aviso de lluvias", rainChip(placeRainToday(p, data)), esc(rainRowText(p, data)), `<a href="lluvia.html${district}">Ver ${of} en Lluvia</a>`, "aviso")
+    + row("Quebradas", ravineChip(placeRavines(p, data)), esc(ravineText(p, data)), `<a href="quebradas.html${district}">Ver ${of} en Quebradas</a>`, "quebrada");
 }
 
 // D81: lo que recomiendan SENAMHI e INDECI para el lugar (actionsFor, comun.js): con su estación de río o una de aguas
@@ -828,7 +835,7 @@ function rainShareGroups(p, days) {
       named = true;
     } else {
       const lvl = d.district.level;
-      text = `${named ? "" : `no incluye ${p.name}; sí `}${part(d.district)}${district ? "" : ` de ${p.district}`} (nivel ${lvl}, ${RAIN_LEVEL[lvl]})`;
+      text = `${named ? "" : `no incluye ${p.name}; sí `}${part(d.district)}${district ? "" : ` de ${p.district}`}, de ${rainLevelText(lvl)}`;
       named = district = true;
     }
     return { when: listJoin(ds.map(when)), text };
@@ -1261,6 +1268,7 @@ addEventListener("resize", () => {
 });
 
 document.querySelectorAll("[data-updated]").forEach((el) => { el.textContent = "Cargando datos…"; });
+setupInfo($("contenido"));
 mzDraw(false);
 mzLoadGeo();
 // En la computadora, la columna más corta (qué pasó aquí o el mapa con el mensaje) acompaña el desplazamiento.

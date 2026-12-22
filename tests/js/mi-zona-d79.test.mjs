@@ -174,13 +174,13 @@ test("el mensaje de Pedregal Grande, con la forma pedida", () => {
   assert.equal(t[0], "*🌊 Pedregal Grande* · 28 nov, 16:36");
   assert.match(t[1], /^\*Río Piura en la ciudad \(Puente Eguiguren, la última estación antes del Bajo Piura\): normal, 523 m³\/s, estable, al 58 % del umbral amarillo \(900 m³\/s\)\.\*$/);
   assert.match(t[2], /^• Aguas arriba: Tambogrande 351 m³\/s \(normal\); Puente Ñácara 200 m³\/s \(normal\)\. Por Puente Ñácara pasó una crecida hace 36 h/);
-  assert.equal(t[3], "• Aviso de lluvias de SENAMHI. Hoy: no incluye Pedregal Grande; sí una parte pequeña del distrito de Catacaos (nivel 2, moderado). 29 nov: la mitad del distrito (nivel 3, fuerte).");
+  assert.equal(t[3], "• Aviso de lluvias de SENAMHI. Hoy: no incluye Pedregal Grande; sí una parte pequeña del distrito de Catacaos, de nivel 2 (moderado). 29 nov: la mitad del distrito, de nivel 3 (fuerte).");
   assert.deepEqual(t.slice(-3), ["☎️ 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU", "Datos de SENAMHI, provisionales. No es una fuente de alerta oficial.", "http://127.0.0.1/mi-zona.html#lugar=pedregal-grande"]);
   // Un solo día: «, hoy:».
   const one = conAviso();
   one.rain_warning_areas = one.rain_warning_areas.slice(0, 1);
   assert.ok(c.with({ P: place("pedregal-grande"), DATA: one }, "placeShareText(P, DATA)")
-    .includes("\n• Aviso de lluvias de SENAMHI, hoy: no incluye Pedregal Grande; sí una parte pequeña del distrito de Catacaos (nivel 2, moderado).\n"));
+    .includes("\n• Aviso de lluvias de SENAMHI, hoy: no incluye Pedregal Grande; sí una parte pequeña del distrito de Catacaos, de nivel 2 (moderado).\n"));
 });
 
 test("la nota del umbral siguiente, solo desde el 50 %", () => {

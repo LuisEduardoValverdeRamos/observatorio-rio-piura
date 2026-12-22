@@ -128,11 +128,11 @@ def test_veredicto_con_las_reglas_del_titular_y_el_aviso_de_lluvias():
     # D76 (auditoría A4): Puente Eguiguren sube (de 370 a 397 m³/s en 6 h): el titular lo dice con sus dos valores y horas.
     # D80: el aviso de lluvias con el nivel de los distritos de Piura, no el del aviso (extremo en el país).
     assert lines[1] == ("*Río Piura en la ciudad: sube en Puente Eguiguren, de 370 m³/s a las 05:00 a 397 m³/s a las 11:00. "
-                        "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Aviso de lluvias de SENAMHI para hoy "
+                        "Los ríos Piura y Chira están normales, por debajo del amarillo de SENAMHI. Aviso de lluvias de SENAMHI para hoy "
                         "en 4 de los 65 distritos de Piura: nivel 4 (extremo) en 1, nivel 3 (fuerte) en 2 y nivel 2 (moderado) en 1; "
                         "rige hasta el 14 dic. La lluvia puede inundar calles aunque el río esté normal.*")
     assert headline(latest) == ("", "Río Piura en la ciudad: sube en Puente Eguiguren, de 370\xa0m³/s a las 05:00 a 397\xa0m³/s a las 11:00. "
-                                "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.")
+                                "Los ríos Piura y Chira están normales, por debajo del amarillo de SENAMHI.")
     # Con una llegada, el paréntesis lleva la base de transit.yml.
     yellow = render_bulletin(_today({"47E0522C": TAMBO_YELLOW})).splitlines()[1]
     assert yellow.startswith("*Hacia el Bajo Piura: Tambogrande en amarillo. Esa agua llegaría a la ciudad entre el 13 dic a las 17:00 y el "
@@ -344,7 +344,7 @@ def test_lluvia_con_y_sin_la_ultima_hora():
     # Sin distritos del Bajo Piura, lo dice; sin mapa, que falta; el próximo sin mapa, con el nivel del país.
     city = _block(render_bulletin(_today(rain_warning_areas=[_rain_day("2026-12-13", 510, {"200101": 3})])), "🌧️ *Lluvia*")
     assert city[1:3] == ["• El aviso de lluvias de hoy no incluye los distritos del Bajo Piura",
-                         "• Próximo aviso de lluvias de SENAMHI, del 15 al 17 dic: aún sin mapa por distrito (en el país, nivel extremo)"]
+                         "• Próximo aviso de lluvias de SENAMHI, del 15 al 17 dic: aún sin mapa por distrito; en el país, nivel 4 (extremo)"]
     assert _block(render_bulletin(_today(rain_warning_areas=[])), "🌧️ *Lluvia*")[1] == (
         "• Aún falta el mapa por distrito del aviso de lluvias de hoy: no se sabe si incluye el Bajo Piura")
     data = {**json.loads(TODAY.read_text(encoding="utf-8")), "rain_warning_areas": AREAS}

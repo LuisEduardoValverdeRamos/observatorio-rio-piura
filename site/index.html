@@ -48,16 +48,24 @@
              lugar guardado, lleva a su ficha (ui.js, D81). -->
         <a class="hl-mz" href="mi-zona.html"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-map-pin"/></svg><span><span class="hl-mz-title">¿Cómo está su distrito?</span><small>Mi zona: el río, el aviso de lluvias y las quebradas de su lugar</small></span><svg class="i s hl-mz-go" aria-hidden="true" focusable="false"><use href="#i-chevron-right"/></svg></a>
         <!-- D81: un solo bloque para compartir (antes, uno bajo el titular y otro al final del panel). -->
+        <!-- D82: la imagen del boletín, lo más claro del sitio, es el botón principal en el teléfono que puede compartir un
+             archivo (setupShare, comun.js); sin eso, queda «Descargar imagen» y el texto por WhatsApp va primero. -->
         <section class="share hl-share" aria-label="Compartir el boletín">
           <div class="share-btns">
+            <button class="btn wa" data-share="img" type="button" hidden><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg>Enviar la imagen por WhatsApp</button>
             <a class="btn wa" data-share="wa" href="data/boletin.txt" rel="noopener"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span><span class="wa-long">Enviar por </span>WhatsApp</span></a>
             <button class="btn" data-share="copy" type="button"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Copiar texto</button>
-            <a class="btn" href="data/boletin.png" download="observatorio-rio-piura.png"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span class="wa-long">Descargar imagen</span><span class="wa-short" aria-hidden="true">Imagen</span></a>
+            <a class="btn" data-share="png" href="data/boletin.png" download="observatorio-rio-piura.png"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span class="wa-long">Descargar imagen</span><span class="wa-short" aria-hidden="true">Imagen</span></a>
           </div>
           <p class="t12 muted" data-share="msg" role="status"></p>
           <details class="fold" id="snapshot" open style="margin: 0">
             <summary><span>Ver el boletín en texto</span></summary>
             <pre class="bulletin"><!--SNAPSHOT-->Si este texto no cambia en unos segundos, revise su conexión. El boletín más reciente está en <a href="data/boletin.txt">este archivo de texto</a>.</pre>
+          </details>
+          <!-- D82: la imagen, a la vista de quien la quiere ver antes de enviarla (se baja solo al abrir). -->
+          <details class="fold share-img" style="margin: 0">
+            <summary><span>Ver la imagen</span></summary>
+            <img src="data/boletin.png" loading="lazy" width="1080" height="1350" alt="Boletín del observatorio en imagen: el estado de los ríos Piura y Chira, la lluvia y los teléfonos de emergencia.">
           </details>
         </section>
         <p class="sr-only" id="sr-status" aria-live="polite"></p>

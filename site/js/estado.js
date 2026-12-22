@@ -77,7 +77,7 @@ function runGaps(runs, now, hours = GAP_HOURS, days = GAP_DAYS) {
 
 // «Sin actualizar del 8 dic 22:20 al 9 dic 16:57 (18 h): no hubo corridas.» En el mismo día: «el 6 dic, de 16:20 a 20:56».
 function gapText(g, now) {
-  const why = g.failedRuns ? `SENAMHI no respondió en ${g.failedRuns === 1 ? "la corrida" : `${g.failedRuns} corridas`} del medio` : "no hubo corridas";
+  const why = g.failedRuns ? `SENAMHI no respondió en ${g.failedRuns === 1 ? "la consulta" : `${g.failedRuns} consultas`} del medio` : "no hubo consultas";
   if (g.to === null) return `Sin actualizar desde el ${dayAt(g.from)} hasta ahora (${span(now - g.from)}): ${why}.`;
   const from = new Date(g.from).toISOString();
   const to = new Date(g.to).toISOString();
@@ -108,7 +108,7 @@ function oneError(msg) {
   const http = msg.match(/HTTP (\d{3})/);
   if (http) return `Respondió con error ${http[1]}`;
   if (/NameResolution|getaddrinfo|Failed to resolve/i.test(msg)) return "El equipo no encontró el servidor (sin internet o falla de nombres)";
-  if (/no responde en esta corrida/.test(msg)) return "No se consultó: el servidor ya había fallado en esta corrida";
+  if (/no responde en esta corrida/.test(msg)) return "No se consultó: el servidor ya había fallado en esta consulta";
   if (/timed out|Max retries|Connection/i.test(msg)) return "No respondió";
   if (/^error inesperado/.test(msg)) return "La respuesta no tenía la forma esperada";
   return "Falló la consulta";
@@ -157,7 +157,7 @@ function sourceRows(data) {
 
 // Una fila por estación: último dato con «hace…», si está al día (regla de isLive) y de dónde salen sus umbrales.
 function stationRows(data) {
-  const TH = { api: "De SENAMHI, consultados en la última corrida", config: "De SENAMHI, copia guardada" };
+  const TH = { api: "De SENAMHI, consultados en la última actualización", config: "De SENAMHI, copia guardada" };
   return data.stations.map((s) => {
     const live = isLive(s, data);
     const state = s.value === null ? "Sin dato en 72 horas" : live ? "Al día" : "Sin dato reciente";
@@ -172,11 +172,11 @@ function stationRows(data) {
 function renderRuns(runs, data) {
   const now = Date.now();
   if (!runs) {
-    $("gaps").innerHTML = "<p>No se pudo leer el registro de corridas.</p>";
+    $("gaps").innerHTML = "<p>No se pudo leer el registro de actualizaciones.</p>";
     return;
   }
   if (!runs.length) {
-    $("gaps").innerHTML = "<p>Todavía no hay registro de corridas.</p>";
+    $("gaps").innerHTML = "<p>Todavía no hay registro de actualizaciones.</p>";
     return;
   }
   const gaps = runGaps(runs, now);

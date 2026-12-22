@@ -42,7 +42,7 @@ test("un dato normal viejo queda en gris y dice que estaba normal, con su hora (
   const s = estacion({ value: 500, status: "normal" });
   assert.equal(c.with({ s, data }, "toneOf(s, data)"), "none");
   assert.equal(c.with({ s, data }, "stateOf(s, data).label"), "ESTABA NORMAL · 10:00");
-  assert.equal(c.with({ s, data }, "stateOf(s, data).cls"), "s-x");
+  assert.equal(c.with({ s, data }, "stateOf(s, data).cls"), "s-u");
   assert.equal(c.with({ s, data }, "stateWords(s, data)"), "estaba normal, sin dato reciente");
   // Sin umbral, o de otro día: la hora del dato, sin «normal».
   assert.equal(c.with({ s: { ...s, thresholds: { yellow: null, orange: null, red: null } }, data }, "stateOf(s, data).label"), "DATO DE LAS 10:00");

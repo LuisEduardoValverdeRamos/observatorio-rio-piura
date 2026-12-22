@@ -901,40 +901,6 @@ function thresholdsLine(s) {
   return `Umbrales de SENAMHI: ${parts.join(" · ")} ${unitLabel(s.unit)}.`;
 }
 
-// Explicaciones cortas de los botones «i», tomadas del glosario (la tendencia en 6 horas es la de D33).
-const GLOSS = {
-  "m3/s": ["m³/s", `Metros cúbicos por segundo, la unidad del caudal: cuánta agua pasa por el río en un segundo. Un metro cúbico son ${num(1000)} litros. Con ${num(1000)}${NBSP}m³/s, el río llenaría una piscina olímpica cada dos segundos y medio.`],
-  m: ["el nivel en metros", "Altura del agua en la regla o el sensor de la estación, en metros. Cada estación tiene su propio cero: un nivel no se compara con el de otra estación."],
-  umbral: ["un umbral", "Valor de caudal o nivel que SENAMHI fija para cada estación. Al pasarlo, el río pasa de un estado a otro: normal, amarillo, naranja o rojo. Cada estación tiene los suyos; el observatorio no fija umbrales propios."],
-  tendencia: ["la tendencia", `Cómo cambió el caudal en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que aumentó al menos un 5${NBSP}%, o 5${NBSP}m³/s si el río trae poca agua; «bajando», lo mismo hacia abajo; si no, «estable». Si en las últimas 3 horas va al revés, «subió y ahora baja» o «bajó y ahora sube». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
-  // Las estaciones que miden nivel usan 5 cm en vez de 5 m³/s (TREND_ABS en pipeline/transform/derive.py).
-  "tendencia-m": ["la tendencia", `Cómo cambió el nivel en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que subió al menos un 5${NBSP}%, o 5${NBSP}cm si el nivel es bajo; «bajando», lo mismo hacia abajo; si no, «estable». Si en las últimas 3 horas va al revés, «subió y ahora baja» o «bajó y ahora sube». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
-};
-
-// Término del glosario de cada botón «i» (id de su <dt> en glosario.html).
-const GLOSS_ID = { "m3/s": "m3s", m: "nivel", umbral: "umbral", tendencia: "tendencia", "tendencia-m": "tendencia" };
-
-// Botón «i» con su explicación: un <details>, que funciona con el dedo, con el teclado y sin JavaScript. La
-// explicación se abre debajo de la línea, a lo ancho de la tarjeta (style.css).
-function info(key) {
-  const [term, text] = GLOSS[key];
-  return `<details class="info"><summary>${icon("info", "s")}<span class="sr-only">Qué es ${term}</span></summary><div class="info-pop">${text} <a href="glosario.html#${GLOSS_ID[key]}">Ver el glosario</a></div></details>`;
-}
-
-// Un botón «i» abierto a la vez: un toque fuera lo cierra; Escape también, sin cerrar la estación.
-function setupInfo() {
-  document.addEventListener("click", (ev) => {
-    document.querySelectorAll("details.info[open]").forEach((d) => { if (!d.contains(ev.target)) d.open = false; });
-  });
-  $("panel").addEventListener("keydown", (ev) => {
-    const open = ev.key === "Escape" && ev.target.closest && ev.target.closest("details.info[open]");
-    if (!open) return;
-    ev.preventDefault();
-    open.open = false;
-    open.querySelector("summary").focus();
-  });
-}
-
 // Tarjeta de un río: su estación de referencia, el estado, el valor con la hora del dato, 72 horas, la
 // tendencia, los umbrales y el aviso de SENAMHI. El nombre del río es el botón que abre la estación y cubre
 // toda la tarjeta; los botones «i» y los enlaces quedan encima, fuera de él. En el celular va completa.
@@ -1229,7 +1195,7 @@ function arrivalNote(s, data) {
 
 function stationHtml(s, data) {
   const live = isLive(s, data);
-  const what = s.variable === "level" ? "Nivel" : "Caudal";
+  const what = s.variable === "level" ? "Altura del agua" : "Caudal";
   const warn = warningFor(s, data);
   const sp = seasonPeakNow(s);
   const month = monthLongFmt.format(new Date(data.generated_at_utc)).toLowerCase();
@@ -1372,7 +1338,7 @@ async function setMode(mode) {
   state.mode = mode;
   document.querySelectorAll("#view-station [data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
   const s = stationByCode(state.code);
-  const what = s && s.variable === "level" ? "Nivel" : "Caudal";
+  const what = s && s.variable === "level" ? "Altura del agua" : "Caudal";
   $("h-hydro").textContent = mode === "season" ? `${what}: máximo de cada día en la temporada` : `${what} de las últimas 72 horas`;
   if (mode === "season" && !state.season) {
     state.seasonFailed = false;
@@ -1877,7 +1843,7 @@ document.addEventListener("obs:tema", () => { if (state.view === "station" && st
 // Al iniciar: hoja, mapa con puntos grises y la etiqueta «EN VIVO» en gris mientras llegan los datos.
 sheet.init();
 initMap();
-setupInfo();
+setupInfo($("panel"));
 if (!readCache()) {
   const tag = $("live-tag");
   tag.hidden = false;

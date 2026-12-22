@@ -49,7 +49,7 @@ test("el resumen de ríos nombra nivel y estación, en orden, y rotula el Tumbes
   // El aviso de lluvias de nivel extremo va en negrita, como antes en la portada.
   // D80: sin el aviso por distrito, el nivel del país, dicho como del país y sin negrita (la negrita va desde el nivel 3
   // en Piura).
-  assert.match(lluvia, /^Lluvia: aviso de nivel extremo en el país \(aún sin mapa por distrito\)/);
+  assert.match(lluvia, /^Lluvia: aviso de nivel 4 \(extremo\) en el país \(aún sin mapa por distrito\)/);
 });
 
 test("sin avisos de ríos, el resumen lo dice; un aviso próximo se cuenta aparte", () => {

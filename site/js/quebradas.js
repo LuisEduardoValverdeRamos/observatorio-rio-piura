@@ -25,7 +25,8 @@ const qc = { geo: null, geoFailed: false, doc: null, docDone: false, sel: null, 
 const qcSeverity = (level) => ((QB.levels || []).find((t) => t.level === level) || {}).severity || "";
 // «Nivel 4, extrema» (severidad de quebradas.yml, como la escribe SENAMHI).
 const qcLevelName = (level) => `Nivel ${level}${qcSeverity(level) ? `, ${qcSeverity(level)}` : ""}`;
-const qcPill = (level, text) => `<span class="qc-pill l${level >= 2 ? level : 0}">${esc(text || (level >= 2 ? qcLevelName(level) : "Sin zonas"))}</span>`;
+// D82: «Fuera del aviso», como la etiqueta de Mi zona (antes, «Sin zonas»).
+const qcPill = (level, text) => `<span class="qc-pill l${level >= 2 ? level : 0}">${esc(text || (level >= 2 ? qcLevelName(level) : "Fuera del aviso"))}</span>`;
 const cpText = (n) => `${num(n)} ${n === 1 ? "centro poblado" : "centros poblados"}`;
 // Habitantes: de mil para arriba, redondeados a centenas con «unas»; si no, tal cual. «unas 155 500 personas», «87 personas».
 const peopleText = (n) => (n >= 1000 ? `unas ${num(Math.round(n / 100) * 100)} personas` : `${num(n)} ${n === 1 ? "persona" : "personas"}`);
@@ -370,7 +371,8 @@ function qcCityHtml(ctx) {
     const zs = ctx.zones.filter((z) => near.has(z.ubigeo));
     first = zs.length ? `En la ciudad de Piura y el Bajo Piura SENAMHI marca ${zonesText(zs.length)}.` : "En la ciudad de Piura y el Bajo Piura SENAMHI no marca zonas.";
   }
-  return `<b>${esc(first)}</b> Este aviso es para huaicos. Ahí inundan la lluvia, las cuencas ciegas y los drenes: para eso está el <a href="avisos.html">aviso de lluvias</a>.`;
+  // D82: sin descartar las quebradas: en lluvias anteriores se activaron varias en la ciudad y el Bajo Piura (Mi zona).
+  return `<b>${esc(first)}</b> Este aviso es para huaicos. En lluvias anteriores también se activaron quebradas ahí (Mi zona las nombra por distrito, en «Qué pasó aquí»). Ahí inundan sobre todo la lluvia, las cuencas ciegas (zonas bajas donde se empoza el agua) y los drenes: para eso está el <a href="avisos.html">aviso de lluvias</a>.`;
 }
 
 // ---------- Buscador ----------

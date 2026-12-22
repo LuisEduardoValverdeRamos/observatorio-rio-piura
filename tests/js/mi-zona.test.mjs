@@ -60,7 +60,7 @@ test("veredicto: la ciudad y el Bajo Piura usan el de Bajo Piura, con el aviso d
   const c = pagina();
   const v = llamar(c, "placeVerdict(P, DATA)", "catacaos", datos());
   assert.ok(v.startsWith("Hacia el Bajo Piura: por Puente Ñácara pasó una crecida hace 36 h"), v);
-  assert.ok(v.endsWith(" <strong>Además, hoy rige un aviso de lluvias de nivel fuerte.</strong>"), v);
+  assert.ok(v.endsWith(" <strong>Además, hoy rige un aviso de lluvias de nivel 3 (fuerte).</strong>"), v);
   // El distrito de Piura no está en el aviso: el veredicto no dice nada de lluvias.
   assert.ok(!llamar(c, "placeVerdict(P, DATA)", "piura", datos()).includes("lluvias"));
 });
@@ -69,7 +69,7 @@ test("veredicto: los demás, el estado de su estación y el aviso de su distrito
   const c = pagina();
   assert.equal(llamar(c, "placeVerdict(P, DATA)", "chulucanas", datos()),
     "El río Piura en Puente Ñácara: <strong>normal</strong>, 200 m³/s, bajando. "
-    + "<strong>Rige un aviso de lluvias de nivel extremo en la mayor parte del distrito hasta el 29 nov.</strong>");
+    + "<strong>Rige un aviso de lluvias de nivel 4 (extremo) en la mayor parte del distrito hasta el 29 nov.</strong>");
   assert.equal(llamar(c, "placeVerdict(P, DATA)", "sullana", datos()),
     "El río Chira en Pte. Simón Rodríguez: <strong>rojo</strong>, 1 770 m³/s, bajando.");
   // Paita no tiene estación de río de referencia (places.json): lo dice, sin inventar una.
@@ -78,11 +78,11 @@ test("veredicto: los demás, el estado de su estación y el aviso de su distrito
 
 test("aviso de lluvias: hoy solo, hasta un día, o solo los días que vienen", () => {
   const c = pagina();
-  assert.equal(clausula(c, "catacaos", datos()).sure, "hoy rige un aviso de lluvias de nivel fuerte");
-  assert.equal(clausula(c, "chulucanas", datos()).sure, "rige un aviso de lluvias de nivel extremo en la mayor parte del distrito hasta el 29 nov");
+  assert.equal(clausula(c, "catacaos", datos()).sure, "hoy rige un aviso de lluvias de nivel 3 (fuerte)");
+  assert.equal(clausula(c, "chulucanas", datos()).sure, "rige un aviso de lluvias de nivel 4 (extremo) en la mayor parte del distrito hasta el 29 nov");
   const futuro = [dia("2026-11-29", nivel("sullana", 3)), dia("2026-11-30", nivel("sullana", 3))];
-  assert.equal(clausula(c, "sullana", datos(futuro)).sure, "SENAMHI tiene un aviso de lluvias de nivel fuerte del 29 nov al 30 nov");
-  assert.equal(clausula(c, "sullana", datos(futuro.slice(0, 1))).sure, "SENAMHI tiene un aviso de lluvias de nivel fuerte para el 29 nov");
+  assert.equal(clausula(c, "sullana", datos(futuro)).sure, "SENAMHI tiene un aviso de lluvias de nivel 3 (fuerte) del 29 nov al 30 nov");
+  assert.equal(clausula(c, "sullana", datos(futuro.slice(0, 1))).sure, "SENAMHI tiene un aviso de lluvias de nivel 3 (fuerte) para el 29 nov");
   // Un día que ya pasó no cuenta: el aviso queda como uno sin mapa por distrito para hoy.
   assert.equal(clausula(c, "sullana", datos([dia("2026-11-27", nivel("sullana", 4))])).sure, "");
 });
@@ -242,7 +242,7 @@ test("veredicto de la ciudad: si el río en la ciudad está en color, va primero
 test("veredicto: un nivel mayor en los días que vienen también se dice", () => {
   const c = pagina();
   const areas = [dia("2026-11-28", nivel("catacaos", 2)), dia("2026-11-29", nivel("catacaos", 4))];
-  assert.equal(clausula(c, "catacaos", datos(areas)).sure, "hoy rige un aviso de lluvias de nivel moderado; el 29 nov, de nivel extremo");
+  assert.equal(clausula(c, "catacaos", datos(areas)).sure, "hoy rige un aviso de lluvias de nivel 2 (moderado); el 29 nov, de nivel 4 (extremo)");
 });
 
 test("centro poblado fuera del aviso: dice que el aviso cubre parte de su distrito", () => {
@@ -256,7 +256,7 @@ test("centro poblado fuera del aviso: dice que el aviso cubre parte de su distri
   assert.equal(llamar(c, "rainRowText(P, DATA)", "pedregal-grande", datos(areas)), cl.doubt);
   assert.ok(llamar(c, "warningStripHtml(P, DATA)", "pedregal-grande", datos(areas)).includes("Nivel 4 (extremo) en parte de su distrito, no en su punto"));
   assert.ok(llamar(c, "placeShareText(P, DATA)", "pedregal-grande", datos(areas))
-    .includes("• Aviso de lluvias de SENAMHI, hoy: no incluye Pedregal Grande; sí la mayor parte del distrito de Catacaos (nivel 4, extremo).\n"));
+    .includes("• Aviso de lluvias de SENAMHI, hoy: no incluye Pedregal Grande; sí la mayor parte del distrito de Catacaos, de nivel 4 (extremo).\n"));
 });
 
 test("si la consulta por punto da el aviso en el distrito y el mapa no, no dice «no incluye»", () => {
@@ -275,7 +275,7 @@ test("un aviso que rige hoy sin mapa de hoy: «no se sabe», en el semáforo y u
   // Solo el mapa de mañana (el día de sus mapas pudo venir corrido).
   const areas = [dia("2026-11-29", nivel("catacaos", 2))];
   assert.equal(c.with({ P: place("catacaos"), DATA: datos(areas) }, "placeRainToday(P, DATA).kind"), "unknown");
-  assert.equal(llamar(c, "rainRowText(P, DATA)", "catacaos", datos(areas)), "SENAMHI tiene un aviso de lluvias de nivel moderado para el 29 nov. "
+  assert.equal(llamar(c, "rainRowText(P, DATA)", "catacaos", datos(areas)), "SENAMHI tiene un aviso de lluvias de nivel 2 (moderado) para el 29 nov. "
     + "El aviso de lluvias N.° 486 de SENAMHI rige hoy, pero no trae mapa por distrito para hoy: no se sabe si incluye Catacaos.");
   const franja = llamar(c, "warningStripHtml(P, DATA)", "catacaos", datos(areas));
   assert.ok(franja.includes("No se sabe: vea el resumen de arriba") && franja.includes('<li class="mz-day l2"><span class="mz-dname">Mañana'), franja);
@@ -352,11 +352,14 @@ test("tablero: cada fila con sus tres etiquetas", () => {
 
 test("semáforo: el río con su relación con el lugar, el aviso de lluvias y las quebradas, cada uno con su etiqueta", () => {
   const c = pagina();
-  const html = sin(c.with({ P: place("chulucanas"), DATA: datos() }, "semaphoreHtml(P, DATA, byCode(DATA))"));
+  const conInfo = sin(c.with({ P: place("chulucanas"), DATA: datos() }, "semaphoreHtml(P, DATA, byCode(DATA))"));
+  // D82: cada título con su botón «i» del glosario (el caudal, el nivel de un aviso, las quebradas).
+  assert.deepEqual([...conInfo.matchAll(/glosario\.html#([\w-]+)/g)].map((m) => m[1]), ["m3s", "nivel-de-aviso", "quebrada"]);
+  const html = conInfo.replace(/<details class="info">.*?<\/details>/g, "");
   assert.equal(html.match(/<div class="mz-srow">/g).length, 3);
   // D80: cada fila lleva a lo mismo en la página que lo detalla (la estación, el distrito en Lluvia y en Quebradas).
   assert.ok(html.includes('<p class="mz-stitle">El río Piura · Puente Ñácara</p><p class="mz-stext">200 m³/s, bajando. La estación está en Chulucanas. <a href="rios.html?estacion=47E0415A#e-47E0415A">Ver la estación</a></p>'), html);
-  assert.ok(html.includes('<p class="mz-stitle">Aviso de lluvias</p><p class="mz-stext">Rige un aviso de lluvias de nivel extremo en la mayor parte del distrito hasta el 29 nov. <a href="lluvia.html#distrito=200401">Ver Chulucanas en Lluvia</a></p>'), html);
+  assert.ok(html.includes('<p class="mz-stitle">Aviso de lluvias</p><p class="mz-stext">Rige un aviso de lluvias de nivel 4 (extremo) en la mayor parte del distrito hasta el 29 nov. <a href="lluvia.html#distrito=200401">Ver Chulucanas en Lluvia</a></p>'), html);
   assert.ok(html.includes('<a href="quebradas.html#distrito=200401">Ver Chulucanas en Quebradas</a>'), html);
   // Un centro poblado lleva a su distrito.
   const pg = c.with({ P: place("pedregal-grande"), DATA: datos() }, "semaphoreHtml(P, DATA, byCode(DATA))");
@@ -374,7 +377,7 @@ test("quebradas sin zonas: en la ciudad y el Bajo Piura, con la nota fija; nunca
   const piura = llamar(c, "ravineText(P, DATA)", "piura", data);
   assert.ok(piura.startsWith("El aviso de SENAMHI no marca zonas en Piura. Es un aviso para huaicos:"), piura);
   assert.equal(llamar(c, "ravineText(P, DATA)", "chulucanas", data), "El aviso de SENAMHI no marca zonas en Chulucanas.");
-  assert.ok(sin(c.with({ P: place("chulucanas"), DATA: data }, "ravineChip(placeRavines(P, DATA))")).includes("SIN ZONAS"));
+  assert.ok(sin(c.with({ P: place("chulucanas"), DATA: data }, "ravineChip(placeRavines(P, DATA))")).includes("FUERA DEL AVISO"));
 });
 
 test("quebradas con zonas (D75): la tarjeta y el mensaje dicen cuántos centros poblados señala SENAMHI, con hasta tres nombres", () => {
