@@ -1,21 +1,21 @@
-*🌊 Observatorio Río Piura* · mar 22 dic · dato de las 11:00
+*🌊 Observatorio Río Piura* · mar 22 dic · dato de las 12:00
 *Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel fuerte hasta el 23 dic: la lluvia puede inundar calles aunque el río esté normal.*
 
 🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 121 m³/s. Bajó 15 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 130 m³/s, y Tambogrande, 273 m³/s, a las 10:00. Puente Ñácara en normal y casi igual que hace 6 horas. Tambogrande en normal y con menos agua que hace 6 horas
+• 121 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 130 m³/s a las 11:00, y Tambogrande, 273 m³/s a las 10:00. Puente Ñácara en normal y casi igual que hace 6 horas. Tambogrande en normal y con menos agua que hace 6 horas
 • Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 121 m³/s
 
 🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL*
-• 438 m³/s. Bajó 103 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
+• 438 m³/s. Bajó 84 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
+• Poechos descargaba 500 m³/s al Chira a las 07:00 del 22 dic (PECHP)
 
 🌧️ *Lluvia*
 • Aviso de SENAMHI de nivel fuerte hasta el 23 dic
-• Quebradas (aviso de SENAMHI hasta hoy a las 13:00): 3 zonas de nivel 3 (Las Lomas y Lancones)
 • Ayer (21 dic), 19,6 mm en El Ciruelo (Suyo): la mayor del día
 
 ☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
-Datos de SENAMHI, provisionales. Tendencias: estimación del observatorio.
+Datos de SENAMHI y PECHP, provisionales. Tendencias: estimación del observatorio.
 
 Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
