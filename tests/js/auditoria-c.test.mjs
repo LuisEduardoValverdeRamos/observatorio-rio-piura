@@ -12,7 +12,8 @@ const PLACES = JSON.parse(readFileSync(new URL("../../pipeline/config/places.jso
 
 test("C: la guía solo la abre el botón «?»: no hay apertura sola ni memoria de primera visita", () => {
   const ui = leer("js/ui.js");
-  assert.deepEqual([...ui.matchAll(/\bopen\(([^)]*)\)/g)].map((m) => m[1]), ["btn"], "la única llamada es la del botón");
+  // D81: el botón «?» o «Guía de uso» del menú «Más» (entonces el foco vuelve a «Más»).
+  assert.deepEqual([...ui.matchAll(/\bopen\(([^)]*)\)/g)].map((m) => m[1]), ["focusTo"], "la única llamada es la del botón");
   assert.doesNotMatch(ui, /observatorio-piura:guia|open\(null\)|getElementById\("app"\)/);
 });
 

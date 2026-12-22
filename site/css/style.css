@@ -319,6 +319,8 @@ html:not(.js) .guide-btn { display: none; }
 .nav-guide { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 8px; border: 0; border-radius: 4px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .nav-guide:hover { background: var(--surface-2); }
 html:not(.js) .nav-guide { display: none; }
+/* En la computadora la guía sigue en la barra («?»): no se repite en el menú. */
+@media (min-width: 600px) { .nav-guide { display: none; } }
 
 @media (max-width: 899px) {
   .topbar-row { min-height: 56px; gap: 8px; padding: 0 8px 0 16px; }
@@ -634,7 +636,6 @@ html:not(.js) .hl-mz { display: none; }
 /* D81: resumen de tres filas de la portada (frontRowsHtml): en el panel angosto, el título con su etiqueta a la derecha
    y el texto debajo, a lo ancho. */
 .hl-front { display: flex; flex-direction: column; gap: 16px; }
-.hl-front:empty { display: none; }
 .hl-sema { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .hl-srow { padding: 12px 16px; }
 .hl-srow + .hl-srow { border-top: 1px solid var(--line); }

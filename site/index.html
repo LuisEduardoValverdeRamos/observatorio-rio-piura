@@ -6,7 +6,7 @@
 <meta name="description" content="Cuánta agua traen ahora los ríos Piura y Chira, comparada con los umbrales oficiales de SENAMHI. Datos de cada hora, para Piura y el Bajo Piura.">
 <!--@include head.html-->
 <script>window.obsLatest = fetch("data/latest.json", { cache: "no-cache" }).catch(function () { return null; });</script>
-<noscript><style>#map-ctl, #legend, .hl-share, [data-share="copy"] { display: none; }</style></noscript>
+<noscript><style>#map-ctl, #legend, [data-share="copy"] { display: none; }</style></noscript>
 <!--OPENGRAPH-->
 </head>
 <body class="app-page">
@@ -40,7 +40,7 @@
         <!-- D81: el resumen de tres filas de Mi zona para todo Piura (los ríos, el aviso de lluvias y las quebradas) y, con
              el río en naranja o rojo o un aviso de lluvias de nivel 3 o 4, lo que recomiendan SENAMHI e INDECI
              (renderFront, principal.js). -->
-        <div class="hl-front" id="hl-front">
+        <div class="hl-front" id="hl-front" hidden>
           <section class="hl-sema" id="hl-sema" aria-label="Resumen: los ríos, el aviso de lluvias y las quebradas" hidden></section>
           <div id="todo-now" hidden></div>
         </div>

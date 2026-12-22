@@ -1131,6 +1131,11 @@ function drawFind(id) {
   $("mz-name").textContent = "Mi zona";
   for (const el of ["mz-sub", "mz-verdict", "mz-sema", "mz-todo", "mz-actions", "mz-body"]) $(el).hidden = true;
   $("mz-find").hidden = false;
+  // D81: un lugar guardado que ya no existe (otro id) deja de guardarse: si no, la barra seguiría llevando aquí.
+  try {
+    const saved = JSON.parse(localStorage.getItem(MY_ZONE_KEY) || "null");
+    if (id && saved && saved.lugar === id) localStorage.removeItem(MY_ZONE_KEY);
+  } catch (_) { /* sin almacenamiento */ }
   $("mz-find-msg").innerHTML = id
     ? `No encontramos «${esc(id)}» entre los ${esc(coverageText())}. Elija su distrito o centro poblado en el mapa o en la lista. ${MZ_OTHERS}`
     : `Cómo están el río, la lluvia y las quebradas en ${esc(coverageText())}. Elija el suyo en el mapa (los distritos con punto) o en la lista; arriba puede filtrar por nombre o por provincia. ${MZ_OTHERS}`;

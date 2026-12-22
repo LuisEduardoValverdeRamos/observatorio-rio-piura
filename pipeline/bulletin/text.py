@@ -924,13 +924,17 @@ def verdict(latest: Latest, now: datetime | None = None) -> str:
 # ---------- Qué recomiendan ahora (D81) ----------
 
 def actions_for(stations: list[StationState], rain: tuple[int, str] | None, now: datetime) -> list[tuple[str, list[str]]]:
-    """D81 (actionsFor en comun.js, con paridad): con una estación al día en naranja o rojo, «Con el río crecido»; con un
-    aviso de lluvias de hoy de nivel 3 o 4 (rain: el nivel y dónde), lo de SENAMHI para ese nivel y «Ante lluvias
-    intensas». [(motivo, ids de actions.yml)], primero el río."""
+    """D81 (actionsFor en comun.js, con paridad): con una estación en naranja o rojo, al día o con el color de su último
+    dato aún vigente (is_old_alert, D49: dicho en pasado), «Con el río crecido»; con un aviso de lluvias de hoy de nivel 3
+    o 4 (rain: el nivel y dónde), lo de SENAMHI para ese nivel y «Ante lluvias intensas». [(motivo, ids de
+    actions.yml)], primero el río."""
     out: list[tuple[str, list[str]]] = []
-    top = worst_station([s for s in stations if is_live(s, now) and LEVEL_RANK.get(s.status or "", 0) >= 2], now)
+    colored = [s for s in stations if LEVEL_RANK.get(s.status or "", 0) >= 2 and (is_live(s, now) or is_old_alert(s, now))]
+    top = worst_station(colored, now)
     if top:
-        out.append((f"El río {top.river} está en {top.status} en {top.name}.", ["rio-crecido"]))
+        why = (f"El río {top.river} está en {top.status} en {top.name}." if is_live(top, now)
+               else f"El río {top.river} estaba en {top.status} en {top.name} {_at_time(top.time_local, now)}; no hay dato después.")
+        out.append((why, ["rio-crecido"]))
     if rain and rain[0] >= 3:
         out.append((f"Aviso de lluvias de SENAMHI de {rain_level_text(rain[0])} {rain[1]}.", [f"lluvias-{rain[0]}", "lluvias"]))
     return out
@@ -949,15 +953,16 @@ def actions_now(latest: Latest, now: datetime) -> list[tuple[str, list[str]]]:
 
 
 def action_lines(latest: Latest, now: datetime) -> list[str]:
-    """Las líneas del boletín: por cada motivo, la primera cita, con quien la da: «🛟 El río Piura está en rojo en Puente
-    Eguiguren. INDECI: «Nunca se debe intentar cruzar ríos…»». Sin las recomendaciones con id (datos de antes de D81),
-    ninguna."""
+    """Las líneas del boletín: por cada motivo, la primera cita con su título y quien la da: «🛟 Con el río crecido,
+    INDECI: «Nunca se debe intentar cruzar ríos…»». El río y el aviso ya están arriba en el boletín: aquí no se repiten
+    (el mensaje va en un enlace de WhatsApp y no debe crecer mucho). Sin las recomendaciones con id (datos de antes de
+    D81), ninguna."""
     by = {a.id: a for a in latest.actions if a.id}
     lines = []
-    for why, ids in actions_now(latest, now):
+    for _, ids in actions_now(latest, now):
         a = by.get(ids[0])
         if a:
-            lines.append(f"🛟 {why} {a.source.split(',')[0].split(' ')[0]}: «{a.quote}»")
+            lines.append(f"🛟 {a.title}, {a.source.split(',')[0].split(' ')[0]}: «{a.quote}»")
     return lines
 
 

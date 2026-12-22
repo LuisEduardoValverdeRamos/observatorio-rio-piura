@@ -47,16 +47,20 @@ test("Qué recomiendan ahora: con el río en naranja o rojo al día y con un avi
   // Primero el río.
   const ambos = llano(c.with({ data: datos({ lluvia: { 200101: 4 } }) }, "actionsNow(data)"));
   assert.deepEqual(ambos.map((g) => g.ids[0]), ["rio-crecido", "lluvias-4"]);
-  // Con el dato viejo, el color no cuenta: el recuadro de la actualización vieja ya lo dice.
+  // Revisión: con el dato viejo, el color de su último dato cuenta mientras sigue vigente (D49), dicho en pasado; vencido,
+  // no.
   const tarde = cargar({ ahora: AHORA + 5 * H });
-  assert.deepEqual(llano(tarde.with({ data: datos() }, "actionsNow(data)")), []);
+  assert.deepEqual(llano(tarde.with({ data: datos() }, "actionsNow(data)")),
+    [{ why: "El río Chira estaba en rojo en Pte. Simón Rodríguez a las 16:00; no hay dato después.", ids: ["rio-crecido"] }]);
+  const vencido = cargar({ ahora: AHORA + 30 * H });
+  assert.deepEqual(llano(vencido.with({ data: datos() }, "actionsNow(data)")), []);
 });
 
 test("Qué recomiendan ahora: las citas con su fuente y su lugar en Qué hacer; sin las recomendaciones con id, nada", () => {
   const c = cargar({ ahora: AHORA });
   const data = datos({ lluvia: { 200101: 3 } });
   const html = c.with({ data }, "actionsNowHtml(actionsNow(data), data)");
-  assert.match(html, /<h2 class="todo-h" id="todo-h">Qué recomiendan ahora SENAMHI e INDECI<\/h2>/);
+  assert.match(html, /<h2 class="todo-h" id="todo-h">Qué recomiendan SENAMHI e INDECI en estos casos<\/h2>/);
   assert.ok(html.indexOf("«Nunca se debe intentar cruzar ríos") < html.indexOf("«Mantente informado"));
   for (const id of ["rio-crecido", "lluvias-3", "lluvias", "alerta"]) assert.ok(html.includes(`href="que-hacer.html#${id}"`), id);
   assert.match(html, /no este observatorio/);
@@ -77,7 +81,13 @@ test("portada: el resumen de tres filas (los ríos, el aviso de lluvias y las qu
   assert.match(html, /Aviso de lluvias de SENAMHI para hoy: nivel 2 \(moderado\) en 1 de los 65 distritos de Piura/);
   // Sin aviso de lluvias hoy.
   const sin = c.with({ data: datos({ chira: "normal" }) }, "state.data = data; data.weather_warnings = []; frontRowsHtml(data)");
-  assert.match(sin, /SIN AVISO POR AHORA<\/span><\/span><\/p><p class="hl-stext">Hoy no hay aviso de lluvias de SENAMHI en Piura\./);
+  assert.match(sin, /SIN AVISO POR AHORA<\/span><\/span><\/p><p class="hl-stext">Hoy no hay aviso de lluvias de SENAMHI para Piura en la última consulta\./);
+  // Revisión: con Ñácara en rojo y la ciudad y Amotape en normal, la fila no dice NORMAL y nombra a Ñácara.
+  const nacara = datos({ chira: "normal" });
+  nacara.stations.find((s) => s.code === "47E0415A").status = "rojo";
+  const up = c.with({ data: nacara }, "state.data = data; frontRowsHtml(data)");
+  assert.match(up, /<span>Los ríos<\/span><span class="hl-chips"><span class="chip s-r">/);
+  assert.match(up, /Aguas arriba: Puente Ñácara, rojo\./);
   // El HTML de la portada: las filas y el recuadro van entre el titular y el acceso a Mi zona; un solo bloque para compartir.
   const index = leer("index.html");
   const order = ['id="contenido"', 'id="stale-st"', 'id="hl-sema"', 'id="todo-now"', 'class="hl-mz"', 'class="share hl-share"', 'id="summary"'];
@@ -89,7 +99,7 @@ test("portada: el resumen de tres filas (los ríos, el aviso de lluvias y las qu
 
 test("portada: las estaciones van plegadas (abiertas si alguna está en color) y sin el Tumbes; las quebradas, en su fila", () => {
   const html = (data) => {
-    const summary = { innerHTML: "", querySelectorAll: () => [] };
+    const summary = { innerHTML: "", querySelectorAll: () => [], querySelector: () => null };
     const doc = navegador().document;
     const c = cargarPortada({ ahora: AHORA, extra: { document: new Proxy(doc, { get: (t, k) => (k === "getElementById" ? (id) => (id === "summary" ? summary : t.getElementById(id)) : t[k]) }) } });
     c.with({ data }, "state.data = data; renderSummary(data)");
@@ -129,7 +139,9 @@ test("Mi zona: lo que recomiendan para el lugar (su estación, las de aguas arri
 
 test("Mi zona recuerda el lugar: con uno guardado, la barra, el menú y la portada llevan a su ficha", () => {
   const ui = leer("js/ui.js");
-  assert.match(ui, /document\.querySelectorAll\('a\[href="mi-zona\.html"\]'\)\.forEach\(\(a\) => \{ a\.href = `mi-zona\.html#lugar=\$\{saved\.lugar\}`; \}\);/);
+  assert.match(ui, /zoneLinks\.forEach\(\(a\) => \{ a\.href = z \? `mi-zona\.html#lugar=\$\{z\.lugar\}` : "mi-zona\.html"; \}\);/);
+  // Al tocarlos se rehacen: el lugar pudo cambiar en la misma página.
+  assert.match(ui, /zoneLinks\.forEach\(\(a\) => a\.addEventListener\("click", pointZone\)\);/);
   assert.match(ui, /title\.textContent = `¿Cómo está \$\{saved\.nombre\}\?`/);
   // En el celular, «Mi zona» con su palabra y la guía en el menú «Más».
   const header = leer("_inc/header.html");
@@ -140,6 +152,8 @@ test("Mi zona recuerda el lugar: con uno guardado, la barra, el menú y la porta
 
 test("la hoja de la portada sube entera con el primer gesto sobre el contenido", () => {
   const js = leer("js/principal.js");
-  assert.match(js, /if \(dy < -12 && this\.pos !== "full"\) \{ touch = null; this\.set\("full"\); \}/);
-  assert.match(js, /scroller\.addEventListener\("wheel", \(ev\) => \{ if \(!DESK\.matches && ev\.deltaY > 0 && this\.pos !== "full"\) this\.set\("full"\); \}/);
+  assert.match(js, /if \(dy < -12 && this\.pos !== "full"\) this\.set\("full"\);/);
+  // Ese gesto queda para la hoja: el contenido no se mueve (passive: false y preventDefault).
+  assert.match(js, /if \(touch\.lock\) \{\n\s+if \(ev\.cancelable\) ev\.preventDefault\(\);/);
+  assert.match(js, /if \(DESK\.matches \|\| ev\.deltaY <= 0 \|\| this\.pos === "full"\) return;\n\s+ev\.preventDefault\(\);/);
 });

@@ -58,15 +58,19 @@ def test_boletin_dice_que_recomiendan_con_el_rio_en_rojo_y_el_aviso_de_nivel_3()
     data = _latest(rain={"200101": 3, "200104": 2})
     latest = Latest.model_validate(data)
     now = _now(data)
+    # El río y el aviso ya están arriba en el boletín: la línea lleva el título de la recomendación y la cita.
     assert text.action_lines(latest, now) == [
-        "🛟 El río Chira está en rojo en Pte. Simón Rodríguez. INDECI: «Nunca se debe intentar cruzar ríos, quebradas o zonas "
-        "donde el agua haya incrementado su caudal, ya sea caminando o en vehículo.»",
-        "🛟 Aviso de lluvias de SENAMHI de nivel 3 (fuerte) en 1 de los 65 distritos de Piura. SENAMHI: «Mantente informado y "
-        "sigue las recomendaciones de las autoridades.»",
+        "🛟 Con el río crecido, INDECI: «Nunca se debe intentar cruzar ríos, quebradas o zonas donde el agua haya incrementado "
+        "su caudal, ya sea caminando o en vehículo.»",
+        "🛟 Con un aviso de lluvias de nivel 3 (fuerte, naranja), SENAMHI: «Mantente informado y sigue las recomendaciones de "
+        "las autoridades.»",
     ]
     latest = latest.model_copy(update={"generated_at_utc": now})
     bulletin = text.render_bulletin(latest)
-    assert bulletin.index("🛟 El río Chira") < bulletin.index("☎️ Este observatorio no es oficial")
+    assert bulletin.index("🛟 Con el río crecido") < bulletin.index("☎️ Este observatorio no es oficial")
+    # Revisión: el mensaje va en un enlace de WhatsApp; con las dos líneas y nivel 4, sigue bajo los 2000 caracteres.
+    heavy = Latest.model_validate(_latest(rain={"200101": 4, "200104": 3, "200105": 2}))
+    assert len(text.render_bulletin(heavy.model_copy(update={"generated_at_utc": now}))) < 2000
     # Amarillo y nivel 2: nada.
     calm = Latest.model_validate(_latest(chira="amarillo", rain={"200101": 2}))
     assert text.action_lines(calm, now) == []
@@ -90,8 +94,10 @@ def test_lo_que_recomiendan_igual_en_el_sitio_y_el_boletin():
         "lluvia de nivel 3 en los 65": _latest(chira="normal", rain={f"2001{i:02d}": 3 for i in range(65)}),
         "nada": _latest(chira="amarillo", rain={"200101": 2}),
         "río en rojo con el dato viejo": _latest(),
+        "río en rojo con el color vencido": _latest(),
     }
-    cases = [(data, _now(data) + (timedelta(hours=5) if "viejo" in name else timedelta(0))) for name, data in variants.items()]
+    later = {"río en rojo con el dato viejo": timedelta(hours=5), "río en rojo con el color vencido": timedelta(hours=30)}
+    cases = [(data, _now(data) + later.get(name, timedelta(0))) for name, data in variants.items()]
     got = site_headlines(cases)["acciones"]
     for (name, (data, now)), site in zip(zip(variants, cases), got):
         mine = [{"why": why, "ids": ids} for why, ids in text.actions_now(Latest.model_validate(data), now)]
@@ -100,7 +106,10 @@ def test_lo_que_recomiendan_igual_en_el_sitio_y_el_boletin():
     assert by["lluvia de nivel 3 en los 65"] == [{"why": "Aviso de lluvias de SENAMHI de nivel 3 (fuerte) en los 65 distritos de Piura.",
                                                  "ids": ["lluvias-3", "lluvias"]}]
     assert [g["ids"][0] for g in by["río en naranja y lluvia de nivel 4"]] == ["rio-crecido", "lluvias-4"]
-    assert by["nada"] == [] and by["río en rojo con el dato viejo"] == []
+    assert by["nada"] == [] and by["río en rojo con el color vencido"] == []
+    # Revisión: el color del último dato aún vigente (D49) cuenta, dicho en pasado.
+    assert by["río en rojo con el dato viejo"] == [{"why": "El río Chira estaba en rojo en Pte. Simón Rodríguez a las 16:00; no hay dato después.",
+                                                   "ids": ["rio-crecido"]}]
 
 
 def test_que_hacer_con_anclas_y_las_de_lluvias_primero_si_rige_un_aviso(tmp_path):

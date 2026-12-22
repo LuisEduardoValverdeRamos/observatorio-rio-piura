@@ -1737,13 +1737,19 @@ function pointRainWarnings(data, district) {
 
 // Antes, el cierre de la portada, de Mi zona y del boletín era el mismo con el río en normal que en rojo. Ahora, lo que
 // recomiendan SENAMHI e INDECI para lo que pasa, citado tal cual (actions de latest.json, de actions.yml): con una
-// estación al día en naranja o rojo, «Con el río crecido» (INDECI); con un aviso de lluvias de hoy de nivel 3 o 4, lo de
-// SENAMHI para ese nivel y «Ante lluvias intensas» (INDECI). stations: las que cuentan; rain: [nivel más alto de hoy,
-// dónde] o null. [{ why, ids }], primero el río; [] si nada. actions_for en pipeline/bulletin/text.py (paridad).
+// estación en naranja o rojo, al día o con el color de su último dato aún vigente (isOldAlert, D49: dicho en pasado),
+// «Con el río crecido» (INDECI); con un aviso de lluvias de hoy de nivel 3 o 4, lo de SENAMHI para ese nivel y «Ante
+// lluvias intensas» (INDECI). stations: las que cuentan; rain: [nivel más alto de hoy, dónde] o null. [{ why, ids }],
+// primero el río; [] si nada. actions_for en pipeline/bulletin/text.py (paridad).
 function actionsFor(data, stations, rain) {
   const out = [];
-  const top = worstStation(stations.filter((s) => s && isLive(s, data) && LEVEL_RANK[s.status] >= 2), data);
-  if (top) out.push({ why: `El río ${top.river} está en ${STATUS[top.status].label.toLowerCase()} en ${top.name}.`, ids: ["rio-crecido"] });
+  const top = worstStation(stations.filter((s) => s && LEVEL_RANK[s.status] >= 2 && (isLive(s, data) || isOldAlert(s, data))), data);
+  if (top) {
+    const level = STATUS[top.status].label.toLowerCase();
+    const why = isLive(top, data) ? `El río ${top.river} está en ${level} en ${top.name}.`
+      : `El río ${top.river} estaba en ${level} en ${top.name} ${atTime(top.time_local)}; no hay dato después.`;
+    out.push({ why, ids: ["rio-crecido"] });
+  }
   if (rain && rain[0] >= 3) out.push({ why: `Aviso de lluvias de SENAMHI de ${rainLevelText(rain[0])} ${rain[1]}.`, ids: [`lluvias-${rain[0]}`, "lluvias"] });
   return out;
 }
@@ -1767,7 +1773,8 @@ function actionsNowHtml(groups, data) {
     return quotes ? `<div class="todo-item"><p class="b">${esc(g.why)}</p>${quotes}</div>` : "";
   }).join("");
   if (!items) return "";
-  return `<section class="todo" aria-labelledby="todo-h"><h2 class="todo-h" id="todo-h">Qué recomiendan ahora SENAMHI e INDECI</h2>${items}`
+  // «En estos casos»: son textos generales de SENAMHI e INDECI, no un comunicado de hoy.
+  return `<section class="todo" aria-labelledby="todo-h"><h2 class="todo-h" id="todo-h">Qué recomiendan SENAMHI e INDECI en estos casos</h2>${items}`
     + `<p class="t12 todo-foot">La alerta y la orden de evacuar las dan su municipalidad o el COER Piura, no este observatorio. `
     + `<a href="que-hacer.html#alerta">Qué hacer si anuncian una alerta o una alarma</a> · Emergencias: <a href="tel:115">115</a></p></section>`;
 }

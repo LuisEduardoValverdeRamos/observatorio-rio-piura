@@ -594,7 +594,8 @@ function setupLowerPiura() {
 // Aviso del tiempo: número, nivel, vigencia (warningPhase, contra el reloj), los lugares que consulta el observatorio
 // en los que rige (points, si vienen en el dato) y el texto plegado. D80: en un aviso de lluvias, el nivel más alto que da
 // a los distritos de Piura (warningPiuraLevel) y, si es otro, el del país, que es el del aviso. D81: un aviso de lluvias que
-// rige o viene lleva a lo que se recomienda ante lluvias en Qué hacer (con nivel 3 o 4 en Piura, a lo de ese nivel).
+// rige o viene y puede marcar Piura lleva a lo que se recomienda ante lluvias en Qué hacer (con nivel 3 o 4 en Piura, a lo
+// de ese nivel).
 function weatherCard(w, data) {
   const phase = warningPhase(w);
   const when = phase === "proximo" ? `<strong>Próximo</strong> · del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}`
@@ -616,7 +617,7 @@ function weatherCard(w, data) {
       <h4>${esc(sentenceCase(w.title))}</h4>
       ${country ? `<p class="small">${country}</p>` : ""}
       ${points ? `<p class="small">Incluye ${esc(points)}.</p>` : ""}
-      ${rain ? `<p class="small"><a href="que-hacer.html#${p >= 3 ? `lluvias-${p}` : "lluvias"}">Qué recomiendan SENAMHI e INDECI ante lluvias</a></p>` : ""}
+      ${rain && p !== 0 ? `<p class="small"><a href="que-hacer.html#${p >= 3 ? `lluvias-${p}` : "lluvias"}">${p >= 3 ? "Qué recomiendan SENAMHI e INDECI con este nivel" : "Qué recomienda INDECI ante lluvias intensas"}</a></p>` : ""}
       <details><summary>Leer el aviso</summary><p>${esc(w.description)}</p></details>
     </div>`;
 }
