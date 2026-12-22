@@ -68,7 +68,7 @@ test("veredicto: la ciudad y el Bajo Piura usan el de Bajo Piura, con el aviso d
 test("veredicto: los demás, el estado de su estación y el aviso de su distrito, con la fracción", () => {
   const c = pagina();
   assert.equal(llamar(c, "placeVerdict(P, DATA)", "chulucanas", datos()),
-    "El río Piura en Puente Ñácara: <strong>normal</strong>, 200 m³/s, bajando, al 31 % del umbral amarillo (647 m³/s). "
+    "El río Piura en Puente Ñácara: <strong>normal</strong>, 200 m³/s, bajando. "
     + "<strong>Rige un aviso de lluvias de nivel extremo en la mayor parte del distrito hasta el 29 nov.</strong>");
   assert.equal(llamar(c, "placeVerdict(P, DATA)", "sullana", datos()),
     "El río Chira en Pte. Simón Rodríguez: <strong>rojo</strong>, 1 770 m³/s, bajando.");
@@ -134,24 +134,23 @@ test("franja del aviso: hoy, mañana y pasado con el nivel escrito y cómo se ca
   assert.equal(llamar(c, "rainRowText(P, DATA)", "sullana", fuera), "Hoy no hay aviso de lluvias de SENAMHI para Sullana.");
 });
 
-test("texto para compartir: veredicto, estación, aguas arriba, aviso y enlace a la vista del lugar", () => {
+test("texto para compartir (D79): el río en su estación, aguas arriba, el aviso y el enlace, cada dato una vez", () => {
   const c = pagina();
   const t = crudo(c, "placeShareText(P, DATA)", "chulucanas", datos());
   assert.deepEqual(t.split("\n"), [
     "*🌊 Chulucanas* · 28 nov, 16:36",
-    "*El río Piura en Puente Ñácara: normal, 200 m³/s, bajando, al 31 % del umbral amarillo (647 m³/s). Rige un aviso de lluvias de nivel extremo en la mayor parte del distrito hasta el 29 nov.*",
-    "• Puente Ñácara: 200 m³/s — NORMAL, bajando. La estación está en Chulucanas.",
-    "• Aguas arriba: San Pedro 7 m³/s (normal); Hacienda Barrios 10 m³/s (normal); Salitral 1,30 m (normal)",
-    "• Aviso de lluvias de SENAMHI para Chulucanas: hoy, nivel 4 (extremo) en la mayor parte del distrito; 29 nov, nivel 4 (extremo) en la mayor parte del distrito",
+    "*Río Piura en Chulucanas (Puente Ñácara, en el distrito): normal, 200 m³/s, bajando.*",
+    "• Aguas arriba: San Pedro 7 m³/s (normal); Hacienda Barrios 10 m³/s (normal); Salitral 1,30 m (normal). Sin subir.",
+    "• Aviso de lluvias de SENAMHI, hoy y 29 nov: nivel 4 (extremo) en la mayor parte del distrito.",
     "",
     "☎️ 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU",
     "Datos de SENAMHI, provisionales. No es una fuente de alerta oficial.",
     "http://127.0.0.1/mi-zona.html#lugar=chulucanas",
   ]);
   assert.ok(!/[\u00a0\u202f]/.test(t), "sin espacios duros: WhatsApp los muestra raros al copiar");
-  // En un centro poblado, la línea del aviso no repite el nombre.
+  // En un centro poblado, el nombre va una vez: el primer día.
   assert.ok(llamar(c, "placeShareText(P, DATA)", "narihuala", datos())
-    .includes("• Aviso de lluvias de SENAMHI para Narihualá: hoy, nivel 3 (fuerte); 29 nov, nivel 2 (moderado)\n"));
+    .includes("• Aviso de lluvias de SENAMHI. Hoy: nivel 3 (fuerte) en Narihualá. 29 nov: nivel 2 (moderado).\n"));
   // Con la dirección pública del proyecto, el enlace va ahí.
   const pub = { ...datos(), project: { public_url: "https://ejemplo.github.io/observatorio" } };
   assert.ok(llamar(c, "placeShareText(P, DATA)", "sullana", pub).endsWith("\nhttps://ejemplo.github.io/observatorio/mi-zona.html#lugar=sullana"));
@@ -162,11 +161,10 @@ test("texto para compartir con la estación sin dato reciente: el color una sola
   const data = datos();
   const st = data.stations.find((s) => s.code === "47E0B1DE");
   Object.assign(st, { status: "amarillo", time_local: "2026-11-28T08:00:00-05:00", value: 689 });
-  const linea = llamar(c, "placeShareText(P, DATA)", "sullana", data).split("\n")[2];
-  assert.equal(linea, "• Pte. Simón Rodríguez: sin dato reciente; el último, 689 m³/s (amarillo), es del 28 nov, 08:00. "
-    + "Sullana queda aguas arriba de esta estación: el agua pasa por Sullana antes de que la mida Pte. Simón Rodríguez, en Amotape.");
+  const linea = llamar(c, "placeShareText(P, DATA)", "sullana", data).split("\n")[1];
+  assert.equal(linea, "*Río Chira en Amotape (Pte. Simón Rodríguez, aguas abajo de Sullana): sin dato reciente; el último, 689 m³/s (amarillo), es del 28 nov, 08:00.*");
   st.status = "normal";
-  assert.ok(llamar(c, "placeShareText(P, DATA)", "sullana", data).includes("• Pte. Simón Rodríguez: sin dato reciente; el último, 689 m³/s, es del 28 nov, 08:00."));
+  assert.ok(llamar(c, "placeShareText(P, DATA)", "sullana", data).includes("(Pte. Simón Rodríguez, aguas abajo de Sullana): sin dato reciente; el último, 689 m³/s, es del 28 nov, 08:00.*"));
 });
 
 test("Bajo Chira: los lugares aguas arriba de Amotape son los que places.json marca así", () => {
@@ -258,7 +256,7 @@ test("centro poblado fuera del aviso: dice que el aviso cubre parte de su distri
   assert.equal(llamar(c, "rainRowText(P, DATA)", "pedregal-grande", datos(areas)), cl.doubt);
   assert.ok(llamar(c, "warningStripHtml(P, DATA)", "pedregal-grande", datos(areas)).includes("Nivel 4 (extremo) en parte de su distrito, no en su punto"));
   assert.ok(llamar(c, "placeShareText(P, DATA)", "pedregal-grande", datos(areas))
-    .includes("• Aviso de lluvias de SENAMHI para Pedregal Grande: hoy, el aviso no incluye el punto de Pedregal Grande, pero sí la mayor parte del distrito de Catacaos"));
+    .includes("• Aviso de lluvias de SENAMHI, hoy: no incluye Pedregal Grande; sí la mayor parte del distrito de Catacaos (nivel 4, extremo).\n"));
 });
 
 test("si la consulta por punto da el aviso en el distrito y el mapa no, no dice «no incluye»", () => {
@@ -356,7 +354,7 @@ test("semáforo: el río con su relación con el lugar, el aviso de lluvias y la
   const c = pagina();
   const html = sin(c.with({ P: place("chulucanas"), DATA: datos() }, "semaphoreHtml(P, DATA, byCode(DATA))"));
   assert.equal(html.match(/<div class="mz-srow">/g).length, 3);
-  assert.ok(html.includes('<p class="mz-stitle">El río Piura · Puente Ñácara</p><p class="mz-stext">200 m³/s, bajando, al 31 % del umbral amarillo (647 m³/s). La estación está en Chulucanas.</p>'), html);
+  assert.ok(html.includes('<p class="mz-stitle">El río Piura · Puente Ñácara</p><p class="mz-stext">200 m³/s, bajando. La estación está en Chulucanas.</p>'), html);
   assert.ok(html.includes('<p class="mz-stitle">Aviso de lluvias</p><p class="mz-stext">Rige un aviso de lluvias de nivel extremo en la mayor parte del distrito hasta el 29 nov. <a href="avisos.html">Ver avisos</a></p>'), html);
   assert.ok(html.includes("No pudimos consultar el aviso de quebradas"), html);
   // Paita: sin estación de referencia.

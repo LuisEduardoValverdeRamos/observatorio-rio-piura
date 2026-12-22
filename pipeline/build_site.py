@@ -350,6 +350,54 @@ def map_frame() -> dict[str, float]:
     return dict(zip(("lon0", "lat0", "kx", "ky"), map(float, m.groups())))
 
 
+def base_shapes() -> dict[str, object]:
+    """D79: los trazos de la portada (site/_inc/mapa-base.html) para el mapa chico de Mi zona, en las mismas unidades que
+    su proyección (map_frame): la tierra (mb-land), el río principal (mb-river y el tramo del Bajo Piura, mb-band) y los
+    afluentes (mb-trib)."""
+    base = (ROOT / "site" / "_inc" / "mapa-base.html").read_text(encoding="utf-8")
+
+    def path(cls: str) -> str:
+        m = re.search(rf'<path class="{cls}" d="([^"]+)"', base)
+        if not m:
+            raise SystemExit(f"site/_inc/mapa-base.html: falta {cls}")
+        return m.group(1)
+
+    def group(cls: str) -> list[str]:
+        m = re.search(rf'<g class="{cls}">(.*?)</g>', base, re.S)
+        if not m:
+            raise SystemExit(f"site/_inc/mapa-base.html: falta {cls}")
+        return re.findall(r'<path d="([^"]+)"', m.group(1))
+
+    return {"land": path("mb-land"), "rivers": [*group("mb-river"), path("mb-band")], "tribs": group("mb-trib")}
+
+
+def bajo_map_towns(places: list[dict]) -> dict[str, str]:
+    """D79: el nombre con que va cada centro poblado de Mi zona en el mapa del Bajo Piura (data-name de
+    site/_inc/mapa-bajo.svg), para el enlace «Ver de cerca en el mapa del Bajo Piura». Un centro poblado que es la capital
+    de su distrito va con el nombre del distrito (Cucungará es «Cura Mori»)."""
+    svg = (ROOT / "site" / "_inc" / "mapa-bajo.svg").read_text(encoding="utf-8")
+    names = {plain_key(n): n for n in re.findall(r'data-name="([^"]+)"', svg)}
+    caps = json.loads((CONFIG_DIR / "capitales_piura.json").read_text(encoding="utf-8"))["capitals"]
+    out = {}
+    for p in places:
+        if p["kind"] == "distrito":
+            continue
+        cap = caps.get(p.get("ubigeo") or "", {})
+        if plain_key(p["name"]) in names:
+            out[p["id"]] = names[plain_key(p["name"])]
+        elif plain_key(cap.get("name", "")) == plain_key(p["name"]) and plain_key(p["district"]) in names:
+            out[p["id"]] = names[plain_key(p["district"])]
+    return out
+
+
+def place_capitals(places: list[dict]) -> dict[str, list]:
+    """D79: la capital de cada distrito con un centro poblado en Mi zona ({ubigeo: [nombre, lat, lon]}, de
+    capitales_piura.json): en el mapa chico de un centro poblado va como punto gris."""
+    caps = json.loads((CONFIG_DIR / "capitales_piura.json").read_text(encoding="utf-8"))["capitals"]
+    wanted = {p["ubigeo"] for p in places if p["kind"] != "distrito" and p.get("ubigeo")}
+    return {u: [c["name"], c["lat"], c["lon"]] for u, c in caps.items() if u in wanted}
+
+
 def place_view(p: dict) -> dict:
     view = {k: p[k] for k in PLACE_VIEW}
     view["rain_stations"] = [{k: s[k] for k in RAIN_STATION_VIEW if s.get(k) is not None} for s in p["rain_stations"]]
@@ -373,6 +421,9 @@ def write_places(out: Path) -> None:
         "facts": {t["name"]: [{k: f[k] for k in ("year", "text", "source", "url")} for f in t.get("facts") or []] for t in towns.get("towns") or []},
         "write": author_url(),
         "ravines_doc": REPO_URL.rstrip("/") + "/blob/main/docs/quebradas.md",
+        "base": base_shapes(),
+        "capitals": place_capitals(places),
+        "bajo_towns": bajo_map_towns(places),
     }
     page = out / "mi-zona.html"
     if page.exists():

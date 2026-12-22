@@ -25,9 +25,19 @@
         <p class="page-verdict" id="mz-verdict" hidden></p>
         <!-- D76: debajo del veredicto, la estación del lugar y las de aguas arriba sin dato reciente (mzStaleScope). -->
         <p class="banner banner-st" id="stale-st" role="status" hidden></p>
-        <div class="head-actions" id="mz-actions" hidden>
-          <a class="btn primary" id="mz-wa" href="#" rel="noopener" data-share="wa"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg>Compartir mi zona por WhatsApp</a>
-          <a class="btn" href="que-hacer.html"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg>Qué hacer y teléfonos</a>
+        <!-- D79: «Copiar texto» y «Ver el mensaje» junto al botón de WhatsApp (antes, la vista previa iba al final de la página,
+             a más de tres pantallas del botón en el celular). El mensaje, con las negritas de WhatsApp como negritas. -->
+        <div id="mz-actions" hidden>
+          <div class="head-actions">
+            <a class="btn primary" id="mz-wa" href="#" rel="noopener" data-share="wa"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg>Compartir mi zona por WhatsApp</a>
+            <button class="btn" data-share="copy" type="button"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Copiar texto</button>
+            <a class="btn" href="que-hacer.html"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg>Qué hacer y teléfonos</a>
+          </div>
+          <p class="t12 muted mz-wa-msg" data-share="msg" role="status"></p>
+          <details class="fold mz-wa-fold" id="mz-wa-fold">
+            <summary><span>Ver el mensaje</span></summary>
+            <div class="mz-wa-text" id="mz-wa-text"></div>
+          </details>
         </div>
       </header>
       <!-- Sin lugar o con un id que no existe: el tablero (D64). Arriba, el filtro por nombre y por provincia; debajo, el
@@ -59,8 +69,9 @@
         </div>
       </section>
       <!-- Con un lugar, la ficha: el semáforo (río, aviso de lluvias y quebradas), los cuatro gráficos y, debajo, qué pasó
-           allí con el mapa chico y el mensaje de WhatsApp al costado. La columna más corta acompaña el desplazamiento
-           (stickShorter). En el celular, una columna en este orden. -->
+           allí con el mapa chico al costado (con su pie y, en los centros poblados del mapa del Bajo Piura, el enlace a
+           ese mapa). La columna más corta acompaña el desplazamiento (stickShorter). En el celular, una columna en este
+           orden. -->
       <div id="mz-body" hidden>
         <p class="mz-back"><a href="#">← Todos los lugares</a></p>
         <section class="mz-sema" id="mz-sema" aria-label="Resumen del lugar"></section>
@@ -76,15 +87,8 @@
           </div>
           <div class="mz-side" id="mz-side">
             <figure class="mz-map" id="mz-map" role="img" aria-label="Mapa del distrito"><p class="mz-map-msg">Cargando el mapa de distritos…</p></figure>
-            <p class="bp-credit">Límites distritales referenciales de INEI (2023). Puntos de color: estaciones de río de SENAMHI, con su estado; el nombre en negrita es el lugar.</p>
-            <section class="mz-wa-prev" aria-labelledby="h-mz-wa">
-              <h2 class="bp-kicker" id="h-mz-wa">Así sale el mensaje de WhatsApp</h2>
-              <pre id="mz-wa-text"></pre>
-              <div class="share-btns">
-                <button class="btn" data-share="copy" type="button"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Copiar texto</button>
-              </div>
-              <p class="t12 muted" data-share="msg" role="status"></p>
-            </section>
+            <p class="bp-credit" id="mz-credit">Línea azul: río Piura y afluentes. Puntos de color: estaciones de río de SENAMHI, con su estado. El nombre en negrita es el lugar. Límites distritales referenciales de INEI (2023).</p>
+            <p class="mz-bajo" id="mz-bajo" hidden><a href="bajo-piura.html">Ver de cerca en el mapa del Bajo Piura</a></p>
           </div>
         </div>
       </div>
