@@ -1,10 +1,11 @@
-*🌊 Observatorio Río Piura* · mar 22 dic · dato de las 16:00
-*Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Aviso de lluvias de SENAMHI para hoy: nivel 2 (moderado) en 50 de los 65 distritos de Piura; rige hasta el 23 dic. La lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · mar 22 dic · dato de las 17:00
+*Hacia el Bajo Piura: sin dato reciente de Tambogrande. Ríos Piura y Chira: normales en su último dato. Tambogrande no tiene dato después de las 14:00. Aviso de lluvias de SENAMHI para hoy: nivel 2 (moderado) en 50 de los 65 distritos de Piura; rige hasta el 23 dic. La lluvia puede inundar calles aunque el río esté normal.*
 
 🔵 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 123 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 128 m³/s a las 15:00, y Tambogrande, 269 m³/s a las 14:00. Puente Ñácara en normal y casi igual que hace 6 horas. Tambogrande en normal y con menos agua que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 123 m³/s
+• 120 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 126 m³/s, a las 16:00, en normal y casi igual que hace 6 horas
+• Aguas arriba, Tambogrande: sin dato reciente (último: 269 m³/s, 22 dic, 14:00)
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 120 m³/s
 
 🔵 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL*
 • 430 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 600 m³/s
