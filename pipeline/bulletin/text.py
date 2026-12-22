@@ -838,7 +838,8 @@ def _last_hour_line(latest: Latest, now: datetime) -> str:
     if top is None or top.last_hour_mm < 1:
         return ""
     mm = f"{fmt.num(top.last_hour_mm, 1)}{fmt.NBSP}mm"
-    return f"Última hora ({fmt.hour(top.time_local)}): lluvia {rain_intensity(top.last_hour_mm)} en la sierra; la mayor, {mm} en {top.name}"
+    # D82: solo los mm («fuerte» chocaba con el nivel 3 de los avisos); la escala está en el glosario del sitio.
+    return f"Última hora ({fmt.hour(top.time_local)}): llovió en la sierra; la mayor, {mm} en {top.name}"
 
 
 def _rain_day_line(latest: Latest, now: datetime) -> str:

@@ -54,7 +54,7 @@ test("con lluvia: la oración de la portada y, estación por estación, los mm y
   const D = datos();
   const html = c.with({ D }, "nowHtml(D)");
   const frase = c.with({ D }, "rainText(D)");
-  assert.equal(sp(frase), "En la última hora llovió en 2 estaciones de la parte alta de los ríos. La mayor lluvia fue de 17,5 mm (fuerte) en Huarmaca, cuenca del Piura, a las 16:00.");
+  assert.equal(sp(frase), "En la última hora llovió en 2 estaciones de la parte alta de los ríos. La mayor lluvia fue de 17,5 mm en Huarmaca, cuenca del Piura, a las 16:00.");
   assert.ok(html.startsWith(`<p class="lv-now-text">${frase}</p>`), "la misma oración que la tarjeta de la portada");
   assert.deepEqual(filas(html), [
     ["Huarmaca", "cuenca del Piura", "17,5 mm · a las 16:00", false],

@@ -589,8 +589,8 @@ function lastHourText(p, data) {
     const r = (data.rain_now || []).find((x) => x.code === s.code);
     if (!r || r.last_hour_mm === null || !r.time_local) return `Sin dato de la última hora en ${s.name}.`;
     if (isStale(r.time_local, data)) return `Sin dato reciente de la lluvia de cada hora en ${s.name}: el último es del ${dayHour(r.time_local)}.`;
-    const what = rainIntensity(r.last_hour_mm);
-    return `Última hora: ${num(r.last_hour_mm, 1)}${NBSP}mm${what ? ` (${what})` : ""} en ${s.name} (dato ${ofTime(r.time_local)}).`;
+    // D82: solo los mm, sin «fuerte» o «moderada», que chocaban con los niveles de los avisos.
+    return `Última hora: ${num(r.last_hour_mm, 1)}${NBSP}mm en ${s.name} (dato ${ofTime(r.time_local)}).`;
   }).join(" ");
 }
 

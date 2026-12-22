@@ -564,7 +564,8 @@ function rainClassMeaning(c) {
 
 // Intensidad de la lluvia en una hora con la escala de AEMET (Manual de uso de términos meteorológicos, 2023,
 // pp. 20-21): débil hasta 2 mm, moderada hasta 15, fuerte hasta 30, muy fuerte hasta 60 y torrencial más.
-// SENAMHI no publica una escala por hora. "" si no llovió o no hay dato.
+// SENAMHI no publica una escala por hora. "" si no llovió o no hay dato. D82: las tarjetas y el boletín dicen solo los mm
+// («fuerte» chocaba con el nivel 3 de los avisos); la escala queda en el glosario (#intensidad).
 const RAIN_INTENSITY = [[2, "débil"], [15, "moderada"], [30, "fuerte"], [60, "muy fuerte"], [Infinity, "torrencial"]];
 const RAIN_INTENSITY_SOURCE = "https://www.aemet.es/documentos/es/eltiempo/prediccion/comun/Manualdeterminosmeteorologicos.pdf";
 
@@ -1226,7 +1227,7 @@ function rainText(data) {
   }
   const where = `${esc(top.name)}, cuenca del ${esc(top.basin)}, a las ${hour(top.time_local)}`;
   if (top.last_hour_mm < 1) return `En la última hora casi no llovió en la parte alta de los ríos: el máximo fue ${mm(top.last_hour_mm)} en ${where}.`;
-  return `En la última hora llovió en ${wet.length === 1 ? "1 estación" : `${wet.length} estaciones`} de la parte alta de los ríos. La mayor lluvia fue de ${mm(top.last_hour_mm)} (${rainIntensity(top.last_hour_mm)}) en ${where}.`;
+  return `En la última hora llovió en ${wet.length === 1 ? "1 estación" : `${wet.length} estaciones`} de la parte alta de los ríos. La mayor lluvia fue de ${mm(top.last_hour_mm)} en ${where}.`;
 }
 
 // ---------- Quebradas (D59) ----------

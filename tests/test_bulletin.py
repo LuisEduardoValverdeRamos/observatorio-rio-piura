@@ -352,7 +352,7 @@ def test_lluvia_con_y_sin_la_ultima_hora():
         if r["name"] == "Canchaque":
             r.update(last_hour_mm=6.2, time_local="2026-12-13T11:00:00-05:00")
     rain = _block(render_bulletin(Latest.model_validate(data)), "🌧️ *Lluvia*")
-    assert rain[3] == "• Última hora (11:00): lluvia moderada en la sierra; la mayor, 6,2 mm en Canchaque"
+    assert rain[3] == "• Última hora (11:00): llovió en la sierra; la mayor, 6,2 mm en Canchaque"
     # Menos de 1 mm, o un dato de hace más de 3 horas, no va.
     for change in ({"last_hour_mm": 0.8}, {"time_local": "2026-12-13T08:00:00-05:00"}):
         for r in data["rain_now"]:
