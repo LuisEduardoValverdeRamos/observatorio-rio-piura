@@ -18,9 +18,9 @@
   "source": "SENAMHI",
   "maps": [
    {
-    "number": 3,
-    "date": "2026-12-21",
-    "viewparams": "qry:525_3_2026"
+    "number": 4,
+    "date": "2026-12-22",
+    "viewparams": "qry:525_4_2026"
    }
   ]
  },
@@ -43,9 +43,9 @@
   "source": "SENAMHI",
   "maps": [
    {
-    "number": 3,
-    "date": "2026-12-21",
-    "viewparams": "qry:526_3_2026"
+    "number": 4,
+    "date": "2026-12-22",
+    "viewparams": "qry:526_4_2026"
    }
   ]
  },
@@ -60,15 +60,16 @@
   "end": "miércoles, 23 de diciembre de 2026 a las 23:59 horas",
   "published": "19/12/2026 16:18 horas",
   "points": [
-   "Cuenca media y alta del Piura (Chulucanas)"
+   "Cuenca media y alta del Piura (Chulucanas)",
+   "Bajo Chira (Sullana)"
   ],
   "status": "Vigente",
   "source": "SENAMHI",
   "maps": [
    {
-    "number": 1,
-    "date": "2026-12-21",
-    "viewparams": "qry:529_1_2026"
+    "number": 2,
+    "date": "2026-12-22",
+    "viewparams": "qry:529_2_2026"
    }
   ]
  }
