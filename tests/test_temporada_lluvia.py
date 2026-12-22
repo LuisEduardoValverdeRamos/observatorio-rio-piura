@@ -184,15 +184,16 @@ def test_catalog_stations_that_never_gave_daily_rain_are_not_in_the_season():
 
 def test_rain_page_goes_by_district(tmp_path):
     """D74: lluvia.html va por distrito. Sin la red de estaciones (rain-net), sin las zonas (Alto Piura, Alto Chira,
-    Ciudad y Bajo Piura, Bajo Chira) y sin la lluvia por hora. Orden: la frase, el buscador con sus dos mitades, el mapa
-    y la lista en dos columnas, las provincias y la fuente."""
+    Ciudad y Bajo Piura, Bajo Chira). La lluvia por hora, que D74 había sacado, vuelve en D82 arriba, en «Ahora en la
+    sierra». Orden: la frase, «Ahora en la sierra», el buscador con sus dos mitades, el mapa y la lista en dos columnas,
+    las provincias y la fuente."""
     from pipeline.build_site import build
 
     page = (build(tmp_path / "sitio") / "lluvia.html").read_text(encoding="utf-8")
     assert "<h1>Lluvia</h1>" in page
     for gone in ('id="rain-net"', 'id="rain-zones"', 'id="rain-week"', 'id="rm-q"', "Alto Piura", "Alto Chira", "Bajo Chira", "Ciudad y Bajo Piura"):
         assert gone not in page, gone
-    order = ['id="lv-lead"', 'id="lv-q"', 'id="lv-place"', 'id="lv-map"', 'id="lv-rain"', 'id="lv-provs"', 'id="lv-src"']
+    order = ['id="lv-lead"', 'id="lv-now"', 'id="lv-q"', 'id="lv-place"', 'id="lv-map"', 'id="lv-rain"', 'id="lv-provs"', 'id="lv-src"']
     assert [page.index(x) for x in order] == sorted(page.index(x) for x in order)
     assert 'role="combobox"' in page and 'aria-controls="lv-opts"' in page
     assert "Dónde se espera lluvia hoy" in page and "Dónde llovió ayer" in page and "Distrito por distrito" in page

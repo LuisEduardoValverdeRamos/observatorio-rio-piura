@@ -4,14 +4,15 @@
 // lluvias por distrito, rain_warning_areas: el cruce del observatorio de D61) y cuánto llovió ayer (la lluvia diaria de
 // SENAMHI, rain_day, en la estación del distrito o, si no tiene, en la más cercana). Lo esperado va siempre con borde
 // punteado y la palabra «aviso»; lo medido, sólido. Nunca «no lloverá»: sin aviso, «sin aviso por ahora». Las reglas
-// del aviso por distrito son las de Mi zona (placeRain, rainDayUnknown, comun.js).
+// del aviso por distrito son las de Mi zona (placeRain, rainDayUnknown, comun.js). Arriba, antes de los distritos, la
+// lluvia de la última hora en la sierra (D82, drawNow).
 
 const LV_GEO_URL = "geo/distritos.json";
 const LV_DAYS_URL = "data/rain_days.json";
 const LV_ZONE_KEY = "observatorio-piura:mi-zona";
 const LV_TOP = 8;
 const LV_WEEKDAY = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
-const lv = { geo: null, geoFailed: false, days: null, ubigeo: null, open: -1 };
+const lv = { geo: null, geoFailed: false, days: null, ubigeo: null, open: -1, now: "" };
 
 // ---------- Datos ----------
 
@@ -275,6 +276,60 @@ function provincesHtml(districts, levels, stations, byDistrict) {
   }).join("");
 }
 
+// ---------- Ahora en la sierra (D82) ----------
+
+// D82 (diagnóstico de usabilidad, punto 17): la tarjeta «Lluvia en la sierra» de la portada lleva a esta página, que no
+// decía la lluvia de la última hora (D74 la había sacado). Arriba va la oración de la tarjeta (rainText, comun.js), para
+// que las dos digan siempre lo mismo. Debajo, estación por estación, dónde llovió, cuántos mm y a qué hora, y cuáles no
+// tienen dato reciente. La regla es la de rainText: solo cuentan los datos de las últimas 3 horas (isStale); de un dato
+// más viejo se da la hora, no el número. Las filas van solo en mm, sin «débil» ni «fuerte» («fuerte» es el nivel 3 del
+// aviso de lluvias); la oración va tal como la dice la portada.
+
+// Una estación de rain_now con algún dato en las 24 horas que guarda el pipeline (con su hora y sus mm).
+const nowKnown = (r) => typeof r.last_hour_mm === "number" && !!r.time_local;
+
+// Las estaciones de rain_now en tres grupos: con lluvia en su último dato reciente (de más a menos), sin lluvia, y sin
+// dato reciente (en el orden de latest.json). Un latest.json sin rain_now da tres listas vacías.
+function nowGroups(data) {
+  const rows = Array.isArray(data.rain_now) ? data.rain_now : [];
+  const fresh = rows.filter((r) => nowKnown(r) && !isStale(r.time_local, data));
+  return {
+    wet: fresh.filter((r) => r.last_hour_mm > 0).sort((a, b) => b.last_hour_mm - a.last_hour_mm),
+    dry: fresh.filter((r) => r.last_hour_mm === 0),
+    old: rows.filter((r) => !fresh.includes(r)),
+  };
+}
+
+function nowHtml(data) {
+  const { wet, dry, old } = nowGroups(data);
+  const text = `<p class="lv-now-text">${rainText(data)}</p>`;
+  // Sin ningún dato reciente, la oración ya lo dice, con la hora del último: no se repite estación por estación.
+  if (!wet.length && !dry.length) return text;
+  const name = (r) => `<span><b>${esc(r.name)}</b>${r.basin ? `<small>cuenca del ${esc(r.basin)}</small>` : ""}</span>`;
+  const last = (r) => (!nowKnown(r) ? "ningún dato en 24 horas"
+    : `último: ${day(r.time_local) === day(Date.now()) ? hour(r.time_local) : dayHour(r.time_local)}`);
+  const rows = [
+    ...wet.map((r) => `<li>${name(r)}<span class="lv-now-v"><b>${num(r.last_hour_mm, 1)}${NBSP}mm</b><small>${atTime(r.time_local)}</small></span></li>`),
+    ...old.map((r) => `<li class="none">${name(r)}<span class="lv-now-v">Sin dato reciente<small>${last(r)}</small></span></li>`),
+  ];
+  const list = rows.length ? `<ul class="lv-now-list" aria-label="Lluvia de la última hora en cada estación">${rows.join("")}</ul>` : "";
+  // Con lluvia, las estaciones secas van en una línea; sin lluvia, ya las cuenta la oración.
+  const hours = listJoin([...new Set(dry.map((r) => hour(r.time_local)))].sort().map((h) => `las ${h}`));
+  const rest = wet.length && dry.length ? `<p class="lv-now-rest">No llovió en ${listJoin(dry.map((r) => esc(r.name)))} (datos de ${hours}).</p>` : "";
+  return text + list + rest;
+}
+
+// La sección se arma con cada dibujo, también en el refresco sin datos nuevos: un dato deja de ser reciente con el reloj.
+// Solo se reescribe si cambió.
+function drawNow(data) {
+  const html = nowHtml(data);
+  if (lv.now !== html) {
+    lv.now = html;
+    $("lv-now-body").innerHTML = html;
+  }
+  $("lv-now").hidden = false;
+}
+
 // ---------- Buscador ----------
 
 // Los distritos que coinciden con lo escrito, sin tildes: primero los que empiezan así. Como mucho 8.
@@ -352,6 +407,8 @@ function syncQuery(d, picked) {
 function drawPage(picked = false) {
   const data = state.data;
   if (!data) return;
+  // D82: no necesita los distritos; sale aunque no carguen.
+  drawNow(data);
   if (!lv.geo) {
     $("lv-lead").textContent = lv.geoFailed ? "No se pudo cargar la lista de distritos. Revise su conexión y vuelva a intentar." : "Cargando los distritos…";
     return;
