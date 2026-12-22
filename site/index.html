@@ -22,20 +22,12 @@
         <div class="banner" id="stale" role="alert" hidden></div>
         <div class="view-head headline">
           <!-- Titular: build_site.py escribe el de la última corrida (verdict_heading, D77) y principal.js lo reemplaza
-               con los datos (headline). Sin latest.json al construir, queda este texto. -->
+               con los datos (headline). Sin latest.json al construir, queda este texto. D81: solo los ríos; el aviso
+               de lluvias va en su fila, debajo. -->
           <h1 id="contenido" tabindex="-1"><!--VERDICT-->Ríos Piura y Chira ahora</h1>
-          <div class="hl-share">
-            <div class="share-btns">
-              <a class="btn wa" data-share="wa" href="data/boletin.txt" rel="noopener"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span><span class="wa-long">Enviar por </span>WhatsApp</span></a>
-              <button class="btn" data-share="copy" type="button"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Copiar texto</button>
-            </div>
-            <p class="t12 muted" data-share="msg" role="status"></p>
-          </div>
         </div>
         <!-- D76: estaciones principales sin dato reciente, debajo del titular (renderStaleStations, comun.js). -->
         <div class="banner banner-st" id="stale-st" role="status" hidden></div>
-        <!-- Acceso visible a «Mi zona» (D66), sin buscador: el filtro por nombre y provincia está en la página. -->
-        <a class="hl-mz" href="mi-zona.html"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-map-pin"/></svg><span>¿Cómo está su distrito?<small>Mi zona: el río, el aviso de lluvias y las quebradas de su lugar</small></span><svg class="i s hl-mz-go" aria-hidden="true" focusable="false"><use href="#i-chevron-right"/></svg></a>
         <div class="skeleton" id="skeleton">
           <span class="sr-only">Cargando los datos de la última hora.</span>
           <div class="sk-cards" aria-hidden="true">
@@ -45,33 +37,34 @@
           <span class="sk" style="height: 48px" aria-hidden="true"></span>
           <div class="sk-cards" aria-hidden="true"><span class="sk" style="height: 48px"></span><span class="sk" style="height: 48px"></span></div>
         </div>
-        <p class="sr-only" id="sr-status" aria-live="polite"></p>
-        <div id="summary"></div>
-
-        <section class="share" aria-labelledby="share-h">
-          <h2 class="t15 b" id="share-h" style="margin: 0">Compartir el boletín</h2>
+        <!-- D81: el resumen de tres filas de Mi zona para todo Piura (los ríos, el aviso de lluvias y las quebradas) y, con
+             el río en naranja o rojo o un aviso de lluvias de nivel 3 o 4, lo que recomiendan SENAMHI e INDECI
+             (renderFront, principal.js). -->
+        <div class="hl-front" id="hl-front">
+          <section class="hl-sema" id="hl-sema" aria-label="Resumen: los ríos, el aviso de lluvias y las quebradas" hidden></section>
+          <div id="todo-now" hidden></div>
+        </div>
+        <!-- Acceso visible a «Mi zona» (D66), sin buscador: el filtro por nombre y provincia está en la página. Con un
+             lugar guardado, lleva a su ficha (ui.js, D81). -->
+        <a class="hl-mz" href="mi-zona.html"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-map-pin"/></svg><span><span class="hl-mz-title">¿Cómo está su distrito?</span><small>Mi zona: el río, el aviso de lluvias y las quebradas de su lugar</small></span><svg class="i s hl-mz-go" aria-hidden="true" focusable="false"><use href="#i-chevron-right"/></svg></a>
+        <!-- D81: un solo bloque para compartir (antes, uno bajo el titular y otro al final del panel). -->
+        <section class="share hl-share" aria-label="Compartir el boletín">
           <div class="share-btns">
-            <a class="btn wa" data-share="wa" href="data/boletin.txt" rel="noopener"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg>Enviar por WhatsApp</a>
+            <a class="btn wa" data-share="wa" href="data/boletin.txt" rel="noopener"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span><span class="wa-long">Enviar por </span>WhatsApp</span></a>
             <button class="btn" data-share="copy" type="button"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Copiar texto</button>
-            <a class="btn" href="data/boletin.png" download="observatorio-rio-piura.png"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Descargar imagen</a>
+            <a class="btn" href="data/boletin.png" download="observatorio-rio-piura.png"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span class="wa-long">Descargar imagen</span><span class="wa-short" aria-hidden="true">Imagen</span></a>
           </div>
-          <p class="t12 muted" data-share="msg" role="status" style="margin: 0"></p>
+          <p class="t12 muted" data-share="msg" role="status"></p>
           <details class="fold" id="snapshot" open style="margin: 0">
             <summary><span>Ver el boletín en texto</span></summary>
             <pre class="bulletin"><!--SNAPSHOT-->Si este texto no cambia en unos segundos, revise su conexión. El boletín más reciente está en <a href="data/boletin.txt">este archivo de texto</a>.</pre>
           </details>
         </section>
-
-        <details class="fold howto" style="margin: 0">
-          <summary><span>Cómo leer el mapa</span></summary>
-          <ol>
-            <li><strong>Llueve en la sierra</strong><span>En Canchaque, Chalaco o Huarmaca. Ahí empieza la crecida, la subida fuerte del río. <a href="lluvia.html">Ver lluvia</a></span></li>
-            <li><strong>El río crece primero aguas arriba</strong><span>Es decir, antes de la ciudad: en Puente Ñácara (Chulucanas) y en Tambogrande.</span></li>
-            <li><strong>Llega a la ciudad de Piura</strong><span>En general, entre 10 y 36 horas después que en Puente Ñácara; a veces antes. Es una estimación del observatorio.</span></li>
-            <li><strong>Sigue al Bajo Piura</strong><span>124 km de río sin estaciones, hasta el mar. <a href="bajo-piura.html">Ver Bajo Piura</a></span></li>
-          </ol>
-          <p class="t12"><strong>Poechos está en otro río, el Chira.</strong> Sus descargas van hacia Sullana y Amotape, no al Bajo Piura. <a href="rio.html">Cómo funciona el río</a></p>
-        </details>
+        <p class="sr-only" id="sr-status" aria-live="polite"></p>
+        <div id="summary"></div>
+        <!-- D81: «Cómo leer el mapa» era un desplegable al final; ahora lleva a Cómo funciona el río, que lo cuenta en el
+             orden del agua. -->
+        <p class="howto-link"><a href="rio.html">Cómo leer el mapa: el río de la sierra al mar</a></p>
       </div>
       <div class="view" id="view-station" hidden></div>
 <!--@include footer.html-->

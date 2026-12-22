@@ -435,3 +435,10 @@ Pedido de Luis: en un centro poblado el mapa chico ya no pinta el distrito (solo
 ## 2026-12-22 (martes, tarde) — Diagnóstico de usabilidad y paquete 1 (D80)
 
 Luis pidió un diagnóstico de usabilidad y comprensión, sin implementar: cinco revisores (comunicación de riesgo, tareas, diseño, arquitectura de la información y lenguaje) sobre capturas de las 16 páginas a 390 y 1366 px con los datos de las 08:54. Quedó en `docs/diagnostico-usabilidad-2026-12-22.md`, con el plan en cuatro paquetes y las decisiones de Luis para el cuarto. Con su «go», el paquete 1 (D80): el nivel del aviso de lluvias en Piura y no el del país, el dato atrasado en pasado y con su hora, las estaciones sin dato en una línea, la actualización vieja con qué hacer, «no oficial» en el boletín y los enlaces del semáforo de Mi zona.
+
+## 2026-12-22 (martes, noche) — D80 publicado y paquete 2 (D81)
+
+Con el OK de Luis se publicó D80 (merge `908b9b3`). La tarea horaria de datos empezó a las 14:20, justo después del merge, y su `git pull --rebase` aplanó el merge en dos commits sin subir; los árboles eran idénticos y se volvió a apuntar `main` al merge antes de que la tarea subiera sus datos encima (`c49a99f`). github.io no respondía desde el laptop ni desde fuera: se verificó el paquete de Pages descargado, servido en local.
+
+Con su «vamos», el paquete 2 (D81): en la portada del celular, la hoja sube entera con el primer gesto, el resumen de tres filas va bajo el titular (que lleva solo los ríos), un solo bloque para compartir y las estaciones plegadas, sin el Tumbes; Mi zona recuerda el lugar (la barra, el menú y la portada llevan a su ficha), con el buscador primero en la lista y el semáforo antes de los botones; y, con el río en naranja o rojo o un aviso de lluvias de nivel 3 o 4, lo que recomiendan SENAMHI e INDECI en la portada, en Mi zona y en el boletín, con anclas en Qué hacer. Rama `usab2`, sin publicar.
+

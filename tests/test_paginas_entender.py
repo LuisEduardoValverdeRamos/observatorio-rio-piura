@@ -87,7 +87,9 @@ def test_que_hacer_puts_phones_first_and_quotes_in_view(site):
     assert re.findall(r'href="tel:(\d+)"', more[: more.index("</ul>")]) == ["119"]
     assert page.index('id="phones"') < page.index('id="actions"')
     assert "<details" not in page[page.index('id="actions"') : page.index("</main>")]
-    assert page.count('<div class="action">') == 4
+    # D81: cada recomendación con su ancla; las de un aviso de lluvias de nivel 3 y 4 (SENAMHI) junto a las de INDECI.
+    ids = re.findall(r'<div class="action" id="([\w-]+)">', page)
+    assert sorted(ids) == ["alarma", "alerta", "alerta-alarma", "lluvias", "lluvias-3", "lluvias-4", "rio-crecido"]
     assert "no este observatorio ni el color del río" in page
     assert "verificados el 28 de noviembre de 2026" in page
 

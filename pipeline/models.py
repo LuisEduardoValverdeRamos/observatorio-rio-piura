@@ -553,12 +553,15 @@ class Contact(BaseModel):
 
 
 class Action(BaseModel):
-    """Recomendación oficial citada literalmente (capa 4)."""
+    """Recomendación oficial citada literalmente (capa 4). id: su ancla en que-hacer.html (D81); level: la de un aviso de
+    lluvias de SENAMHI de ese nivel."""
 
+    id: str = ""
     title: str
     quote: str
     source: str
     url: str
+    level: int | None = None
 
 
 class Latest(BaseModel):

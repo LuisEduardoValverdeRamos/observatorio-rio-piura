@@ -593,7 +593,8 @@ function setupLowerPiura() {
 
 // Aviso del tiempo: número, nivel, vigencia (warningPhase, contra el reloj), los lugares que consulta el observatorio
 // en los que rige (points, si vienen en el dato) y el texto plegado. D80: en un aviso de lluvias, el nivel más alto que da
-// a los distritos de Piura (warningPiuraLevel) y, si es otro, el del país, que es el del aviso.
+// a los distritos de Piura (warningPiuraLevel) y, si es otro, el del país, que es el del aviso. D81: un aviso de lluvias que
+// rige o viene lleva a lo que se recomienda ante lluvias en Qué hacer (con nivel 3 o 4 en Piura, a lo de ese nivel).
 function weatherCard(w, data) {
   const phase = warningPhase(w);
   const when = phase === "proximo" ? `<strong>Próximo</strong> · del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}`
@@ -615,6 +616,7 @@ function weatherCard(w, data) {
       <h4>${esc(sentenceCase(w.title))}</h4>
       ${country ? `<p class="small">${country}</p>` : ""}
       ${points ? `<p class="small">Incluye ${esc(points)}.</p>` : ""}
+      ${rain ? `<p class="small"><a href="que-hacer.html#${p >= 3 ? `lluvias-${p}` : "lluvias"}">Qué recomiendan SENAMHI e INDECI ante lluvias</a></p>` : ""}
       <details><summary>Leer el aviso</summary><p>${esc(w.description)}</p></details>
     </div>`;
 }
@@ -645,13 +647,14 @@ function unwarnedBlock(data) {
     </section>`;
 }
 
-// Tarjeta de un aviso hidrológico. El río va en el título del grupo.
+// Tarjeta de un aviso hidrológico. El río va en el título del grupo. D81: con el enlace a «Con el río crecido» en Qué hacer.
 function hydroCard({ w, river }) {
   return `<div class="warning l-${esc(w.level || "")}">
       <p class="warning-meta">${levelPill(w.level)} N.° ${esc(w.number)} · emitido el ${dayHour(w.issued_utc)}${w.status === "Próximo" ? " · <strong>Próximo</strong>" : ""}</p>
       <h4>Estación ${esc(river.station ? river.station.name : stationLabel(w.station))}</h4>
       <p>${esc(w.danger)}</p>
       <p class="small muted">${esc(w.recommendation)}</p>
+      <p class="small"><a href="que-hacer.html#rio-crecido">Qué recomienda INDECI con el río crecido</a></p>
     </div>`;
 }
 

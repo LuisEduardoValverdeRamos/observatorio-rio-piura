@@ -118,5 +118,6 @@ test("A1: antes del vencimiento, el aviso rige; con una consulta posterior al ve
 test("A1: la portada arma la tarjeta y la capa del mapa con ravineFrontText, no con ravineShort", () => {
   const js = readFileSync(new URL("../../site/js/principal.js", import.meta.url), "utf8");
   assert.ok(!/ravineShort\(/.test(js), "principal.js no usa ravineShort: la tarjeta desaparecería con el aviso vencido");
-  assert.equal((js.match(/ravineFrontText\(data\)/g) || []).length, 3);
+  // D81: la fila de quebradas del resumen de la portada (antes, la tarjeta) y la capa del mapa.
+  assert.equal((js.match(/ravineFrontText\(data\)/g) || []).length, 2);
 });

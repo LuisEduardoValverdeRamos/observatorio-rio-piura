@@ -65,9 +65,11 @@ for (const [reloj, ahora] of Object.entries(RELOJES)) {
     const h = c.with({ data: datos() }, "headline(data)");
     assert.equal(sin(h.river), ESPERADO[reloj].river);
     assert.equal(h.rain, ESPERADO[reloj].rain);
-    // La portada muestra las tres partes.
+    // D81: el titular de la portada lleva los ríos; el aviso de lluvias va en su fila, justo debajo.
     c.with({ data: datos() }, "renderHeadline(data)");
-    assert.ok(sin(c.run("state.headline")).includes(`${ESPERADO[reloj].river} ${ESPERADO[reloj].rain}`));
+    assert.ok(sin(c.run("state.headline")).includes(ESPERADO[reloj].river));
+    assert.ok(!c.run("state.headline").includes("Aviso de lluvias"));
+    assert.ok(sin(c.with({ data: datos() }, "frontRowsHtml(data)")).includes(ESPERADO[reloj].rain));
   });
 }
 

@@ -129,6 +129,22 @@ const sheet = {
       if (ev.key === "Home") { ev.preventDefault(); this.set("full"); }
       if (ev.key === "End") { ev.preventDefault(); this.set("peek"); }
     });
+    // D81: el contenido se leía por una ventana de unos 380 px bajo el mapa. Como en Google Maps, el primer gesto sobre el
+    // contenido (deslizar hacia arriba o la rueda del ratón) sube la hoja entera; con la hoja completa y el contenido
+    // arriba del todo, deslizar hacia abajo la deja a media altura. La barra de arriba sigue moviéndola como antes.
+    const scroller = $("panel-scroll");
+    let touch = null;
+    scroller.addEventListener("touchstart", (ev) => {
+      touch = !DESK.matches && ev.touches.length === 1 ? { y: ev.touches[0].clientY, top: scroller.scrollTop } : null;
+    }, { passive: true });
+    scroller.addEventListener("touchmove", (ev) => {
+      if (!touch) return;
+      const dy = ev.touches[0].clientY - touch.y;
+      if (dy < -12 && this.pos !== "full") { touch = null; this.set("full"); }
+      else if (dy > 48 && this.pos === "full" && touch.top <= 0 && scroller.scrollTop <= 0) { touch = null; this.set("half"); }
+    }, { passive: true });
+    scroller.addEventListener("touchend", () => { touch = null; }, { passive: true });
+    scroller.addEventListener("wheel", (ev) => { if (!DESK.matches && ev.deltaY > 0 && this.pos !== "full") this.set("full"); }, { passive: true });
     this.set(this.pos);
   },
 };
@@ -792,14 +808,53 @@ function initMap() {
 // headline (las reglas del titular) está en comun.js: la usa también Gráficos por río (D60).
 
 // Titular en el h1 del panel (id="contenido", destino de «Ir al contenido»). Solo se reescribe si cambió. El
-// paréntesis de la llegada («(estimación del observatorio: …)») va sin negrita: es la base, no la noticia.
+// paréntesis de la llegada («(estimación del observatorio: …)») va sin negrita: es la base, no la noticia. D81: sin la
+// oración del aviso de lluvias, que va en su fila, justo debajo (el boletín la sigue llevando en el veredicto).
 function renderHeadline(data) {
   const h = headline(data);
-  const main = [h.bajo, h.river, h.rain].filter(Boolean).map(esc).join(" ").replace(/\(estimación del observatorio[^)]*\)/g, '<span class="hl-note">$&</span>');
+  const main = [h.bajo, h.river].filter(Boolean).map(esc).join(" ").replace(/\(estimación del observatorio[^)]*\)/g, '<span class="hl-note">$&</span>');
   const html = `<span class="hl-main">${main}</span> <span class="hl-time">${esc(h.time)}</span>`;
   if (state.headline === html) return;
   state.headline = html;
   $("contenido").innerHTML = html;
+}
+
+// ---------- Resumen de tres filas y qué recomiendan (D81) ----------
+
+// En el celular, la tarjeta del río Piura quedaba en la tercera pantalla. Arriba, bajo el titular, el resumen de tres
+// filas de Mi zona para todo Piura: los ríos (la ciudad y Amotape), el aviso de lluvias de hoy en los distritos de Piura
+// y el de quebradas. La etiqueta del río es la de la peor de las dos estaciones.
+function riverRowLine(s, where, data) {
+  if (!s) return "";
+  if (s.value === null || !s.time_local) return `${where}: sin dato en 72 horas.`;
+  if (!isLive(s, data)) return `${where}: ${stateWords(s, data)} (último dato ${dayHour(s.time_local)}: ${val(s.value, s.unit)}).`;
+  return `${where}: ${stateWords(s, data)}, ${val(s.value, s.unit)}${s.trend && s.trend.label ? `, ${s.trend.label}` : ""}.`;
+}
+
+function frontRowsHtml(data) {
+  const city = stationByCode(CITY), amotape = stationByCode(AMOTAPE);
+  const row = (title, chipHtml, text, link) => `<div class="hl-srow"><p class="hl-shead"><span>${title}</span><span class="hl-chips">${chipHtml}</span></p>`
+    + `<p class="hl-stext">${esc(text)} ${link}</p></div>`;
+  const rank = (s) => (s ? LEVEL_RANK[toneOf(s, data)] || 0 : -1);
+  const ref = rank(amotape) > rank(city) ? amotape : city || amotape;
+  const rivers = [riverRowLine(city, "Río Piura en la ciudad", data), riverRowLine(amotape, "Río Chira en Amotape", data)].filter(Boolean).join(" ");
+  const r = piuraRain(data);
+  const rainChip = r && r.counts.length ? chip(ravineStatus(r.counts[0][0])) : chip(r ? RAIN_UNKNOWN : RAIN_NONE);
+  const st = ravineState(data);
+  const qChip = st.kind === "zones" ? chip(ravineStatus(Math.max(...st.rw.zones.map((z) => z.level))))
+    : chip(st.kind === "lapsed" ? RAVINE_LAPSED : st.kind === "failed" ? RAVINE_FAILED : RAIN_NONE);
+  return row("Los ríos", ref ? stationPill(ref, data) : chip(NO_DATA), rivers || "Esta actualización no trae el dato de los ríos.", `<a href="rios.html">Ver los gráficos por río</a>`)
+    + row("Aviso de lluvias", rainChip, piuraRainSentence(data) || "Hoy no hay aviso de lluvias de SENAMHI en Piura.", `<a href="lluvia.html">Ver por distrito en Lluvia</a>`)
+    + row("Quebradas", qChip, ravineFrontText(data) || `${ravineStateText(st)}.`, `<a href="quebradas.html">Ver Quebradas</a>`);
+}
+
+// Las tres filas y, con el río en naranja o rojo o un aviso de lluvias de nivel 3 o 4, lo que recomiendan SENAMHI e INDECI
+// (actionsNow, comun.js). Se reescriben solo si cambiaron; también con el reloj (tick): «hoy» y lo vigente cambian.
+function renderFront(data) {
+  const html = frontRowsHtml(data);
+  if (state.front !== html) { state.front = html; $("hl-sema").innerHTML = html; $("hl-sema").hidden = false; }
+  const todo = actionsNowHtml(actionsNow(data), data);
+  if (state.todo !== todo) { state.todo = todo; $("todo-now").innerHTML = todo; $("todo-now").hidden = !todo; }
 }
 
 // ---------- Resumen ----------
@@ -940,20 +995,25 @@ function renderSummary(data) {
       <p class="b t15">Bajo Piura · sin estación de medición</p>
       <p>124 km de río de la ciudad al mar sin medir. Lo que viene se mide antes, en ${esc(listJoin(measured))}. <a href="bajo-piura.html">Ver Bajo Piura</a></p>
     </div></div>`;
+  // D81: las quebradas van en el resumen de tres filas, arriba; aquí quedan la lluvia de la última hora y los avisos.
   html += `<nav class="quick" aria-label="Lluvia y avisos">
       <a class="card" href="lluvia.html">${icon("cloud-rain")}<span><span class="quick-title">Lluvia en la sierra</span><span class="quick-text">${rainText(data)}</span></span>${icon("chevron-right", "s")}</a>
-      ${ravineFrontText(data) ? `<a class="card" href="quebradas.html">${icon("droplets")}<span><span class="quick-title">Quebradas</span><span class="quick-text">${esc(ravineFrontText(data))}</span></span>${icon("chevron-right", "s")}</a>` : ""}
       <a class="card" href="avisos.html">${icon("triangle-alert")}<span><span class="quick-title">Avisos de SENAMHI</span>${avisosLines(data).map((t) => `<span class="quick-text">${t}</span>`).join("")}</span>${icon("chevron-right", "s")}</a>
     </nav>`;
   if (amotape) html += riverCard(amotape, "Río Chira", "En Amotape", data, ["El Chira no pasa por el Bajo Piura."]);
 
-  const groups = riverGroups(data);
+  // D81: las estaciones, plegadas (abiertas si alguna está en color), y sin el Tumbes, que queda en Gráficos por río.
+  const groups = riverGroups(data).filter((g) => !g.context);
+  const list = groups.flatMap((g) => g.list);
+  const colored = list.some((s) => (LEVEL_RANK[toneOf(s, data)] || 0) > 0);
   const gap = `<div class="st gap"><span class="st-ic"><span class="hatch"></span></span><span><span class="st-name">Bajo Piura</span><span class="st-sub">124 km de río hasta el mar, sin estación de medición</span></span><span></span></div>`;
   html += `<section id="estaciones" aria-labelledby="est-h" tabindex="-1">
     <h2 class="label" id="est-h">Estaciones, de la sierra al mar</h2>
     <p class="t12 muted" style="margin: 8px 0 0">${esc(stationsText(data))} <a href="rios.html">Ver los gráficos por río</a></p>
-    ${groups.map((g) => `<div class="group">${esc(g.title)}${g.context ? ` <span class="muted">· solo de referencia, fuera del mapa</span>` : ""}</div>
-      ${g.list.map((s) => stationRow(s, data, g.context ? " ref" : "")).join("")}${g.id === "piura" ? gap : ""}`).join("")}
+    <details class="fold st-fold"${colored ? " open" : ""}><summary><span>Ver las ${list.length} estaciones</span></summary>
+    ${groups.map((g) => `<div class="group">${esc(g.title)}</div>
+      ${g.list.map((s) => stationRow(s, data)).join("")}${g.id === "piura" ? gap : ""}`).join("")}
+    </details>
   </section>`;
   $("summary").innerHTML = html;
   $("summary").querySelectorAll("[data-code]").forEach((el) => el.addEventListener("click", () => openStation(el.dataset.code, { from: el })));
@@ -1169,7 +1229,8 @@ function stationHtml(s, data) {
     : capitalize(thresholdText(s));
   const areas = areasOf(s);
   const h24 = last24(s);
-  const actions = data.actions || [];
+  // Las de INDECI: las de un aviso de lluvias de un nivel (level, D81) van en el recuadro «Qué recomiendan ahora».
+  const actions = (data.actions || []).filter((a) => !a.level);
   const quote = (a) => `<div class="card quote"><span class="b">${esc(a.title)}</span><blockquote>«${esc(a.quote)}»</blockquote><a href="${safeUrl(a.url)}" rel="noopener">${esc(a.source)}</a></div>`;
   const official = officialDiffers(s, data)
     ? `<div class="note">${icon("info", "s")}<p>El mapa del Observatorio SENAMHI muestra esta estación en ${STATUS[s.status_official].label.toLowerCase()}. El color de aquí sale de comparar el último dato con los umbrales de SENAMHI. Si no coinciden, guíese por los avisos de SENAMHI.</p></div>`
@@ -1725,6 +1786,7 @@ function render(data, fromCache) {
   $("skeleton").hidden = true;
   $("panel").removeAttribute("aria-busy");
   renderHeadline(data);
+  redraw($("hl-front"), () => renderFront(data));
   redraw($("summary"), () => renderSummary(data));
   updateRavines(data);
   updateMarkers(data);
@@ -1801,4 +1863,4 @@ if (!readCache()) {
   tag.classList.add("sk");
   tag.setAttribute("aria-hidden", "true");
 }
-startData({ render, failed, tick: renderHeadline });
+startData({ render, failed, tick: (data) => { renderHeadline(data); redraw($("hl-front"), () => renderFront(data)); } });

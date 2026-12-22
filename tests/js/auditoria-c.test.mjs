@@ -146,7 +146,8 @@ test("C5: la parte del distrito en palabras, nunca en porcentaje, y la aclaraci�
 
 test("C6: Mi zona dice «sin aviso por ahora», como Lluvia", () => {
   const mz = leer("js/mi-zona.js");
-  assert.match(mz, /const RAIN_NONE = \{ label: "SIN AVISO POR AHORA"/);
+  // D81: la etiqueta está en comun.js: también la usa el resumen de la portada.
+  assert.match(leer("js/comun.js"), /const RAIN_NONE = \{ label: "SIN AVISO POR AHORA"/);
   assert.match(mz, /<i class="mz-sw"><\/i>Sin aviso por ahora<\/span>/);
   assert.doesNotMatch(mz, /what = "sin aviso";/);
 });

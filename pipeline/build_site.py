@@ -33,7 +33,7 @@ from datetime import date, datetime
 import yaml
 
 from pipeline import fmt
-from pipeline.bulletin.text import headlines, verdict
+from pipeline.bulletin.text import headline, headlines, piura_rain
 from pipeline.models import Latest, PlacesConfig
 from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, IMPACTS_PATH, LATEST_PATH, PUBLIC_URL, REPO_URL, ROOT, load_config
 from pipeline.sources import reportes
@@ -116,12 +116,13 @@ def not_found_page(out: Path) -> None:
 
 def verdict_heading(path: Path | None = None) -> str | None:
     """D77 (auditoría D1): el titular de la portada escrito en el HTML, para que se lea sin esperar a latest.json ni a
-    JavaScript. Es el veredicto del boletín (text.verdict, igual al titular de comun.js: tests/test_paridad_js.py) a la
+    JavaScript. Es el titular del boletín (text.headline, igual al de comun.js: tests/test_paridad_js.py) a la
     hora de la corrida, con la hora de la actualización; principal.js lo reemplaza al llegar los datos
-    (renderHeadline). None si no se puede armar: queda el texto fijo de index.html y el sitio se publica igual."""
+    (renderHeadline). None si no se puede armar: queda el texto fijo de index.html y el sitio se publica igual. D81: sin
+    la oración del aviso de lluvias, que en la portada va en su fila, debajo del titular (el boletín la sigue llevando)."""
     try:
         latest = Latest.model_validate_json((path or LATEST_PATH).read_text(encoding="utf-8"))
-        text = verdict(latest)
+        text = " ".join(part for part in headline(latest) if part)
     except Exception:  # noqa: BLE001 — el titular es secundario: nunca debe impedir publicar el sitio
         return None
     if not text:
@@ -182,11 +183,23 @@ def phone_row(c: dict) -> str:
     return f'<li><a class="phone-row" href="tel:{esc(c["number"])}"><span class="phone num">{esc(c["number"])}</span><span>{esc(c["label"])}</span></a></li>'
 
 
-def write_what_to_do(out: Path) -> None:
+def rain_in_force(path: Path | None = None) -> bool:
+    """D81: si en la última corrida rige hoy un aviso de lluvias de SENAMHI en Piura (piura_rain del boletín: distritos de
+    Piura con nivel o un aviso sin mapa por distrito). False si no se puede saber."""
+    try:
+        latest = Latest.model_validate_json((path or LATEST_PATH).read_text(encoding="utf-8"))
+        return piura_rain(latest, latest.generated_at_utc) is not None
+    except Exception:  # noqa: BLE001 — solo cambia el orden de Qué hacer: nunca debe impedir publicar el sitio
+        return False
+
+
+def write_what_to_do(out: Path, rain: bool | None = None) -> None:
     """«Qué hacer» no cambia cada hora: las recomendaciones y los teléfonos se escriben en el HTML
     desde actions.yml y contacts.yml, para que se vean sin JavaScript y sin datos. Primero los teléfonos de
     urgencia (MAIN_PHONES), después los demás (el 119, para mensajes de la familia) y las recomendaciones
-    a la vista, sin plegar."""
+    a la vista, sin plegar. D81: cada recomendación con su ancla (id de actions.yml), a la que llevan los avisos y el
+    recuadro «Qué recomiendan ahora»; mientras rige un aviso de lluvias en Piura (rain_in_force, a la hora del armado),
+    las de lluvias van primero, antes de la diferencia entre alerta y alarma."""
     esc = lambda t: html.escape(str(t), quote=True)
     contacts = yaml.safe_load((CONFIG_DIR / "contacts.yml").read_text(encoding="utf-8")) or []
     actions = yaml.safe_load((CONFIG_DIR / "actions.yml").read_text(encoding="utf-8")) or []
@@ -198,11 +211,17 @@ def write_what_to_do(out: Path) -> None:
         f'<ul class="phones phones-more">{"".join(phone_row(c) for c in more)}</ul>'
         if more else ""
     )
-    quotes = "".join(
-        f'<div class="action"><h3>{esc(a["title"])}</h3><blockquote>«{esc(a["quote"])}»</blockquote>'
-        f'<p class="small"><a href="{safe_url(a["url"])}" rel="noopener">{esc(a["source"])}</a></p></div>'
-        for a in actions
-    )
+    def card(a: dict) -> str:
+        anchor = f' id="{esc(a["id"])}"' if a.get("id") else ""
+        return (
+            f'<div class="action"{anchor}><h3>{esc(a["title"])}</h3><blockquote>«{esc(a["quote"])}»</blockquote>'
+            f'<p class="small"><a href="{safe_url(a["url"])}" rel="noopener">{esc(a["source"])}</a></p></div>'
+        )
+
+    rains = [a for a in actions if a.get("id") == "lluvias" or a.get("level")]
+    first = rain_in_force() if rain is None else rain
+    quotes = "".join(card(a) for a in actions if not (first and a in rains))
+    quotes_first = "".join(card(a) for a in rains) if first else ""
     by_url = {c["url"]: c for c in contacts}
     sources = ", ".join(f'<a href="{safe_url(u)}" rel="noopener">{esc(c["source"].split(",")[0])}</a>' for u, c in by_url.items())
     dates = sorted({d for d in (as_date(c.get("verified")) for c in contacts) if d})
@@ -213,6 +232,7 @@ def write_what_to_do(out: Path) -> None:
     page = out / "que-hacer.html"
     text = page.read_text(encoding="utf-8")
     text = text.replace("<!--PHONES-->", phones).replace("<!--PHONES_MORE-->", phones_more).replace("<!--ACTIONS-->", quotes)
+    text = text.replace("<!--ACTIONS_FIRST-->", quotes_first)
     text = text.replace("<!--PHONES_SOURCES-->", f"Números nacionales publicados en gob.pe ({sources}){checked}." if sources else "")
     page.write_text(text, encoding="utf-8", newline="\n")
 
@@ -927,7 +947,7 @@ def build(out: Path) -> Path:
         end = page.index("</pre>", start)
         page = page[:start] + html.escape(bulletin) + page[end:]
         wa = html.escape("https://wa.me/?text=" + urllib.parse.quote(bulletin + "\n"), quote=True)
-        # Los dos botones de WhatsApp de la portada (bajo el titular y al final) llevan el boletín sin JavaScript.
+        # El botón de WhatsApp de la portada (uno solo desde D81) lleva el boletín sin JavaScript.
         page = page.replace('data-share="wa" href="data/boletin.txt"', f'data-share="wa" href="{wa}"')
         if PUBLIC_URL:
             page = page.replace(OG_MARKER, open_graph(bulletin, version))

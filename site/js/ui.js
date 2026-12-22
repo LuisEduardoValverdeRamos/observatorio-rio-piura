@@ -48,6 +48,17 @@
     });
   }
 
+  // D81: «Mi zona» recuerda el lugar. Con uno guardado (rememberZone, mi-zona.js), la barra, el menú y la portada llevan a
+  // su ficha (mi-zona.html#lugar=…) y no a la lista de los 38 lugares, que queda a un toque («Todos los lugares»). En la
+  // portada, el acceso dice el nombre del lugar.
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem("observatorio-piura:mi-zona") || "null"); } catch (_) { /* sin almacenamiento */ }
+  if (saved && /^[\w-]+$/.test(saved.lugar || "")) {
+    document.querySelectorAll('a[href="mi-zona.html"]').forEach((a) => { a.href = `mi-zona.html#lugar=${saved.lugar}`; });
+    const title = document.querySelector(".hl-mz-title");
+    if (title && typeof saved.nombre === "string" && saved.nombre) title.textContent = `¿Cómo está ${saved.nombre}?`;
+  }
+
   // Portada: la línea de la hora bajo la barra guarda su alto desde el principio (style.css), pero puede
   // crecer (una fuente que no respondió, la copia del teléfono). Entonces el mapa y la hoja inferior se
   // vuelven a medir con el evento resize, como al girar el teléfono.
