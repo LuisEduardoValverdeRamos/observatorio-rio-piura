@@ -124,7 +124,7 @@ test("C4: dos avisos de lluvias de distinto nivel: el recuadro no lleva un nivel
   const html = c.with({ data: { weather_warnings: [aviso(522, "Extrema", 4, "domingo, 20 de diciembre de 2026 a las 23:59 horas"), aviso(529, "Fuerte", 3, "martes, 22 de diciembre de 2026 a las 23:59 horas")] } }, "rainNoticeHtml(data)");
   // Sin rain_warning_areas no se sabe el nivel de ningún distrito: se dice, con los lugares de la consulta por punto, y
   // el nivel del país no aparece.
-  assert.match(html, /<strong>Aviso de lluvias de SENAMHI para hoy\.<\/strong> Falta el mapa por distrito del aviso N\.° 522 y 529\. Incluye Bajo Piura \(Catacaos\)\. Rige hasta el 22 dic\./);
+  assert.match(html, /<strong>Aviso de lluvias de SENAMHI para hoy\.<\/strong> Falta el mapa por distrito del aviso N\.° 522 y 529\. La consulta por punto de SENAMHI lo da como vigente en Bajo Piura \(Catacaos\)\. Rige hasta el 22 dic\./);
   assert.doesNotMatch(html, /extremo|fuerte/);
   // Y que el nivel cambia por distrito, con el enlace a Lluvia.
   assert.match(html, /El nivel cambia de un distrito a otro: <a href="lluvia\.html">ver Lluvia<\/a>/);

@@ -47,7 +47,9 @@ test("el resumen de ríos nombra nivel y estación, en orden, y rotula el Tumbes
   assert.equal(rios, "Ríos: 4 avisos vigentes: naranja en Tambogrande y amarillo en Puente Eguiguren (río Piura); "
     + "naranja en Pte. Simón Rodríguez (río Chira); amarillo en El Tigre (río Tumbes, de referencia).");
   // El aviso de lluvias de nivel extremo va en negrita, como antes en la portada.
-  assert.match(lluvia, /^<strong>Lluvia: aviso de nivel extremo/);
+  // D80: sin el aviso por distrito, el nivel del país, dicho como del país y sin negrita (la negrita va desde el nivel 3
+  // en Piura).
+  assert.match(lluvia, /^Lluvia: aviso de nivel extremo en el país \(aún sin mapa por distrito\)/);
 });
 
 test("sin avisos de ríos, el resumen lo dice; un aviso próximo se cuenta aparte", () => {
@@ -64,7 +66,7 @@ test("el aviso de lluvias dice en qué lugares consultados rige, sin repetirlos"
   const c = cargar({ ahora: data.generated_at_utc });
   const html = c.with({ data }, "rainNoticeHtml(data)");
   // D80: sin el mapa por distrito (la copia de pruebas es anterior a D61), los lugares de la consulta por punto.
-  assert.match(html, /Falta el mapa por distrito del aviso N\.° 486\. Incluye Bajo Piura \(Catacaos\), cuenca media y alta del Piura \(Chulucanas\) y Bajo Chira \(Sullana\)\./);
+  assert.match(html, /Falta el mapa por distrito del aviso N\.° 486\. La consulta por punto de SENAMHI lo da como vigente en Bajo Piura \(Catacaos\), cuenca media y alta del Piura \(Chulucanas\) y Bajo Chira \(Sullana\)\./);
   // Sin points (un latest.json viejo), la línea queda como antes.
   data.weather_warnings = data.weather_warnings.map(({ points, ...w }) => w);
   assert.doesNotMatch(c.with({ data }, "rainNoticeHtml(data)"), /Incluye/);

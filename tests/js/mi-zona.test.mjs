@@ -355,7 +355,7 @@ test("semáforo: el río con su relación con el lugar, el aviso de lluvias y la
   const html = sin(c.with({ P: place("chulucanas"), DATA: datos() }, "semaphoreHtml(P, DATA, byCode(DATA))"));
   assert.equal(html.match(/<div class="mz-srow">/g).length, 3);
   // D80: cada fila lleva a lo mismo en la página que lo detalla (la estación, el distrito en Lluvia y en Quebradas).
-  assert.ok(html.includes('<p class="mz-stitle">El río Piura · Puente Ñácara</p><p class="mz-stext">200 m³/s, bajando. La estación está en Chulucanas. <a href="rios.html?estacion=47E0415A">Ver la estación</a></p>'), html);
+  assert.ok(html.includes('<p class="mz-stitle">El río Piura · Puente Ñácara</p><p class="mz-stext">200 m³/s, bajando. La estación está en Chulucanas. <a href="rios.html?estacion=47E0415A#e-47E0415A">Ver la estación</a></p>'), html);
   assert.ok(html.includes('<p class="mz-stitle">Aviso de lluvias</p><p class="mz-stext">Rige un aviso de lluvias de nivel extremo en la mayor parte del distrito hasta el 29 nov. <a href="lluvia.html#distrito=200401">Ver Chulucanas en Lluvia</a></p>'), html);
   assert.ok(html.includes('<a href="quebradas.html#distrito=200401">Ver Chulucanas en Quebradas</a>'), html);
   // Un centro poblado lleva a su distrito.

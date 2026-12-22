@@ -599,13 +599,17 @@ function weatherCard(w, data) {
   const when = phase === "proximo" ? `<strong>Próximo</strong> · del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}`
     : phase === "vencido" ? `<strong>Vencido</strong> · terminó el ${senamhiDate(w.end)}` : `Vigente hasta el ${senamhiDate(w.end)}`;
   const points = warningPoints([w]);
-  // Un aviso vencido ya no está en los días del aviso por distrito: va con el nivel del aviso, como antes.
-  const rain = isRain(w.title) && phase !== "vencido";
+  // Un aviso vencido ya no está en los días del aviso por distrito, ni uno que reemplazó una actualización: van con el
+  // nivel del aviso, dicho como del país.
+  const by = (data.weather_warnings || []).find((x) => isRain(x.title) && updatedNumbers(x.title).includes(w.number));
+  const rain = isRain(w.title) && phase !== "vencido" && !by;
   const p = rain ? warningPiuraLevel(w, data) : null;
-  const level = p === null ? `${rain ? "en el país, " : ""}nivel ${warningLevel(w.level)}` : p >= 2 ? `en Piura, ${rainLevelText(p)}` : "sin distritos de Piura";
-  const country = !rain ? ""
-    : p === null ? "Aún falta su mapa por distrito: no se sabe qué nivel da a cada distrito de Piura."
-      : w.level_code && w.level_code !== p ? `En el país llega a ${rainLevelText(w.level_code)}. En Piura, el nivel cambia de un distrito a otro: <a href="lluvia.html">ver Lluvia</a>.` : "";
+  const level = p === null ? `${isRain(w.title) ? "en el país, " : ""}nivel ${warningLevel(w.level)}` : p >= 2 ? `en Piura, ${rainLevelText(p)}` : "sin distritos de Piura";
+  const country = by ? `Lo reemplaza el aviso N.° ${esc(by.number)}.`
+    : !rain ? ""
+      : p === null ? "Aún falta su mapa por distrito: no se sabe qué nivel da a cada distrito de Piura."
+        : p === 0 ? `Su mapa por distrito no marca ningún distrito de Piura. En el país llega a ${rainLevelText(w.level_code)}.`
+          : w.level_code && w.level_code !== p ? `En el país llega a ${rainLevelText(w.level_code)}. En Piura, el nivel cambia de un distrito a otro: <a href="lluvia.html">ver Lluvia</a>.` : "";
   return `<div class="warning l-meteo">
       <p class="warning-meta">${icon("cloud-rain", "s")}N.° ${esc(w.number)} · ${level} · ${when}</p>
       <h4>${esc(sentenceCase(w.title))}</h4>
@@ -1367,13 +1371,22 @@ function sentencesOf(text) {
   return out.filter(Boolean);
 }
 
-// El veredicto en dos oraciones como mucho (D72). Si los ríos no pasan ningún umbral, eso ya lo dicen las pestañas: van
-// las oraciones del Bajo Piura. Si pasan uno, va eso y la primera del Bajo Piura.
-function riversVerdictText(h) {
+// El veredicto en dos oraciones como mucho (D72). Si los ríos no pasan ningún umbral (quiet, riversQuiet), eso ya lo
+// dicen las pestañas: van las oraciones del Bajo Piura. Si pasan uno, va eso y la primera del Bajo Piura.
+function riversVerdictText(h, quiet) {
   const bajo = h.bajo ? sentencesOf(h.bajo) : [];
-  const quiet = !h.river || /ninguna estación|por debajo de los umbrales/.test(h.river);
   if (!bajo.length) return h.river ? [h.river] : [];
   return quiet ? bajo.slice(0, 2) : [bajo[0], h.river];
+}
+
+// D80: los ríos no pasan ningún umbral si ni la ciudad ni el Chira están en color y alguna estación tiene dato al día: las
+// condiciones en que el titular (headline) no nombra un río en color. Antes salía de buscar palabras en el texto del
+// titular, y el texto del dato viejo de D80 no las tenía: se perdía la hora de llegada.
+function riversQuiet(data) {
+  const all = piuraChiraStations(data);
+  const rank = (s) => (s ? LEVEL_RANK[toneOf(s, data)] || 0 : 0);
+  const city = data.stations.find((s) => s.code === CITY);
+  return rank(city) === 0 && !worstStation(all.filter((s) => s.key && s.river_id === "chira"), data) && all.some((s) => isLive(s, data));
 }
 
 // Veredicto de Gráficos por río (cabecera común, D60): el titular de la portada sin la hora, que ya va en la franja
@@ -1382,7 +1395,7 @@ function riversVerdictText(h) {
 function renderRiversVerdict(data) {
   const h = headline(data);
   const el = $("rios-verdict");
-  el.innerHTML = riversVerdictText(h).map(esc).join(" ").replace(/\(estimación del observatorio[^)]*\)/g, '<span class="hl-note">$&</span>');
+  el.innerHTML = riversVerdictText(h, riversQuiet(data)).map(esc).join(" ").replace(/\(estimación del observatorio[^)]*\)/g, '<span class="hl-note">$&</span>');
   el.hidden = false;
   const old = staleStations(data);
   $("rios-stale").textContent = old.length ? `${old.length === 1 ? "1 estación" : `${old.length} estaciones`} sin dato reciente: ${listJoin(old.map((s) => s.name))}.` : "";

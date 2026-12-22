@@ -222,7 +222,8 @@ td.num { white-space: nowrap; }
 .st-more > summary > span { text-decoration: none; }
 .st-more > summary > .i { margin-right: 8px; }
 .st-more .st-link { color: var(--link); font-weight: 400; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
-.st-more[open] .st-link { display: none; }
+.st-more .st-hide, .st-more[open] .st-show { display: none; }
+.st-more[open] .st-hide { display: inline; }
 .st-more > p { margin: 8px 0 0; font-weight: 400; }
 .estimate { display: inline-block; background: var(--ink); color: var(--surface); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 0 8px; border-radius: 4px; margin-right: 8px; }
 .inset { border-left: 4px solid var(--line-2); padding: 0 0 0 16px; margin: 0 0 16px; color: var(--ink-2); }

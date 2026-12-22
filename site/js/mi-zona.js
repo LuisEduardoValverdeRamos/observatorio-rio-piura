@@ -467,7 +467,7 @@ function semaphoreHtml(p, data, by) {
   const district = p.ubigeo ? `#distrito=${esc(p.ubigeo)}` : "";
   const of = esc(p.district || p.name);
   return row(ref ? `El río ${esc(ref.river)} · ${esc(ref.name)}` : "El río", riverChip(p, data, by), riverRowHtml(p, data, by),
-    ref ? `<a href="rios.html?estacion=${esc(ref.code)}">Ver la estación</a>` : "")
+    ref ? `<a href="rios.html?estacion=${esc(ref.code)}#e-${esc(ref.code)}">Ver la estación</a>` : "")
     + row("Aviso de lluvias", rainChip(placeRainToday(p, data)), esc(rainRowText(p, data)), `<a href="lluvia.html${district}">Ver ${of} en Lluvia</a>`)
     + row("Quebradas", ravineChip(placeRavines(p, data)), esc(ravineText(p, data)), `<a href="quebradas.html${district}">Ver ${of} en Quebradas</a>`);
 }

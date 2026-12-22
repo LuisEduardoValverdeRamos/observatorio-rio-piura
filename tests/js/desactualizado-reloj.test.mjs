@@ -11,8 +11,8 @@ const SITE = new URL("../../site/", import.meta.url);
 const DATA = { generated_at_utc: DATO, stale_after_minutes: 180, stations: [], sources: [], rain_day: { date: "2026-12-19", stations: [] } };
 const ESPERADO = {
   "13:10 del mismo día": { titulo: "Dónde llovió ayer, 19 dic", recuadro: null },
-  "00:30 del día siguiente": { titulo: "Dónde llovió el 19 dic", recuadro: /^Este sitio no se actualiza desde el 20 dic a las 12:20 \(hace 12 h 10 min\); pasa a veces, sobre todo de noche\. Si llueve fuerte donde usted está, no espere a este sitio: siga lo que diga su municipalidad\. Emergencias: 115\./ },
-  "30 horas después": { titulo: "Dónde llovió el 19 dic", recuadro: /^Este sitio no se actualiza desde el 20 dic a las 12:20 \(hace 30 h\)/ },
+  "00:30 del día siguiente": { titulo: "Dónde llovió el 19 dic", recuadro: /^Este sitio no se actualiza desde el 20 dic a las 12:20; pasa a veces, sobre todo de noche\. Si llueve fuerte donde usted está, no espere a este sitio: siga lo que diga su municipalidad\. Emergencias: 115\./ },
+  "30 horas después": { titulo: "Dónde llovió el 19 dic", recuadro: /^Este sitio no se actualiza desde el 20 dic a las 12:20; pasa a veces/ },
 };
 
 // renderHeader con un documento de juguete que solo tiene el recuadro (como en lluvia.html y quebradas.html).

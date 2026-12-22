@@ -19,20 +19,20 @@ const DATOS = { generated_at_utc: DATO, stale_after_minutes: 180, stations: [], 
 const ESPERADO = {
   "13:10 del mismo día": {
     fases: ["vigente", "proximo"], rige: [522],
-    lluvia: "<strong>Lluvia: dos avisos, uno de nivel extremo en el país (aún sin mapa por distrito) vigente hasta el 20 dic y otro de nivel fuerte en el país (aún sin mapa por distrito) del 21 dic al 23 dic.</strong>",
-    nota: /Falta el mapa por distrito del aviso N\.° 522\. Incluye Bajo Piura \(Catacaos\), .* Rige hasta el 20 dic\. <strong>Próximo:<\/strong> aviso de nivel fuerte en el país \(aún sin mapa por distrito\), del 21 dic al 23 dic\./,
+    lluvia: "Lluvia: dos avisos: uno de nivel extremo en el país (aún sin mapa por distrito), vigente hasta el 20 dic y otro de nivel fuerte en el país (aún sin mapa por distrito), del 21 dic al 23 dic.",
+    nota: /Falta el mapa por distrito del aviso N\.° 522\. La consulta por punto de SENAMHI lo da como vigente en Bajo Piura \(Catacaos\), .* Rige hasta el 20 dic\. <strong>Próximo:<\/strong> aviso de nivel fuerte en el país \(aún sin mapa por distrito\), del 21 dic al 23 dic\./,
     tarjetas: ["Vigente hasta el 20 dic", "<strong>Próximo</strong> · del 21 dic al 23 dic"],
   },
   "00:30 del día siguiente": {
     fases: ["vencido", "vigente"], rige: [530],
-    lluvia: "<strong>Lluvia: aviso de nivel fuerte en el país (aún sin mapa por distrito), vigente hasta el 23 dic.</strong>",
-    nota: /Falta el mapa por distrito del aviso N\.° 530\. Incluye .* Rige hasta el 23 dic\./,
+    lluvia: "Lluvia: aviso de nivel fuerte en el país (aún sin mapa por distrito), vigente hasta el 23 dic.",
+    nota: /Falta el mapa por distrito del aviso N\.° 530\. La consulta por punto de SENAMHI .* Rige hasta el 23 dic\./,
     tarjetas: ["<strong>Vencido</strong> · terminó el 20 dic", "Vigente hasta el 23 dic"],
   },
   "30 horas después": {
     fases: ["vencido", "vigente"], rige: [530],
-    lluvia: "<strong>Lluvia: aviso de nivel fuerte en el país (aún sin mapa por distrito), vigente hasta el 23 dic.</strong>",
-    nota: /Falta el mapa por distrito del aviso N\.° 530\. Incluye .* Rige hasta el 23 dic\./,
+    lluvia: "Lluvia: aviso de nivel fuerte en el país (aún sin mapa por distrito), vigente hasta el 23 dic.",
+    nota: /Falta el mapa por distrito del aviso N\.° 530\. La consulta por punto de SENAMHI .* Rige hasta el 23 dic\./,
     tarjetas: ["<strong>Vencido</strong> · terminó el 20 dic", "Vigente hasta el 23 dic"],
   },
 };

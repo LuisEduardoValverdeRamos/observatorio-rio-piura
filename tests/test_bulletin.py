@@ -387,7 +387,7 @@ def test_pie_en_tres_lineas():
     footer = render_bulletin(_today()).rstrip("\n").split("\n\n")[-3:]
     assert footer == [
         # D80: el mensaje se reenvía sin el sitio: dice que no es oficial.
-        "☎️ Este observatorio no es oficial y no da alertas: la alerta y la orden de evacuar las dan su municipalidad o el COER Piura. "
+        "☎️ Este observatorio no es oficial: la alerta y la orden de evacuar las dan su municipalidad o el COER Piura. "
         "Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU",
         "Datos de SENAMHI, provisionales. Tendencias: estimación del observatorio.",
         "Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/",
@@ -489,10 +489,11 @@ def test_image_band_says_when_a_red_reading_is_old():
     latest = _latest({"210503": {"quality": "stale", "value": 1950.0, "status": "rojo", "time_local": "2026-11-28T12:00:00-05:00", "trend": STALE_TREND}})
     city = next(s for s in latest.stations if s.code == "210503")
     main, detail = band_lines(city, latest.generated_at_utc)
-    assert main.replace("\xa0", " ") == "ROJO · 1 950 m³/s · SIN DATO RECIENTE"
+    # D80: con la hora del dato, como en el sitio (antes, «SIN DATO RECIENTE»).
+    assert main.replace("\xa0", " ") == "ROJO · 1 950 m³/s · DATO DE LAS 12:00"
     assert "sin dato desde entonces" in detail
     live = next(s for s in latest.stations if s.code == "47E0B1DE")
-    assert "SIN DATO RECIENTE" not in band_lines(live, latest.generated_at_utc)[0]
+    assert "DATO DE LAS" not in band_lines(live, latest.generated_at_utc)[0]
 
 
 def test_image_renders_with_stale_stations(tmp_path):

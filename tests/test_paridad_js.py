@@ -378,7 +378,34 @@ def test_d80_la_oracion_del_aviso_de_lluvias_igual_en_el_sitio_y_el_boletin():
     assert "nivel 4 (extremo) en 1, nivel 3 (fuerte) en 1 y nivel 2 (moderado) en 2" in by["varios niveles"]["rain"]
     assert "en los 65 distritos de Piura" in by["los 65"]["rain"]
     assert by["pendiente"]["rain"].startswith("Rige un aviso de lluvias de SENAMHI hasta el 29 nov, pero aún falta su mapa por distrito.")
-    assert by["un mapa que falta"]["rain"].endswith("rige hasta el 30 nov. Falta el mapa por distrito de otro aviso de lluvias. "
+    assert by["un mapa que falta"]["rain"].endswith("rige hasta el 30 nov. Falta un mapa por distrito: el nivel puede ser mayor. "
                                                    "La lluvia puede inundar calles aunque el río esté normal.")
     assert not by["terminado"].get("rain")
+
+
+def test_d80_el_ultimo_dato_igual_en_el_sitio_y_el_boletin():
+    """«Normales en su último dato» (staleRiversText y stale_rivers_text): todas sin dato, una con la serie corta (sin
+    tendencia), la ciudad sin dato en 72 horas y una sola estación sin dato."""
+    base = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    for s in base["stations"]:
+        if s["status"] not in (None, "normal"):
+            _flat(s, 1.0 if s["unit"] == "m" else 50.0, "normal")
+    generated = datetime.fromisoformat(base["generated_at_utc"].replace("Z", "+00:00"))
+    short = deepcopy(base)
+    salitral = next(s for s in short["stations"] if s["code"] == "47E067B6")
+    salitral["series_72h"] = salitral["series_72h"][-1:]
+    no_city = deepcopy(base)
+    city = next(s for s in no_city["stations"] if s["code"] == "210503")
+    city.update(value=None, time_local=None, quality="missing", series_72h=[])
+    one = deepcopy(base)
+    next(s for s in one["stations"] if s["code"] == "47E0B1DE")["time_local"] = (generated - timedelta(hours=8)).isoformat()
+    cases = [(base, generated + timedelta(hours=5)), (short, generated + timedelta(hours=5)), (no_city, generated + timedelta(hours=5)),
+             (one, generated + timedelta(minutes=10))]
+    got = site_headlines(cases)["casos"]
+    for (data, now), site in zip(cases, got):
+        assert text.headline(Latest.model_validate(data), now)[1] == site["river"], site["river"]
+    assert got[0]["river"].startswith("Ríos Piura y Chira: normales en su último dato")
+    assert "sin subir" not in got[1]["river"]
+    assert "normales en su último dato" not in got[2]["river"]
+    assert "Simón Rodríguez no tiene dato después de las" in got[3]["river"]
 

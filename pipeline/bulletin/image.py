@@ -14,6 +14,7 @@ from pipeline.bulletin.text import (
     is_expired_alert,
     is_live,
     is_old_alert,
+    old_label,
     poechos_line,
     piura_rain_sentence,
     short_label,
@@ -70,7 +71,8 @@ def band_lines(s: StationState | None, now: datetime) -> tuple[str, str]:
         near = f" · casi en {fmt.THRESHOLD_LABEL[s.next_threshold]}" if is_live(s, now) and s.next_threshold and (s.pct_next or 0) >= NEAR_PCT else ""
         return f"{_status_label(s, now)} · {fmt.value(s.value, s.unit)}", f"Dato de las {fmt.hour(s.time_local)} · {trend}{near}"
     if is_old_alert(s, now):
-        return f"{_status_label(s, now)} · {fmt.value(s.value, s.unit)} · SIN DATO RECIENTE", f"Último dato: {_since(s)} · sin dato desde entonces"
+        # D80: la hora del dato en lugar de «SIN DATO RECIENTE» (old_label: «DATO DE LAS 05:00»).
+        return f"{_status_label(s, now)} · {fmt.value(s.value, s.unit)} · {old_label(s, now)}", f"Último dato: {_since(s)} · sin dato desde entonces"
     # D80: la etiqueta del sitio y del boletín (old_label): «ESTABA NORMAL · 07:00» o «DATO DE LAS 07:00».
     if is_expired_alert(s, now):
         return status_label(s, now), f"El último dato ({_since(s)}) estaba en {s.status}"
