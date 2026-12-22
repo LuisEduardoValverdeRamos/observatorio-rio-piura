@@ -41,8 +41,9 @@ test("sin dato al día: neutro, salvo un último dato en color, que lo conserva 
   const { stages, document } = pagina(["47E0415A"]);
   c.with({ document, D: data }, "paintRiver(D)");
   assert.equal(stages[0].node.dataset.tone, "none");
-  assert.equal(plano(stages[0].node.title), "Puente Ñácara: sin dato reciente · último dato 200 m³/s el 28 nov a las 15:00");
-  assert.match(stages[0].now.innerHTML, /SIN DATO RECIENTE<\/span> último/);
+  // D80: si estaba normal, se dice, en pasado.
+  assert.equal(plano(stages[0].node.title), "Puente Ñácara: estaba normal, sin dato reciente · último dato 200 m³/s el 28 nov a las 15:00");
+  assert.match(stages[0].now.innerHTML, /ESTABA NORMAL · 28 NOV, 15:00<\/span> último/);
 
   const rojo = { ...nacara, status: "rojo", value: 1200 };
   const otra = pagina(["47E0415A"]);

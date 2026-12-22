@@ -36,12 +36,18 @@ test("pasadas 24 horas el dato viejo en color pasa a gris", () => {
   assert.equal(c.with({ s: estacion(), data }, "isExpiredAlert(s, data)"), true);
 });
 
-test("un dato normal viejo queda en gris, sin dato reciente", () => {
+test("un dato normal viejo queda en gris y dice que estaba normal, con su hora (D80)", () => {
   const c = cargar({ ahora: Date.parse("2026-12-10T10:00:00-05:00") + 5 * HORA });
   const data = { generated_at_utc: new Date(Date.parse("2026-12-10T10:00:00-05:00") + 5 * HORA).toISOString(), stale_after_minutes: 180, stations: [] };
   const s = estacion({ value: 500, status: "normal" });
   assert.equal(c.with({ s, data }, "toneOf(s, data)"), "none");
-  assert.equal(c.with({ s, data }, "stateOf(s, data).label"), "SIN DATO RECIENTE");
+  assert.equal(c.with({ s, data }, "stateOf(s, data).label"), "ESTABA NORMAL · 10:00");
+  assert.equal(c.with({ s, data }, "stateOf(s, data).cls"), "s-x");
+  assert.equal(c.with({ s, data }, "stateWords(s, data)"), "estaba normal, sin dato reciente");
+  // Sin umbral, o de otro día: la hora del dato, sin «normal».
+  assert.equal(c.with({ s: { ...s, thresholds: { yellow: null, orange: null, red: null } }, data }, "stateOf(s, data).label"), "DATO DE LAS 10:00");
+  assert.equal(c.with({ s: { ...s, time_local: "2026-12-09T22:00:00-05:00" }, data }, "stateOf(s, data).label"), "ESTABA NORMAL · 9 DIC, 22:00");
+  assert.equal(c.with({ s: { ...s, status: null, thresholds: { yellow: null, orange: null, red: null }, time_local: "2026-12-09T22:00:00-05:00" }, data }, "stateOf(s, data).label"), "DATO DEL 9 DIC, 22:00");
 });
 
 test("la copia de latest.json de las pruebas se lee sin errores", () => {

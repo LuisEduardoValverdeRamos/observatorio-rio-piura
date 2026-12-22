@@ -12,16 +12,18 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
+from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta
 
 from pipeline import fmt
 from pipeline.models import HydroWarning, Latest, RavineZone, StationState, WeatherWarning
 from pipeline.settings import LIMA, STALE_AFTER
 from pipeline.transform import derive
+from pipeline.transform.rain_districts import updated_numbers
 
 RAIN_WORDS = ("PRECIPITACI", "LLUVIA", "TORMENTA", "CHUBASCO")
-# El color acompaña al nombre del nivel, nunca lo reemplaza.
-DOT = {"normal": "🟢", "amarillo": "🟡", "naranja": "🟠", "rojo": "🔴"}
+# El color acompaña al nombre del nivel, nunca lo reemplaza. D80: normal en azul, como en el sitio (antes, 🟢).
+DOT = {"normal": "🔵", "amarillo": "🟡", "naranja": "🟠", "rojo": "🔴"}
 NO_DOT = "⚪"
 COLORED = ("amarillo", "naranja", "rojo")
 LEVEL_RANK = {"normal": 0, "amarillo": 1, "naranja": 2, "rojo": 3}
@@ -37,6 +39,15 @@ UPSTREAM = ("47E0415A", "47E0522C")
 NEAR_PCT = 90
 PHONES = ("115", "116", "105", "106")
 WEEKDAYS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+# D80: niveles de los avisos de lluvias por distrito, distritos de Piura y los 11 del Bajo Piura (RAIN_LEVEL,
+# PIURA_DISTRICTS y BAJO_DISTRICTS en site/js/comun.js).
+RAIN_LEVEL = {2: "moderado", 3: "fuerte", 4: "extremo"}
+PIURA_DISTRICTS = 65
+BAJO_DISTRICTS = {
+    "200105": "Catacaos", "200107": "Cura Mori", "200108": "El Tallán", "200109": "La Arena", "200110": "La Unión",
+    "200801": "Sechura", "200802": "Bellavista de la Unión", "200803": "Bernal", "200804": "Cristo Nos Valga", "200805": "Vice",
+    "200806": "Rinconada Llicuar",
+}
 # Intensidad de la lluvia en una hora con la escala de AEMET (RAIN_INTENSITY en site/js/comun.js, D54).
 RAIN_INTENSITY = [(2, "débil"), (15, "moderada"), (30, "fuerte"), (60, "muy fuerte"), (math.inf, "torrencial")]
 # Línea de quebradas: hasta tantos distritos por nombre; si son más, cuántos. El aviso empieza a esta hora de Lima.
@@ -138,9 +149,20 @@ def status_label(s: StationState, now: datetime) -> str:
     if s.value is None:
         return "SIN DATO"
     if not is_live(s, now) and not is_old_alert(s, now):
-        return "SIN DATO RECIENTE"
+        return old_label(s, now)
     level = shown_status(s, now)
     return fmt.STATUS_LABEL[level] if level else "SIN UMBRAL"
+
+
+def old_label(s: StationState, now: datetime) -> str:
+    """D80 (oldState en comun.js): sin dato al día, de cuándo es el último dato y, si estaba normal, que estaba normal:
+    «ESTABA NORMAL · 07:00» o «DATO DEL 21 DIC, 22:00». Antes, «SIN DATO RECIENTE». Nunca «NORMAL» en presente."""
+    if s.time_local is None:
+        return "SIN DATO RECIENTE"
+    today = _day(s.time_local) == _day(now)
+    when = fmt.hour(s.time_local) if today else fmt.day_hour(s.time_local)
+    label = f"ESTABA NORMAL · {when}" if s.status == "normal" and not s.thresholds.is_empty() else f"DATO {'DE LAS' if today else 'DEL'} {when}"
+    return label.upper()
 
 
 def _dot(s: StationState, now: datetime) -> str:
@@ -509,7 +531,7 @@ def headline(latest: Latest, now: datetime | None = None) -> tuple[str, str]:
     elif upstream:
         river = ""
     elif not any(is_live(s, now) for s in stations):
-        river = "Ríos Piura y Chira: sin dato reciente de SENAMHI."
+        river = stale_rivers_text(stations, now) or "Ríos Piura y Chira: sin dato reciente de SENAMHI."
     elif trib:
         river = (f"Ríos Piura y Chira: ninguna estación del cauce principal sobre un umbral de SENAMHI. Afluente del "
                  f"{'Piura' if trib.river_id == 'piura' else 'Chira'}: {trib.status} en {where(trib)}{since(trib)}.")
@@ -521,10 +543,42 @@ def headline(latest: Latest, now: datetime | None = None) -> tuple[str, str]:
         # Un solo criterio para contar estaciones sin dato (D76, auditoría C): las de los ríos Piura y Chira, con o sin
         # umbral, que no están al día (staleStations en comun.js).
         n = sum(1 for s in stations if not is_live(s, now))
-        river = f"Ríos Piura y Chira: ninguna estación con dato reciente sobre un umbral de SENAMHI; {n} sin dato reciente."
+        river = stale_rivers_text(stations, now) or (
+            f"Ríos Piura y Chira: las estaciones con dato al día están bajo los umbrales de SENAMHI; "
+            f"{'1 no tiene' if n == 1 else f'{n} no tienen'} dato reciente.")
     if rise and _rank(city, now) == 0:
         river = " ".join(x for x in (f"Río Piura en la ciudad: sube en {city.name}, {rise}.", river) if x)
     return bajo, river
+
+
+def stale_rivers_text(stations: list[StationState], now: datetime) -> str:
+    """D80 (staleRiversText en comun.js): con estaciones sin dato al día y ninguna en color, lo que dijo el último dato,
+    en pasado y con su hora: «Ríos Piura y Chira: normales en su último dato y sin subir. 10 de 12 estaciones no tienen
+    dato después de las 07:00.» Solo si el último dato de cada estación con umbral era normal y hay dato de la ciudad y
+    de Amotape; si no, vacío. «Y sin subir», solo con la tendencia de todas conocida y ninguna que subiera (ni «subió y
+    ahora baja»). Una del cauce principal sin dato al día que subía, con su nombre («…, pero Puente Eguiguren subía»),
+    salvo las de aguas arriba (bajo_summary)."""
+    rated = [s for s in stations if not s.thresholds.is_empty() and s.value is not None]
+    if not rated or any(s.status != "normal" for s in rated):
+        return ""
+    if any(not any(s.code == code for s in rated) for code in (CITY, AMOTAPE)):
+        return ""
+    stale = [s for s in stations if not is_live(s, now)]
+    trend = lambda s: s.trend.label if is_live(s, now) else last_trend(s)  # noqa: E731
+    climbing = [s.name for s in stale if s.key and s.value is not None and s.code not in UPSTREAM and trend(s) in derive.TREND_UP_NOW]
+    calm = all(trend(s) and trend(s) not in derive.TREND_RISES for s in stations if s.value is not None)
+    how = f", pero {_list_join(climbing)} {'subía' if len(climbing) == 1 else 'subían'}" if climbing else " y sin subir" if calm else ""
+    times = [s.time_local for s in stale if s.value is not None and s.time_local is not None]
+    who = (
+        "Ninguna estación tiene" if len(stale) == len(stations)
+        else f"{stale[0].name} no tiene" if len(stale) == 1
+        else f"{len(stale)} de {len(stations)} estaciones no tienen"
+    )
+    after = "dato en 72 horas"
+    if times:
+        at = _at_time(max(times), now)
+        after = "dato después " + ("de las" + at[len("a las"):] if at.startswith("a las") else "del " + at[len("el "):])
+    return f"Ríos Piura y Chira: normales en su último dato{how}. {who} {after}."
 
 
 def city_rise(city: StationState | None, now: datetime) -> str:
@@ -582,20 +636,176 @@ def warning_phase(w: WeatherWarning, now: datetime) -> str:
     return "proximo" if w.status == "Próximo" else "vigente"
 
 
-def rain_warnings(latest: Latest, now: datetime | None = None) -> list[WeatherWarning]:
-    """Avisos de lluvias de SENAMHI de nivel fuerte o más (nivel 3 o 4, como rainNoticeHtml en comun.js) que no
-    vencieron a la hora now (warning_phase): primero los vigentes y después los próximos, cada grupo por fecha de fin."""
-    now = now or latest.generated_at_utc
-    rain = [w for w in latest.weather_warnings if is_rain_warning(w.title) and (w.level_code or 0) >= 3 and warning_phase(w, now) != "vencido"]
-    return sorted(rain, key=lambda w: (warning_phase(w, now) == "proximo", _senamhi_date(w.end) or date.max))
+def rain_warnings_today(latest: Latest, now: datetime) -> list[WeatherWarning]:
+    """Avisos de lluvias que cubren hoy (Lima: inicio ≤ hoy ≤ fin), sin los que reemplaza una actualización
+    (rainWarningsToday en comun.js)."""
+    today = now.astimezone(LIMA).date()
+    rain = [
+        w for w in latest.weather_warnings
+        if is_rain_warning(w.title)
+        and not ((d := _senamhi_date(w.start)) and d > today)
+        and not ((d := _senamhi_date(w.end)) and d < today)
+    ]
+    replaced = {n for w in rain for n in updated_numbers(w.title)}
+    return [w for w in rain if w.number not in replaced]
 
 
-def rain_in_force(latest: Latest, now: datetime | None = None) -> WeatherWarning | None:
-    """Aviso de lluvias que rige a la hora now (warning_phase), de nivel fuerte o más; entre varios, el de mayor nivel
-    y, a igual nivel, el que termina más tarde (rainInForce en comun.js, sin los lugares: el boletín es de Piura)."""
-    now = now or latest.generated_at_utc
-    rules = [w for w in rain_warnings(latest, now) if warning_phase(w, now) == "vigente"]
-    return max(rules, key=lambda w: (w.level_code or 0, _senamhi_date(w.end) or date.min), default=None)
+def _rain_today(latest: Latest, now: datetime):
+    """El día de hoy de rain_warning_areas, o None (también con un latest.json anterior a D61)."""
+    today = now.astimezone(LIMA).date().isoformat()
+    return next((d for d in latest.rain_warning_areas or [] if d.date == today), None)
+
+
+def rain_today_unknown(latest: Latest, now: datetime) -> list[int]:
+    """Avisos de lluvias de hoy de los que no se sabe qué distritos incluyen (rainTodayUnknown en comun.js)."""
+    day = _rain_today(latest, now)
+    known = {w.number for w in day.warnings} if day else set()
+    unknown = set(day.pending) if day else set()
+    for w in rain_warnings_today(latest, now):
+        if w.number is not None and w.number not in known:
+            unknown.add(w.number)
+    return sorted(unknown)
+
+
+def day_piura_level(day, number: int) -> int | None:
+    """Nivel más alto que un aviso da a los distritos de Piura en un día de rain_warning_areas (dayPiuraLevel en
+    comun.js): su piura_level o, sin él, el del día si ese día va solo. 0: ninguno. None: no se sabe."""
+    if day is None or number in day.pending:
+        return None
+    entry = next((x for x in day.warnings if x.number == number), None)
+    if entry is None:
+        return None
+    if entry.piura_level is not None:
+        return entry.piura_level
+    return max((x.level for x in day.districts.values()), default=0) if len(day.warnings) == 1 else None
+
+
+def piura_rain(latest: Latest, now: datetime, ubigeos: Iterable[str] | None = None) -> dict | None:
+    """D80 (piuraRain en comun.js): el aviso de lluvias de hoy por distrito, en Piura o en esos distritos: counts
+    [(nivel, distritos)] de mayor a menor, total, by_level {nivel: [ubigeo]}, shares {ubigeo: parte}, until (el fin más
+    tardío de los avisos de hoy que marcan Piura o de los que no se sabe), unknown y unknown_until (el fin más tardío de
+    esos). None si hoy no hay distritos con nivel ni avisos sin mapa. El nivel del aviso es el más alto del país; el de
+    cada distrito, el de rain_warning_areas (D61)."""
+    day = _rain_today(latest, now)
+    keep = set(ubigeos) if ubigeos is not None else None
+    by_level: dict[int, list[str]] = {}
+    shares: dict[str, float] = {}
+    for ubigeo, d in sorted((day.districts if day else {}).items()):
+        if d.level >= 2 and (keep is None or ubigeo in keep):
+            by_level.setdefault(d.level, []).append(ubigeo)
+            shares[ubigeo] = d.share
+    counts = [(level, len(by_level[level])) for level in (4, 3, 2) if level in by_level]
+    unknown = rain_today_unknown(latest, now)
+    if not counts and not unknown:
+        return None
+    todays = [w for w in rain_warnings_today(latest, now) if day_piura_level(day, w.number) != 0]
+
+    def last(ws: list[WeatherWarning]) -> str | None:
+        ends = sorted(d for w in ws if (d := _senamhi_date(w.end)))
+        return ends[-1].isoformat() if ends else None
+
+    return {
+        "counts": counts, "total": sum(n for _, n in counts), "by_level": by_level, "shares": shares,
+        "until": last(todays), "unknown": unknown, "unknown_until": last([w for w in todays if w.number in unknown]),
+    }
+
+
+def rain_level_text(level: int) -> str:
+    """«nivel 4 (extremo)» (rainLevelText en comun.js)."""
+    return f"nivel {level} ({RAIN_LEVEL[level]})" if level in RAIN_LEVEL else f"nivel {level}"
+
+
+def piura_rain_sentence(latest: Latest, now: datetime, tail: bool = True) -> str:
+    """La oración del aviso de lluvias del veredicto (piuraRainSentence en comun.js, con paridad): «Aviso de lluvias de
+    SENAMHI para hoy: nivel 2 (moderado) en 50 de los 65 distritos de Piura; rige hasta el 23 dic. La lluvia puede
+    inundar calles aunque el río esté normal.» Vacío si hoy no rige ninguno. Sin tail, sin la última oración (imagen)."""
+    r = piura_rain(latest, now)
+    if r is None:
+        return ""
+    until = f"; rige hasta el {fmt.short_date(r['until'])}" if r["until"] else ""
+    end = " La lluvia puede inundar calles aunque el río esté normal." if tail else ""
+    if not r["counts"]:
+        upto = f" hasta el {fmt.short_date(r['unknown_until'])}" if r["unknown_until"] else ""
+        return f"Rige un aviso de lluvias de SENAMHI{upto}, pero aún falta su mapa por distrito.{end}"
+    total = r["total"]
+    where = f"{f'los {total}' if total == PIURA_DISTRICTS else f'{total} de los {PIURA_DISTRICTS}'} distritos de Piura"
+    if len(r["counts"]) == 1:
+        what = f": {rain_level_text(r['counts'][0][0])} en {where}"
+    else:
+        what = f" en {where}: {_list_join([f'{rain_level_text(l)} en {n}' for l, n in r['counts']])}"
+    missing = " Falta un mapa por distrito: el nivel puede ser mayor." if r["unknown"] else ""
+    return f"Aviso de lluvias de SENAMHI para hoy{what}{until}.{missing}{end}"
+
+
+def bajo_levels(r: dict) -> list[str]:
+    """«nivel 2 (moderado) en Catacaos y La Arena», uno por nivel, después de «en el Bajo Piura:»; con más de cuatro
+    distritos, cuántos («en 6 de sus 11 distritos»); un distrito en que el nivel cubre menos de la mitad lo dice
+    («Sechura (una parte pequeña)»). bajoLevels en comun.js, con short."""
+    order = list(BAJO_DISTRICTS)
+    n = len(order)
+
+    def part(u: str) -> str:
+        share = r["shares"].get(u, 1.0)
+        return " (una parte pequeña)" if share < 0.2 else " (menos de la mitad)" if share < 0.45 else ""
+
+    out = []
+    for level, k in r["counts"]:
+        names = [f"{BAJO_DISTRICTS[u]}{part(u)}" for u in sorted(r["by_level"][level], key=order.index)]
+        where = f"sus {n} distritos" if k == n else f"{k} de sus {n} distritos" if k > 4 else _list_join(names)
+        out.append(f"{rain_level_text(level)} en {where}")
+    return out
+
+
+def warning_piura_level(w: WeatherWarning, latest: Latest, now: datetime) -> int | None:
+    """Nivel más alto que da un aviso de lluvias a algún distrito de Piura, de hoy en adelante (warningPiuraLevel en
+    comun.js; day_piura_level de cada día). 0: ningún distrito, y solo si se conocen todos los días que le quedan al
+    aviso. None: no se sabe."""
+    today = now.astimezone(LIMA).date()
+    known = []
+    for d in latest.rain_warning_areas or []:
+        if d.date < today.isoformat() or not (any(x.number == w.number for x in d.warnings) or w.number in d.pending):
+            continue
+        level = day_piura_level(d, w.number)
+        if level is not None:
+            known.append(level)
+    if not known:
+        return None
+    if max(known) > 0:
+        return max(known)
+    start, end = _senamhi_date(w.start), _senamhi_date(w.end)
+    first = max(today, start) if start else today
+    return 0 if end and len(known) >= (end - first).days + 1 else None
+
+
+def bajo_rain_line(latest: Latest, now: datetime) -> str:
+    """Línea del aviso de lluvias de hoy en el Bajo Piura, para el bloque de lluvia del boletín (D80): el veredicto ya
+    dice el nivel en todo Piura."""
+    everywhere = piura_rain(latest, now)
+    if everywhere is None:
+        return ""
+    r = piura_rain(latest, now, BAJO_DISTRICTS)
+    if r and r["counts"]:
+        # Con otro aviso sin mapa por distrito, el nivel puede ser mayor.
+        doubt = "; falta un mapa por distrito: el nivel puede ser mayor" if r["unknown"] else ""
+        return f"Aviso de lluvias de hoy en el Bajo Piura: {_list_join(bajo_levels(r))}{doubt}"
+    if everywhere["unknown"]:
+        return "Aún falta el mapa por distrito del aviso de lluvias de hoy: no se sabe si incluye el Bajo Piura"
+    return "El aviso de lluvias de hoy no incluye los distritos del Bajo Piura"
+
+
+def next_rain_lines(latest: Latest, now: datetime) -> list[str]:
+    """Avisos de lluvias próximos, uno por línea, con su nivel en Piura: «Próximo aviso de lluvias de SENAMHI, del 24
+    al 26 dic: nivel 3 (fuerte) en Piura»."""
+    lines = []
+    replaced = {n for w in latest.weather_warnings if is_rain_warning(w.title) for n in updated_numbers(w.title)}
+    upcoming = [w for w in latest.weather_warnings
+                if is_rain_warning(w.title) and warning_phase(w, now) == "proximo" and w.number not in replaced]
+    for w in sorted(upcoming, key=lambda w: _senamhi_date(w.start) or date.max):
+        level = warning_piura_level(w, latest, now)
+        what = (f"aún sin mapa por distrito (en el país, nivel {fmt.warning_level(w.level)})" if level is None
+                else f"{rain_level_text(level)} en Piura" if level >= 2 else "no marca distritos de Piura")
+        lines.append(f"Próximo aviso de lluvias de SENAMHI, {_warning_span(w, now)}: {what}")
+    return lines
 
 
 def _warning_span(w: WeatherWarning, now: datetime) -> str:
@@ -607,16 +817,6 @@ def _warning_span(w: WeatherWarning, now: datetime) -> str:
     if start.split()[-1] == end.split()[-1] and start != end:
         start = start.split()[0]
     return f"del {start} al {end}"
-
-
-def rain_warning_text(rain: list[WeatherWarning], now: datetime) -> str:
-    """«Aviso de SENAMHI de nivel extremo hasta el 14 dic, y otro del 15 al 17 dic», sin número de aviso."""
-    first = fmt.warning_level(rain[0].level)
-    parts = [f"Aviso de SENAMHI de nivel {first} {_warning_span(rain[0], now)}"]
-    for w in rain[1:]:
-        level = fmt.warning_level(w.level)
-        parts.append(f"otro{'' if level == first else f' de nivel {level}'} {_warning_span(w, now)}")
-    return parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])}, y {parts[-1]}"
 
 
 def rain_intensity(mm: float) -> str:
@@ -702,10 +902,8 @@ def ravine_line(latest: Latest, now: datetime) -> str:
 
 
 def _rain_lines(latest: Latest, now: datetime) -> list[str]:
-    lines = []
-    rain = rain_warnings(latest, now)
-    if rain:
-        lines.append(rain_warning_text(rain, now))
+    lines = [line for line in (bajo_rain_line(latest, now), *next_rain_lines(latest, now)) if line]
+    if lines:
         held = held_line(latest, "lluvia ni del tiempo")
         if held:
             lines.append(_capital(held))
@@ -716,15 +914,11 @@ def _rain_lines(latest: Latest, now: datetime) -> list[str]:
 # ---------- Veredicto ----------
 
 def verdict(latest: Latest, now: datetime | None = None) -> str:
-    """Segunda línea del boletín: el titular de la portada sin la hora y, si rige un aviso de lluvias de nivel
-    fuerte o más, que la lluvia puede inundar calles aunque el río esté normal."""
+    """Segunda línea del boletín: el titular de la portada sin la hora y, si hoy rige un aviso de lluvias, su nivel en
+    los distritos de Piura y que la lluvia puede inundar calles aunque el río esté normal (D80; antes, solo con un aviso
+    de nivel fuerte o más en el país, con ese nivel)."""
     now = now or latest.generated_at_utc
-    text = " ".join(part for part in headline(latest, now) if part)
-    w = rain_in_force(latest, now)
-    if w:
-        text += (f" Rige un aviso de lluvias de nivel {fmt.warning_level(w.level)} hasta el {fmt.short_from_text(w.end)}: "
-                 "la lluvia puede inundar calles aunque el río esté normal.")
-    return text
+    return " ".join(part for part in (*headline(latest, now), piura_rain_sentence(latest, now)) if part)
 
 
 # ---------- Bloques de río ----------
@@ -931,7 +1125,8 @@ def render_bulletin(latest: Latest) -> str:
     if rain:
         blocks.append(["🌧️ *Lluvia*", *[f"• {line}" for line in rain]])
 
-    closing = "☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura."
+    # D80: el mensaje se reenvía solo, sin el sitio: dice que no es oficial.
+    closing = "☎️ Este observatorio no es oficial: la alerta y la orden de evacuar las dan su municipalidad o el COER Piura."
     phones = [c for c in latest.contacts if c.number in PHONES]
     if phones:
         closing += " Emergencias: " + " · ".join(f"{c.number} {short_label(c.label)}" for c in phones)

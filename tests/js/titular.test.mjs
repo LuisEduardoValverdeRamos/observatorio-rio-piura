@@ -76,8 +76,9 @@ test("titular: con todo normal, una sola oración y sin espacio de más en el HT
   const [nombre, armar] = ESCENARIOS.find(([n]) => n.startsWith("1. "));
   const data = armar();
   const c = cargarPortada({ ahora: T });
-  // D76 (auditoría A4): con el aviso de lluvias 486 vigente, la oración que el boletín agrega al veredicto.
-  const lluvia = "Rige un aviso de lluvias de nivel extremo hasta el 29 nov: la lluvia puede inundar calles aunque el río esté normal.";
+  // D76 (auditoría A4): con el aviso de lluvias 486 vigente, la oración que el boletín agrega al veredicto. D80: la copia
+  // de pruebas no trae el aviso por distrito: no se dice un nivel.
+  const lluvia = "Rige un aviso de lluvias de SENAMHI hasta el 29 nov, pero aún falta su mapa por distrito. La lluvia puede inundar calles aunque el río esté normal.";
   assert.deepEqual({ ...c.with({ data }, "headline(data)") },
     { bajo: "", river: "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.", rain: lluvia, time: "Actualizado a las 16:36, hora de Perú." }, nombre);
   c.with({ data }, "renderHeadline(data)");

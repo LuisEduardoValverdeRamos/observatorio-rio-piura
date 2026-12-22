@@ -31,6 +31,10 @@ function datos() {
       series_72h: Array.from({ length: 72 }, (_, i) => [lima(T0 - (71 - i) * H).slice(0, 16), value]) });
     for (const l of s.downstream || []) l.eta_from_local = l.eta_to_local = null;
   }
+  // D80: el aviso por distrito de cada día: el 522 da nivel 3 en Piura y 2 en Catacaos; el 530, nivel 2 en Piura.
+  const dia = (date, number, level, districts) => ({ date, warnings: [{ number, title: "PRECIPITACIONES EN LA COSTA NORTE Y SIERRA", level }],
+    districts: Object.fromEntries(Object.entries(districts).map(([u, l]) => [u, { level: l, share: 1 }])), places: {}, pending: [] });
+  d.rain_warning_areas = [dia("2026-12-20", 522, 4, { 200101: 3, 200105: 2 }), dia("2026-12-21", 530, 3, { 200101: 2 })];
   const city = d.stations.find((s) => s.code === "210503");
   Object.assign(city, { value: 420, trend: { delta_1h: 6.67, delta_3h: 20, delta_6h: 40, label: "subiendo" } });
   city.series_72h.forEach((p, i) => { p[1] = i < 66 ? 380 : 380 + (i - 65) * (40 / 6); });
@@ -40,15 +44,18 @@ function datos() {
 const ESPERADO = {
   "13:10 del mismo día": {
     river: "Río Piura en la ciudad: sube en Puente Eguiguren, de 380 m³/s a las 06:00 a 420 m³/s a las 12:00. Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.",
-    rain: "Rige un aviso de lluvias de nivel extremo hasta el 20 dic: la lluvia puede inundar calles aunque el río esté normal.",
+    // D80: el nivel de los distritos de Piura, no el del aviso (extremo en el país).
+    rain: "Aviso de lluvias de SENAMHI para hoy en 2 de los 65 distritos de Piura: nivel 3 (fuerte) en 1 y nivel 2 (moderado) en 1; "
+      + "rige hasta el 20 dic. La lluvia puede inundar calles aunque el río esté normal.",
   },
+  // D80: con el dato viejo, lo que dijo el último dato, en pasado, y la ciudad que subía.
   "00:30 del día siguiente": {
-    river: "Ríos Piura y Chira: sin dato reciente de SENAMHI.",
-    rain: "Rige un aviso de lluvias de nivel fuerte hasta el 23 dic: la lluvia puede inundar calles aunque el río esté normal.",
+    river: "Ríos Piura y Chira: normales en su último dato, pero Puente Eguiguren subía. Ninguna estación tiene dato después del 20 dic a las 12:00.",
+    rain: "Aviso de lluvias de SENAMHI para hoy: nivel 2 (moderado) en 1 de los 65 distritos de Piura; rige hasta el 23 dic. La lluvia puede inundar calles aunque el río esté normal.",
   },
   "30 horas después": {
-    river: "Ríos Piura y Chira: sin dato reciente de SENAMHI.",
-    rain: "Rige un aviso de lluvias de nivel fuerte hasta el 23 dic: la lluvia puede inundar calles aunque el río esté normal.",
+    river: "Ríos Piura y Chira: normales en su último dato, pero Puente Eguiguren subía. Ninguna estación tiene dato después del 20 dic a las 12:00.",
+    rain: "Aviso de lluvias de SENAMHI para hoy: nivel 2 (moderado) en 1 de los 65 distritos de Piura; rige hasta el 23 dic. La lluvia puede inundar calles aunque el río esté normal.",
   },
 };
 

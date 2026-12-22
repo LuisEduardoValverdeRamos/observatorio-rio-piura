@@ -462,9 +462,14 @@ function semaphoreHtml(p, data, by) {
   const ref = by[p.river_station];
   const row = (title, chipHtml, text, link) => `<div class="mz-srow"><div>${chipHtml}</div><div><p class="mz-stitle">${title}</p>`
     + `<p class="mz-stext">${text}${link ? ` ${link}` : ""}</p></div></div>`;
-  return row(ref ? `El río ${esc(ref.river)} · ${esc(ref.name)}` : "El río", riverChip(p, data, by), riverRowHtml(p, data, by), "")
-    + row("Aviso de lluvias", rainChip(placeRainToday(p, data)), esc(rainRowText(p, data)), '<a href="avisos.html">Ver avisos</a>')
-    + row("Quebradas", ravineChip(placeRavines(p, data)), esc(ravineText(p, data)), '<a href="quebradas.html">Ver quebradas</a>');
+  // D80: cada fila lleva a lo mismo en la página que lo detalla: la estación en Gráficos por río, el distrito en Lluvia y
+  // en Quebradas. Antes, a las páginas generales (Avisos decía el nivel del país, no el del distrito).
+  const district = p.ubigeo ? `#distrito=${esc(p.ubigeo)}` : "";
+  const of = esc(p.district || p.name);
+  return row(ref ? `El río ${esc(ref.river)} · ${esc(ref.name)}` : "El río", riverChip(p, data, by), riverRowHtml(p, data, by),
+    ref ? `<a href="rios.html?estacion=${esc(ref.code)}#e-${esc(ref.code)}">Ver la estación</a>` : "")
+    + row("Aviso de lluvias", rainChip(placeRainToday(p, data)), esc(rainRowText(p, data)), `<a href="lluvia.html${district}">Ver ${of} en Lluvia</a>`)
+    + row("Quebradas", ravineChip(placeRavines(p, data)), esc(ravineText(p, data)), `<a href="quebradas.html${district}">Ver ${of} en Quebradas</a>`);
 }
 
 // ---------- Ficha: gráficos ----------
@@ -845,10 +850,10 @@ function rainShareLine(p, data) {
 
 // La estación sin dato reciente en el mensaje y en el semáforo: «sin dato reciente; el último, 689 m³/s (amarillo), es
 // del 15 dic, 18:00». El color va una sola vez y en minúscula (lastData lo escribe en mayúsculas y stateWords lo
-// repetía).
+// repetía). D80: también «(normal)»: sin eso, el mensaje no decía si el río estaba bien.
 function oldShare(s) {
   if (!s.time_local || s.value === null) return "sin dato en 72 horas";
-  const color = s.status in LEVEL_RANK && s.status !== "normal" ? ` (${s.status})` : "";
+  const color = s.status in LEVEL_RANK && hasThresholds(s) ? ` (${s.status})` : "";
   return `sin dato reciente; el último, ${val(s.value, s.unit)}${color}, es del ${dayHour(s.time_local)}`;
 }
 
@@ -1191,13 +1196,12 @@ function mzDraw(focus) {
 }
 
 // D76 (auditoría C): el aviso de estaciones sin dato, debajo del veredicto, solo con la estación del lugar y las de aguas
-// arriba; en el tablero (sin lugar), las principales.
+// arriba. D80: en el tablero (sin lugar), ninguna: cada lugar de la lista ya dice la hora de su estación.
 function mzStaleScope(p) {
   const box = $("stale-st");
   if (!box) return;
-  // Un lugar sin estación: ninguna («-» no es el código de ninguna).
-  if (p) box.dataset.stations = [p.river_station, ...(p.upstream || [])].filter(Boolean).join(" ") || "-";
-  else delete box.dataset.stations;
+  // Un lugar sin estación o el tablero: ninguna («-» no es el código de ninguna).
+  box.dataset.stations = (p && [p.river_station, ...(p.upstream || [])].filter(Boolean).join(" ")) || "-";
 }
 
 // Sin datos ni copia guardada: la línea de la hora queda vacía y el recuadro de arriba lo dice (como app.js).

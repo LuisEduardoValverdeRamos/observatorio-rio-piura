@@ -35,12 +35,12 @@ function aviso(ahora, data, stations) {
 test("C: el aviso de estaciones sin dato lleva solo las que importan en la página", () => {
   // Sin dato: Tambogrande (aguas arriba) y Simón Rodríguez (Chira).
   const { d, ahora } = datos(["47E0522C", "47E0B1DE"]);
-  // Portada y Avisos: las principales.
+  // Portada: las principales.
   const portada = aviso(ahora, d, null);
   assert.match(portada.innerHTML, /Tambogrande.*Simón Rodríguez/);
-  // Bajo Piura: Ñácara, Tambogrande y la ciudad; el Chira no.
+  // Bajo Piura: Ñácara, Tambogrande y la ciudad; el Chira no. D80: con la hora del último dato, no «hace 8 h».
   const bajo = aviso(ahora, d, "47E0415A 47E0522C 210503");
-  assert.match(bajo.innerHTML, /Sin dato reciente de Tambogrande \(último dato hace 8 h\)\./);
+  assert.match(bajo.innerHTML, /Sin dato nuevo de Tambogrande \(último: \d{2}:\d{2}\)\./);
   assert.doesNotMatch(bajo.innerHTML, /Simón Rodríguez/);
   // Un lugar sin estación («-»): nada.
   assert.equal(aviso(ahora, d, "-").hidden, true);
@@ -49,7 +49,7 @@ test("C: el aviso de estaciones sin dato lleva solo las que importan en la pági
   assert.equal(aviso(ahora, bien, "47E0415A 47E0522C 210503").hidden, true);
 });
 
-test("C: Mi zona: la estación del lugar y las de aguas arriba; en el tablero, las principales", () => {
+test("C: Mi zona: la estación del lugar y las de aguas arriba; en el tablero, ninguna (D80)", () => {
   const c = cargar();
   Object.assign(c.global, navegador());
   c.run(leer("js/mi-zona.js"));
@@ -59,20 +59,23 @@ test("C: Mi zona: la estación del lugar y las de aguas arriba; en el tablero, l
   c.with({ P: catacaos }, "mzStaleScope(P)");
   assert.equal(box.dataset.stations, [catacaos.river_station, ...catacaos.upstream].join(" "));
   c.run("mzStaleScope(null)");
-  assert.equal(box.dataset.stations, undefined);
+  assert.equal(box.dataset.stations, "-");
 });
 
-test("C: el aviso de estaciones va debajo del veredicto en la portada, Bajo Piura, Mi zona y Avisos", () => {
-  const debajo = { "index.html": 'id="contenido"', "bajo-piura.html": 'id="bajo-sum"', "mi-zona.html": 'id="mz-verdict"', "avisos.html": 'id="warn-sum"' };
+test("C: el aviso de estaciones va debajo del veredicto en la portada, Bajo Piura y Mi zona; Avisos ya no lo lleva (D80)", () => {
+  const debajo = { "index.html": 'id="contenido"', "bajo-piura.html": 'id="bajo-sum"', "mi-zona.html": 'id="mz-verdict"' };
   for (const [page, verdict] of Object.entries(debajo)) {
     const html = leer(page);
     assert.ok(html.includes('id="stale-st"'), page);
     assert.ok(html.indexOf(verdict) < html.indexOf('id="stale-st"'), `${page}: debajo del veredicto`);
   }
   assert.match(leer("bajo-piura.html"), /id="stale-st" role="status" data-stations="47E0415A 47E0522C 210503"/);
+  // Avisos: arriba, solo la actualización vieja.
+  assert.ok(!leer("avisos.html").includes('id="stale-st"'));
+  assert.match(leer("avisos.html"), /id="stale" role="alert" data-scope="update"/);
 });
 
-test("C: arriba queda solo «Datos desactualizados»; las estaciones van en el aviso de abajo", () => {
+test("C: arriba queda solo la actualización vieja; las estaciones van en el aviso de abajo", () => {
   const { d, ahora } = datos(["47E0415A"]);
   const c = cargar({ ahora });
   const top = { hidden: true, innerHTML: "", dataset: {} };
@@ -80,11 +83,11 @@ test("C: arriba queda solo «Datos desactualizados»; las estaciones van en el a
   c.global.document = { getElementById: (id) => ({ stale: top, "stale-st": below })[id] || null, querySelectorAll: () => [] };
   c.with({ data: d }, "renderHeader(data, false)");
   assert.equal(top.hidden, true);
-  assert.match(below.innerHTML, /Sin dato reciente de Puente Ñácara/);
-  // Con la actualización vieja, arriba «Datos desactualizados» y abajo nada.
+  assert.match(below.innerHTML, /Sin dato nuevo de Puente Ñácara/);
+  // Con la actualización vieja, arriba que el sitio no se actualiza (D80) y abajo nada.
   c.global.__ahora = ahora + 5 * 3600e3;
   c.with({ data: d }, "renderHeader(data, false)");
-  assert.match(top.innerHTML, /Datos desactualizados/);
+  assert.match(top.innerHTML, /Este sitio no se actualiza desde/);
   assert.equal(below.hidden, true);
 });
 
@@ -114,13 +117,15 @@ test("C: un solo criterio para contar estaciones sin dato: el resumen de la port
 
 // ---------- C4 a C10 ----------
 
-test("C4: dos avisos de lluvias de distinto nivel: el nivel de cada uno, no uno solo para los dos", () => {
+test("C4: dos avisos de lluvias de distinto nivel: el recuadro no lleva un nivel solo (D80: sin mapa por distrito, ninguno)", () => {
   const c = cargar({ ahora: "2026-12-20T18:10:00Z" });
   const aviso = (number, level, code, end) => ({ number, title: "PRECIPITACIONES EN LA COSTA NORTE Y SIERRA", level, level_code: code, status: "Vigente",
     start: "viernes, 18 de diciembre de 2026 a las 00:00 horas", end, points: ["Bajo Piura (Catacaos)"] });
   const html = c.with({ data: { weather_warnings: [aviso(522, "Extrema", 4, "domingo, 20 de diciembre de 2026 a las 23:59 horas"), aviso(529, "Fuerte", 3, "martes, 22 de diciembre de 2026 a las 23:59 horas")] } }, "rainNoticeHtml(data)");
-  assert.match(html, /<strong>Dos avisos de lluvias de SENAMHI\.<\/strong> Uno de nivel extremo, vigente hasta el 20 dic; otro de nivel fuerte, vigente hasta el 22 dic\./);
-  assert.doesNotMatch(html, /SENAMHI, nivel extremo\./);
+  // Sin rain_warning_areas no se sabe el nivel de ningún distrito: se dice, con los lugares de la consulta por punto, y
+  // el nivel del país no aparece.
+  assert.match(html, /<strong>Aviso de lluvias de SENAMHI para hoy\.<\/strong> Falta el mapa por distrito del aviso N\.° 522 y 529\. La consulta por punto de SENAMHI lo da como vigente en Bajo Piura \(Catacaos\)\. Rige hasta el 22 dic\./);
+  assert.doesNotMatch(html, /extremo|fuerte/);
   // Y que el nivel cambia por distrito, con el enlace a Lluvia.
   assert.match(html, /El nivel cambia de un distrito a otro: <a href="lluvia\.html">ver Lluvia<\/a>/);
 });

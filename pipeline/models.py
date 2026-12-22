@@ -437,6 +437,11 @@ class RainAreaWarning(BaseModel):
     number: int
     title: str
     level: int | None = Field(description="Nivel del aviso según SENAMHI (el más alto del aviso), no el de Piura.")
+    piura_level: int | None = Field(
+        default=None,
+        description="D80: nivel más alto que este aviso da a algún distrito de Piura ese día (0: ninguno); None si falta su "
+        "mapa o si el día es de una corrida anterior a D80.",
+    )
 
 
 class RainDistrictLevel(BaseModel):

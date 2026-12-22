@@ -87,13 +87,14 @@ export const ESCENARIOS = [
   }, { river: "Río Piura en la ciudad: amarillo en Puente Eguiguren. Río Chira: amarillo en El Ciruelo (Suyo, Ayabaca)." }],
   ["7. Todo normal, Tambogrande sin dato hace 8 h", () => { const d = normal(base()); poner(st(d, "47E0522C"), { value: 600, status: "normal", hace: 8 }); return d; }, {
     bajo: "Hacia el Bajo Piura: sin dato reciente de Tambogrande.",
-    river: "Ríos Piura y Chira: ninguna estación con dato reciente sobre un umbral de SENAMHI; 1 sin dato reciente." }],
+    // D80: lo que dijo el último dato, en pasado y con su hora.
+    river: "Ríos Piura y Chira: normales en su último dato y sin subir. Tambogrande no tiene dato después de las 08:00." }],
   ["8. Página al día, pero SENAMHI sin datos nuevos hace 7 h", () => {
     const d = base();
     for (const s of d.stations) if (["piura", "chira"].includes(s.river_id)) poner(s, { value: s.thresholds.yellow ? s.thresholds.yellow * 0.4 : 40, status: "normal", hace: 7 });
     return d;
   }, {
-    river: "Ríos Piura y Chira: sin dato reciente de SENAMHI.",
+    river: "Ríos Piura y Chira: normales en su último dato y sin subir. Ninguna estación tiene dato después de las 09:00.",
     time: "Actualizado a las 16:36, hora de Perú, pero el último dato de SENAMHI es de las 09:00." }],
   // Un afluente en color va aparte, y solo si el cauce principal no pasa ningún umbral (revisión de D52).
   ["9. Solo un afluente en amarillo (San Pedro, Charanal)", () => { const d = normal(base()); poner(st(d, "47E08444"), { value: 70, status: "amarillo" }); return d; }, {

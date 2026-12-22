@@ -1,8 +1,9 @@
 // D76 (auditoría A3): la vigencia de los avisos de lluvia sale de su inicio y su fin contra el reloj (warningPhase,
 // comun.js), no del campo status, que es el de la hora de la consulta. La usan la portada (avisosLines), avisos.html
-// (avisosLines, weatherCard) y bajo-piura.html (rainNoticeHtml, bajoVerdict con rainInForce). Con los relojes simulados
-// de relojes.mjs: la consulta de las 12:20 del 20 dic trajo el aviso 522 como vigente (termina el 20 dic a las 23:59)
-// y el 530 como próximo (empieza el 21 dic a las 00:00).
+// (avisosLines, weatherCard) y bajo-piura.html (rainNoticeHtml, bajoVerdict). Con los relojes simulados de relojes.mjs:
+// la consulta de las 12:20 del 20 dic trajo el aviso 522 como vigente (termina el 20 dic a las 23:59) y el 530 como
+// próximo (empieza el 21 dic a las 00:00). D80: sin el aviso por distrito en estos datos, ningún nivel de Piura: el del
+// país, dicho como del país.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,21 +18,21 @@ const DATOS = { generated_at_utc: DATO, stale_after_minutes: 180, stations: [], 
 
 const ESPERADO = {
   "13:10 del mismo día": {
-    fases: ["vigente", "proximo"], rige: 522,
-    lluvia: "<strong>Lluvia: dos avisos, uno de nivel extremo vigente hasta el 20 dic y otro de nivel fuerte del 21 dic al 23 dic.</strong>",
-    nota: /<strong>Dos avisos de lluvias de SENAMHI\.<\/strong> Uno de nivel extremo, vigente hasta el 20 dic; otro de nivel fuerte, del 21 dic al 23 dic\./,
+    fases: ["vigente", "proximo"], rige: [522],
+    lluvia: "Lluvia: dos avisos: uno de nivel extremo en el país (aún sin mapa por distrito), vigente hasta el 20 dic y otro de nivel fuerte en el país (aún sin mapa por distrito), del 21 dic al 23 dic.",
+    nota: /Falta el mapa por distrito del aviso N\.° 522\. La consulta por punto de SENAMHI lo da como vigente en Bajo Piura \(Catacaos\), .* Rige hasta el 20 dic\. <strong>Próximo:<\/strong> aviso de nivel fuerte en el país \(aún sin mapa por distrito\), del 21 dic al 23 dic\./,
     tarjetas: ["Vigente hasta el 20 dic", "<strong>Próximo</strong> · del 21 dic al 23 dic"],
   },
   "00:30 del día siguiente": {
-    fases: ["vencido", "vigente"], rige: 530,
-    lluvia: "<strong>Lluvia: aviso de nivel fuerte, vigente hasta el 23 dic.</strong>",
-    nota: /nivel fuerte\.<\/strong> Vigente hasta el 23 dic\./,
+    fases: ["vencido", "vigente"], rige: [530],
+    lluvia: "Lluvia: aviso de nivel fuerte en el país (aún sin mapa por distrito), vigente hasta el 23 dic.",
+    nota: /Falta el mapa por distrito del aviso N\.° 530\. La consulta por punto de SENAMHI .* Rige hasta el 23 dic\./,
     tarjetas: ["<strong>Vencido</strong> · terminó el 20 dic", "Vigente hasta el 23 dic"],
   },
   "30 horas después": {
-    fases: ["vencido", "vigente"], rige: 530,
-    lluvia: "<strong>Lluvia: aviso de nivel fuerte, vigente hasta el 23 dic.</strong>",
-    nota: /nivel fuerte\.<\/strong> Vigente hasta el 23 dic\./,
+    fases: ["vencido", "vigente"], rige: [530],
+    lluvia: "Lluvia: aviso de nivel fuerte en el país (aún sin mapa por distrito), vigente hasta el 23 dic.",
+    nota: /Falta el mapa por distrito del aviso N\.° 530\. La consulta por punto de SENAMHI .* Rige hasta el 23 dic\./,
     tarjetas: ["<strong>Vencido</strong> · terminó el 20 dic", "Vigente hasta el 23 dic"],
   },
 };
@@ -55,13 +56,13 @@ for (const [reloj, ahora] of Object.entries(RELOJES)) {
     const c = conApp(ahora);
     c.with({ data: DATOS }, "0");
     assert.deepEqual(JSON.parse(c.run("JSON.stringify(data.weather_warnings.map(warningPhase))")), e.fases);
-    // Bajo Piura: el veredicto usa el que rige ahora.
-    assert.equal(c.run("rainInForce(data).number"), e.rige);
+    // Bajo Piura: el aviso de hoy es el que rige ahora (sin su mapa por distrito).
+    assert.deepEqual(JSON.parse(c.run("JSON.stringify(rainTodayUnknown(data))")), e.rige);
     assert.match(c.run("rainNoticeHtml(data)"), e.nota);
     // Portada y avisos.html: la línea de lluvia.
     assert.equal(c.run("avisosLines(data)[1]"), e.lluvia);
     // avisos.html: la tarjeta de cada aviso.
-    for (const [i, t] of e.tarjetas.entries()) assert.ok(c.run(`weatherCard(data.weather_warnings[${i}])`).includes(t), `${reloj}: ${t}`);
+    for (const [i, t] of e.tarjetas.entries()) assert.ok(c.run(`weatherCard(data.weather_warnings[${i}], data)`).includes(t), `${reloj}: ${t}`);
   });
 }
 
@@ -77,7 +78,7 @@ test("A3: en la portada, avisos.html y bajo-piura.html la vigencia de los avisos
   const comun = readFileSync(new URL("../../site/js/comun.js", import.meta.url), "utf8");
   const app = readFileSync(new URL("../../site/js/app.js", import.meta.url), "utf8");
   const cuerpo = (src, name) => src.slice(src.indexOf(`function ${name}(`), src.indexOf("\n}\n", src.indexOf(`function ${name}(`)));
-  for (const name of ["rainNoticeHtml", "rainInForce"]) assert.doesNotMatch(cuerpo(comun, name), /\.status\b/, name);
+  for (const name of ["rainNoticeHtml", "piuraRain", "rainWarningsToday"]) assert.doesNotMatch(cuerpo(comun, name), /\.status\b/, name);
   assert.doesNotMatch(cuerpo(comun, "avisosLines").split("const rain =")[1], /\.status\b/, "avisosLines (lluvia)");
   assert.doesNotMatch(cuerpo(app, "weatherCard"), /\.status\b/, "weatherCard");
   assert.doesNotMatch(cuerpo(app, "renderWarnings").split("// Lluvia")[1], /\.status\b/, "renderWarnings (lluvia)");
