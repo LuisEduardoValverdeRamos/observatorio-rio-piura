@@ -1,5 +1,5 @@
 // Página Bajo Piura (rediseño del 15-dic-2026): el veredicto (bajoVerdict), la tendencia con su cambio (trendText),
-// el aviso de lluvias con el color de su nivel y sin fechas repetidas (rainNoticeHtml, rainTone, comun.js), y las
+// el aviso de lluvias con el nivel de sus distritos y su color (rainNoticeHtml, bajoRainClause, comun.js; D80), y las
 // tarjetas de la ciudad y de aguas arriba (cityCard, upstreamCard, app.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -43,9 +43,18 @@ function aviso({ number = 515, level = "Extrema", code = 4, status = "Vigente", 
   return { id: number, number, title, level, level_code: code, status, start, end, points, description: "" };
 }
 
-function datos({ nacara = {}, tambo = {}, ciudad = {}, avisos = [] } = {}) {
+// El aviso por distrito de hoy (rain_warning_areas, D61) con estos niveles por ubigeo; sin niveles, sin el día.
+function areas(levels = {}, extra = {}) {
+  const districts = Object.fromEntries(Object.entries(levels).map(([u, level]) => [u, { level, share: 1 }]));
+  return [{ date: "2026-12-15", warnings: [{ number: 515, title: "PRECIPITACIONES", level: 4 }], districts, places: {}, pending: [], ...extra }];
+}
+// Catacaos en nivel 3, La Arena y la ciudad (Piura) en nivel 2.
+const NIVELES = { 200105: 3, 200109: 2, 200101: 2 };
+
+function datos({ nacara = {}, tambo = {}, ciudad = {}, avisos = [], niveles = null } = {}) {
   return {
     generated_at_utc: new Date(AHORA - 0.5 * H).toISOString(), stale_after_minutes: 180, hydro_warnings: [], weather_warnings: avisos,
+    rain_warning_areas: niveles ? areas(niveles) : [],
     stations: [estacion("47E0415A", nacara), estacion("47E0522C", { value: 320, ...tambo }), estacion("210503", { value: 148, trend: "bajando", delta6: -8.71, ...ciudad })],
   };
 }
@@ -58,33 +67,34 @@ test("veredicto: con aguas arriba tranquilo y sin aviso de lluvias, una oración
   assert.equal(veredicto(datos()), "Por ahora no viene una crecida por el río.");
 });
 
-test("veredicto: tranquilo, con un aviso de lluvias fuerte o más vigente para el Piura, en negrita", () => {
+test("veredicto: tranquilo, con un aviso de lluvias que hoy marca distritos del Bajo Piura, con su nivel y en negrita (D80)", () => {
+  assert.equal(veredicto(datos({ avisos: [aviso()], niveles: NIVELES })),
+    "Por ahora no viene una crecida por el río. <strong>Pero rige un aviso de lluvias de nivel 3 (fuerte) en Catacaos y de nivel 2 "
+    + "(moderado) en La Arena hasta el 17 dic:</strong> la lluvia puede inundar calles y drenes aunque el río siga normal.");
+  // El nivel del aviso (extremo, en el país) no aparece: el de cada distrito sí.
+  assert.doesNotMatch(veredicto(datos({ avisos: [aviso()], niveles: NIVELES })), /extremo/);
+  // Solo la ciudad: no es el Bajo Piura.
+  assert.equal(veredicto(datos({ avisos: [aviso()], niveles: { 200101: 3 } })), "Por ahora no viene una crecida por el río.");
+  // Los 11 distritos, o más de cuatro en un nivel: cuántos.
+  const once = { 200105: 2, 200107: 2, 200108: 2, 200109: 2, 200110: 2, 200801: 2, 200802: 2, 200803: 2, 200804: 2, 200805: 2, 200806: 2 };
+  assert.match(veredicto(datos({ avisos: [aviso()], niveles: once })), /rige un aviso de lluvias de nivel 2 \(moderado\) en los 11 distritos del Bajo Piura hasta el 17 dic:/);
+  const seis = { 200105: 2, 200107: 2, 200108: 2, 200109: 2, 200110: 2, 200801: 2 };
+  assert.match(veredicto(datos({ avisos: [aviso()], niveles: seis })), /en 6 de los 11 distritos del Bajo Piura hasta el 17 dic:/);
+  // Sin el mapa por distrito de hoy: que falta, sin nivel.
   assert.equal(veredicto(datos({ avisos: [aviso()] })),
-    "Por ahora no viene una crecida por el río. <strong>Pero rige un aviso de lluvias de nivel extremo hasta el 17 dic:</strong> "
-    + "la lluvia puede inundar calles y drenes aunque el río siga normal.");
-  // De dos, el de mayor nivel; el próximo, el moderado, el vencido, el de otra cosa y el que solo rige en el Bajo Chira no cuentan.
-  const otros = [
-    aviso({ number: 1, level: "Fuerte", code: 3, end: "domingo, 20 de diciembre de 2026 a las 23:59 horas" }),
-    aviso({ number: 2, status: "Próximo", start: "miércoles, 16 de diciembre de 2026 a las 00:00 horas", end: "lunes, 21 de diciembre de 2026 a las 23:59 horas" }),
-    aviso({ number: 3, level: "Moderada", code: 2 }),
-    aviso({ number: 4, end: "lunes, 14 de diciembre de 2026 a las 23:59 horas" }),
-    aviso({ number: 5, title: "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA" }),
-    aviso({ number: 6, points: ["Bajo Chira (Sullana)"], end: "sábado, 19 de diciembre de 2026 a las 23:59 horas" }),
-  ];
-  assert.match(veredicto(datos({ avisos: [...otros, aviso()] })), /nivel extremo hasta el 17 dic:/);
-  assert.match(veredicto(datos({ avisos: otros })), /nivel fuerte hasta el 20 dic:/);
-  assert.equal(veredicto(datos({ avisos: otros.slice(1) })), "Por ahora no viene una crecida por el río.");
-  // Un latest.json anterior a los lugares de cada aviso: cuenta.
-  const { points, ...sinLugares } = aviso();
-  assert.match(veredicto(datos({ avisos: [sinLugares] })), /^Por ahora no viene una crecida por el río\. <strong>Pero rige/);
+    "Por ahora no viene una crecida por el río. <strong>Pero rige un aviso de lluvias de SENAMHI hasta el 17 dic que aún no trae su "
+    + "mapa por distrito:</strong> la lluvia puede inundar calles y drenes aunque el río siga normal.");
+  // Un aviso vencido o de otra cosa no cuenta.
+  const otros = [aviso({ number: 4, end: "lunes, 14 de diciembre de 2026 a las 23:59 horas" }), aviso({ number: 5, title: "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA" })];
+  assert.equal(veredicto(datos({ avisos: otros })), "Por ahora no viene una crecida por el río.");
 });
 
 test("veredicto: con una crecida en camino, la frase de bajoSummary con su llegada y su base, y el aviso aparte", () => {
-  const data = datos({ tambo: { value: 843, status: "amarillo", trend: "subiendo", delta6: 520 }, avisos: [aviso()] });
+  const data = datos({ tambo: { value: 843, status: "amarillo", trend: "subiendo", delta6: 520 }, avisos: [aviso()], niveles: NIVELES });
   assert.equal(veredicto(data),
     "Hacia el Bajo Piura: Tambogrande en amarillo. Esa agua llegaría a la ciudad entre el 15 dic a las 17:00 y el 16 dic a las 04:00 "
     + "(estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). "
-    + "<strong>Además, rige un aviso de lluvias de nivel extremo hasta el 17 dic.</strong>");
+    + "<strong>Además, rige un aviso de lluvias de nivel 3 (fuerte) en Catacaos y de nivel 2 (moderado) en La Arena hasta el 17 dic.</strong>");
   // Subiendo sin color también es «no tranquilo».
   assert.match(veredicto(datos({ nacara: { trend: "subiendo", delta6: 60 } })), /^Hacia el Bajo Piura: el caudal sube en Puente Ñácara\. Esa agua llegaría/);
 });
@@ -121,35 +131,36 @@ test("trendText: la palabra, el signo y el cambio de 6 h con su unidad; nunca «
 
 // ---------- Aviso de lluvias ----------
 
-test("aviso de lluvias: dos vigentes con la misma fecha en una frase; con fechas distintas o próximos, el detalle", () => {
+test("aviso de lluvias (D80): el nivel de hoy en el Bajo Piura y en todo Piura, hasta cuándo rige y los próximos", () => {
   const c = cargar({ ahora: AHORA });
-  const html = (avisos) => c.with({ data: { weather_warnings: avisos } }, "rainNoticeHtml(data)");
-  assert.match(html([aviso(), aviso({ number: 519 })]), /<\/strong> Dos avisos vigentes hasta el 17 dic\. Incluye /);
-  assert.doesNotMatch(html([aviso(), aviso({ number: 519 })]), /uno vigente/);
-  assert.match(html([aviso({ end: "miércoles, 16 de diciembre de 2026 a las 23:59 horas" }), aviso({ number: 519 })]),
-    /Dos avisos: uno vigente hasta el 16 dic y otro vigente hasta el 17 dic\./);
-  // D76 (auditoría A3): el que terminó el 14 dic ya no se cuenta como vigente, aunque la consulta lo trajera así.
-  assert.match(html([aviso({ end: "lunes, 14 de diciembre de 2026 a las 23:59 horas" }), aviso({ number: 519 })]), /<\/strong> Vigente hasta el 17 dic\./);
-  assert.match(html([aviso(), aviso({ number: 520, status: "Próximo", start: "jueves, 17 de diciembre de 2026 a las 00:00 horas" })]),
-    /Dos avisos: uno vigente hasta el 17 dic y otro del 17 dic al 17 dic\./);
-  assert.match(html([aviso()]), /<\/strong> Vigente hasta el 17 dic\./);
+  const html = (data) => c.with({ data }, "rainNoticeHtml(data)");
+  const base = (extra) => ({ stale_after_minutes: 180, weather_warnings: [aviso()], rain_warning_areas: areas(NIVELES), ...extra });
+  assert.match(html(base()), new RegExp("<strong>Aviso de lluvias de SENAMHI para hoy\\.</strong> En el Bajo Piura: nivel 3 \\(fuerte\\) en Catacaos "
+    + "y nivel 2 \\(moderado\\) en La Arena\\. En todo Piura: nivel 3 \\(fuerte\\) en 1 y nivel 2 \\(moderado\\) en 2 de los 65 distritos\\. "
+    + "Rige hasta el 17 dic\\."));
+  assert.doesNotMatch(html(base()), /extremo/);
+  // Solo la ciudad: lo dice, y el resto de Piura.
+  assert.match(html(base({ rain_warning_areas: areas({ 200101: 2 }) })), /No incluye los distritos del Bajo Piura\. En todo Piura: nivel 2 \(moderado\) en 1 de los 65 distritos\./);
+  // Un aviso que todavía no rige, con su nivel en Piura (el del día que ya tiene mapa).
+  const proximo = aviso({ number: 520, level: "Fuerte", code: 3, status: "Próximo", start: "jueves, 17 de diciembre de 2026 a las 00:00 horas", end: "viernes, 18 de diciembre de 2026 a las 23:59 horas" });
+  const later = { date: "2026-12-17", warnings: [{ number: 520, title: "PRECIPITACIONES", level: 3, piura_level: 2 }], districts: {}, places: {}, pending: [] };
+  assert.match(html(base({ weather_warnings: [aviso(), proximo], rain_warning_areas: [...areas(NIVELES), later] })),
+    /<strong>Próximo:<\/strong> aviso de nivel 2 \(moderado\) en Piura, del 17 dic al 18 dic\./);
+  // Solo el próximo, sin mapa: el nivel del país, dicho como del país.
+  assert.match(html(base({ weather_warnings: [proximo], rain_warning_areas: [] })),
+    /^<div class="notice"><svg[^]*<strong>Próximo:<\/strong> aviso de nivel fuerte en el país \(aún sin mapa por distrito\), del 17 dic al 18 dic\./);
+  // El vencido no cuenta; sin nada, nada.
+  assert.equal(html(base({ weather_warnings: [aviso({ end: "lunes, 14 de diciembre de 2026 a las 23:59 horas" })], rain_warning_areas: [] })), "");
 });
 
-test("aviso de lluvias: el color de su nivel (moderado amarillo, fuerte naranja, extremo rojo)", () => {
+test("aviso de lluvias (D80): el color del nivel más alto en el Bajo Piura; sin color si no marca ninguno de sus distritos", () => {
   const c = cargar({ ahora: AHORA });
-  const tone = (w) => c.with({ w }, "rainTone(w)");
-  assert.equal(tone({ level: "Moderada", level_code: 2 }), "amarillo");
-  assert.equal(tone({ level: "Fuerte", level_code: 3 }), "naranja");
-  assert.equal(tone({ level: "Extrema", level_code: 4 }), "rojo");
-  assert.equal(tone({ level: "Fuerte" }), "naranja");
-  assert.equal(tone({ level: "Bajo", level_code: 1 }), "");
-  const html = (avisos) => c.with({ data: { weather_warnings: avisos } }, "rainNoticeHtml(data)");
-  assert.match(html([aviso()]), /^<div class="notice rain-rojo">/);
-  assert.match(html([aviso({ level: "Fuerte", code: 3 })]), /^<div class="notice rain-naranja">/);
-  // Con varios, el color del de mayor nivel, que es el que nombra la línea.
-  // D76 (auditoría C4): con dos niveles, el de cada aviso; el color, el del más alto.
-  assert.match(html([aviso({ level: "Fuerte", code: 3 }), aviso({ number: 2 })]),
-    /^<div class="notice rain-rojo">.*<strong>Dos avisos de lluvias de SENAMHI\.<\/strong> Uno de nivel extremo, vigente hasta el 17 dic; otro de nivel fuerte, vigente hasta el 17 dic\./);
+  const html = (niveles) => c.with({ data: { stale_after_minutes: 180, weather_warnings: [aviso()], rain_warning_areas: areas(niveles) } }, "rainNoticeHtml(data)");
+  assert.match(html({ 200105: 4 }), /^<div class="notice rain-rojo">/);
+  assert.match(html(NIVELES), /^<div class="notice rain-naranja">/);
+  assert.match(html({ 200801: 2 }), /^<div class="notice rain-amarillo">/);
+  // El aviso es extremo en el país, pero en el Bajo Piura no marca nada: sin color.
+  assert.match(html({ 200101: 4 }), /^<div class="notice">/);
 });
 
 // ---------- Tarjetas (app.js) ----------
@@ -185,7 +196,8 @@ test("tarjeta de la ciudad: caudal, estado, tendencia con su cambio, porcentaje 
   // Sin dato reciente: sin porcentaje ni tendencia; el último dato con su hora y, si estaba en color, el color punteado.
   const old = card({ value: 1402, status: "naranja", hace: 7, next_threshold: "red", pct_next: 73.8 });
   assert.match(old, /chip-old/);
-  assert.match(old, /SIN DATO RECIENTE/);
+  // D80: al lado del color punteado, la hora del último dato (antes, «SIN DATO RECIENTE»).
+  assert.match(old, /DATO DE LAS 04:00/);
   assert.match(old, new RegExp(`Último dato, 04:00: 1${NB}402${NB}m³/s, NARANJA`));
   assert.doesNotMatch(old, /bp-bar|en 6/);
 });
@@ -201,7 +213,8 @@ test("tarjetas de aguas arriba: caudal, estado y tendencia; la hora solo si no v
   assert.doesNotMatch(tambo, /bp-chip-t/);
   assert.match(card(1, true), /<strong>Tambogrande<\/strong><span class="bp-sep"> · <\/span><span class="bp-chip-t">dato de las 10:00<\/span>/);
   const nacara = card(0, true);
-  assert.match(nacara, new RegExp(`sin dato reciente, último 253${NB}m³/s a las 06:00`));
+  // D80: si estaba normal, se dice.
+  assert.match(nacara, new RegExp(`sin dato reciente; a las 06:00 estaba normal, 253${NB}m³/s`));
   assert.match(nacara, /data-tone="none"/);
   assert.doesNotMatch(nacara, /bp-chip-t/);
 });

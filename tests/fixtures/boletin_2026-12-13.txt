@@ -1,19 +1,20 @@
 *🌊 Observatorio Río Piura* · dom 13 dic · dato de las 11:00
-*Río Piura en la ciudad: sube en Puente Eguiguren, de 370 m³/s a las 05:00 a 397 m³/s a las 11:00. Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel extremo hasta el 14 dic: la lluvia puede inundar calles aunque el río esté normal.*
+*Río Piura en la ciudad: sube en Puente Eguiguren, de 370 m³/s a las 05:00 a 397 m³/s a las 11:00. Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Aviso de lluvias de SENAMHI para hoy en 4 de los 65 distritos de Piura: nivel 4 (extremo) en 1, nivel 3 (fuerte) en 2 y nivel 2 (moderado) en 1; rige hasta el 14 dic. La lluvia puede inundar calles aunque el río esté normal.*
 
-🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
+🔵 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
 • 397 m³/s. Subió 27 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
 • Aguas arriba: Puente Ñácara (Chulucanas), 223 m³/s, y Tambogrande, 546 m³/s, a las 10:00. Los dos en normal y con menos agua que hace 6 horas
 • Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 397 m³/s
 
-🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL, casi en amarillo*
+🔵 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL, casi en amarillo*
 • 591 m³/s. Bajó 152 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
 
 🌧️ *Lluvia*
-• Aviso de SENAMHI de nivel extremo hasta el 14 dic, y otro del 15 al 17 dic
+• Aviso de lluvias de hoy en el Bajo Piura: nivel 2 (moderado) en Catacaos
+• Próximo aviso de lluvias de SENAMHI, del 15 al 17 dic: nivel 3 (fuerte) en Piura
 • Ayer (12 dic), 33,1 mm en Chulucanas: un día extremadamente lluvioso para esa estación, según SENAMHI
 
-☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
+☎️ Este observatorio no es oficial y no da alertas: la alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
 Datos de SENAMHI, provisionales. Tendencias: estimación del observatorio.
 

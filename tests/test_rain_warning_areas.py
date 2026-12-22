@@ -205,3 +205,23 @@ def test_unexpected_error_keeps_previous_days(tracker):
     kept = run.safely(tracker, run.RAIN_AREAS_SOURCE, run.kept_rain_areas(previous, NOW), broken)
     assert [d.date for d in kept] == ["2026-12-16"]  # el día que ya pasó no se conserva
     assert not tracker.items[run.RAIN_AREAS_SOURCE].ok
+
+
+# ---------- D80: el nivel de cada aviso en Piura ----------
+
+def test_each_warning_says_its_highest_level_in_piura(tracker):
+    """piura_level: el nivel más alto que cada aviso da a algún distrito de Piura ese día, con sus propios mapas (el nivel
+    del aviso es el del país: el 529 era 3 y en Piura marcaba 2). None si le falta el mapa de ese día."""
+    rain = warning(519, ["2026-12-16", "2026-12-17"], TITLE_519)
+    other = warning(520, ["2026-12-16"], "PRECIPITACIONES EN LA SIERRA NORTE", level=3)
+    low = payload(520, 1, "2026-12-16")
+    for f in low["features"]:
+        f["properties"]["nivel"] = "Nivel 2"
+    client = MapClient({"qry:519_1_2026": payload(519, 1, "2026-12-16"), "qry:519_2_2026": FetchError("HTTP 503"), "qry:520_1_2026": low})
+    days = run.fetch_rain_warning_areas(client, NOW, tracker, {}, [rain, other])
+    by = {(d.date, w.number): w for d in days for w in d.warnings}
+    # Dos avisos el mismo día: cada uno con su nivel en Piura, no el del día combinado.
+    assert by[("2026-12-16", 519)].piura_level == 4 and by[("2026-12-16", 520)].piura_level == 2
+    assert by[("2026-12-16", 520)].level == 3
+    # Sin el mapa del 17: no se sabe.
+    assert by[("2026-12-17", 519)].piura_level is None and days[1].pending == [519]

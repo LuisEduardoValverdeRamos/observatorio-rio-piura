@@ -42,9 +42,22 @@ def _latest(changes: dict[str, dict] | None = None, **top) -> Latest:
     return _from(FIXTURES / "latest.json", changes, **top)
 
 
+# D80: el aviso de lluvias por distrito (rain_warning_areas, D61), que la copia del 13-dic no trae. El 510 (extremo en el
+# país) da nivel 4 en Chulucanas, 3 en Piura y Castilla y 2 en Catacaos; el 515, próximo, nivel 3 en Piura.
+def _rain_day(day: str, number: int, levels: dict[str, int], piura: int | None = None) -> dict:
+    return {"date": day, "warnings": [{"number": number, "title": "PRECIPITACIONES EN LA COSTA NORTE Y SIERRA", "level": 4, "piura_level": piura}],
+            "districts": {u: {"level": lvl, "share": 1.0} for u, lvl in levels.items()}, "places": {}, "pending": []}
+
+
+LEVELS_510 = {"200101": 3, "200104": 3, "200105": 2, "200401": 4}
+AREAS = [_rain_day("2026-12-13", 510, LEVELS_510, 4), _rain_day("2026-12-14", 510, LEVELS_510, 4),
+         _rain_day("2026-12-15", 515, {"200101": 3}, 3)]
+
+
 def _today(changes: dict[str, dict] | None = None, **top) -> Latest:
-    """El latest.json del 13-dic a las 11:20 con algunas estaciones cambiadas."""
-    return _from(TODAY, changes, **top)
+    """El latest.json del 13-dic a las 11:20 con algunas estaciones cambiadas y, salvo que se pida otro, el aviso por
+    distrito de AREAS."""
+    return _from(TODAY, changes, **{"rain_warning_areas": AREAS, **top})
 
 
 def render_bulletin(latest: Latest) -> str:
@@ -88,8 +101,9 @@ def test_la_base_de_la_llegada_va_de_transit_yml_a_latest_json():
 def test_el_boletin_del_13_dic_es_el_acordado():
     raw = _render(_today())
     assert raw.replace("\xa0", " ") == (FIXTURES / "boletin_2026-12-13.txt").read_text(encoding="utf-8")
-    # 14 líneas con texto en 20 (el pie va en tres párrafos); espacio duro entre número y unidad y en los miles.
-    assert len(raw.rstrip("\n").split("\n")) == 20 and sum(1 for ln in raw.splitlines() if ln.strip()) == 14
+    # 15 líneas con texto en 21 (el pie va en tres párrafos; D80: el aviso de hoy y el próximo van en dos líneas); espacio
+    # duro entre número y unidad y en los miles.
+    assert len(raw.rstrip("\n").split("\n")) == 21 and sum(1 for ln in raw.splitlines() if ln.strip()) == 15
     assert "397\xa0m³/s" in raw and "900\xa0m³/s" in raw and "33,1\xa0mm" in raw
 
 
@@ -112,9 +126,11 @@ def test_veredicto_con_las_reglas_del_titular_y_el_aviso_de_lluvias():
     latest = _today()
     lines = render_bulletin(latest).splitlines()
     # D76 (auditoría A4): Puente Eguiguren sube (de 370 a 397 m³/s en 6 h): el titular lo dice con sus dos valores y horas.
+    # D80: el aviso de lluvias con el nivel de los distritos de Piura, no el del aviso (extremo en el país).
     assert lines[1] == ("*Río Piura en la ciudad: sube en Puente Eguiguren, de 370 m³/s a las 05:00 a 397 m³/s a las 11:00. "
-                        "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Rige un aviso de lluvias de nivel "
-                        "extremo hasta el 14 dic: la lluvia puede inundar calles aunque el río esté normal.*")
+                        "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI. Aviso de lluvias de SENAMHI para hoy "
+                        "en 4 de los 65 distritos de Piura: nivel 4 (extremo) en 1, nivel 3 (fuerte) en 2 y nivel 2 (moderado) en 1; "
+                        "rige hasta el 14 dic. La lluvia puede inundar calles aunque el río esté normal.*")
     assert headline(latest) == ("", "Río Piura en la ciudad: sube en Puente Eguiguren, de 370\xa0m³/s a las 05:00 a 397\xa0m³/s a las 11:00. "
                                 "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.")
     # Con una llegada, el paréntesis lleva la base de transit.yml.
@@ -122,28 +138,40 @@ def test_veredicto_con_las_reglas_del_titular_y_el_aviso_de_lluvias():
     assert yellow.startswith("*Hacia el Bajo Piura: Tambogrande en amarillo. Esa agua llegaría a la ciudad entre el 13 dic a las 17:00 y el "
                              "14 dic a las 04:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, "
                              "el tiempo puede ser otro). Río Piura en la ciudad: sube en Puente Eguiguren, de 370 m³/s a las 05:00 a "
-                             "397 m³/s a las 11:00. Rige un aviso")
+                             "397 m³/s a las 11:00. Aviso de lluvias")
 
 
-def test_veredicto_solo_con_un_aviso_de_lluvias_vigente_de_nivel_fuerte_o_mas():
+def test_veredicto_con_el_nivel_de_los_distritos_de_piura():
+    """D80: la oración del aviso de lluvias dice el nivel de hoy en los distritos de Piura (rain_warning_areas), con
+    cualquier nivel; antes, solo con un aviso de nivel fuerte o más en el país, con ese nivel."""
     data = json.loads(TODAY.read_text(encoding="utf-8"))
     rain = next(w for w in data["weather_warnings"] if w["number"] == 510)
     soon = next(w for w in data["weather_warnings"] if w["number"] == 515)
 
-    def second_line(warnings):
-        return render_bulletin(Latest.model_validate({**data, "weather_warnings": warnings})).splitlines()[1]
+    def second_line(warnings, areas):
+        return render_bulletin(Latest.model_validate({**data, "weather_warnings": warnings, "rain_warning_areas": areas})).splitlines()[1]
 
-    # Solo un aviso próximo: no rige.
-    assert "Rige" not in second_line([soon])
-    # Nivel moderado (2): no va.
-    assert "Rige" not in second_line([{**rain, "level": "Moderada", "level_code": 2}])
-    assert second_line([{**rain, "level": "Fuerte", "level_code": 3}]).endswith(
-        "Rige un aviso de lluvias de nivel fuerte hasta el 14 dic: la lluvia puede inundar calles aunque el río esté normal.*")
+    # Nivel 2 en un distrito: va, con su nivel (el aviso es extremo en el país).
+    moderate = second_line([rain], [_rain_day("2026-12-13", 510, {"200105": 2})])
+    assert moderate.endswith("Aviso de lluvias de SENAMHI para hoy: nivel 2 (moderado) en 1 de los 65 distritos de Piura; rige hasta el 14 dic. "
+                             "La lluvia puede inundar calles aunque el río esté normal.*")
+    assert "extremo" not in moderate
+    # Los 65 distritos.
+    every = {f"2001{i:02d}": 2 for i in range(65)}
+    assert "nivel 2 (moderado) en los 65 distritos de Piura" in second_line([rain], [_rain_day("2026-12-13", 510, every)])
+    # Sin el mapa por distrito de hoy: que falta, sin nivel ni número de aviso.
+    assert second_line([rain], []).endswith("Rige un aviso de lluvias de SENAMHI hasta el 14 dic, pero aún falta su mapa por distrito. "
+                                           "La lluvia puede inundar calles aunque el río esté normal.*")
+    # Con un día pendiente (el mapa no llegó), lo mismo.
+    pending = {**_rain_day("2026-12-13", 510, {}), "pending": [510]}
+    assert "pero aún falta su mapa por distrito" in second_line([rain], [pending])
+    # Solo un aviso próximo, sin día de hoy: no va.
+    assert "Aviso de lluvias" not in second_line([soon], [AREAS[2]]) and "Rige" not in second_line([soon], [AREAS[2]])
     # Un aviso de temperatura de nivel extremo no es de lluvias.
-    assert "Rige" not in second_line([w for w in data["weather_warnings"] if w["number"] == 508])
+    assert "Rige" not in second_line([w for w in data["weather_warnings"] if w["number"] == 508], [])
     # Un aviso que ya terminó (una lista que se repite sin confirmar) no rige ni se lista.
     ended = {**rain, "end": "viernes, 11 de diciembre de 2026 a las 23:59 horas"}
-    assert "Rige" not in second_line([ended])
+    assert "Rige" not in second_line([ended], [])
     assert "hasta el 11 dic" not in render_bulletin(Latest.model_validate({**data, "weather_warnings": [ended]}))
 
 
@@ -151,11 +179,11 @@ def test_veredicto_solo_con_un_aviso_de_lluvias_vigente_de_nivel_fuerte_o_mas():
 
 def test_casi_en_el_umbral_siguiente_sin_cambiar_el_color():
     text = render_bulletin(_today())
-    assert "🟢 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL, casi en amarillo*" in text
-    assert "🟢 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*" in text
+    assert "🔵 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL, casi en amarillo*" in text
+    assert "🔵 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*" in text
     assert headlines(text) == ["Río Piura en la ciudad (Puente Eguiguren): NORMAL",
                                "Río Chira en Amotape (Puente Simón Rodríguez): NORMAL, casi en amarillo"]
-    assert "NORMAL*" in _block(render_bulletin(_today({"47E0B1DE": {"pct_next": 89.9}})), "🟢 *Río Chira")[0]
+    assert "NORMAL*" in _block(render_bulletin(_today({"47E0B1DE": {"pct_next": 89.9}})), "🔵 *Río Chira")[0]
     # Con dato viejo no se dice «casi».
     old = render_bulletin(_today({"47E0B1DE": {"time_local": "2026-12-13T07:00:00-05:00", "quality": "stale", "trend": STALE_TREND}}))
     assert "casi en" not in old
@@ -175,7 +203,7 @@ def test_cambio_en_6_horas_con_su_unidad_y_el_umbral_siguiente():
     red = {"value": 1400.0, "status": "rojo", "next_threshold": None, "pct_next": None}
     assert "• 1 400 m³/s. Bajó 152 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 300 m³/s" in render_bulletin(_today({"47E0B1DE": red}))
     # Sin abreviaturas en los bloques de los ríos.
-    rivers = "\n".join(b for b in text.split("\n\n") if b.startswith(("🟢", "🟡", "🟠", "🔴", "⚪")))
+    rivers = "\n".join(b for b in text.split("\n\n") if b.startswith(("🔵", "🟡", "🟠", "🔴", "⚪")))
     assert not re.search(r"\d h\b|Δ", rivers)
 
 
@@ -234,7 +262,7 @@ def test_avisos_de_rios_en_el_bloque_de_cada_rio_y_sin_el_tumbes():
         _warning(1890, "PUENTE ÑÁCARA", "PIURA", "amarillo"),
     ]
     text = render_bulletin(_today(hydro_warnings=warnings))
-    piura, chira = _block(text, "🟢 *Río Piura"), _block(text, "🟢 *Río Chira")
+    piura, chira = _block(text, "🔵 *Río Piura"), _block(text, "🔵 *Río Chira")
     assert piura[2] == "• SENAMHI tiene un aviso amarillo para esta estación (N.° 1895)"
     assert piura[-1] == "• Otras estaciones del río Piura con aviso de SENAMHI: Puente Ñácara (amarillo, N.° 1890) y Tambogrande (naranja, N.° 1891)"
     assert chira[2] == "• SENAMHI tiene un aviso naranja para esta estación (N.° 1901)"
@@ -243,10 +271,10 @@ def test_avisos_de_rios_en_el_bloque_de_cada_rio_y_sin_el_tumbes():
     # Con la lista sin confirmar (D53), cada bloque que nombra un aviso lo dice.
     held = render_bulletin(_today(hydro_warnings=warnings, hydro_warnings_unconfirmed=True, hydro_warnings_confirmed_utc="2026-12-13T15:20:08Z"))
     note = "• La consulta de las 11:20 no trajo avisos de ríos; se repiten los de la consulta de las 10:20 hasta confirmarlo"
-    assert _block(held, "🟢 *Río Piura")[-1] == note and _block(held, "🟢 *Río Chira")[-1] == note
+    assert _block(held, "🔵 *Río Piura")[-1] == note and _block(held, "🔵 *Río Chira")[-1] == note
     # Sin avisos para el río, no hay línea ni nota.
     only_chira = render_bulletin(_today(hydro_warnings=warnings[1:2], hydro_warnings_unconfirmed=True, hydro_warnings_confirmed_utc="2026-12-13T15:20:08Z"))
-    assert "no trajo avisos de ríos" not in "\n".join(_block(only_chira, "🟢 *Río Piura"))
+    assert "no trajo avisos de ríos" not in "\n".join(_block(only_chira, "🔵 *Río Piura"))
 
 
 def _hydro_failing(hours: float) -> list[dict]:
@@ -273,7 +301,7 @@ def test_avisos_de_rios_sin_respuesta_6_horas_se_dicen_como_los_de_la_ultima_con
             "naranja (N.° 1901, emitido el 13 dic a las 09:00). SENAMHI no respondió a la consulta de avisos de ríos de las 11:20\n") in old
     # Con el aviso del mismo nivel que el estado, la nota va al final del bloque del río, como la de la lista sin confirmar.
     named = render_bulletin(_today(hydro_warnings=warnings, sources=_hydro_failing(7)))
-    assert _block(named, "🟢 *Río Chira")[-1] == ("• SENAMHI no respondió a la consulta de avisos de ríos de las 11:20; se repiten los "
+    assert _block(named, "🔵 *Río Chira")[-1] == ("• SENAMHI no respondió a la consulta de avisos de ríos de las 11:20; se repiten los "
                                                   "de la consulta de las 04:20 hasta confirmarlo")
     none = render_bulletin(_today({"47E0B1DE": red}, sources=_hydro_failing(30)))
     assert ("• Pasó el umbral rojo de SENAMHI. SENAMHI no respondió a la consulta de avisos de ríos de las 11:20; en la del 12 dic "
@@ -300,7 +328,7 @@ def test_poechos_solo_con_la_lectura_de_las_7_de_menos_de_24_horas():
     assert "Poechos" not in render_bulletin(Latest.model_validate(data))
     for day, shown in (("2026-12-13", True), ("2026-12-12", False)):
         data["pechp"]["date"] = day
-        chira = _block(render_bulletin(Latest.model_validate(data)), "🟢 *Río Chira")
+        chira = _block(render_bulletin(Latest.model_validate(data)), "🔵 *Río Chira")
         assert ("• Poechos descargaba 2 000 m³/s al Chira a las 07:00 del 13 dic (PECHP)" in chira) is shown, day
         assert any("Poechos" in ln for ln in chira) is shown, day
 
@@ -308,15 +336,23 @@ def test_poechos_solo_con_la_lectura_de_las_7_de_menos_de_24_horas():
 # ---------- Lluvia ----------
 
 def test_lluvia_con_y_sin_la_ultima_hora():
+    # D80: el aviso de hoy en el Bajo Piura (el veredicto ya dice el de todo Piura) y el próximo con su nivel en Piura.
     rain = _block(render_bulletin(_today()), "🌧️ *Lluvia*")
-    assert rain == ["🌧️ *Lluvia*", "• Aviso de SENAMHI de nivel extremo hasta el 14 dic, y otro del 15 al 17 dic",
+    assert rain == ["🌧️ *Lluvia*", "• Aviso de lluvias de hoy en el Bajo Piura: nivel 2 (moderado) en Catacaos",
+                    "• Próximo aviso de lluvias de SENAMHI, del 15 al 17 dic: nivel 3 (fuerte) en Piura",
                     "• Ayer (12 dic), 33,1 mm en Chulucanas: un día extremadamente lluvioso para esa estación, según SENAMHI"]
-    data = json.loads(TODAY.read_text(encoding="utf-8"))
+    # Sin distritos del Bajo Piura, lo dice; sin mapa, que falta; el próximo sin mapa, con el nivel del país.
+    city = _block(render_bulletin(_today(rain_warning_areas=[_rain_day("2026-12-13", 510, {"200101": 3})])), "🌧️ *Lluvia*")
+    assert city[1:3] == ["• El aviso de lluvias de hoy no incluye los distritos del Bajo Piura",
+                         "• Próximo aviso de lluvias de SENAMHI, del 15 al 17 dic: aún sin mapa por distrito (en el país, nivel extremo)"]
+    assert _block(render_bulletin(_today(rain_warning_areas=[])), "🌧️ *Lluvia*")[1] == (
+        "• Aún falta el mapa por distrito del aviso de lluvias de hoy: no se sabe si incluye el Bajo Piura")
+    data = {**json.loads(TODAY.read_text(encoding="utf-8")), "rain_warning_areas": AREAS}
     for r in data["rain_now"]:
         if r["name"] == "Canchaque":
             r.update(last_hour_mm=6.2, time_local="2026-12-13T11:00:00-05:00")
     rain = _block(render_bulletin(Latest.model_validate(data)), "🌧️ *Lluvia*")
-    assert rain[2] == "• Última hora (11:00): lluvia moderada en la sierra; la mayor, 6,2 mm en Canchaque"
+    assert rain[3] == "• Última hora (11:00): lluvia moderada en la sierra; la mayor, 6,2 mm en Canchaque"
     # Menos de 1 mm, o un dato de hace más de 3 horas, no va.
     for change in ({"last_hour_mm": 0.8}, {"time_local": "2026-12-13T08:00:00-05:00"}):
         for r in data["rain_now"]:
@@ -340,7 +376,7 @@ def test_lluvia_del_dia_con_su_fecha_y_su_calificacion():
 
 def test_lluvia_con_la_lista_de_avisos_sin_confirmar():
     text = render_bulletin(_today(weather_warnings_unconfirmed=True, weather_warnings_confirmed_utc="2026-12-13T15:20:08Z"))
-    assert _block(text, "🌧️ *Lluvia*")[2] == ("• La consulta de las 11:20 no trajo avisos de lluvia ni del tiempo; se repiten los de la "
+    assert _block(text, "🌧️ *Lluvia*")[3] == ("• La consulta de las 11:20 no trajo avisos de lluvia ni del tiempo; se repiten los de la "
                                              "consulta de las 10:20 hasta confirmarlo")
 
 
@@ -350,8 +386,9 @@ def test_pie_en_tres_lineas():
     # Tres párrafos separados por una línea en blanco.
     footer = render_bulletin(_today()).rstrip("\n").split("\n\n")[-3:]
     assert footer == [
-        "☎️ La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · "
-        "105 Policía · 106 SAMU",
+        # D80: el mensaje se reenvía sin el sitio: dice que no es oficial.
+        "☎️ Este observatorio no es oficial y no da alertas: la alerta y la orden de evacuar las dan su municipalidad o el COER Piura. "
+        "Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU",
         "Datos de SENAMHI, provisionales. Tendencias: estimación del observatorio.",
         "Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/",
     ]
@@ -382,12 +419,13 @@ def test_city_cut_in_red_keeps_its_color_with_the_hour():
 
 
 def test_city_stale_normal_has_no_status():
+    # D80: en gris (sin color), pero dice que estaba normal y a qué hora (antes, «SIN DATO RECIENTE»); nunca «NORMAL» solo.
     latest = _latest({"210503": {"quality": "stale", "time_local": "2026-11-28T12:00:00-05:00", "trend": STALE_TREND}})
     text = render_bulletin(latest)
-    assert headlines(text)[0] == "Río Piura en la ciudad (Puente Eguiguren): SIN DATO RECIENTE"
+    assert headlines(text)[0] == "Río Piura en la ciudad (Puente Eguiguren): ESTABA NORMAL · 12:00"
     city = _block(text, "⚪ *Río Piura")
-    assert city[:2] == ["⚪ *Río Piura en la ciudad (Puente Eguiguren): SIN DATO RECIENTE*", "• Sin dato reciente (último: 523 m³/s, 28 nov, 12:00)"]
-    assert not any("NORMAL" in line or "empieza en" in line for line in city)
+    assert city[:2] == ["⚪ *Río Piura en la ciudad (Puente Eguiguren): ESTABA NORMAL · 12:00*", "• Sin dato reciente (último: 523 m³/s, 28 nov, 12:00)"]
+    assert not any(": NORMAL" in line or "empieza en" in line for line in city)
 
 
 def test_upstream_cut_in_orange_is_listed_with_its_last_reading():
@@ -425,7 +463,7 @@ def test_old_color_expires_when_the_arrival_window_is_over():
     assert ("• Aguas arriba, Tambogrande: sin dato reciente: el último dato (27 nov, 20:00) estaba en amarillo; la hora estimada de llegada "
             "a la ciudad ya pasó") in text
     tambogrande = next(s for s in latest.stations if s.code == "47E0522C")
-    assert band_lines(tambogrande, latest.generated_at_utc) == ("SIN DATO RECIENTE", "El último dato (27 nov, 20:00) estaba en amarillo")
+    assert band_lines(tambogrande, latest.generated_at_utc) == ("DATO DEL 27 NOV, 20:00", "El último dato (27 nov, 20:00) estaba en amarillo")
 
 
 def test_everything_18_hours_late():
@@ -436,8 +474,11 @@ def test_everything_18_hours_late():
     text = render_bulletin(Latest.model_validate(data))
     lines = text.splitlines()
     assert lines[0] == "*🌊 Observatorio Río Piura* · lun 14 dic · último dato de la ciudad: 13 dic, 11:00"
-    assert lines[1].startswith("*Hacia el Bajo Piura: sin dato reciente de Puente Ñácara y Tambogrande. Ríos Piura y Chira: sin dato reciente de SENAMHI.")
-    assert headlines(text) == ["Río Piura en la ciudad (Puente Eguiguren): SIN DATO RECIENTE", "Río Chira en Amotape (Puente Simón Rodríguez): SIN DATO RECIENTE"]
+    # D80: lo que dijo el último dato, en pasado, con la ciudad que subía y la hora.
+    assert lines[1].startswith("*Hacia el Bajo Piura: sin dato reciente de Puente Ñácara y Tambogrande. Ríos Piura y Chira: normales en su "
+                               "último dato, pero Puente Eguiguren subía. Ninguna estación tiene dato después del 13 dic a las 11:00.")
+    assert headlines(text) == ["Río Piura en la ciudad (Puente Eguiguren): ESTABA NORMAL · 13 DIC, 11:00",
+                               "Río Chira en Amotape (Puente Simón Rodríguez): ESTABA NORMAL · 13 DIC, 11:00"]
     assert "• Aguas arriba, Tambogrande: sin dato reciente (último: 546 m³/s, 13 dic, 10:00)" in text
     assert "• El 12 dic, 33,1 mm en Chulucanas" in text and "Última hora" not in text
 
@@ -491,7 +532,9 @@ def test_image_text_fits_and_matches_the_bulletin(monkeypatch, tmp_path):
         assert max(y for _, y, _, _ in calls[:-3]) + 40 <= calls[-3][1]
     texts = [t.replace("\xa0", " ") for _, _, t, _ in _drawn(monkeypatch, _today(), tmp_path)]
     joined = " ".join(texts)
-    assert "Lluvia: aviso de SENAMHI de nivel extremo hasta el 14 dic, y otro del 15" in joined and "N.° 510" not in joined
+    # D80: el aviso de lluvias como en el veredicto, con el nivel de los distritos de Piura y sin número de aviso.
+    assert "Aviso de lluvias de SENAMHI para hoy en 4 de los 65 distritos de Piura" in joined and "N.° 510" not in joined
+    assert "extremo en el país" not in joined
     assert "Dato de las 11:00 · bajando · casi en amarillo" in texts
     assert "105 Policía · 106 SAMU." in joined and "Poechos" not in joined
     assert "2 000 m³/s al Chira a las 07:00 del 13 dic" in " ".join(t.replace("\xa0", " ") for _, _, t, _ in _drawn(monkeypatch, Latest.model_validate(data), tmp_path))

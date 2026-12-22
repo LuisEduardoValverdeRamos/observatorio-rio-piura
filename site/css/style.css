@@ -216,6 +216,14 @@ td.num { white-space: nowrap; }
 .banner { display: block; background: var(--x-bg); border: 1px solid var(--line-2); border-radius: 8px; padding: 16px; margin: 0 0 16px; font-weight: 600; }
 .banner > .i { margin-right: 8px; }
 .banner.banner-note { font-weight: 400; }
+/* D80: estaciones sin dato nuevo, plegadas: cuántas en una línea y «Ver cuáles» como enlace. */
+.st-more > summary { color: inherit; padding: 0; list-style: none; }
+.st-more > summary::-webkit-details-marker { display: none; }
+.st-more > summary > span { text-decoration: none; }
+.st-more > summary > .i { margin-right: 8px; }
+.st-more .st-link { color: var(--link); font-weight: 400; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
+.st-more[open] .st-link { display: none; }
+.st-more > p { margin: 8px 0 0; font-weight: 400; }
 .estimate { display: inline-block; background: var(--ink); color: var(--surface); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 0 8px; border-radius: 4px; margin-right: 8px; }
 .inset { border-left: 4px solid var(--line-2); padding: 0 0 0 16px; margin: 0 0 16px; color: var(--ink-2); }
 
@@ -947,7 +955,8 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 @media (max-width: 899px) {
   .bp-grid { display: flex; flex-direction: column; gap: 16px; }
   .bp-rail, .bp-mapcol { display: contents; }
-  .bp-verdict { order: 1; }
+  /* D80: las estaciones sin dato van justo debajo del veredicto (sin orden, quedaban encima: regresión de D76). */
+  .bp-verdict, .bp-rail > .banner-st { order: 1; }
   .bp-city { order: 2; }
   .bp-notes { order: 3; }
   .bp-rain { order: 4; }

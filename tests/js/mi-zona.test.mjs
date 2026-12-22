@@ -156,7 +156,7 @@ test("texto para compartir (D79): el río en su estación, aguas arriba, el avis
   assert.ok(llamar(c, "placeShareText(P, DATA)", "sullana", pub).endsWith("\nhttps://ejemplo.github.io/observatorio/mi-zona.html#lugar=sullana"));
 });
 
-test("texto para compartir con la estación sin dato reciente: el color una sola vez y en minúscula", () => {
+test("texto para compartir con la estación sin dato reciente: el color una sola vez y en minúscula, también «normal» (D80)", () => {
   const c = pagina();
   const data = datos();
   const st = data.stations.find((s) => s.code === "47E0B1DE");
@@ -164,7 +164,7 @@ test("texto para compartir con la estación sin dato reciente: el color una sola
   const linea = llamar(c, "placeShareText(P, DATA)", "sullana", data).split("\n")[1];
   assert.equal(linea, "*Río Chira en Amotape (Pte. Simón Rodríguez, aguas abajo de Sullana): sin dato reciente; el último, 689 m³/s (amarillo), es del 28 nov, 08:00.*");
   st.status = "normal";
-  assert.ok(llamar(c, "placeShareText(P, DATA)", "sullana", data).includes("(Pte. Simón Rodríguez, aguas abajo de Sullana): sin dato reciente; el último, 689 m³/s, es del 28 nov, 08:00.*"));
+  assert.ok(llamar(c, "placeShareText(P, DATA)", "sullana", data).includes("(Pte. Simón Rodríguez, aguas abajo de Sullana): sin dato reciente; el último, 689 m³/s (normal), es del 28 nov, 08:00.*"));
 });
 
 test("Bajo Chira: los lugares aguas arriba de Amotape son los que places.json marca así", () => {
@@ -354,8 +354,13 @@ test("semáforo: el río con su relación con el lugar, el aviso de lluvias y la
   const c = pagina();
   const html = sin(c.with({ P: place("chulucanas"), DATA: datos() }, "semaphoreHtml(P, DATA, byCode(DATA))"));
   assert.equal(html.match(/<div class="mz-srow">/g).length, 3);
-  assert.ok(html.includes('<p class="mz-stitle">El río Piura · Puente Ñácara</p><p class="mz-stext">200 m³/s, bajando. La estación está en Chulucanas.</p>'), html);
-  assert.ok(html.includes('<p class="mz-stitle">Aviso de lluvias</p><p class="mz-stext">Rige un aviso de lluvias de nivel extremo en la mayor parte del distrito hasta el 29 nov. <a href="avisos.html">Ver avisos</a></p>'), html);
+  // D80: cada fila lleva a lo mismo en la página que lo detalla (la estación, el distrito en Lluvia y en Quebradas).
+  assert.ok(html.includes('<p class="mz-stitle">El río Piura · Puente Ñácara</p><p class="mz-stext">200 m³/s, bajando. La estación está en Chulucanas. <a href="rios.html?estacion=47E0415A">Ver la estación</a></p>'), html);
+  assert.ok(html.includes('<p class="mz-stitle">Aviso de lluvias</p><p class="mz-stext">Rige un aviso de lluvias de nivel extremo en la mayor parte del distrito hasta el 29 nov. <a href="lluvia.html#distrito=200401">Ver Chulucanas en Lluvia</a></p>'), html);
+  assert.ok(html.includes('<a href="quebradas.html#distrito=200401">Ver Chulucanas en Quebradas</a>'), html);
+  // Un centro poblado lleva a su distrito.
+  const pg = c.with({ P: place("pedregal-grande"), DATA: datos() }, "semaphoreHtml(P, DATA, byCode(DATA))");
+  assert.ok(pg.includes('<a href="lluvia.html#distrito=200105">Ver Catacaos en Lluvia</a>'), pg);
   assert.ok(html.includes("No pudimos consultar el aviso de quebradas"), html);
   // Paita: sin estación de referencia.
   assert.ok(sin(c.with({ P: place("paita"), DATA: datos() }, "semaphoreHtml(P, DATA, byCode(DATA))")).includes("El observatorio no tiene una estación de río de referencia para Paita."));

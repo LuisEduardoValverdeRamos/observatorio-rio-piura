@@ -63,7 +63,8 @@ test("el aviso de lluvias dice en qué lugares consultados rige, sin repetirlos"
   const data = datos();
   const c = cargar({ ahora: data.generated_at_utc });
   const html = c.with({ data }, "rainNoticeHtml(data)");
-  assert.match(html, /Incluye Bajo Piura \(Catacaos\), cuenca media y alta del Piura \(Chulucanas\) y Bajo Chira \(Sullana\)\./);
+  // D80: sin el mapa por distrito (la copia de pruebas es anterior a D61), los lugares de la consulta por punto.
+  assert.match(html, /Falta el mapa por distrito del aviso N\.° 486\. Incluye Bajo Piura \(Catacaos\), cuenca media y alta del Piura \(Chulucanas\) y Bajo Chira \(Sullana\)\./);
   // Sin points (un latest.json viejo), la línea queda como antes.
   data.weather_warnings = data.weather_warnings.map(({ points, ...w }) => w);
   assert.doesNotMatch(c.with({ data }, "rainNoticeHtml(data)"), /Incluye/);

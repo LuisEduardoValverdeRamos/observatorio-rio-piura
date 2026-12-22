@@ -592,15 +592,24 @@ function setupLowerPiura() {
 // ---------- Avisos ----------
 
 // Aviso del tiempo: número, nivel, vigencia (warningPhase, contra el reloj), los lugares que consulta el observatorio
-// en los que rige (points, si vienen en el dato) y el texto plegado.
-function weatherCard(w) {
+// en los que rige (points, si vienen en el dato) y el texto plegado. D80: en un aviso de lluvias, el nivel más alto que da
+// a los distritos de Piura (warningPiuraLevel) y, si es otro, el del país, que es el del aviso.
+function weatherCard(w, data) {
   const phase = warningPhase(w);
   const when = phase === "proximo" ? `<strong>Próximo</strong> · del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}`
     : phase === "vencido" ? `<strong>Vencido</strong> · terminó el ${senamhiDate(w.end)}` : `Vigente hasta el ${senamhiDate(w.end)}`;
   const points = warningPoints([w]);
+  // Un aviso vencido ya no está en los días del aviso por distrito: va con el nivel del aviso, como antes.
+  const rain = isRain(w.title) && phase !== "vencido";
+  const p = rain ? warningPiuraLevel(w, data) : null;
+  const level = p === null ? `${rain ? "en el país, " : ""}nivel ${warningLevel(w.level)}` : p >= 2 ? `en Piura, ${rainLevelText(p)}` : "sin distritos de Piura";
+  const country = !rain ? ""
+    : p === null ? "Aún falta su mapa por distrito: no se sabe qué nivel da a cada distrito de Piura."
+      : w.level_code && w.level_code !== p ? `En el país llega a ${rainLevelText(w.level_code)}. En Piura, el nivel cambia de un distrito a otro: <a href="lluvia.html">ver Lluvia</a>.` : "";
   return `<div class="warning l-meteo">
-      <p class="warning-meta">${icon("cloud-rain", "s")}N.° ${esc(w.number)} · nivel ${warningLevel(w.level)} · ${when}</p>
+      <p class="warning-meta">${icon("cloud-rain", "s")}N.° ${esc(w.number)} · ${level} · ${when}</p>
       <h4>${esc(sentenceCase(w.title))}</h4>
+      ${country ? `<p class="small">${country}</p>` : ""}
       ${points ? `<p class="small">Incluye ${esc(points)}.</p>` : ""}
       <details><summary>Leer el aviso</summary><p>${esc(w.description)}</p></details>
     </div>`;
@@ -677,11 +686,11 @@ function renderWarnings(data) {
   const rainOld = rain.filter((w) => warningPhase(w) === "vencido");
   const other = (data.weather_warnings || []).filter((w) => !isRain(w.title));
   $("weather-warnings").innerHTML = `<h2 id="h-lluvia">Lluvia</h2>${warningsSourceNote(data, "senamhi_api_avisos_meteo")}`
-    + (rainNow.length ? `<section class="warn-group" aria-label="Avisos de lluvia vigentes"><h3>Vigentes</h3>${rainNow.map(weatherCard).join("")}</section>`
+    + (rainNow.length ? `<section class="warn-group" aria-label="Avisos de lluvia vigentes"><h3>Vigentes</h3>${rainNow.map((w) => weatherCard(w, data)).join("")}</section>`
       : `<p class="muted">Sin avisos de lluvia vigentes para Catacaos, Chulucanas o Sullana en la última consulta.</p>`)
-    + (rainNext.length ? `<section class="warn-group"><h3>Próximos</h3><p class="chart-sub">Todavía no rigen.</p>${rainNext.map(weatherCard).join("")}</section>` : "")
-    + (rainOld.length ? `<section class="warn-group"><h3>Vencidos</h3><p class="chart-sub">Ya terminaron: la última consulta del observatorio los trajo como vigentes o próximos.</p>${rainOld.map(weatherCard).join("")}</section>` : "")
-    + (other.length ? `<details class="fold"><summary><span>Otros avisos del tiempo (${other.length})</span></summary>${other.map(weatherCard).join("")}</details>` : "");
+    + (rainNext.length ? `<section class="warn-group"><h3>Próximos</h3><p class="chart-sub">Todavía no rigen.</p>${rainNext.map((w) => weatherCard(w, data)).join("")}</section>` : "")
+    + (rainOld.length ? `<section class="warn-group"><h3>Vencidos</h3><p class="chart-sub">Ya terminaron: la última consulta del observatorio los trajo como vigentes o próximos.</p>${rainOld.map((w) => weatherCard(w, data)).join("")}</section>` : "")
+    + (other.length ? `<details class="fold"><summary><span>Otros avisos del tiempo (${other.length})</span></summary>${other.map((w) => weatherCard(w, data)).join("")}</details>` : "");
 }
 
 // ---------- Gráficos por río ----------

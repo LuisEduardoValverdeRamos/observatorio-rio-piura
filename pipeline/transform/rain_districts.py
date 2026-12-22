@@ -369,8 +369,20 @@ def build_days(
         if pending and not got and day in previous:
             days.append(previous[day].model_copy(update={"pending": pending}))
             continue
+        # D80: el nivel más alto que cada aviso da a algún distrito de Piura ese día, con sus propios mapas: el nivel del
+        # aviso es el del país (el 529 era 3 y en Piura marcaba 2). None si le falta algún mapa ese día.
+        own: dict[int, list[RainMapArea]] = {}
+        for w, m in items:
+            if w.number is not None and m.viewparams in areas:
+                own.setdefault(w.number, []).append(areas[m.viewparams])
         warnings = {
-            w.number: RainAreaWarning(number=w.number, title=w.title, level=w.level_code)
+            w.number: RainAreaWarning(
+                number=w.number,
+                title=w.title,
+                level=w.level_code,
+                piura_level=None if w.number in pending
+                else max((d.level for a in own.get(w.number, []) for d in a.districts.values()), default=0),
+            )
             for w, _ in items
             if w.number is not None
         }

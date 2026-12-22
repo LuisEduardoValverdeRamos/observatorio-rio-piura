@@ -15,8 +15,7 @@ from pipeline.bulletin.text import (
     is_live,
     is_old_alert,
     poechos_line,
-    rain_warning_text,
-    rain_warnings,
+    piura_rain_sentence,
     short_label,
     shown_status,
     status_label,
@@ -72,9 +71,10 @@ def band_lines(s: StationState | None, now: datetime) -> tuple[str, str]:
         return f"{_status_label(s, now)} · {fmt.value(s.value, s.unit)}", f"Dato de las {fmt.hour(s.time_local)} · {trend}{near}"
     if is_old_alert(s, now):
         return f"{_status_label(s, now)} · {fmt.value(s.value, s.unit)} · SIN DATO RECIENTE", f"Último dato: {_since(s)} · sin dato desde entonces"
+    # D80: la etiqueta del sitio y del boletín (old_label): «ESTABA NORMAL · 07:00» o «DATO DE LAS 07:00».
     if is_expired_alert(s, now):
-        return "SIN DATO RECIENTE", f"El último dato ({_since(s)}) estaba en {s.status}"
-    return "SIN DATO RECIENTE", f"Último dato: {fmt.value(s.value, s.unit)}, {_since(s)}"
+        return status_label(s, now), f"El último dato ({_since(s)}) estaba en {s.status}"
+    return status_label(s, now), f"Último dato: {fmt.value(s.value, s.unit)}, {_since(s)}"
 
 
 def _fitted(draw: ImageDraw.ImageDraw, text: str, size: int, width: float) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -145,11 +145,10 @@ def render_png(latest: Latest, path: Path) -> None:
         fill=MUTED,
     )
     y = 162
-    # Los avisos de lluvia como en el boletín de texto: en lenguaje llano y sin número de aviso.
-    rain = rain_warnings(latest)
+    # El aviso de lluvias como en el veredicto del boletín: su nivel en los distritos de Piura (D80; antes, el del país).
+    rain = piura_rain_sentence(latest, latest.generated_at_utc, tail=False)
     if rain:
-        text = rain_warning_text(rain, latest.generated_at_utc)
-        y = _wrapped(draw, y, f"Lluvia: {text[:1].lower()}{text[1:]}.", 28, True) + 12
+        y = _wrapped(draw, y, rain, 28, True) + 12
 
     now = latest.generated_at_utc
     y = _band(draw, y, "Río Piura en la ciudad (Puente Eguiguren)", st.get("210503"), now)
@@ -175,7 +174,8 @@ def render_png(latest: Latest, path: Path) -> None:
         # Cada teléfono con su nombre en una sola línea («106 SAMU» no se corta).
         entries = [f"{c.number} {short_label(c.label)}".replace(" ", fmt.NBSP) for c in phones]
         y = _wrapped(draw, y, "Emergencias: " + " · ".join(entries) + ".", 30, True)
-        _wrapped(draw, y + 4, "La alerta y la orden de evacuar las dan su municipalidad o el COER Piura.", 28, True)
+        # D80: la imagen se reenvía sola: dice que el observatorio no es oficial, como el texto.
+        _wrapped(draw, y + 4, "Este observatorio no es oficial: la alerta y la orden de evacuar las dan su municipalidad o el COER Piura.", 28, True)
 
     sources = "SENAMHI y PECHP" if latest.pechp else "SENAMHI"
     footer = [f"Fuente: {sources}. Datos provisionales.", "Tendencias: estimación del observatorio, no pronóstico oficial."]

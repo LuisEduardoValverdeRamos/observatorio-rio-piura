@@ -323,4 +323,62 @@ def test_un_solo_criterio_para_contar_estaciones_sin_dato():
     data = pipeline_at(raw, now)
     site = site_headlines([(data, now)])["casos"][0]
     assert text.verdict(Latest.model_validate(data), now) == _joined((site["bajo"], site["river"], site.get("rain")))
-    assert site["river"].endswith("; 2 sin dato reciente."), site["river"]
+    # D80: el último dato, en pasado: «2 de 12 estaciones no tienen dato después de las …».
+    assert " 2 de 12 estaciones no tienen dato después " in site["river"], site["river"]
+
+
+# ---------- D80: el aviso de lluvias por distrito ----------
+
+def _rain_warning(number: int, start: str, end: str) -> dict:
+    """El aviso de lluvias 486 de la copia de pruebas con otro número y otras fechas."""
+    base = next(w for w in json.loads(FIXTURE.read_text(encoding="utf-8"))["weather_warnings"] if w["number"] == 486)
+    return {**base, "id": number, "number": number, "start": start, "end": end}
+
+
+def _rain_day(day: str, numbers: list[int], levels: dict[str, int], pending: list[int] | None = None) -> dict:
+    return {"date": day, "warnings": [{"number": n, "title": "PRECIPITACIONES", "level": 4} for n in numbers],
+            "districts": {u: {"level": lvl, "share": 1.0} for u, lvl in levels.items()}, "places": {}, "pending": pending or []}
+
+
+def test_d80_la_oracion_del_aviso_de_lluvias_igual_en_el_sitio_y_el_boletin():
+    """La oración del aviso de lluvias del titular (piuraRainSentence) y del veredicto del boletín (piura_rain_sentence),
+    con el aviso por distrito: un nivel, varios, los 65, un día pendiente, sin el día de hoy, dos avisos con un mapa
+    que falta y un aviso que ya terminó."""
+    base = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    now = datetime.fromisoformat(base["generated_at_utc"].replace("Z", "+00:00"))
+    today = (now - timedelta(hours=5)).date().isoformat()
+    w486 = _rain_warning(486, "viernes, 27 de noviembre de 2026 a las 00:00 horas", "domingo, 29 de noviembre de 2026 a las 23:59 horas")
+    w490 = _rain_warning(490, "sábado, 28 de noviembre de 2026 a las 00:00 horas", "lunes, 30 de noviembre de 2026 a las 23:59 horas")
+    ended = _rain_warning(480, "lunes, 23 de noviembre de 2026 a las 00:00 horas", "miércoles, 25 de noviembre de 2026 a las 23:59 horas")
+    every = {f"2001{i:02d}": 2 for i in range(65)}
+    variants = {
+        "un nivel": ([w486], [_rain_day(today, [486], {"200105": 2})]),
+        "varios niveles": ([w486], [_rain_day(today, [486], {"200101": 4, "200105": 3, "200401": 2, "200402": 2})]),
+        "los 65": ([w486], [_rain_day(today, [486], every)]),
+        "pendiente": ([w486], [_rain_day(today, [486], {}, [486])]),
+        "sin el día de hoy": ([w486], []),
+        "un mapa que falta": ([w486, w490], [_rain_day(today, [486], {"200101": 3})]),
+        "terminado": ([ended], []),
+    }
+    cases = []
+    for warnings, areas in variants.values():
+        data = deepcopy(base)
+        data["weather_warnings"], data["rain_warning_areas"] = warnings, areas
+        cases.append((data, now))
+    got = site_headlines(cases)["casos"]
+    differences = []
+    for name, (data, _), site in zip(variants, cases, got):
+        mine = text.piura_rain_sentence(Latest.model_validate(data), now)
+        if (site.get("rain") or "") != mine:
+            differences.append(f"{name}:\n  sitio:   {site.get('rain')}\n  boletín: {mine}")
+    assert not differences, "\n".join(differences)
+    by = dict(zip(variants, got))
+    assert by["un nivel"]["rain"] == ("Aviso de lluvias de SENAMHI para hoy: nivel 2 (moderado) en 1 de los 65 distritos de Piura; rige hasta el "
+                                      "29 nov. La lluvia puede inundar calles aunque el río esté normal.")
+    assert "nivel 4 (extremo) en 1, nivel 3 (fuerte) en 1 y nivel 2 (moderado) en 2" in by["varios niveles"]["rain"]
+    assert "en los 65 distritos de Piura" in by["los 65"]["rain"]
+    assert by["pendiente"]["rain"].startswith("Rige un aviso de lluvias de SENAMHI hasta el 29 nov, pero aún falta su mapa por distrito.")
+    assert by["un mapa que falta"]["rain"].endswith("rige hasta el 30 nov. Falta el mapa por distrito de otro aviso de lluvias. "
+                                                   "La lluvia puede inundar calles aunque el río esté normal.")
+    assert not by["terminado"].get("rain")
+
