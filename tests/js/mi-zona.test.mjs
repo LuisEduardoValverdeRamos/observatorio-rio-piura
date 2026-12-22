@@ -375,9 +375,10 @@ test("quebradas sin zonas: en la ciudad y el Bajo Piura, con la nota fija; nunca
   data.sources = [...data.sources, { source: "senamhi_wfs_quebradas", ok: true, last_success_utc: "2026-11-28T21:20:00Z" }];
   data.ravine_warnings = null;
   const piura = llamar(c, "ravineText(P, DATA)", "piura", data);
-  assert.ok(piura.startsWith("El aviso de SENAMHI no marca zonas en Piura. Es un aviso para huaicos:"), piura);
-  assert.equal(llamar(c, "ravineText(P, DATA)", "chulucanas", data), "El aviso de SENAMHI no marca zonas en Chulucanas.");
-  assert.ok(sin(c.with({ P: place("chulucanas"), DATA: data }, "ravineChip(placeRavines(P, DATA))")).includes("FUERA DEL AVISO"));
+  // Revisión de D82: sin aviso vigente, «no hay aviso» y «SIN AVISO POR AHORA», no «no marca zonas» ni «FUERA DEL AVISO».
+  assert.ok(piura.startsWith("No hay aviso de activación de quebradas vigente (consultado a las 16:20). Es un aviso para huaicos:"), piura);
+  assert.equal(llamar(c, "ravineText(P, DATA)", "chulucanas", data), "No hay aviso de activación de quebradas vigente (consultado a las 16:20).");
+  assert.ok(sin(c.with({ P: place("chulucanas"), DATA: data }, "ravineChip(placeRavines(P, DATA))")).includes("SIN AVISO POR AHORA"));
 });
 
 test("quebradas con zonas (D75): la tarjeta y el mensaje dicen cuántos centros poblados señala SENAMHI, con hasta tres nombres", () => {
@@ -409,7 +410,8 @@ test("gráfico del río: 72 horas con el umbral amarillo; sin dato reciente, en 
   assert.ok(html.includes('class="mz-th th-y"') && html.includes(">Amarillo · 647</text>"));
   assert.ok(html.includes("Líneas: umbrales de SENAMHI."));
   // En el celular, más bajo; nunca más angosto que 300.
-  assert.ok(svg("chulucanas", datos(), 200).startsWith('<svg class="mz-chart" viewBox="0 0 300 200"'));
+  // Revisión de D82: el mínimo bajó de 300 a 260, para que la letra no quede bajo 12 px en una pantalla de 360.
+  assert.ok(svg("chulucanas", datos(), 200).startsWith('<svg class="mz-chart" viewBox="0 0 260 200"'));
   const viejo = datos();
   viejo.stations.find((s) => s.code === "47E0415A").quality = "stale";
   assert.ok(svg("chulucanas", viejo).startsWith('<svg class="mz-chart old"'));

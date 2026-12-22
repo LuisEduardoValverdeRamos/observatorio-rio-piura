@@ -108,7 +108,7 @@ function oneError(msg) {
   const http = msg.match(/HTTP (\d{3})/);
   if (http) return `Respondió con error ${http[1]}`;
   if (/NameResolution|getaddrinfo|Failed to resolve/i.test(msg)) return "El equipo no encontró el servidor (sin internet o falla de nombres)";
-  if (/no responde en esta corrida/.test(msg)) return "No se consultó: el servidor ya había fallado en esta consulta";
+  if (/no responde en esta corrida/.test(msg)) return "No se consultó: el servidor ya había fallado en esta actualización";
   if (/timed out|Max retries|Connection/i.test(msg)) return "No respondió";
   if (/^error inesperado/.test(msg)) return "La respuesta no tenía la forma esperada";
   return "Falló la consulta";

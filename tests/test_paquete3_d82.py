@@ -33,7 +33,7 @@ def test_una_subida_chica_no_da_hora_de_llegada_en_el_sitio_ni_en_el_boletin():
     got = site_headlines([(small, now), (big, now)])["casos"]
     for data, site in zip((small, big), got):
         assert text.headline(Latest.model_validate(data), now)[0] == site["bajo"], site["bajo"]
-    assert got[0]["bajo"] == "Hacia el Bajo Piura: el caudal sube en Puente Ñácara."
+    assert got[0]["bajo"] == "Hacia el Bajo Piura: el caudal sube en Puente Ñácara, lejos del amarillo de SENAMHI."
     assert "Esa agua llegaría a la ciudad" in got[1]["bajo"]
 
 

@@ -21,14 +21,17 @@ const CHIRA_ABOVE = new Set(["sullana", "bellavista", "ignacio-escudero", "marca
   "salitral-sullana", "la-huaca", "tamarindo"]);
 // Nota fija de D59 para la ciudad y el Bajo Piura (la misma de quebradas.html): el aviso de quebradas no marcó zonas allí
 // en los avisos revisados. Sin ella, «no marca zonas» se leería como que allí no hay peligro.
-// D82: si el distrito tiene quebradas que se activaron en lluvias anteriores (places.json, ravines: Catacaos, Castilla, La
-// Arena, La Unión, Vice…), lo dice: la nota sola las descartaba y «Qué pasó aquí», en la misma página, las registra.
+// D82: si el distrito tiene quebradas registradas (places.json, ravines: Catacaos, Castilla, La Arena, La Unión, Vice…; en un
+// centro poblado, las de su distrito), lo dice: la nota sola las descartaba y «Qué pasó aquí», en la misma página, las
+// registra. «Registradas» y no «se activaron»: en algunos distritos el registro es una faja marginal o un punto crítico.
 const RAVINE_FLAT = "Es un aviso para huaicos: en sus avisos del 26 de noviembre y del 10, 13 y 15 de diciembre no marcó "
   + "ninguna zona en la ciudad de Piura ni en el Bajo Piura.";
-const RAVINE_KNOWN = "Aun así, en el distrito hay quebradas que se activaron en lluvias anteriores: están en «Qué pasó aquí».";
+const RAVINE_KNOWN = "Aun así, en el distrito hay quebradas registradas en lluvias anteriores: están en «Qué pasó aquí».";
 const RAVINE_RAIN = "Aquí inundan sobre todo la lluvia, las cuencas ciegas (zonas bajas donde se empoza el agua) y los drenes: para "
   + "eso está el aviso de lluvias.";
-const ravineFlatText = (p) => [RAVINE_FLAT, (p.ravines || []).length ? RAVINE_KNOWN : "", RAVINE_RAIN].filter(Boolean).join(" ");
+const knownRavines = (p) => (p.ravines || []).length > 0
+  || (p.kind !== "distrito" && (MZ.places || []).some((q) => q.kind === "distrito" && q.ubigeo === p.ubigeo && (q.ravines || []).length));
+const ravineFlatText = (p) => [RAVINE_FLAT, knownRavines(p) ? RAVINE_KNOWN : "", RAVINE_RAIN].filter(Boolean).join(" ");
 // Etiquetas de la lista y del semáforo que no son un estado de SENAMHI (las del aviso de lluvias y de quebradas están en
 // comun.js desde D81: también las usa el resumen de la portada).
 const NO_STATION = { label: "SIN ESTACIÓN", cls: "s-u", icon: "circle-dashed" };
@@ -287,7 +290,11 @@ function ravineText(p, data) {
   if (st.kind === "failed") return `${ravineStateText(st)}.`;
   if (st.kind === "lapsed") return ravineLapsedText(st, last, p.district);
   const held = st.kind === "zones" && st.failed ? ` No pudimos consultar el aviso${st.since ? ` ${sinceTime(st.since)}` : ""}: es el último que se tiene.` : "";
-  if (!zones.length) return `El aviso de SENAMHI no marca zonas en ${p.district}.${p.rain_zone === "ciudad-bajo-piura" ? ` ${ravineFlatText(p)}` : ""}${held}`;
+  // Revisión de D82: sin aviso vigente no se dice «el aviso no marca zonas», que da a entender que hay uno (la etiqueta
+  // dice «SIN AVISO POR AHORA», como la portada).
+  const flat = p.rain_zone === "ciudad-bajo-piura" ? ` ${ravineFlatText(p)}` : "";
+  if (st.kind === "none") return `No hay aviso de activación de quebradas vigente (consultado ${atTime(st.at)}).${flat}`;
+  if (!zones.length) return `El aviso de SENAMHI no marca zonas en ${p.district}.${flat}${held}`;
   return `SENAMHI marca ${zonesText(zones.length)} en ${p.district} ${ravineWhen(st.rw)}.${placeRavineCcpp(p, data)}${held}`;
 }
 
@@ -316,6 +323,8 @@ function rainChip(today) {
 function ravineChip(q) {
   if (q.st.kind === "failed") return chip(RAVINE_FAILED);
   if (q.st.kind === "lapsed") return chip(RAVINE_LAPSED);
+  // Revisión de D82: «FUERA DEL AVISO» solo si hay un aviso vigente que no marca el lugar; sin aviso, como la portada.
+  if (q.st.kind === "none") return chip(RAIN_NONE);
   return chip(q.max ? ravineStatus(q.max) : RAVINE_NONE);
 }
 
@@ -516,7 +525,7 @@ function riverChartHtml(p, data, by, width) {
   const th = s.thresholds || {};
   const dec = s.unit === "m" ? 2 : 0;
   // Arriba, lugar para «ahora»; a la derecha ya no hace falta el margen de los rótulos de los umbrales.
-  const W = Math.round(Math.max(300, Math.min(760, width || 640))), H = W < 480 ? 200 : 240, L = 44, R = 14, T = 24, B = 28;
+  const W = Math.round(Math.max(260, Math.min(760, width || 640))), H = W < 480 ? 200 : 240, L = 44, R = 14, T = 24, B = 28;
   const x1 = W - R, yBase = H - B;
   const t0 = pts[0][0];
   const top = Math.max(...pts.map(([, v]) => v), th.yellow || 0);
@@ -606,7 +615,7 @@ function riverChartHtml(p, data, by, width) {
   for (let d = limaMs(`${limaDay(tMin)}T00:00`) + DAY_MS; d <= tMax; d += DAY_MS) days.push(d);
   const grid = days.map((d) => `<line class="mz-gl" x1="${f(x(d))}" x2="${f(x(d))}" y1="${T}" y2="${yBase}"/>`
     + (x1 - x(d) >= chartTextW(dateLabel(limaDay(d))) + 6 ? `<text class="mz-ax" x="${f(x(d) + 4)}" y="${H - 8}">${dateLabel(limaDay(d))}</text>` : "")).join("");
-  return `<svg class="mz-chart${live ? "" : " old"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${s.name}: ${s.variable === "level" ? "nivel" : "caudal"} de las últimas 72 horas; el último dato, ${label}`)}">`
+  return `<svg class="mz-chart${live ? "" : " old"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${s.name}: ${s.variable === "level" ? "altura del agua" : "caudal"} de las últimas 72 horas; el último dato, ${label}`)}">`
     + `${noData}${grid}${ticks}<path class="mz-area" d="${area}"/>${thLines}<path class="mz-line" d="${line}"/>${now}`
     + `<circle class="mz-last" cx="${f(lx)}" cy="${f(ly)}" r="4"/>${noDataText}${thLabels}${lastText}</svg>`
     + `<p class="bp-small">${esc(s.name)}, en ${unit}, hora de Perú.${lines.length ? " Líneas: umbrales de SENAMHI." : " La estación no tiene umbrales de SENAMHI."}`

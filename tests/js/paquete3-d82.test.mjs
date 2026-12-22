@@ -40,7 +40,7 @@ test("vocabulario: el amarillo de SENAMHI en el titular, el nivel con su número
   const foot = readFileSync(new URL("_inc/footer.html", SITE), "utf8");
   assert.ok(foot.includes(">Reportar un error en los datos</a>") && !/Avis(e|ar) /.test(foot));
   assert.match(leer("js/principal.js"), /s\.variable === "level" \? "Altura del agua" : "Caudal"/);
-  assert.match(leer("que-hacer.html"), /en la radio se dice «alerta naranja», se habla del nivel de un aviso de SENAMHI/);
+  assert.match(leer("que-hacer.html"), /en la radio se oye «alerta naranja» por lluvias, suele tratarse del nivel de un aviso de SENAMHI/);
   // «Corrida» queda en los comentarios del código, no en lo que se lee.
   // (ni en el patrón que reconoce el mensaje del pipeline, «no responde en esta corrida»).
   assert.doesNotMatch(leer("js/estado.js").replace(/^\s*\/\/.*$/gm, "").replace("/no responde en esta corrida/", ""), /corrida/);
@@ -70,7 +70,9 @@ test("quebradas: donde se activaron antes, la nota no las descarta; Bajo Piura d
   c.global.CFG = { frame: null, places: PLACES, zones: {}, facts: {}, write: "", ravines_doc: "" };
   c.run("MZ = CFG");
   const flat = (id) => c.with({ p: PLACES.find((x) => x.id === id) }, "ravineFlatText(p)");
-  assert.match(flat("catacaos"), /Aun así, en el distrito hay quebradas que se activaron en lluvias anteriores: están en «Qué pasó aquí»\./);
+  assert.match(flat("catacaos"), /Aun así, en el distrito hay quebradas registradas en lluvias anteriores: están en «Qué pasó aquí»\./);
+  // Un centro poblado, las de su distrito (revisión).
+  assert.match(flat("pedregal-grande"), /Aun así/);
   assert.match(flat("catacaos"), /cuencas ciegas \(zonas bajas donde se empoza el agua\)/);
   const sinRegistro = PLACES.find((p) => p.rain_zone === "ciudad-bajo-piura" && !(p.ravines || []).length);
   if (sinRegistro) assert.doesNotMatch(flat(sinRegistro.id), /Aun así/);

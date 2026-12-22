@@ -391,6 +391,12 @@ def where(s: StationState) -> str:
     return f"{s.name} ({inner})"
 
 
+def big_enough(s: StationState) -> bool:
+    """D82: una subida da hora de llegada solo desde la mitad del umbral amarillo (bigEnough en comun.js). Sin umbral,
+    cualquiera."""
+    return s.thresholds.yellow is None or (s.value is not None and s.value >= ARRIVAL_FROM * s.thresholds.yellow)
+
+
 def arrival(s: StationState, now: datetime) -> tuple[datetime, datetime, bool] | None:
     """Llegada estimada a la ciudad (arrival en comun.js): solo si la estación está sobre un umbral o subiendo.
     Con dato al día, la hora que calcula el pipeline; con la estación cortada, desde la hora de su último dato
@@ -401,8 +407,7 @@ def arrival(s: StationState, now: datetime) -> tuple[datetime, datetime, bool] |
     links = [l for l in s.downstream if is_city(l.to_code, l.to_name) and l.hours_min is not None and l.hours_max is not None]
     trend = s.trend.label if live else last_trend(s)
     # D82: una subida chica no da hora de llegada: en normal, desde la mitad del umbral amarillo (bigEnough en comun.js).
-    big = s.thresholds.yellow is None or s.value >= ARRIVAL_FROM * s.thresholds.yellow
-    moving = (not s.thresholds.is_empty() and LEVEL_RANK.get(s.status, 0) > 0) or (trend in derive.TREND_RISES and big)
+    moving = (not s.thresholds.is_empty() and LEVEL_RANK.get(s.status, 0) > 0) or (trend in derive.TREND_RISES and big_enough(s))
     if not moving or not links or (not live and old_expired(s, now)):
         return None
     start = min(l.eta_from_local if live and l.eta_from_local else s.time_local + timedelta(hours=l.hours_min) for l in links)
@@ -468,7 +473,9 @@ def bajo_summary(by: dict[str, StationState], now: datetime) -> str:
     if coming:
         return f"{what}. {coming}"
     if high or rising or rising_old:
-        return f"{what}."
+        # Revisión de D82: una subida chica no da hora de llegada; se dice por qué (bajoSummary en comun.js).
+        small = not high and all(not big_enough(s) for s in rising + rising_old)
+        return f"{what}{', lejos del amarillo de SENAMHI' if small else ''}."
     on_the_way = [s for s in ok if passed_peak(s, now) is not None]
     if on_the_way:
         return " ".join(
@@ -549,7 +556,7 @@ def headline(latest: Latest, now: datetime | None = None) -> tuple[str, str]:
         # umbral, que no están al día (staleStations en comun.js).
         n = sum(1 for s in stations if not is_live(s, now))
         river = stale_rivers_text(stations, now) or (
-            f"Ríos Piura y Chira: las estaciones con dato al día están normales, por debajo del amarillo de SENAMHI; "
+            f"Ríos Piura y Chira: las estaciones con umbral y dato al día están normales, por debajo del amarillo de SENAMHI; "
             f"{'1 no tiene' if n == 1 else f'{n} no tienen'} dato reciente.")
     if rise and _rank(city, now) == 0:
         river = " ".join(x for x in (f"Río Piura en la ciudad: sube en {city.name}, {rise}.", river) if x)

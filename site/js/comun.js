@@ -450,7 +450,7 @@ function flatNote(s) {
   const since = day(start) === day(Date.now()) ? `desde las ${hour(start)}` : `desde el ${day(start)} a las ${hour(start)}`;
   const [lo, hi] = s.flat_range.map((v) => num(v, dec));
   const why = belowPoechos(s) ? "Puede ser una falla del sensor o una descarga constante de Poechos."
-    : `Puede ser una falla del sensor o ${s.unit === "m" ? "un nivel" : "un caudal"} que de verdad se mantiene: compárelo con las estaciones vecinas.`;
+    : `Puede ser una falla del sensor o ${s.unit === "m" ? "una altura del agua" : "un caudal"} que de verdad se mantiene: compárelo con las estaciones vecinas.`;
   let text = `El dato de SENAMHI casi no cambia ${since} (${s.flat_hours}${NBSP}h, ${lo === hi ? `siempre ${lo}` : `entre ${lo} y ${hi}`}${u}). ${why}`;
   const ref = s.pechp_ref;
   if (ref && typeof ref.value === "number" && ref.time_local) text += ` El PECHP midió ${num(ref.value, dec)}${u} a las ${hour(ref.time_local)} del ${day(ref.time_local)}.`;
@@ -650,7 +650,9 @@ function bajoSummary(by, data) {
     const last = Math.max(...moving.map((a) => a.to));
     return `${what}. Esa agua llegaría a la ciudad ${windowText(first, last)} (estimación del observatorio${moving.some((a) => a.old) ? " con el último dato" : ""}${arrivalBasis(movingUp)}).`;
   }
-  if (high.length || rising.length || risingOld.length) return `${what}.`;
+  // Revisión de D82: una subida chica (bajo la mitad del amarillo, bigEnough) no da hora de llegada: se dice por qué.
+  const small = !high.length && [...rising, ...risingOld].every((s) => !bigEnough(s));
+  if (high.length || rising.length || risingOld.length) return `${what}${small ? ", lejos del amarillo de SENAMHI" : ""}.`;
   const onTheWay = ok.filter((s) => passedPeak(s) !== null);
   // Con dos estaciones son dos oraciones: la segunda empieza con mayúscula.
   if (onTheWay.length) return onTheWay.map((s, i) => `${i ? "Por" : "por"} ${s.name} pasó una crecida hace ${passedPeak(s)} h (máximo de ${val(s.peak_72h.value, s.unit)}). Esa agua puede estar en camino a la ciudad (estimación del observatorio).`).join(" ");
@@ -967,7 +969,7 @@ function headline(data) {
     if (upstreamQuiet(by, data)) [bajo, river] = ["", "Los ríos Piura y Chira están normales, por debajo del amarillo de SENAMHI."];
   } else {
     const n = staleStations(data).length;
-    river = staleRiversText(all, data) || `Ríos Piura y Chira: las estaciones con dato al día están normales, por debajo del amarillo de SENAMHI; ${n === 1 ? "1 no tiene" : `${n} no tienen`} dato reciente.`;
+    river = staleRiversText(all, data) || `Ríos Piura y Chira: las estaciones con umbral y dato al día están normales, por debajo del amarillo de SENAMHI; ${n === 1 ? "1 no tiene" : `${n} no tienen`} dato reciente.`;
   }
   if (rise && rank(city) === 0) river = [`Río Piura en la ciudad: sube en ${city.name}, ${rise}.`, river].filter(Boolean).join(" ");
   // D76 (auditoría A4): la oración del aviso de lluvias del boletín (verdict en pipeline/bulletin/text.py); desde D80, con
@@ -1877,10 +1879,10 @@ const GLOSS = {
   "m3/s": ["m³/s", `Metros cúbicos por segundo, la unidad del caudal: cuánta agua pasa por el río en un segundo. Un metro cúbico son ${num(1000)} litros. Con ${num(1000)}${NBSP}m³/s, el río llenaría una piscina olímpica cada dos segundos y medio.`],
   // D82: «altura del agua» y no «nivel», que el sitio usa para los niveles 2, 3 y 4 de los avisos.
   m: ["la altura del agua en metros", "Altura del agua en la regla o el sensor de la estación, en metros. Cada estación tiene su propio cero: una altura no se compara con la de otra estación."],
-  umbral: ["un umbral", "Valor de caudal o nivel que SENAMHI fija para cada estación. Al pasarlo, el río pasa de un estado a otro: normal, amarillo, naranja o rojo. Cada estación tiene los suyos; el observatorio no fija umbrales propios."],
+  umbral: ["un umbral", "Valor de caudal o de altura del agua que SENAMHI fija para cada estación. Al pasarlo, el río pasa de un estado a otro: normal, amarillo, naranja o rojo. Cada estación tiene los suyos; el observatorio no fija umbrales propios."],
   tendencia: ["la tendencia", `Cómo cambió el caudal en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que aumentó al menos un 5${NBSP}%, o 5${NBSP}m³/s si el río trae poca agua; «bajando», lo mismo hacia abajo; si no, «estable». Si en las últimas 3 horas va al revés, «subió y ahora baja» o «bajó y ahora sube». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
   // Las estaciones que miden nivel usan 5 cm en vez de 5 m³/s (TREND_ABS en pipeline/transform/derive.py).
-  "tendencia-m": ["la tendencia", `Cómo cambió el nivel en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que subió al menos un 5${NBSP}%, o 5${NBSP}cm si el nivel es bajo; «bajando», lo mismo hacia abajo; si no, «estable». Si en las últimas 3 horas va al revés, «subió y ahora baja» o «bajó y ahora sube». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
+  "tendencia-m": ["la tendencia", `Cómo cambió la altura del agua en las últimas 6 horas (en las últimas 3, si falta el dato de hace 6). «Subiendo» quiere decir que subió al menos un 5${NBSP}%, o 5${NBSP}cm si la altura es baja; «bajando», lo mismo hacia abajo; si no, «estable». Si en las últimas 3 horas va al revés, «subió y ahora baja» o «bajó y ahora sube». La calcula el observatorio: describe lo que ya pasó, no es un pronóstico.`],
   // D82: para el semáforo de Mi zona.
   aviso: ["el nivel de un aviso", "SENAMHI da a cada aviso un nivel: 2 (moderado), 3 (fuerte) o 4 (extremo). El del aviso es el más alto en todo el país; en cada distrito puede ser menor o no haber aviso. El sitio usa el de los distritos de Piura, del mapa del aviso."],
   quebrada: ["la activación de quebradas", "Una quebrada es un cauce que pasa seco casi todo el año y lleva agua cuando llueve fuerte, a veces como huaico: lodo y piedras. SENAMHI marca las zonas donde prevé que pueden activarse, con nivel 2, 3 o 4."],
@@ -1930,38 +1932,69 @@ async function setupShare() {
   if (pre) pre.textContent = text.trim();
   bindShare(document);
   setupImageShare();
+  // «Ver la imagen» (D82): la de esta actualización, no una copia anterior del navegador; se baja solo al abrirla.
+  document.querySelectorAll(".share-img img").forEach((img) => { img.src = `${BULLETIN_PNG}?v=${Date.now()}`; });
 }
 
 // D82: la imagen del boletín (data/boletin.png) como botón principal, con el menú de compartir del teléfono (Web Share con
-// un archivo: en WhatsApp llega como imagen). Solo si el navegador puede compartir un PNG; entonces el texto por WhatsApp
-// pasa a segundo botón y «Descargar imagen» se oculta. Si compartir falla (no por cancelar), se descarga.
+// un archivo: en WhatsApp llega como imagen). Solo en una pantalla táctil que puede compartir un PNG; entonces el texto por
+// WhatsApp pasa a segundo botón («Texto por WhatsApp») y «Descargar imagen» se oculta. La imagen se baja antes del toque
+// (al acercarse el dedo o al llegar al bloque): el menú de compartir tiene que abrirse enseguida después del toque. Con
+// el dato viejo, va con la misma nota que el texto (staleShareNote). Si compartir falla (no por cancelar), se descarga.
 const BULLETIN_PNG = "data/boletin.png";
 function canShareImage() {
   try {
-    return !!(navigator.canShare && navigator.canShare({ files: [new File([""], "b.png", { type: "image/png" })] }));
+    return !!(matchMedia("(pointer: coarse)").matches && navigator.canShare
+      && navigator.canShare({ files: [new File([""], "b.png", { type: "image/png" })] }));
   } catch (_) { return false; }
 }
 function setupImageShare() {
   const btn = document.querySelector('[data-share="img"]');
   if (!btn || !canShareImage()) return;
   btn.hidden = false;
-  document.querySelectorAll('.hl-share [data-share="wa"]').forEach((a) => { a.classList.remove("wa"); a.classList.add("wa-text"); });
+  document.querySelectorAll('.hl-share [data-share="wa"]').forEach((a) => {
+    a.classList.remove("wa");
+    a.classList.add("wa-text");
+    const label = a.querySelector("span");
+    if (label) label.textContent = "Texto por WhatsApp";
+  });
   document.querySelectorAll('.hl-share [data-share="png"]').forEach((a) => { a.hidden = true; });
   const msg = btn.parentElement.parentElement.querySelector('[data-share="msg"]');
+  let file = null, asked = null;
+  const load = () => {
+    if (!asked) {
+      asked = fetch(BULLETIN_PNG, { cache: "no-cache" })
+        .then((res) => (res.ok ? res.blob() : null))
+        .then((blob) => { file = blob ? new File([blob], "observatorio-rio-piura.png", { type: "image/png" }) : null; })
+        .catch(() => { asked = null; });
+    }
+    return asked;
+  };
+  btn.addEventListener("pointerdown", load);
+  btn.addEventListener("focus", load);
+  if (window.IntersectionObserver) {
+    const seen = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { load(); seen.disconnect(); } });
+    seen.observe(btn);
+  }
   btn.onclick = async () => {
+    if (!file) await load();
+    if (!file) {
+      if (msg) msg.textContent = "No se pudo bajar la imagen. Revise su conexión y vuelva a intentar, o use «Texto por WhatsApp».";
+      return;
+    }
+    const note = staleShareNote(state.data);
     try {
-      const blob = await (await fetch(BULLETIN_PNG, { cache: "no-cache" })).blob();
-      await navigator.share({ files: [new File([blob], "observatorio-rio-piura.png", { type: "image/png" })] });
+      await navigator.share(note ? { files: [file], text: note } : { files: [file] });
       if (msg) msg.textContent = "";
     } catch (err) {
       if (err && err.name === "AbortError") return;
       const a = document.createElement("a");
-      a.href = BULLETIN_PNG;
+      a.href = URL.createObjectURL(file);
       a.download = "observatorio-rio-piura.png";
       document.body.appendChild(a);
       a.click();
       a.remove();
-      if (msg) msg.textContent = "No se pudo abrir el menú de compartir: la imagen se descargó. Adjúntela en WhatsApp.";
+      if (msg) msg.textContent = "No se pudo abrir el menú de compartir: la imagen se guardó en el teléfono. Adjúntela en WhatsApp.";
     }
   };
 }
@@ -1970,12 +2003,20 @@ function setupImageShare() {
 // recuadro de datos desactualizados), empieza con «Dato de hace X horas» y la hora del boletín: quien lo recibe por
 // WhatsApp no ve la página. Las horas se cuentan al momento de compartir. Texto plano; sin boletín, "".
 function bulletinShareText(text, data) {
-  const gen = data && data.generated_at_utc;
-  if (!text || !gen || !isStale(gen, data)) return text || "";
-  const h = Math.floor((Date.now() - Date.parse(gen)) / HOUR_MS);
-  return `Dato de hace ${h} ${h === 1 ? "hora" : "horas"} (boletín del ${dayHour(gen)}, hora de Perú).
+  const note = staleShareNote(data);
+  if (!text || !note) return text || "";
+  return `${note}
 
 ${text}`;
+}
+
+// «Dato de hace 8 horas (boletín del 22 dic, 22:20, hora de Perú).», pasados los 180 minutos del dato; si no, "". La
+// usan el texto y, desde D82, la imagen del boletín.
+function staleShareNote(data) {
+  const gen = data && data.generated_at_utc;
+  if (!gen || !isStale(gen, data)) return "";
+  const h = Math.floor((Date.now() - Date.parse(gen)) / HOUR_MS);
+  return `Dato de hace ${h} ${h === 1 ? "hora" : "horas"} (boletín del ${dayHour(gen)}, hora de Perú).`;
 }
 
 // Los botones de compartir de root con un texto: el boletín (state.bulletin, con bulletinShareText) o, en Mi zona, el

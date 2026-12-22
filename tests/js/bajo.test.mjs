@@ -98,7 +98,7 @@ test("veredicto: con una crecida en camino, la frase de bajoSummary con su llega
   // Subiendo sin color también es «no tranquilo».
   // D82: desde la mitad del umbral amarillo; con una subida chica, sin hora de llegada.
   assert.match(veredicto(datos({ nacara: { value: 400, trend: "subiendo", delta6: 60 } })), /^Hacia el Bajo Piura: el caudal sube en Puente Ñácara\. Esa agua llegaría/);
-  assert.equal(veredicto(datos({ nacara: { trend: "subiendo", delta6: 60 } })).split(". Además")[0], "Hacia el Bajo Piura: el caudal sube en Puente Ñácara.");
+  assert.equal(veredicto(datos({ nacara: { trend: "subiendo", delta6: 60 } })).split(". Además")[0], "Hacia el Bajo Piura: el caudal sube en Puente Ñácara, lejos del amarillo de SENAMHI.");
 });
 
 test("veredicto: con dato viejo aguas arriba o en la ciudad, no dice que no viene una crecida", () => {

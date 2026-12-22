@@ -607,7 +607,7 @@ function weatherCard(w, data) {
   const rain = isRain(w.title) && phase !== "vencido" && !by;
   const p = rain ? warningPiuraLevel(w, data) : null;
   // D82: el nivel del país de un aviso de lluvias, con su número («nivel 3 (fuerte)»), como el de Piura.
-  const inCountry = isRain(w.title) && w.level_code ? `en el país, ${rainLevelText(w.level_code)}` : `${isRain(w.title) ? "en el país, " : ""}nivel ${warningLevel(w.level)}`;
+  const inCountry = `${isRain(w.title) ? "en el país, " : ""}${w.level_code ? rainLevelText(w.level_code) : `nivel ${warningLevel(w.level)}`}`;
   const level = p === null ? inCountry : p >= 2 ? `en Piura, ${rainLevelText(p)}` : "sin distritos de Piura";
   const country = by ? `Lo reemplaza el aviso N.° ${esc(by.number)}.`
     : !rain ? ""

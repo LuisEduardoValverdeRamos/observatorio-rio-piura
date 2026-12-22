@@ -49,7 +49,7 @@ test("los errores de Python y de red se dicen en palabras", () => {
   assert.equal(e("https://idesep.senamhi.gob.pe/geoserver/g_dbphisis/ows: HTTPSConnectionPool(host='idesep.senamhi.gob.pe', port=443): Max retries exceeded with url: /x (Caused by ConnectTimeoutError(<HTTPSConnection(host='idesep.senamhi.gob.pe', port=443) at 0x7d>, 'Connection to idesep.senamhi.gob.pe timed out. (connect timeout=10.0)'))"), `No respondió en 10${N}s`);
   assert.equal(e("https://servicios.senamhi.gob.pe/api/meteorology/observations: HTTP 404"), "Respondió con error 404");
   assert.equal(e("https://servicios.senamhi.gob.pe/api/hydrology/stations: HTTPSConnectionPool(host='servicios.senamhi.gob.pe', port=443): Read timed out. (read timeout=10.0)"), `Empezó a responder, pero no terminó en 10${N}s`);
-  assert.equal(e("catacaos: servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta; chulucanas: servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta"), "No se consultó: el servidor ya había fallado en esta consulta");
+  assert.equal(e("catacaos: servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta; chulucanas: servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta"), "No se consultó: el servidor ya había fallado en esta actualización");
   assert.match(e("x: Failed to resolve 'servicios.senamhi.gob.pe' ([Errno 11001] getaddrinfo failed)"), /no encontró el servidor/);
   const all = data.stations.map((s) => s.code).join(", ");
   assert.equal(e(all), `No respondió ninguna de las ${data.stations.length} estaciones`);

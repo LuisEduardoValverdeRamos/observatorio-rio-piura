@@ -1189,6 +1189,8 @@ function arrivalNote(s, data) {
   if (arr.moving) text = live ? `El agua que pasa ahora por ${name} llegaría a la ciudad ${arr.text}.` : `Con el último dato, el agua que pasó por ${name} ${atTime(s.time_local)} llegaría a la ciudad ${arr.text}.`;
   else if (arr.passed && live) text = "La hora estimada de llegada a la ciudad ya pasó.";
   else if (live && passedPeak(s) !== null) text = `Pasó una crecida hace ${passedPeak(s)} h (máximo de ${val(s.peak_72h.value, s.unit)}): esa agua puede estar en camino a la ciudad.`;
+  // Revisión de D82: sube, pero lejos del amarillo: se dice por qué no hay hora de llegada.
+  else if (live && TREND_RISES.includes(s.trend.label) && !bigEnough(s)) text = `El caudal sube, pero lejos del amarillo de SENAMHI: no se da hora de llegada. Si sigue subiendo, el agua llega a la ciudad ${hours} después.`;
   else text = `Si el caudal sube aquí, el agua llega a la ciudad ${hours} después.`;
   return `<div class="note">${icon("history", "s")}<p><span class="estimate">Estimación</span>${text} Tiempo calculado por el observatorio con las crecidas de 2026; no es un pronóstico oficial.</p></div>`;
 }

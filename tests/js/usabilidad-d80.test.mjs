@@ -69,8 +69,9 @@ test("Avisos: la tarjeta lleva el nivel en Piura y, aparte, el del país", () =>
   assert.match(sin, /N\.° 529 · en el país, nivel 3 \(fuerte\) ·/);
   assert.match(sin, /Aún falta su mapa por distrito/);
   // Un aviso que no es de lluvias, como antes.
-  const calor = { ...A529, title: "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA", level: "Extrema" };
-  assert.match(c.with({ data: DATOS, w: calor }, "weatherCard(w, data)"), /N\.° 529 · nivel extremo ·/);
+  // D82: también con su número.
+  const calor = { ...A529, title: "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA", level: "Extrema", level_code: 4 };
+  assert.match(c.with({ data: DATOS, w: calor }, "weatherCard(w, data)"), /N\.° 529 · nivel 4 \(extremo\) ·/);
 });
 
 test("estaciones sin dato: hasta tres con la hora de su último dato; más, cuántas y cuáles plegadas", () => {
