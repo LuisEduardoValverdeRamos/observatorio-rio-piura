@@ -7,10 +7,9 @@
 • Aguas arriba, Tambogrande: sin dato reciente (último: 269 m³/s, 22 dic, 14:00)
 • Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 229 m³/s
 
-🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO*
-• 774 m³/s. Subió 364 m³/s en las últimas 6 horas. El naranja empieza en 1 000 m³/s
+🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO, casi en naranja*
+• 950 m³/s, a las 07:00. Subió 512 m³/s en las últimas 6 horas. El naranja empieza en 1 000 m³/s
 • SENAMHI tiene un aviso amarillo para esta estación (N.° 1950)
-• Poechos descargaba 500 m³/s al Chira a las 07:00 del 22 dic (PECHP)
 
 🌧️ *Lluvia*
 • Aviso de lluvias de hoy en el Bajo Piura: nivel 2 (moderado) en Catacaos (menos de la mitad) y Sechura (una parte pequeña)
@@ -21,6 +20,6 @@
 
 ☎️ Este observatorio no es oficial: la alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
-Datos de SENAMHI y PECHP, provisionales. Tendencias: estimación del observatorio.
+Datos de SENAMHI, provisionales. Tendencias: estimación del observatorio.
 
 Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/
