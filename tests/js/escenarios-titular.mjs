@@ -57,7 +57,7 @@ export const ESCENARIOS = [
   // Con todo normal, una sola oración, la misma del boletín (13-dic).
   ["1. Todo normal", () => normal(base()), {
     bajo: "",
-    river: "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI." }],
+    river: "Los ríos Piura y Chira están normales, por debajo del amarillo de SENAMHI." }],
   // Ñácara ya va con su color en la oración del Bajo Piura: no se repite.
   ["2. Aguas arriba en amarillo (Ñácara), ciudad normal", () => { const d = normal(base()); poner(st(d, "47E0415A"), { value: 700, status: "amarillo", trend: "subiendo" }); return d; }, {
     bajo: "Hacia el Bajo Piura: Puente Ñácara en amarillo. Esa agua llegaría a la ciudad entre el 29 nov a las 01:00 y el 30 nov a las 03:00 (estimación del observatorio: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas).",
@@ -98,7 +98,7 @@ export const ESCENARIOS = [
     time: "Actualizado a las 16:36, hora de Perú, pero el último dato de SENAMHI es de las 09:00." }],
   // Un afluente en color va aparte, y solo si el cauce principal no pasa ningún umbral (revisión de D52).
   ["9. Solo un afluente en amarillo (San Pedro, Charanal)", () => { const d = normal(base()); poner(st(d, "47E08444"), { value: 70, status: "amarillo" }); return d; }, {
-    river: "Ríos Piura y Chira: ninguna estación del cauce principal sobre un umbral de SENAMHI. Afluente del Piura: amarillo en San Pedro (río Charanal, Chulucanas)." }],
+    river: "Ríos Piura y Chira: ninguna estación del cauce principal llega al amarillo de SENAMHI. Afluente del Piura: amarillo en San Pedro (río Charanal, Chulucanas)." }],
   // La ciudad va siempre que pase un umbral, aunque Ñácara esté peor (revisión de D52).
   ["10. Ñácara en naranja y la ciudad en amarillo", () => {
     const d = normal(base()); poner(st(d, "47E0415A"), { value: 1000, status: "naranja", trend: "subiendo" }); poner(st(d, "210503"), { value: 950, status: "amarillo" }); return d;
@@ -106,7 +106,7 @@ export const ESCENARIOS = [
     bajo: "Hacia el Bajo Piura: Puente Ñácara en naranja. Esa agua llegaría a la ciudad entre el 29 nov a las 01:00 y el 30 nov a las 03:00 (estimación del observatorio: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas).",
     river: "Río Piura en la ciudad: amarillo en Puente Eguiguren." }],
   ["11. Solo Alamor (afluente del Chira) en amarillo", () => { const d = normal(base()); poner(st(d, "47E0D438"), { value: 250, status: "amarillo" }); return d; }, {
-    river: "Ríos Piura y Chira: ninguna estación del cauce principal sobre un umbral de SENAMHI. Afluente del Chira: amarillo en Alamor (río Alamor, Lancones)." }],
+    river: "Ríos Piura y Chira: ninguna estación del cauce principal llega al amarillo de SENAMHI. Afluente del Chira: amarillo en Alamor (río Alamor, Lancones)." }],
   ["12. Tambogrande en rojo sin dato reciente y la ciudad en amarillo", () => {
     const d = normal(base()); poner(st(d, "47E0522C"), { value: 1500, status: "rojo", hace: 6 }); poner(st(d, "210503"), { value: 950, status: "amarillo" }); return d;
   }, {

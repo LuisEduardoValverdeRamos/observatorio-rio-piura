@@ -31,6 +31,8 @@ LEVEL_RANK = {"normal": 0, "amarillo": 1, "naranja": 2, "rojo": 3}
 # llegada de una estación cortada se dan, como máximo, hasta 24 horas después de su último dato. Es el mismo
 # plazo que OLD_DATA_HOURS en site/js/comun.js.
 OLD_DATA_HOURS = 24
+# D82: hora de llegada solo desde la mitad del umbral amarillo, si la estación está en normal (ARRIVAL_FROM en comun.js).
+ARRIVAL_FROM = 0.5
 CITY = "210503"
 AMOTAPE = "47E0B1DE"
 # Ñácara y Tambogrande: lo que viene hacia la ciudad y el Bajo Piura (UPSTREAM en comun.js).
@@ -389,6 +391,12 @@ def where(s: StationState) -> str:
     return f"{s.name} ({inner})"
 
 
+def big_enough(s: StationState) -> bool:
+    """D82: una subida da hora de llegada solo desde la mitad del umbral amarillo (bigEnough en comun.js). Sin umbral,
+    cualquiera."""
+    return s.thresholds.yellow is None or (s.value is not None and s.value >= ARRIVAL_FROM * s.thresholds.yellow)
+
+
 def arrival(s: StationState, now: datetime) -> tuple[datetime, datetime, bool] | None:
     """Llegada estimada a la ciudad (arrival en comun.js): solo si la estación está sobre un umbral o subiendo.
     Con dato al día, la hora que calcula el pipeline; con la estación cortada, desde la hora de su último dato
@@ -398,7 +406,8 @@ def arrival(s: StationState, now: datetime) -> tuple[datetime, datetime, bool] |
     live = is_live(s, now)
     links = [l for l in s.downstream if is_city(l.to_code, l.to_name) and l.hours_min is not None and l.hours_max is not None]
     trend = s.trend.label if live else last_trend(s)
-    moving = (not s.thresholds.is_empty() and LEVEL_RANK.get(s.status, 0) > 0) or trend in derive.TREND_RISES
+    # D82: una subida chica no da hora de llegada: en normal, desde la mitad del umbral amarillo (bigEnough en comun.js).
+    moving = (not s.thresholds.is_empty() and LEVEL_RANK.get(s.status, 0) > 0) or (trend in derive.TREND_RISES and big_enough(s))
     if not moving or not links or (not live and old_expired(s, now)):
         return None
     start = min(l.eta_from_local if live and l.eta_from_local else s.time_local + timedelta(hours=l.hours_min) for l in links)
@@ -464,7 +473,9 @@ def bajo_summary(by: dict[str, StationState], now: datetime) -> str:
     if coming:
         return f"{what}. {coming}"
     if high or rising or rising_old:
-        return f"{what}."
+        # Revisión de D82: una subida chica no da hora de llegada; se dice por qué (bajoSummary en comun.js).
+        small = not high and all(not big_enough(s) for s in rising + rising_old)
+        return f"{what}{', lejos del amarillo de SENAMHI' if small else ''}."
     on_the_way = [s for s in ok if passed_peak(s, now) is not None]
     if on_the_way:
         return " ".join(
@@ -533,18 +544,19 @@ def headline(latest: Latest, now: datetime | None = None) -> tuple[str, str]:
     elif not any(is_live(s, now) for s in stations):
         river = stale_rivers_text(stations, now) or "Ríos Piura y Chira: sin dato reciente de SENAMHI."
     elif trib:
-        river = (f"Ríos Piura y Chira: ninguna estación del cauce principal sobre un umbral de SENAMHI. Afluente del "
+        # D82: «el amarillo de SENAMHI» y no «umbral» (headline en comun.js).
+        river = (f"Ríos Piura y Chira: ninguna estación del cauce principal llega al amarillo de SENAMHI. Afluente del "
                  f"{'Piura' if trib.river_id == 'piura' else 'Chira'}: {trib.status} en {where(trib)}{since(trib)}.")
     elif all(is_live(s, now) for s in stations if not s.thresholds.is_empty()):
-        river = "Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI."
+        river = "Ríos Piura y Chira: ninguna estación llega al amarillo de SENAMHI."
         if upstream_quiet(by, now):
-            bajo, river = "", "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI."
+            bajo, river = "", "Los ríos Piura y Chira están normales, por debajo del amarillo de SENAMHI."
     else:
         # Un solo criterio para contar estaciones sin dato (D76, auditoría C): las de los ríos Piura y Chira, con o sin
         # umbral, que no están al día (staleStations en comun.js).
         n = sum(1 for s in stations if not is_live(s, now))
         river = stale_rivers_text(stations, now) or (
-            f"Ríos Piura y Chira: las estaciones con dato al día están bajo los umbrales de SENAMHI; "
+            f"Ríos Piura y Chira: las estaciones con umbral y dato al día están normales, por debajo del amarillo de SENAMHI; "
             f"{'1 no tiene' if n == 1 else f'{n} no tienen'} dato reciente.")
     if rise and _rank(city, now) == 0:
         river = " ".join(x for x in (f"Río Piura en la ciudad: sube en {city.name}, {rise}.", river) if x)
@@ -802,7 +814,9 @@ def next_rain_lines(latest: Latest, now: datetime) -> list[str]:
                 if is_rain_warning(w.title) and warning_phase(w, now) == "proximo" and w.number not in replaced]
     for w in sorted(upcoming, key=lambda w: _senamhi_date(w.start) or date.max):
         level = warning_piura_level(w, latest, now)
-        what = (f"aún sin mapa por distrito (en el país, nivel {fmt.warning_level(w.level)})" if level is None
+        # D82: el nivel del país también con su número, «nivel 3 (fuerte)», como el de Piura.
+        country = rain_level_text(w.level_code) if w.level_code else f"nivel {fmt.warning_level(w.level)}"
+        what = (f"aún sin mapa por distrito; en el país, {country}" if level is None
                 else f"{rain_level_text(level)} en Piura" if level >= 2 else "no marca distritos de Piura")
         lines.append(f"Próximo aviso de lluvias de SENAMHI, {_warning_span(w, now)}: {what}")
     return lines
@@ -831,7 +845,8 @@ def _last_hour_line(latest: Latest, now: datetime) -> str:
     if top is None or top.last_hour_mm < 1:
         return ""
     mm = f"{fmt.num(top.last_hour_mm, 1)}{fmt.NBSP}mm"
-    return f"Última hora ({fmt.hour(top.time_local)}): lluvia {rain_intensity(top.last_hour_mm)} en la sierra; la mayor, {mm} en {top.name}"
+    # D82: solo los mm («fuerte» chocaba con el nivel 3 de los avisos); la escala está en el glosario del sitio.
+    return f"Última hora ({fmt.hour(top.time_local)}): llovió en la sierra; la mayor, {mm} en {top.name}"
 
 
 def _rain_day_line(latest: Latest, now: datetime) -> str:

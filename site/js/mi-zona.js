@@ -21,12 +21,20 @@ const CHIRA_ABOVE = new Set(["sullana", "bellavista", "ignacio-escudero", "marca
   "salitral-sullana", "la-huaca", "tamarindo"]);
 // Nota fija de D59 para la ciudad y el Bajo Piura (la misma de quebradas.html): el aviso de quebradas no marcó zonas allí
 // en los avisos revisados. Sin ella, «no marca zonas» se leería como que allí no hay peligro.
+// D82: si el distrito tiene quebradas registradas (places.json, ravines: Catacaos, Castilla, La Arena, La Unión, Vice…; en un
+// centro poblado, las de su distrito), lo dice: la nota sola las descartaba y «Qué pasó aquí», en la misma página, las
+// registra. «Registradas» y no «se activaron»: en algunos distritos el registro es una faja marginal o un punto crítico.
 const RAVINE_FLAT = "Es un aviso para huaicos: en sus avisos del 26 de noviembre y del 10, 13 y 15 de diciembre no marcó "
-  + "ninguna zona en la ciudad de Piura ni en el Bajo Piura. Aquí inundan la lluvia, las cuencas ciegas y los drenes: para "
+  + "ninguna zona en la ciudad de Piura ni en el Bajo Piura.";
+const RAVINE_KNOWN = "Aun así, en el distrito hay quebradas registradas en lluvias anteriores: están en «Qué pasó aquí».";
+const RAVINE_RAIN = "Aquí inundan sobre todo la lluvia, las cuencas ciegas (zonas bajas donde se empoza el agua) y los drenes: para "
   + "eso está el aviso de lluvias.";
+const knownRavines = (p) => (p.ravines || []).length > 0
+  || (p.kind !== "distrito" && (MZ.places || []).some((q) => q.kind === "distrito" && q.ubigeo === p.ubigeo && (q.ravines || []).length));
+const ravineFlatText = (p) => [RAVINE_FLAT, knownRavines(p) ? RAVINE_KNOWN : "", RAVINE_RAIN].filter(Boolean).join(" ");
 // Etiquetas de la lista y del semáforo que no son un estado de SENAMHI (las del aviso de lluvias y de quebradas están en
 // comun.js desde D81: también las usa el resumen de la portada).
-const NO_STATION = { label: "SIN ESTACIÓN", cls: "s-x", icon: "circle-dashed" };
+const NO_STATION = { label: "SIN ESTACIÓN", cls: "s-u", icon: "circle-dashed" };
 const WEEKDAY = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 // geo: los distritos; days: data/rain_days.json (null mientras no llega, false si falló).
 const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false, ravines: null, ravinesAsked: false };
@@ -174,13 +182,14 @@ function placeRainClause(p, data) {
       if (d.level !== first.level || d.date !== nextDay(last.date)) break;
       last = d;
     }
-    const what = `un aviso de lluvias de nivel ${RAIN_LEVEL[first.level]}${rainShareText(first)}`;
+    // D82: «de nivel 3 (fuerte)», como el resto del sitio (antes, «de nivel fuerte»).
+    const what = `un aviso de lluvias de ${rainLevelText(first.level)}${rainShareText(first)}`;
     if (first.date === todayLima()) sure = last === first ? `hoy rige ${what}` : `rige ${what} hasta el ${dateLabel(last.date)}`;
     else sure = `SENAMHI tiene ${what} ${last === first ? `para el ${dateLabel(first.date)}` : `del ${dateLabel(first.date)} al ${dateLabel(last.date)}`}`;
     const higher = r.days.slice(r.days.indexOf(last) + 1).filter((d) => d.level > first.level);
     if (higher.length) {
       const top = higher.reduce((a, d) => (d.level > a.level ? d : a));
-      sure += `; el ${dateLabel(top.date)}, de nivel ${RAIN_LEVEL[top.level]}${rainShareText(top)}`;
+      sure += `; el ${dateLabel(top.date)}, de ${rainLevelText(top.level)}${rainShareText(top)}`;
     }
   }
   const t = r.today;
@@ -281,7 +290,11 @@ function ravineText(p, data) {
   if (st.kind === "failed") return `${ravineStateText(st)}.`;
   if (st.kind === "lapsed") return ravineLapsedText(st, last, p.district);
   const held = st.kind === "zones" && st.failed ? ` No pudimos consultar el aviso${st.since ? ` ${sinceTime(st.since)}` : ""}: es el último que se tiene.` : "";
-  if (!zones.length) return `El aviso de SENAMHI no marca zonas en ${p.district}.${p.rain_zone === "ciudad-bajo-piura" ? ` ${RAVINE_FLAT}` : ""}${held}`;
+  // Revisión de D82: sin aviso vigente no se dice «el aviso no marca zonas», que da a entender que hay uno (la etiqueta
+  // dice «SIN AVISO POR AHORA», como la portada).
+  const flat = p.rain_zone === "ciudad-bajo-piura" ? ` ${ravineFlatText(p)}` : "";
+  if (st.kind === "none") return `No hay aviso de activación de quebradas vigente (consultado ${atTime(st.at)}).${flat}`;
+  if (!zones.length) return `El aviso de SENAMHI no marca zonas en ${p.district}.${flat}${held}`;
   return `SENAMHI marca ${zonesText(zones.length)} en ${p.district} ${ravineWhen(st.rw)}.${placeRavineCcpp(p, data)}${held}`;
 }
 
@@ -310,6 +323,8 @@ function rainChip(today) {
 function ravineChip(q) {
   if (q.st.kind === "failed") return chip(RAVINE_FAILED);
   if (q.st.kind === "lapsed") return chip(RAVINE_LAPSED);
+  // Revisión de D82: «FUERA DEL AVISO» solo si hay un aviso vigente que no marca el lugar; sin aviso, como la portada.
+  if (q.st.kind === "none") return chip(RAIN_NONE);
   return chip(q.max ? ravineStatus(q.max) : RAVINE_NONE);
 }
 
@@ -455,16 +470,18 @@ function laterMissing(p, data) {
 
 function semaphoreHtml(p, data, by) {
   const ref = by[p.river_station];
-  const row = (title, chipHtml, text, link) => `<div class="mz-srow"><div>${chipHtml}</div><div><p class="mz-stitle">${title}</p>`
+  // D82: con el botón «i» del glosario (el caudal, el nivel de un aviso, la activación de quebradas), como en la portada. El
+  // título va en un <div>: un <details> dentro de un <p> lo cierra y el botón caía en otra línea.
+  const row = (title, chipHtml, text, link, gloss) => `<div class="mz-srow"><div>${chipHtml}</div><div><div class="mz-stitle">${title}${gloss ? info(gloss) : ""}</div>`
     + `<p class="mz-stext">${text}${link ? ` ${link}` : ""}</p></div></div>`;
   // D80: cada fila lleva a lo mismo en la página que lo detalla: la estación en Gráficos por río, el distrito en Lluvia y
   // en Quebradas. Antes, a las páginas generales (Avisos decía el nivel del país, no el del distrito).
   const district = p.ubigeo ? `#distrito=${esc(p.ubigeo)}` : "";
   const of = esc(p.district || p.name);
   return row(ref ? `El río ${esc(ref.river)} · ${esc(ref.name)}` : "El río", riverChip(p, data, by), riverRowHtml(p, data, by),
-    ref ? `<a href="rios.html?estacion=${esc(ref.code)}#e-${esc(ref.code)}">Ver la estación</a>` : "")
-    + row("Aviso de lluvias", rainChip(placeRainToday(p, data)), esc(rainRowText(p, data)), `<a href="lluvia.html${district}">Ver ${of} en Lluvia</a>`)
-    + row("Quebradas", ravineChip(placeRavines(p, data)), esc(ravineText(p, data)), `<a href="quebradas.html${district}">Ver ${of} en Quebradas</a>`);
+    ref ? `<a href="rios.html?estacion=${esc(ref.code)}#e-${esc(ref.code)}">Ver la estación</a>` : "", ref ? (ref.unit === "m" ? "m" : "m3/s") : "")
+    + row("Aviso de lluvias", rainChip(placeRainToday(p, data)), esc(rainRowText(p, data)), `<a href="lluvia.html${district}">Ver ${of} en Lluvia</a>`, "aviso")
+    + row("Quebradas", ravineChip(placeRavines(p, data)), esc(ravineText(p, data)), `<a href="quebradas.html${district}">Ver ${of} en Quebradas</a>`, "quebrada");
 }
 
 // D81: lo que recomiendan SENAMHI e INDECI para el lugar (actionsFor, comun.js): con su estación de río o una de aguas
@@ -484,41 +501,123 @@ const limaMs = (t) => Date.parse(`${t}-05:00`);
 const limaDay = (ms) => new Date(ms - 5 * 3600e3).toISOString().slice(0, 10);
 const limaHour = (ms) => new Date(ms - 5 * 3600e3).toISOString().slice(11, 16);
 
+// Ancho aproximado de un rótulo del gráfico del río, en px: en la letra del sitio (Inter), cada carácter mide entre 0,47 y
+// 0,55 veces el tamaño de la letra; se toma un poco más, para que los rótulos no se pisen. Es una cuenta, no una medida
+// del navegador: da lo mismo en las pruebas.
+const chartTextW = (text, size = 12) => text.length * size * 0.56;
+
 // El río en las últimas 72 horas, en SVG del ancho del recuadro (width, en px: la letra queda en 12 px también en el
 // celular), con los umbrales de SENAMHI que caben (siempre el amarillo, si la estación lo tiene). Sin dato reciente, la
-// línea va en gris. HTML.
+// línea va en gris. D82 (punto 19 del diagnóstico de usabilidad): se lee como Gráficos por río (lineChart, en app.js).
+// El eje termina en «ahora», no en el último dato: sin dato reciente, del último dato hasta ahora va la franja gris
+// rayada «sin dato desde …» (antes, la línea llegaba al borde y el corte no se veía). Los umbrales se rotulan dentro, en
+// el borde del gráfico, arriba o abajo de su línea («Amarillo · 900»; antes, en un margen a la derecha), y el último dato
+// junto a su punto, cada uno donde no pisa otro rótulo, la curva ni una línea (antes iba sobre la curva). HTML.
 function riverChartHtml(p, data, by, width) {
   const s = by[p.river_station];
   if (!s) return `<p class="muted">${p.river_station ? "Esta actualización no trae el dato de su estación." : "Este lugar no tiene una estación de río de referencia."}</p>`;
-  const pts = (s.series_72h || []).filter(([, v]) => typeof v === "number").map(([t, v]) => [limaMs(t), v]);
+  const all = (s.series_72h || []).filter(([, v]) => typeof v === "number").map(([t, v]) => [limaMs(t), v]);
+  // Las 72 horas hasta ahora, como window72 en Gráficos por río; con el reloj del teléfono atrasado respecto del dato,
+  // hasta el último dato, para no dejarlo fuera.
+  const tMax = Math.max(Date.now(), all.length ? all[all.length - 1][0] : 0), tMin = tMax - 72 * HOUR_MS;
+  const pts = all.filter(([t]) => t >= tMin);
   if (pts.length < 2) return `<p class="muted">Sin datos de las últimas 72 horas en ${esc(s.name)}.</p>`;
   const th = s.thresholds || {};
   const dec = s.unit === "m" ? 2 : 0;
-  const W = Math.round(Math.max(300, Math.min(760, width || 640))), H = W < 480 ? 200 : 240, L = 44, R = W < 480 ? 84 : 96, T = 14, B = 28;
-  const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+  // Arriba, lugar para «ahora»; a la derecha ya no hace falta el margen de los rótulos de los umbrales.
+  const W = Math.round(Math.max(260, Math.min(760, width || 640))), H = W < 480 ? 200 : 240, L = 44, R = 14, T = 24, B = 28;
+  const x1 = W - R, yBase = H - B;
+  const t0 = pts[0][0];
   const top = Math.max(...pts.map(([, v]) => v), th.yellow || 0);
   const vmax = (top || 1) * 1.12;
-  const x = (t) => L + (t - t0) / (t1 - t0) * (W - L - R);
-  const y = (v) => T + (1 - v / vmax) * (H - T - B);
+  const x = (t) => L + (t - tMin) / (tMax - tMin) * (x1 - L);
+  const y = (v) => T + (1 - v / vmax) * (yBase - T);
   const f = (v) => v.toFixed(1);
   const line = pts.map(([t, v], i) => `${i ? "L" : "M"}${f(x(t))} ${f(y(v))}`).join("");
-  const area = `${line}L${f(x(t1))} ${f(y(0))}L${f(x(t0))} ${f(y(0))}Z`;
-  const unit = UNIT[s.unit] || s.unit;
-  const lines = [["yellow", "amarillo", "th-y"], ["orange", "naranja", "th-o"], ["red", "rojo", "th-r"]].filter(([k]) => th[k] && th[k] <= vmax);
-  const ths = lines.map(([k, name, cls]) => `<line class="mz-th ${cls}" x1="${L}" x2="${W - R}" y1="${f(y(th[k]))}" y2="${f(y(th[k]))}"/>`
-    + `<text class="mz-thl ${cls}" x="${W - R + 6}" y="${f(y(th[k]) + 4)}">${name} ${num(th[k], dec)}</text>`).join("");
-  const ticks = [0, top / 2, top].map((v) => `<text class="mz-ax" x="${L - 6}" y="${f(y(v) + 4)}" text-anchor="end">${num(v, dec)}</text>`).join("");
-  const days = [];
-  for (let d = limaMs(`${limaDay(t0)}T00:00`) + 86400e3; d <= t1; d += 86400e3) days.push(d);
-  const grid = days.map((d) => `<line class="mz-gl" x1="${f(x(d))}" x2="${f(x(d))}" y1="${T}" y2="${H - B}"/>`
-    + `<text class="mz-ax" x="${f(x(d) + 4)}" y="${H - 8}">${dateLabel(limaDay(d))}</text>`).join("");
   const [lt, lv] = pts[pts.length - 1];
+  const area = `${line}L${f(x(lt))} ${f(y(0))}L${f(x(t0))} ${f(y(0))}Z`;
+  const unit = UNIT[s.unit] || s.unit;
   const live = isLive(s, data);
+  const lines = [["yellow", "th-y"], ["orange", "th-o"], ["red", "th-r"]].filter(([k]) => th[k] && th[k] <= vmax);
+  const thY = lines.map(([k]) => y(th[k]));
+
+  // Rótulos ya puestos (cajas [izquierda, arriba, derecha, abajo]), la curva y las líneas de los umbrales. Cada rótulo
+  // prueba sus lugares en orden y se queda con el primero que cabe, no pisa otro rótulo y pasa a 4 px o más de la curva y
+  // de las líneas (menos la de su umbral, own); si ninguno, con el libre más lejos de ellas (como lineChart, que mira solo
+  // la curva: aquí el último dato quedaba sobre la línea del amarillo).
+  const boxes = [];
+  const curve = pts.map(([t, v]) => [x(t), y(v)]);
+  const overlaps = (b) => boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+  const gapTo = (b, cy) => Math.max(0, b[1] - cy, cy - b[3]);
+  const room = (b, own) => {
+    const d = [...curve.filter(([cx]) => cx >= b[0] - 4 && cx <= b[2] + 4).map(([, cy]) => gapTo(b, cy)),
+      ...thY.filter((ty) => ty !== own).map((ty) => gapTo(b, ty))];
+    return d.length ? Math.min(...d) : 999;
+  };
+  const pick = (spots, yMin, own) => {
+    const fit = spots.filter(({ b }) => b[0] >= 0 && b[2] <= W && b[1] >= yMin && b[3] <= yBase - 1);
+    const free = fit.filter(({ b }) => !overlaps(b));
+    const best = free.find(({ b }) => room(b, own) >= 4) || free.sort((a, c) => room(c.b, own) - room(a.b, own))[0] || fit[0] || spots[0];
+    boxes.push(best.b);
+    return best;
+  };
+
+  // «Ahora», arriba del gráfico, en su borde derecho.
+  const nowX = x(tMax);
+  const nowW = chartTextW("ahora");
+  boxes.push([nowX - 4 - nowW, 0, nowX, 18]);
+  const now = `<g class="now"><line x1="${f(nowX)}" x2="${f(nowX)}" y1="${T - 6}" y2="${yBase}"/><text x="${f(nowX - 4)}" y="${T - 9}" text-anchor="end">ahora</text></g>`;
+
+  // Sin dato reciente: del último dato hasta ahora, la franja rayada de Gráficos por río. Su rótulo, «sin dato desde …»,
+  // va arriba, en la línea de «ahora» y a su izquierda: en Gráficos por río va dentro de la franja, pero en el celular
+  // la franja de unas horas mide pocos px y el rótulo, en dos líneas, se montaba sobre los de los umbrales.
+  let noData = "", noDataText = "";
+  const gap = !live && nowX - x(lt) > 2;
+  if (gap) {
+    const xa = x(lt), w = nowX - xa, tx = nowX - 4 - nowW - 12;
+    const text = `sin dato desde ${dayHour(lt)}`;
+    boxes.push([tx - chartTextW(text), 0, tx, 18]);
+    noData = `<defs><pattern id="mz-nodata" class="nodata-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6"/></pattern></defs>`
+      + `<rect class="nodata" x="${f(xa)}" y="${T}" width="${f(w)}" height="${f(yBase - T)}"/>`
+      + `<rect x="${f(xa)}" y="${T}" width="${f(w)}" height="${f(yBase - T)}" fill="url(#mz-nodata)"/>`;
+    noDataText = `<text class="nodata-label" x="${f(tx)}" y="${T - 9}" text-anchor="end">${esc(text)}</text>`;
+  }
+
+  // El último dato, junto a su punto: a la izquierda (arriba o abajo) o, si no cabe o pisa la curva o una línea, a la
+  // derecha. Con la franja, sin la hora: ya la dice «sin dato desde …».
   const label = `${num(lv, dec)} ${unit} · ${limaDay(lt) === todayLima() ? limaHour(lt) : `${dateLabel(limaDay(lt))} ${limaHour(lt)}`}`;
-  return `<svg class="mz-chart${live ? "" : " old"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${s.name}: ${s.variable === "level" ? "nivel" : "caudal"} de las últimas 72 horas; el último dato, ${label}`)}">`
-    + `${grid}${ticks}<path class="mz-area" d="${area}"/>${ths}<path class="mz-line" d="${line}"/>`
-    + `<circle class="mz-last" cx="${f(x(lt))}" cy="${f(y(lv))}" r="4"/>`
-    + `<text class="mz-lastl" x="${f(x(lt) - 6)}" y="${f(y(lv) - 10)}" text-anchor="end">${esc(label)}</text></svg>`
+  const shown = gap ? `${num(lv, dec)} ${unit}` : label;
+  const lw = chartTextW(shown, 13), lx = x(lt), ly = y(lv);
+  const last = pick([[-1, -10], [-1, 21], [1, -10], [1, 21]].map(([side, dy]) => {
+    const xa = side < 0 ? lx - 6 - lw : lx + 6;
+    return { side, dy, b: [xa, ly + dy - 12, xa + lw, ly + dy + 3] };
+  }), 0);
+  const lastText = `<text class="mz-lastl" x="${f(last.side < 0 ? lx - 6 : lx + 6)}" y="${f(ly + last.dy)}"${last.side < 0 ? ' text-anchor="end"' : ""}>${esc(shown)}</text>`;
+
+  // Umbrales: la línea de borde a borde y el rótulo como en Gráficos por río, a la izquierda, a la derecha o al centro,
+  // arriba o abajo de la línea. El más alto elige primero. Si la curva pasa igual por el rótulo, lleva fondo.
+  const thLines = lines.map(([, cls], i) => `<line class="mz-th ${cls}" x1="${L}" x2="${x1}" y1="${f(thY[i])}" y2="${f(thY[i])}"/>`).join("");
+  const thLabels = lines.map(([k, cls], i) => [k, cls, thY[i]]).reverse().map(([k, cls, ty]) => {
+    const text = `${capitalize(TH_NAME[k])} · ${num(th[k], dec)}`;
+    const tw = chartTextW(text);
+    const xs = { left: L + 5, right: x1 - 5 - tw, center: (L + x1 - tw) / 2 };
+    const best = pick([["left", -5], ["right", -5], ["left", 14], ["right", 14], ["center", -5], ["center", 14]]
+      .map(([at, dy]) => ({ at, dy, b: [xs[at] - 2, ty + dy - 11, xs[at] + tw + 2, ty + dy + 3] })), T - 2, ty);
+    const bg = room(best.b, ty) < 4 ? `<rect class="th-bg" x="${f(best.b[0])}" y="${f(best.b[1])}" width="${f(best.b[2] - best.b[0])}" height="15"/>` : "";
+    // Anclado por el lado que da al borde (o al centro): si la letra real mide algo distinto, no se sale.
+    const [ax, anchor] = { left: [L + 5, ""], right: [x1 - 5, ' text-anchor="end"'], center: [(L + x1) / 2, ' text-anchor="middle"'] }[best.at];
+    return `${bg}<text class="mz-thl ${cls}" x="${f(ax)}" y="${f(ty + best.dy)}"${anchor}>${text}</text>`;
+  }).join("");
+
+  const ticks = [0, top / 2, top].map((v) => `<text class="mz-ax" x="${L - 6}" y="${f(y(v) + 4)}" text-anchor="end">${num(v, dec)}</text>`).join("");
+  // Medianoche de cada día del eje; el nombre del día, solo si cabe antes del borde.
+  const days = [];
+  for (let d = limaMs(`${limaDay(tMin)}T00:00`) + DAY_MS; d <= tMax; d += DAY_MS) days.push(d);
+  const grid = days.map((d) => `<line class="mz-gl" x1="${f(x(d))}" x2="${f(x(d))}" y1="${T}" y2="${yBase}"/>`
+    + (x1 - x(d) >= chartTextW(dateLabel(limaDay(d))) + 6 ? `<text class="mz-ax" x="${f(x(d) + 4)}" y="${H - 8}">${dateLabel(limaDay(d))}</text>` : "")).join("");
+  return `<svg class="mz-chart${live ? "" : " old"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${s.name}: ${s.variable === "level" ? "altura del agua" : "caudal"} de las últimas 72 horas; el último dato, ${label}`)}">`
+    + `${noData}${grid}${ticks}<path class="mz-area" d="${area}"/>${thLines}<path class="mz-line" d="${line}"/>${now}`
+    + `<circle class="mz-last" cx="${f(lx)}" cy="${f(ly)}" r="4"/>${noDataText}${thLabels}${lastText}</svg>`
     + `<p class="bp-small">${esc(s.name)}, en ${unit}, hora de Perú.${lines.length ? " Líneas: umbrales de SENAMHI." : " La estación no tiene umbrales de SENAMHI."}`
     + `${live ? "" : " Sin dato reciente: la línea va en gris."} ${esc(placeRelation(p, s))}</p>`;
 }
@@ -582,8 +681,8 @@ function lastHourText(p, data) {
     const r = (data.rain_now || []).find((x) => x.code === s.code);
     if (!r || r.last_hour_mm === null || !r.time_local) return `Sin dato de la última hora en ${s.name}.`;
     if (isStale(r.time_local, data)) return `Sin dato reciente de la lluvia de cada hora en ${s.name}: el último es del ${dayHour(r.time_local)}.`;
-    const what = rainIntensity(r.last_hour_mm);
-    return `Última hora: ${num(r.last_hour_mm, 1)}${NBSP}mm${what ? ` (${what})` : ""} en ${s.name} (dato ${ofTime(r.time_local)}).`;
+    // D82: solo los mm, sin «fuerte» o «moderada», que chocaban con los niveles de los avisos.
+    return `Última hora: ${num(r.last_hour_mm, 1)}${NBSP}mm en ${s.name} (dato ${ofTime(r.time_local)}).`;
   }).join(" ");
 }
 
@@ -828,7 +927,7 @@ function rainShareGroups(p, days) {
       named = true;
     } else {
       const lvl = d.district.level;
-      text = `${named ? "" : `no incluye ${p.name}; sí `}${part(d.district)}${district ? "" : ` de ${p.district}`} (nivel ${lvl}, ${RAIN_LEVEL[lvl]})`;
+      text = `${named ? "" : `no incluye ${p.name}; sí `}${part(d.district)}${district ? "" : ` de ${p.district}`}, de ${rainLevelText(lvl)}`;
       named = district = true;
     }
     return { when: listJoin(ds.map(when)), text };
@@ -1261,6 +1360,7 @@ addEventListener("resize", () => {
 });
 
 document.querySelectorAll("[data-updated]").forEach((el) => { el.textContent = "Cargando datos…"; });
+setupInfo($("contenido"));
 mzDraw(false);
 mzLoadGeo();
 // En la computadora, la columna más corta (qué pasó aquí o el mapa con el mensaje) acompaña el desplazamiento.

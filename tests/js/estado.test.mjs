@@ -17,7 +17,7 @@ test("un corte de 18 horas aparece como hueco con sus horas de Perú", () => {
   const runs = corridas(["2026-12-09T02:20:00Z", "2026-12-09T03:20:00Z", "2026-12-09T21:57:00Z", "2026-12-09T22:57:00Z"]);
   const gaps = c.with({ runs }, "runGaps(runs, Date.now())");
   assert.equal(gaps.length, 1);
-  assert.equal(c.with({ g: gaps[0] }, "gapText(g, Date.now())"), `Sin actualizar del 8 dic 22:20 al 9 dic 16:57 (18${N}h): no hubo corridas.`);
+  assert.equal(c.with({ g: gaps[0] }, "gapText(g, Date.now())"), `Sin actualizar del 8 dic 22:20 al 9 dic 16:57 (18${N}h): no hubo consultas.`);
 });
 
 test("las corridas en que SENAMHI no respondió no cuentan como actualización", () => {
@@ -29,7 +29,7 @@ test("las corridas en que SENAMHI no respondió no cuentan como actualización",
   ];
   const [gap] = c.with({ runs }, "runGaps(runs, Date.now())");
   assert.equal(gap.failedRuns, 3);
-  assert.match(c.with({ g: gap }, "gapText(g, Date.now())"), /\(4\u00a0h\): SENAMHI no respondió en 3 corridas del medio\.$/);
+  assert.match(c.with({ g: gap }, "gapText(g, Date.now())"), /\(4\u00a0h\): SENAMHI no respondió en 3 consultas del medio\.$/);
 });
 
 test("un corte que sigue se cuenta hasta ahora y los de hace más de 7 días no salen", () => {
@@ -49,7 +49,7 @@ test("los errores de Python y de red se dicen en palabras", () => {
   assert.equal(e("https://idesep.senamhi.gob.pe/geoserver/g_dbphisis/ows: HTTPSConnectionPool(host='idesep.senamhi.gob.pe', port=443): Max retries exceeded with url: /x (Caused by ConnectTimeoutError(<HTTPSConnection(host='idesep.senamhi.gob.pe', port=443) at 0x7d>, 'Connection to idesep.senamhi.gob.pe timed out. (connect timeout=10.0)'))"), `No respondió en 10${N}s`);
   assert.equal(e("https://servicios.senamhi.gob.pe/api/meteorology/observations: HTTP 404"), "Respondió con error 404");
   assert.equal(e("https://servicios.senamhi.gob.pe/api/hydrology/stations: HTTPSConnectionPool(host='servicios.senamhi.gob.pe', port=443): Read timed out. (read timeout=10.0)"), `Empezó a responder, pero no terminó en 10${N}s`);
-  assert.equal(e("catacaos: servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta; chulucanas: servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta"), "No se consultó: el servidor ya había fallado en esta corrida");
+  assert.equal(e("catacaos: servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta; chulucanas: servicios.senamhi.gob.pe no responde en esta corrida; no se reintenta"), "No se consultó: el servidor ya había fallado en esta actualización");
   assert.match(e("x: Failed to resolve 'servicios.senamhi.gob.pe' ([Errno 11001] getaddrinfo failed)"), /no encontró el servidor/);
   const all = data.stations.map((s) => s.code).join(", ");
   assert.equal(e(all), `No respondió ninguna de las ${data.stations.length} estaciones`);

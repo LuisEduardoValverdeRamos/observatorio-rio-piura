@@ -41,7 +41,8 @@ test("bajoSummary: la llegada lleva la base de la estimación entre paréntesis"
   assert.equal(bajo(nacara(), tambo({ value: 800, status: "amarillo", trend: "subiendo" })),
     "Tambogrande en amarillo. Esa agua llegaría a la ciudad entre el 13 dic a las 17:20 y el 14 dic a las 04:20 "
     + `(estimación del observatorio: ${BASE_LLEGADA["47E0522C"]}).`);
-  assert.equal(bajo(nacara({ trend: "subiendo" }), tambo({ trend: "subiendo" })),
+  // D82: con una subida, desde la mitad del umbral amarillo (350 de 700).
+  assert.equal(bajo(nacara({ trend: "subiendo", value: 400 }), tambo({ trend: "subiendo", value: 400 })),
     "el caudal sube en Puente Ñácara y Tambogrande. Esa agua llegaría a la ciudad entre el 13 dic a las 17:20 y el 14 dic a las 22:20 "
     + `(estimación del observatorio. Desde Puente Ñácara: ${BASE_LLEGADA["47E0415A"]}. Desde Tambogrande: ${BASE_LLEGADA["47E0522C"]}).`);
   assert.match(bajo(nacara(), tambo({ value: 800, status: "amarillo", basis: null })), /\(estimación del observatorio\)\.$/);
@@ -80,11 +81,11 @@ test("titular: con todo normal, una sola oración y sin espacio de más en el HT
   // de pruebas no trae el aviso por distrito: no se dice un nivel.
   const lluvia = "Rige un aviso de lluvias de SENAMHI hasta el 29 nov, pero aún falta su mapa por distrito. La lluvia puede inundar calles aunque el río esté normal.";
   assert.deepEqual({ ...c.with({ data }, "headline(data)") },
-    { bajo: "", river: "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.", rain: lluvia, time: "Actualizado a las 16:36, hora de Perú." }, nombre);
+    { bajo: "", river: "Los ríos Piura y Chira están normales, por debajo del amarillo de SENAMHI.", rain: lluvia, time: "Actualizado a las 16:36, hora de Perú." }, nombre);
   c.with({ data }, "renderHeadline(data)");
   // D81: en la portada, la oración del aviso de lluvias va en su fila, debajo del titular.
   assert.equal(c.run("state.headline"),
-    `<span class="hl-main">Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.</span> <span class="hl-time">Actualizado a las 16:36, hora de Perú.</span>`);
+    `<span class="hl-main">Los ríos Piura y Chira están normales, por debajo del amarillo de SENAMHI.</span> <span class="hl-time">Actualizado a las 16:36, hora de Perú.</span>`);
   assert.ok(c.with({ data }, "frontRowsHtml(data)").includes(lluvia));
   // Sin aviso de lluvias vigente, una sola oración.
   data.weather_warnings = [];

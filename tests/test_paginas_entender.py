@@ -234,8 +234,9 @@ def test_glossary_terms_have_ids_and_the_map_buttons_link_to_them(site):
     assert toc == ids and len(ids) == len(set(ids))
     for term in ("en-vivo", "sin-dato", "estimacion", "aviso-de-rios", "mapa-senamhi"):
         assert term in ids
-    js = (Path(build_site.ROOT) / "site" / "js" / "principal.js").read_text(encoding="utf-8")
-    gloss = re.search(r"const GLOSS_ID = \{(.*?)\};", js).group(1)
+    # D82: los botones «i» están en comun.js (también fuera de la portada).
+    js = (Path(build_site.ROOT) / "site" / "js" / "comun.js").read_text(encoding="utf-8")
+    gloss = re.search(r"const GLOSS_ID = \{(.*?)\};", js, re.S).group(1)
     for anchor in re.findall(r':\s*"([\w-]+)"', gloss):
         assert anchor in ids, anchor
     assert 'href="glosario.html#${GLOSS_ID[key]}"' in js

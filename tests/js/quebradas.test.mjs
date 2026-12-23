@@ -76,7 +76,7 @@ test("distritos del más grave al menos grave y, a igual nivel, con más zonas d
 
 test("cada nivel con su nombre escrito, su color y su figura", () => {
   const c = comun();
-  assert.equal([2, 3, 4, 1].map((l) => c.with({ l }, "ravineStatus(l)").cls).join(), "s-a,s-o,s-r,s-x");
+  assert.equal([2, 3, 4, 1].map((l) => c.with({ l }, "ravineStatus(l)").cls).join(), "s-a,s-o,s-r,s-u");
   assert.equal(c.run("ravineStatus(4).label"), "NIVEL 4");
   assert.match(c.run("ravineShape(2, 0, 0, 'qd l2')"), /^<circle class="qd l2"/);
   assert.match(c.run("ravineShape(3, 0, 0, 'qd l3')"), /^<path class="qd l3" d="M0\.0 -4\.4l/);

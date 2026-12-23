@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { cargar } from "./cargar.mjs";
 import { DATO, RELOJES } from "./relojes.mjs";
 
-const BOLETIN = "*🌊 Observatorio Río Piura* · dom 20 dic · dato de las 12:00\n*Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI.*\n";
+const BOLETIN = "*🌊 Observatorio Río Piura* · dom 20 dic · dato de las 12:00\n*Los ríos Piura y Chira están normales, por debajo del amarillo de SENAMHI.*\n";
 const DATA = { generated_at_utc: DATO, stale_after_minutes: 180, stations: [] };
 const ESPERADO = {
   "13:10 del mismo día": BOLETIN,

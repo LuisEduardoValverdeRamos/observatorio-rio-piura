@@ -42,7 +42,7 @@ test("Avisos y portada: la línea de lluvia dice el nivel en Piura, no el del pa
   const sin = { ...DATOS, rain_warning_areas: [dia("2026-12-22", [{ number: 529, level: 3 }, { number: 530, level: 4 }], { 200101: 4 })] };
   assert.equal(c.with({ data: sin, w: A529 }, "warningPiuraLevel(w, data)"), null);
   // Sin negrita: el nivel 3 es del país, no de Piura.
-  assert.equal(c.with({ data: sin }, "avisosLines(data)[1]"), "Lluvia: aviso de nivel fuerte en el país (aún sin mapa por distrito), vigente hasta el 23 dic.");
+  assert.equal(c.with({ data: sin }, "avisosLines(data)[1]"), "Lluvia: aviso de nivel 3 (fuerte) en el país (aún sin mapa por distrito), vigente hasta el 23 dic.");
   // Pendiente: no se sabe. 0 («no marca distritos de Piura») solo si se conocen todos los días que le quedan (22 y 23 dic):
   // con el 23 sin mapa, no se sabe.
   const sinNada = (n) => dia(n, [{ number: 529, level: 3 }], {});
@@ -66,11 +66,12 @@ test("Avisos: la tarjeta lleva el nivel en Piura y, aparte, el del país", () =>
   assert.doesNotMatch(card, /· nivel fuerte ·/);
   // Sin mapa por distrito: el del país, dicho como del país, y que falta el mapa.
   const sin = c.with({ data: { ...DATOS, rain_warning_areas: [] } }, "weatherCard(data.weather_warnings[0], data)");
-  assert.match(sin, /N\.° 529 · en el país, nivel fuerte ·/);
+  assert.match(sin, /N\.° 529 · en el país, nivel 3 \(fuerte\) ·/);
   assert.match(sin, /Aún falta su mapa por distrito/);
   // Un aviso que no es de lluvias, como antes.
-  const calor = { ...A529, title: "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA", level: "Extrema" };
-  assert.match(c.with({ data: DATOS, w: calor }, "weatherCard(w, data)"), /N\.° 529 · nivel extremo ·/);
+  // D82: también con su número.
+  const calor = { ...A529, title: "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA", level: "Extrema", level_code: 4 };
+  assert.match(c.with({ data: DATOS, w: calor }, "weatherCard(w, data)"), /N\.° 529 · nivel 4 \(extremo\) ·/);
 });
 
 test("estaciones sin dato: hasta tres con la hora de su último dato; más, cuántas y cuáles plegadas", () => {
@@ -158,7 +159,7 @@ test("revisión: la tarjeta de un aviso que no marca Piura o que reemplazó una 
   assert.doesNotMatch(card, /cambia de un distrito a otro/);
   const upd = { ...A529, id: 531, number: 531, title: "PRECIPITACIONES EN LA COSTA NORTE Y SIERRA (ACTUALIZACIÓN DEL AVISO 529)" };
   const old = c.with({ data: { ...DATOS, weather_warnings: [A529, upd] } }, "weatherCard(data.weather_warnings[0], data)");
-  assert.match(old, /N\.° 529 · en el país, nivel fuerte ·/);
+  assert.match(old, /N\.° 529 · en el país, nivel 3 \(fuerte\) ·/);
   assert.match(old, /Lo reemplaza el aviso N\.° 531\./);
 });
 

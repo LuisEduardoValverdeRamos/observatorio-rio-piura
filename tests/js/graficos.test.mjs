@@ -219,10 +219,10 @@ test("el veredicto de Gráficos por río tiene como mucho dos oraciones", () => 
   const v = (h, quiet = true) => JSON.parse(c.with({ H: h, Q: quiet }, "JSON.stringify(riversVerdictText(H, Q))"));
   const bajo = "Hacia el Bajo Piura: el caudal sube en Tambogrande. Esa agua llegaría a la ciudad entre las 13:00 y las 00:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro).";
   // Sin umbral pasado: lo dicen las pestañas; quedan las dos del Bajo Piura.
-  assert.deepEqual(v({ bajo, river: "Ríos Piura y Chira: ninguna estación sobre un umbral de SENAMHI." }), bajo.split(/(?<=\.) (?=Esa)/));
+  assert.deepEqual(v({ bajo, river: "Ríos Piura y Chira: ninguna estación llega al amarillo de SENAMHI." }), bajo.split(/(?<=\.) (?=Esa)/));
   // Con un umbral: la primera del Bajo Piura y la del río.
   assert.deepEqual(v({ bajo, river: "Río Chira: rojo en Amotape." }, false), ["Hacia el Bajo Piura: el caudal sube en Tambogrande.", "Río Chira: rojo en Amotape."]);
   // Con el dato viejo de D80 («normales en su último dato»), las dos del Bajo Piura, con la hora de llegada.
   assert.deepEqual(v({ bajo, river: "Ríos Piura y Chira: normales en su último dato. Salitral no tiene dato después de las 06:00." }), bajo.split(/(?<=\.) (?=Esa)/));
-  assert.deepEqual(v({ bajo: "", river: "Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI." }), ["Los ríos Piura y Chira están por debajo de los umbrales de SENAMHI."]);
+  assert.deepEqual(v({ bajo: "", river: "Los ríos Piura y Chira están normales, por debajo del amarillo de SENAMHI." }), ["Los ríos Piura y Chira están normales, por debajo del amarillo de SENAMHI."]);
 });
