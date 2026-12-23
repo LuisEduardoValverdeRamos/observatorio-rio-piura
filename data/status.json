@@ -1,131 +1,131 @@
 {
- "generated_at_utc": "2026-12-23T19:20:12+00:00",
+ "generated_at_utc": "2026-12-23T20:20:17+00:00",
  "sources": [
   {
    "source": "senamhi_api_stations",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": null,
    "detail": "143 estaciones"
   },
   {
    "source": "senamhi_api_hydrogram",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": "47E0522C",
-   "detail": "13/14 estaciones; 58 lecturas nuevas, 20 revisadas"
+   "detail": "13/14 estaciones; 11 lecturas nuevas, 14 revisadas"
   },
   {
    "source": "senamhi_wfs_avisos",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": null,
    "detail": "1 aviso vigente en la DZ01"
   },
   {
    "source": "senamhi_wfs_reservorios",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": null,
    "detail": "2 reservorios"
   },
   {
    "source": "pechp_csv",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": null,
    "detail": "último informe publicado: 2026-12-23"
   },
   {
    "source": "senamhi_api_lluvia",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": null,
    "detail": "8 estaciones de la cuenca alta"
   },
   {
    "source": "senamhi_api_avisos_meteo",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": null,
    "detail": "4 avisos (vigentes y próximos de lluvia)"
   },
   {
    "source": "senamhi_wfs_quebradas",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": null,
    "detail": "331 zonas del aviso del 23 dic (nivel 4: 49, nivel 3: 149, nivel 2: 133)"
   },
   {
    "source": "senamhi_wfs_quebradas_ccpp",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": null,
    "detail": "863 filas del aviso del 23 dic"
   },
   {
    "source": "senamhi_wfs_quebradas_iiee",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": null,
    "detail": "895 filas del aviso del 23 dic"
   },
   {
    "source": "senamhi_wfs_quebradas_eess",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": null,
    "detail": "115 filas del aviso del 23 dic"
   },
   {
    "source": "senamhi_wfs_quebradas_vial_nacional",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": null,
    "detail": "124 filas del aviso del 23 dic"
   },
   {
    "source": "senamhi_wfs_quebradas_vial_departamental",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": null,
    "detail": "35 filas del aviso del 23 dic"
   },
   {
    "source": "senamhi_wfs_quebradas_vial_vecinal",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": null,
    "detail": "1054 filas del aviso del 23 dic"
   },
   {
    "source": "senamhi_quebradas_comprobacion",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": null,
    "detail": "fechas y totales por nivel de centros poblados coinciden con SENAMHI"
   },
   {
    "source": "senamhi_wfs_avisos_lluvia",
    "ok": true,
-   "last_attempt_utc": "2026-12-23T19:20:12Z",
-   "last_success_utc": "2026-12-23T19:20:12Z",
+   "last_attempt_utc": "2026-12-23T20:20:17Z",
+   "last_success_utc": "2026-12-23T20:20:17Z",
    "error": null,
    "detail": "4 mapas de los avisos 529, 533: 0 consultados, 4 en caché"
   },
