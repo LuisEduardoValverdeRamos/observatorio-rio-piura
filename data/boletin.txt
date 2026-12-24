@@ -1,22 +1,23 @@
-*🌊 Observatorio Río Piura* · jue 24 dic · dato de las 15:00
-*Hacia el Bajo Piura: sin dato reciente de Tambogrande. Río Piura en la ciudad: sube en Puente Eguiguren, de 339 m³/s a las 09:00 a 379 m³/s a las 15:00. Río Chira: naranja en Puente Simón Rodríguez (Amotape). Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 49, nivel 3 (fuerte) en 8 y nivel 2 (moderado) en 8; rige hasta el 26 dic. La lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · jue 24 dic · dato de las 16:00
+*Hacia el Bajo Piura: sin dato reciente de Tambogrande. Río Chira: amarillo en Puente Simón Rodríguez (Amotape). Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 49, nivel 3 (fuerte) en 8 y nivel 2 (moderado) en 8; rige hasta el 26 dic. La lluvia puede inundar calles aunque el río esté normal.*
 
 🔵 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 379 m³/s. Subió 40 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 153 m³/s, a las 14:00, en normal y con menos agua que hace 6 horas
+• 367 m³/s. Casi igual que hace 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 151 m³/s, a las 15:00, en normal y con menos agua que hace 6 horas
 • Aguas arriba, Tambogrande: sin dato reciente (último: 269 m³/s, 22 dic, 14:00)
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 379 m³/s
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 367 m³/s
 
-🟠 *Río Chira en Amotape (Puente Simón Rodríguez): NARANJA*
-• 1 138 m³/s. Casi igual que hace 6 horas. El rojo empieza en 1 300 m³/s
+🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO, casi en naranja*
+• 965 m³/s. Bajó 312 m³/s en las últimas 6 horas. El naranja empieza en 1 000 m³/s
 • SENAMHI tiene un aviso naranja para esta estación (N.° 1957)
 • Poechos descargaba 1 000 m³/s al Chira a las 07:00 del 24 dic (PECHP)
 
 🌧️ *Lluvia*
 • Aviso de lluvias de hoy en el Bajo Piura: nivel 4 (extremo) en 5 de sus 11 distritos, nivel 3 (fuerte) en La Arena, La Unión (una parte pequeña), Bellavista de la Unión (una parte pequeña) y Bernal y nivel 2 (moderado) en Vice y Rinconada Llicuar
+• Lluvia en la ciudad, en 24 horas, 1,0 mm en Piura (Castilla)
+• Última hora (15:00): llovió en la sierra; la mayor, 2,4 mm en Canchaque
 • Ayer (23 dic), 38,7 mm en Lancones: un día extremadamente lluvioso para esa estación, según SENAMHI
 
-🛟 Con el río crecido, INDECI: «Nunca se debe intentar cruzar ríos, quebradas o zonas donde el agua haya incrementado su caudal, ya sea caminando o en vehículo.»
 🛟 Con un aviso de lluvias de nivel 4 (extremo, rojo), SENAMHI: «Ten mucha precaución. Mantente informado y sigue las recomendaciones de las autoridades.»
 
 ☎️ Este observatorio no es oficial: la alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
