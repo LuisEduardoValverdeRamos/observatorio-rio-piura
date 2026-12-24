@@ -1,15 +1,14 @@
-*🌊 Observatorio Río Piura* · jue 24 dic · dato de las 06:00
-*Hacia el Bajo Piura: el caudal subió y ahora baja en Puente Ñácara, lejos del amarillo de SENAMHI. Río Piura en la ciudad: sube en Puente Eguiguren, de 212 m³/s a las 00:00 a 300 m³/s a las 06:00. Ríos Piura y Chira: normales en su último dato. Tambogrande no tiene dato después del 22 dic a las 14:00. Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 49, nivel 3 (fuerte) en 8 y nivel 2 (moderado) en 8; rige hasta el 26 dic. La lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · jue 24 dic · dato de las 07:00
+*Hacia el Bajo Piura: sin dato reciente de Tambogrande. Río Piura en la ciudad: sube en Puente Eguiguren, de 259 m³/s a las 01:00 a 300 m³/s a las 07:00. Ríos Piura y Chira: normales en su último dato. Tambogrande no tiene dato después del 22 dic a las 14:00. Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 49, nivel 3 (fuerte) en 8 y nivel 2 (moderado) en 8; rige hasta el 26 dic. La lluvia puede inundar calles aunque el río esté normal.*
 
 🔵 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 300 m³/s. Subió 88 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 178 m³/s, a las 05:00, en normal y subió en 6 horas y ahora baja
+• 300 m³/s. Subió 41 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 174 m³/s, a las 06:00, en normal y con menos agua que hace 6 horas
 • Aguas arriba, Tambogrande: sin dato reciente (último: 269 m³/s, 22 dic, 14:00)
 • Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 300 m³/s
 
 🔵 *Río Chira en Amotape (Puente Simón Rodríguez): NORMAL*
 • 463 m³/s, a las 05:00. Bajó 78 m³/s en las últimas 6 horas. El amarillo empieza en 600 m³/s
-• Poechos descargaba 800 m³/s al Chira a las 07:00 del 23 dic (PECHP)
 
 🌧️ *Lluvia*
 • Aviso de lluvias de hoy en el Bajo Piura: nivel 4 (extremo) en 5 de sus 11 distritos, nivel 3 (fuerte) en La Arena, La Unión (una parte pequeña), Bellavista de la Unión (una parte pequeña) y Bernal y nivel 2 (moderado) en Vice y Rinconada Llicuar
@@ -20,6 +19,6 @@
 
 ☎️ Este observatorio no es oficial: la alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
-Datos de SENAMHI y PECHP, provisionales. Tendencias: estimación del observatorio.
+Datos de SENAMHI, provisionales. Tendencias: estimación del observatorio.
 
 Si lo recibe horas después, vea el dato actual: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/

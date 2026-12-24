@@ -1,9 +1,9 @@
 {
- "date": "2026-12-23",
+ "date": "2026-12-24",
  "current": null,
- "previous_year": 54.8129,
- "historical_average": 34.3596,
+ "previous_year": 55.6512,
+ "historical_average": 39.5856,
  "season_max": 2127.0913,
  "season_max_date": "2026-11-27",
- "fetched_at_utc": "2026-12-23T12:20:23Z"
+ "fetched_at_utc": "2026-12-24T12:20:08Z"
 }
