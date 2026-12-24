@@ -25,6 +25,13 @@
    ],
    "rain_stations": [
     {
+     "code": "105134",
+     "name": "Piura",
+     "network": "horaria",
+     "scope": "zona",
+     "km": 0.8
+    },
+    {
      "code": "P-5.1753_-80.6165",
      "name": "Miraflores",
      "network": "diaria",
@@ -79,7 +86,7 @@
     "river_station": "La ciudad tiene su estación: Puente Eguiguren (stations.yml, segmento «Ciudad»). Aguas arriba, las estaciones clave del mismo río en orden de flujo (stations.yml, order) y con tiempos de tránsito en transit.yml: Tambogrande y Puente Ñácara.",
     "upstream": "stations.yml (river_id y order) y transit.yml",
     "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
-    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "impacts_anchor": "impacts.yml, zona «ciudad» (título: Ciudad de Piura, Castilla y Veintiséis de Octubre); nombrado en el título de la zona",
     "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Piura»"
    }
@@ -107,6 +114,13 @@
     "Puente Sánchez Cerro (ciudad de Piura)"
    ],
    "rain_stations": [
+    {
+     "code": "105134",
+     "name": "Piura",
+     "network": "horaria",
+     "scope": "distrito",
+     "km": 0.9
+    },
     {
      "code": "P-5.1753_-80.6165",
      "name": "Miraflores",
@@ -154,7 +168,7 @@
     "river_station": "La ciudad tiene su estación: Puente Eguiguren (stations.yml, segmento «Ciudad»). Aguas arriba, las estaciones clave del mismo río en orden de flujo (stations.yml, order) y con tiempos de tránsito en transit.yml: Tambogrande y Puente Ñácara.",
     "upstream": "stations.yml (river_id y order) y transit.yml",
     "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
-    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "ravines": "docs/quebradas.md (ver marca de cada hecho)",
     "impacts_anchor": "impacts.yml, zona «ciudad» (título: Ciudad de Piura, Castilla y Veintiséis de Octubre); nombrado en el título de la zona",
     "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: capital CASTILLA (2001040001)"
@@ -185,6 +199,13 @@
     "Puente Sánchez Cerro (ciudad de Piura)"
    ],
    "rain_stations": [
+    {
+     "code": "105134",
+     "name": "Piura",
+     "network": "horaria",
+     "scope": "zona",
+     "km": 6.5
+    },
     {
      "code": "P-5.1753_-80.6165",
      "name": "Miraflores",
@@ -247,7 +268,7 @@
     "river_station": "La ciudad tiene su estación: Puente Eguiguren (stations.yml, segmento «Ciudad»). Aguas arriba, las estaciones clave del mismo río en orden de flujo (stations.yml, order) y con tiempos de tránsito en transit.yml: Tambogrande y Puente Ñácara.",
     "upstream": "stations.yml (river_id y order) y transit.yml",
     "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
-    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "ravines": "docs/quebradas.md (ver marca de cada hecho)",
     "impacts_anchor": "impacts.yml, zona «ciudad» (título: Ciudad de Piura, Castilla y Veintiséis de Octubre); nombrado en el título de la zona",
     "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: capital SAN MARTIN (2001150001)"
@@ -276,6 +297,13 @@
     "Puente Sánchez Cerro (ciudad de Piura)"
    ],
    "rain_stations": [
+    {
+     "code": "105143",
+     "name": "San Miguel",
+     "network": "horaria",
+     "scope": "distrito",
+     "km": 2.3
+    },
     {
      "code": "105063",
      "name": "San Miguel",
@@ -311,7 +339,7 @@
     "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
     "upstream": "stations.yml (river_id y order) y transit.yml",
     "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
-    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "ravines": "docs/quebradas.md (ver marca de cada hecho)",
     "impacts_anchor": "impacts.yml, zona «bajo-piura»; nombrado en el título de la zona y en las filas de 2002, 2017 y 2023",
     "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
@@ -343,6 +371,13 @@
     "Puente Sánchez Cerro (ciudad de Piura)"
    ],
    "rain_stations": [
+    {
+     "code": "105143",
+     "name": "San Miguel",
+     "network": "horaria",
+     "scope": "zona",
+     "km": 8.5
+    },
     {
      "code": "105063",
      "name": "San Miguel",
@@ -399,7 +434,7 @@
     "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
     "upstream": "stations.yml (river_id y order) y transit.yml",
     "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
-    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "impacts_anchor": "impacts.yml, zona «bajo-piura»; nombrado en el título y en las filas de 1998, 2002 y 2017 (Cucungará)",
     "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
     "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Cucungará»"
@@ -516,6 +551,13 @@
    ],
    "rain_stations": [
     {
+     "code": "105143",
+     "name": "San Miguel",
+     "network": "horaria",
+     "scope": "zona",
+     "km": 11.5
+    },
+    {
      "code": "105063",
      "name": "San Miguel",
      "network": "diaria",
@@ -576,7 +618,7 @@
     "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
     "upstream": "stations.yml (river_id y order) y transit.yml",
     "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
-    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "ravines": "docs/quebradas.md (ver marca de cada hecho)",
     "impacts_anchor": "impacts.yml, zona «bajo-piura»; nombrado en el título y en la fila de 1998",
     "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «La Arena»"
@@ -2406,6 +2448,13 @@
    ],
    "rain_stations": [
     {
+     "code": "105143",
+     "name": "San Miguel",
+     "network": "horaria",
+     "scope": "distrito",
+     "km": 6.7
+    },
+    {
      "code": "105063",
      "name": "San Miguel",
      "network": "diaria",
@@ -2433,7 +2482,7 @@
     "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
     "upstream": "stations.yml (river_id y order) y transit.yml",
     "pechp": "data/latest.json, pechp.rows[].label",
-    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio)",
+    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "ravines": "sin hecho propio en docs/quebradas.md",
     "impacts_anchor": "impacts.yml, zona bajo-piura: fila de 2017 («en Pedregal Chico y Grande») y vacío «Pedregal Grande y La Legua en 2023»; bajo_pueblos.yml",
     "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
@@ -2465,6 +2514,13 @@
    ],
    "rain_stations": [
     {
+     "code": "105143",
+     "name": "San Miguel",
+     "network": "horaria",
+     "scope": "distrito",
+     "km": 6.1
+    },
+    {
      "code": "105063",
      "name": "San Miguel",
      "network": "diaria",
@@ -2492,7 +2548,7 @@
     "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
     "upstream": "stations.yml (river_id y order) y transit.yml",
     "pechp": "data/latest.json, pechp.rows[].label",
-    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio)",
+    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "ravines": "sin hecho propio en docs/quebradas.md",
     "impacts_anchor": "impacts.yml, zona bajo-piura: fila de 2017 («en Pedregal Chico y Grande»)",
     "lat_lon": "INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026: PEDREGAL CHICO (2001050015)",
@@ -2523,6 +2579,13 @@
    ],
    "rain_stations": [
     {
+     "code": "105143",
+     "name": "San Miguel",
+     "network": "horaria",
+     "scope": "distrito",
+     "km": 5.3
+    },
+    {
      "code": "105063",
      "name": "San Miguel",
      "network": "diaria",
@@ -2550,7 +2613,7 @@
     "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
     "upstream": "stations.yml (river_id y order) y transit.yml",
     "pechp": "data/latest.json, pechp.rows[].label",
-    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio)",
+    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "ravines": "sin hecho propio en docs/quebradas.md",
     "impacts_anchor": "impacts.yml, zona bajo-piura: fila de 2017 (brechas en Narihualá); bajo_pueblos.yml",
     "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
@@ -2582,6 +2645,13 @@
    ],
    "rain_stations": [
     {
+     "code": "105143",
+     "name": "San Miguel",
+     "network": "horaria",
+     "scope": "distrito",
+     "km": 3.8
+    },
+    {
      "code": "105063",
      "name": "San Miguel",
      "network": "diaria",
@@ -2609,7 +2679,7 @@
     "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
     "upstream": "stations.yml (river_id y order) y transit.yml",
     "pechp": "data/latest.json, pechp.rows[].label",
-    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio)",
+    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "ravines": "sin hecho propio en docs/quebradas.md",
     "impacts_anchor": "impacts.yml, zona bajo-piura: fila de 2017 (dique de Simbilá); bajo_pueblos.yml",
     "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
@@ -2641,6 +2711,13 @@
    ],
    "rain_stations": [
     {
+     "code": "105143",
+     "name": "San Miguel",
+     "network": "horaria",
+     "scope": "distrito",
+     "km": 3.2
+    },
+    {
      "code": "105063",
      "name": "San Miguel",
      "network": "diaria",
@@ -2668,7 +2745,7 @@
     "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
     "upstream": "stations.yml (river_id y order) y transit.yml",
     "pechp": "data/latest.json, pechp.rows[].label",
-    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio)",
+    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "ravines": "sin hecho propio en docs/quebradas.md",
     "impacts_anchor": "impacts.yml, zona bajo-piura: vacío «Pedregal Grande y La Legua en 2023» (sin hecho propio)",
     "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «La Legua»",
@@ -2698,6 +2775,13 @@
     "Puente Sánchez Cerro (ciudad de Piura)"
    ],
    "rain_stations": [
+    {
+     "code": "105143",
+     "name": "San Miguel",
+     "network": "horaria",
+     "scope": "zona",
+     "km": 8.5
+    },
     {
      "code": "105063",
      "name": "San Miguel",
@@ -2752,7 +2836,7 @@
     "river_station": "El Bajo Piura no tiene estación; la referencia es Puente Eguiguren, la última antes del Bajo Piura (stations.yml, nota de 210503; impacts.yml, zona bajo-piura; D57 y D58). Aguas arriba: Tambogrande y Puente Ñácara.",
     "upstream": "stations.yml (river_id y order) y transit.yml",
     "pechp": "data/latest.json, pechp.rows[].label",
-    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio)",
+    "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "ravines": "sin hecho propio en docs/quebradas.md",
     "impacts_anchor": "impacts.yml, zona bajo-piura: fila de 2017 («en Cucungará (Cura Mori)»); ficha de Cura Mori en bajo_pueblos.yml",
     "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",

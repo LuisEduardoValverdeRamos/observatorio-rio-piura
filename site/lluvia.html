@@ -24,6 +24,12 @@
   <!-- D82 (diagnóstico de usabilidad, punto 17): la lluvia de la última hora en la sierra, a la que lleva la tarjeta
        «Lluvia en la sierra» de la portada. Va fuera de #lv-body: no necesita los distritos y sale apenas llega
        latest.json (js/lluvia.js, drawNow). -->
+  <!-- D83: la lluvia de cada hora en la ciudad de Piura y el Bajo Piura, antes que la de la sierra (drawNow). -->
+  <section class="lv-now" id="lv-ciudad" aria-labelledby="h-lv-ciudad" hidden>
+    <h2 id="h-lv-ciudad">Ahora en la ciudad y el Bajo Piura</h2>
+    <p class="lv-sub">Medido por SENAMHI cada hora en sus estaciones automáticas de Piura y Miraflores, en Castilla, y de San Miguel, en Catacaos. Solo cuentan los datos de las últimas 3 horas.</p>
+    <div id="lv-ciudad-body"></div>
+  </section>
   <section class="lv-now" id="lv-now" aria-labelledby="h-lv-now" hidden>
     <h2 id="h-lv-now">Ahora en la sierra</h2>
     <p class="lv-sub">Medido por SENAMHI cada hora. Solo cuentan los datos de las últimas 3 horas.</p>

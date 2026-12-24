@@ -614,8 +614,23 @@ def fetch_rain(client: Client | None, cfg, now: datetime, tracker: SourceTracker
                         quality="ok" if value is not None else "missing",
                     )
                 )
+            # D83: de las estaciones de la ciudad, también sus últimas 48 horas: si el laptop durmió esa noche, el
+            # acumulado de 24 horas sale completo al despertar (la consulta nacional da solo la última hora).
+            for st in (s for s in cfg.rain_stations if s.zone == "ciudad"):
+                try:
+                    for t, value in senamhi_api.series_rain(senamhi_api.station_series(client, st.code)):
+                        readings.append(
+                            Reading(
+                                source=senamhi_api.SOURCE, station_code=st.code, station_name=st.name, river="",
+                                basin=st.basin, lat=st.lat, lon=st.lon, variable="rain", unit="mm",
+                                time_local=t, time_utc=t.astimezone(UTC), value=value, fetched_at_utc=now,
+                                quality="ok" if value is not None else "missing",
+                            )
+                        )
+                except Exception as exc:  # noqa: BLE001 — sin la serie queda la última hora de la consulta nacional
+                    log.warning("Serie de 48 h de %s (%s) no disponible: %s", st.name, st.code, exc)
             history.upsert(readings)
-            tracker.record("senamhi_api_lluvia", True, detail=f"{len(readings)} estaciones de la cuenca alta")
+            tracker.record("senamhi_api_lluvia", True, detail=f"{len(cfg.rain_stations)} estaciones de lluvia horaria (sierra y ciudad)")
         except Exception as exc:  # con datos raros se sigue con lo archivado (D31)
             record_failure(tracker, "senamhi_api_lluvia", exc)
     now_local = now.astimezone(LIMA)
@@ -629,6 +644,8 @@ def fetch_rain(client: Client | None, cfg, now: datetime, tracker: SourceTracker
                 code=st.code,
                 name=st.name,
                 basin=st.basin,
+                zone=st.zone,
+                place=st.place,
                 time_local=last[0] if last else None,
                 last_hour_mm=last[1] if last else None,
                 sum_24h_mm=round(sum(v for _, v in valid), 1) if valid else None,

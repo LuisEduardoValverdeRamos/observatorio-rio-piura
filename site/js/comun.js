@@ -1213,7 +1213,8 @@ function warningPhase(w) {
 // sin dato reciente, lo dice en vez de dar un número viejo. En la portada y, desde D82, en «Ahora en la sierra» de
 // lluvia.html (nowHtml), a la que lleva la tarjeta de la portada: las dos dicen la misma oración.
 function rainText(data) {
-  const rows = data.rain_now || [];
+  // D83: solo las de la sierra; las de la ciudad van en cityRainText. Sin zone (latest.json anteriores), son de la sierra.
+  const rows = (data.rain_now || []).filter((r) => (r.zone || "sierra") === "sierra");
   const mm = (v) => `${num(v, 1)}${NBSP}mm`;
   const fresh = rows.filter((r) => r.last_hour_mm !== null && r.time_local && !isStale(r.time_local, data));
   if (!fresh.length) {
@@ -1230,6 +1231,45 @@ function rainText(data) {
   const where = `${esc(top.name)}, cuenca del ${esc(top.basin)}, a las ${hour(top.time_local)}`;
   if (top.last_hour_mm < 1) return `En la última hora casi no llovió en la parte alta de los ríos: el máximo fue ${mm(top.last_hour_mm)} en ${where}.`;
   return `En la última hora llovió en ${wet.length === 1 ? "1 estación" : `${wet.length} estaciones`} de la parte alta de los ríos. La mayor lluvia fue de ${mm(top.last_hour_mm)} en ${where}.`;
+}
+
+// D83: la lluvia de la ciudad de Piura y el Bajo Piura, medida cada hora por las automáticas de SENAMHI (rain_now con
+// zone «ciudad»: Piura y Miraflores, en Castilla, y San Miguel, en Catacaos). La noche del 22 al 23-dic, Piura midió
+// 124,8 mm y el sitio solo decía la lluvia de la sierra. La última hora, con la regla de 3 horas de rainText, y lo
+// acumulado en 24 horas (de lo que guarda el pipeline; si faltan horas, se dice). Texto plano; "" sin esas estaciones
+// (latest.json anteriores).
+function cityRainRows(data) {
+  return (data.rain_now || []).filter((r) => r.zone === "ciudad");
+}
+const rainPlaceName = (r) => `${r.name}${r.place && r.place !== r.name ? ` (${r.place})` : ""}`;
+function cityRainText(data) {
+  const rows = cityRainRows(data);
+  if (!rows.length) return "";
+  const mm = (v) => `${num(v, 1)}${NBSP}mm`;
+  const known = rows.filter((r) => typeof r.last_hour_mm === "number" && r.time_local);
+  const fresh = known.filter((r) => !isStale(r.time_local, data));
+  let now;
+  if (!fresh.length) {
+    const last = known.map((r) => r.time_local).sort().pop();
+    now = `Sin dato reciente de lluvia en las estaciones de la ciudad${last ? `: el último es del ${dayHour(last)}` : ""}.`;
+  } else {
+    const hours = listJoin([...new Set(fresh.map((r) => hour(r.time_local)))].sort().map((h) => `las ${h}`));
+    const wet = fresh.filter((r) => r.last_hour_mm > 0).sort((a, b) => b.last_hour_mm - a.last_hour_mm);
+    const of = fresh.length === rows.length ? `las ${COUNT_WORD[rows.length] || rows.length} estaciones` : `${fresh.length} de las ${rows.length} estaciones`;
+    now = wet.length ? `En la última hora llovió en la ciudad: ${listJoin(wet.map((r) => `${mm(r.last_hour_mm)} en ${rainPlaceName(r)}`))}, a ${hours}.`
+      : `En la última hora no llovió en ${of} de la ciudad y el Bajo Piura (datos de ${hours}).`;
+  }
+  const day = rows.filter((r) => typeof r.sum_24h_mm === "number" && r.sum_24h_mm >= 1).sort((a, b) => b.sum_24h_mm - a.sum_24h_mm);
+  const missing = (r) => (r.hours_24h < 24 ? ` (faltan ${24 - r.hours_24h} ${24 - r.hours_24h === 1 ? "hora" : "horas"})` : "");
+  const total = day.length ? ` En las últimas 24 horas: ${listJoin(day.map((r) => `${mm(r.sum_24h_mm)} en ${rainPlaceName(r)}${missing(r)}`))}.` : "";
+  return now + total;
+}
+
+// Si en la ciudad llovió en las últimas 24 horas (1 mm o más) o en su última hora reciente: entonces la portada pone la
+// fila «Lluvia en la ciudad» arriba, en el resumen.
+function cityRained(data) {
+  return cityRainRows(data).some((r) => (typeof r.sum_24h_mm === "number" && r.sum_24h_mm >= 1)
+    || (typeof r.last_hour_mm === "number" && r.last_hour_mm > 0 && r.time_local && !isStale(r.time_local, data)));
 }
 
 // ---------- Quebradas (D59) ----------
