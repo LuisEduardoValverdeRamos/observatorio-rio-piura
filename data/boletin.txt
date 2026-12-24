@@ -1,15 +1,15 @@
-*🌊 Observatorio Río Piura* · jue 24 dic · dato de las 13:00
-*Hacia el Bajo Piura: sin dato reciente de Tambogrande. Río Piura en la ciudad: sube en Puente Eguiguren, de 300 m³/s a las 07:00 a 387 m³/s a las 13:00. Río Chira: rojo en Puente Simón Rodríguez (Amotape). Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 49, nivel 3 (fuerte) en 8 y nivel 2 (moderado) en 8; rige hasta el 26 dic. La lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · jue 24 dic · dato de las 15:00
+*Hacia el Bajo Piura: sin dato reciente de Tambogrande. Río Piura en la ciudad: sube en Puente Eguiguren, de 339 m³/s a las 09:00 a 379 m³/s a las 15:00. Río Chira: naranja en Puente Simón Rodríguez (Amotape). Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 49, nivel 3 (fuerte) en 8 y nivel 2 (moderado) en 8; rige hasta el 26 dic. La lluvia puede inundar calles aunque el río esté normal.*
 
 🔵 *Río Piura en la ciudad (Puente Eguiguren): NORMAL*
-• 387 m³/s. Subió 87 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
-• Aguas arriba: Puente Ñácara (Chulucanas), 155 m³/s, en normal y con menos agua que hace 6 horas
+• 379 m³/s. Subió 40 m³/s en las últimas 6 horas. El amarillo empieza en 900 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 153 m³/s, a las 14:00, en normal y con menos agua que hace 6 horas
 • Aguas arriba, Tambogrande: sin dato reciente (último: 269 m³/s, 22 dic, 14:00)
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 387 m³/s
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 379 m³/s
 
-🔴 *Río Chira en Amotape (Puente Simón Rodríguez): ROJO*
-• 1 351 m³/s. Subió 800 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 300 m³/s
-• SENAMHI tiene un aviso rojo para esta estación (N.° 1956)
+🟠 *Río Chira en Amotape (Puente Simón Rodríguez): NARANJA*
+• 1 138 m³/s. Casi igual que hace 6 horas. El rojo empieza en 1 300 m³/s
+• SENAMHI tiene un aviso naranja para esta estación (N.° 1957)
 • Poechos descargaba 1 000 m³/s al Chira a las 07:00 del 24 dic (PECHP)
 
 🌧️ *Lluvia*
