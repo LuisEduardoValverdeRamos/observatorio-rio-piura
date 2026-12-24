@@ -156,7 +156,10 @@ def zone_points(season: dict[str, dict], hourly: list[dict], geo: dict, cfg: dic
             out.setdefault(zone_of(key, item["district"], cfg), []).append(p)
     for st in hourly:
         item = season.get(site_key(st["code"]))
-        zone = zone_of(st["code"], item["district"], cfg) if item else BASIN_ZONE.get(plain(st["basin"]))
+        # D83: las automáticas de la ciudad (zone «ciudad» en stations.yml) van en la zona de la ciudad y el Bajo Piura,
+        # no en la de su cuenca.
+        zone = (zone_of(st["code"], item["district"], cfg) if item
+                else "ciudad-bajo-piura" if st.get("zone") == "ciudad" else BASIN_ZONE.get(plain(st["basin"])))
         out.setdefault(zone, []).append((float(st["lat"]), float(st["lon"])))
     return out
 

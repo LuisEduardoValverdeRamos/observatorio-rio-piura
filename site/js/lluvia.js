@@ -288,10 +288,11 @@ function provincesHtml(districts, levels, stations, byDistrict) {
 // Una estación de rain_now con algún dato en las 24 horas que guarda el pipeline (con su hora y sus mm).
 const nowKnown = (r) => typeof r.last_hour_mm === "number" && !!r.time_local;
 
-// Las estaciones de rain_now en tres grupos: con lluvia en su último dato reciente (de más a menos), sin lluvia, y sin
-// dato reciente (en el orden de latest.json). Un latest.json sin rain_now da tres listas vacías.
-function nowGroups(data) {
-  const rows = Array.isArray(data.rain_now) ? data.rain_now : [];
+// Las estaciones de rain_now de una zona (D83: «sierra» o «ciudad»; sin zone, de la sierra) en tres grupos: con lluvia en
+// su último dato reciente (de más a menos), sin lluvia, y sin dato reciente (en el orden de latest.json). Un latest.json
+// sin rain_now da tres listas vacías.
+function nowGroups(data, zone = "sierra") {
+  const rows = (Array.isArray(data.rain_now) ? data.rain_now : []).filter((r) => (r.zone || "sierra") === zone);
   const fresh = rows.filter((r) => nowKnown(r) && !isStale(r.time_local, data));
   return {
     wet: fresh.filter((r) => r.last_hour_mm > 0).sort((a, b) => b.last_hour_mm - a.last_hour_mm),
@@ -300,12 +301,13 @@ function nowGroups(data) {
   };
 }
 
-function nowHtml(data) {
-  const { wet, dry, old } = nowGroups(data);
-  const text = `<p class="lv-now-text">${rainText(data)}</p>`;
+function nowHtml(data, zone = "sierra") {
+  const { wet, dry, old } = nowGroups(data, zone);
+  // D83: en la ciudad, su oración (cityRainText, con lo acumulado en 24 horas), y el distrito de cada estación.
+  const text = `<p class="lv-now-text">${zone === "ciudad" ? esc(cityRainText(data)) : rainText(data)}</p>`;
   // Sin ningún dato reciente, la oración ya lo dice, con la hora del último: no se repite estación por estación.
   if (!wet.length && !dry.length) return text;
-  const name = (r) => `<span><b>${esc(r.name)}</b>${r.basin ? `<small>cuenca del ${esc(r.basin)}</small>` : ""}</span>`;
+  const name = (r) => `<span><b>${esc(r.name)}</b>${zone === "ciudad" ? (r.place ? `<small>${esc(r.place)}</small>` : "") : r.basin ? `<small>cuenca del ${esc(r.basin)}</small>` : ""}</span>`;
   const last = (r) => (!nowKnown(r) ? "ningún dato en 24 horas"
     : `último: ${day(r.time_local) === day(Date.now()) ? hour(r.time_local) : dayHour(r.time_local)}`);
   const rows = [
@@ -328,6 +330,13 @@ function drawNow(data) {
     $("lv-now-body").innerHTML = html;
   }
   $("lv-now").hidden = false;
+  // D83: la ciudad, solo si el latest.json trae sus estaciones.
+  const city = cityRainRows(data).length ? nowHtml(data, "ciudad") : "";
+  if (lv.city !== city) {
+    lv.city = city;
+    $("lv-ciudad-body").innerHTML = city;
+  }
+  $("lv-ciudad").hidden = !city;
 }
 
 // ---------- Buscador ----------

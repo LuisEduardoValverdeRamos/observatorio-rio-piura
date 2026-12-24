@@ -64,11 +64,16 @@ class WarningPoint(BaseModel):
 
 
 class RainStationConfig(BaseModel):
+    """Estación automática de lluvia horaria. zone (D83): «sierra», la parte alta de los ríos (el indicador adelantado), o
+    «ciudad», la ciudad de Piura y el Bajo Piura; place: el distrito donde está, para nombrarla."""
+
     code: str
     name: str
     basin: str
     lat: float
     lon: float
+    zone: Literal["sierra", "ciudad"] = "sierra"
+    place: str | None = None
 
 
 class PlaceRainStation(BaseModel):
@@ -513,6 +518,9 @@ class RainNow(BaseModel):
     code: str
     name: str
     basin: str
+    # D83: «sierra» o «ciudad» y el distrito de la estación. Los latest.json anteriores no los traen: son de la sierra.
+    zone: Literal["sierra", "ciudad"] = "sierra"
+    place: str | None = None
     time_local: datetime | None
     last_hour_mm: float | None
     sum_24h_mm: float | None

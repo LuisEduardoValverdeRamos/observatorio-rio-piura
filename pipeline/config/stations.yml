@@ -236,3 +236,10 @@ rain_stations:
   - {code: "105145", name: Santo Domingo, basin: Piura, lat: -5.03827, lon: -79.87049}
   - {code: "472FF022", name: Sapillica, basin: Chira, lat: -4.79639, lon: -79.99972}
   - {code: "47E281B0", name: Hualcuy (Ayabaca), basin: Chira, lat: -4.74701, lon: -79.60729}
+  # D83: las automáticas de la ciudad de Piura y el Bajo Piura (zone: ciudad). La noche del 22 al 23-dic, PIURA midió
+  # 124,8 mm entre las 21:00 y las 05:00, y el sitio solo miraba la sierra. Catálogo /api/station/stations/actives
+  # (23-dic): las tres, «METEOROLOGICA AUTOMATICA EMA»; PIURA y MIRAFLORES en Castilla (districtId 04), SAN MIGUEL en
+  # Catacaos (05). Hay otra MIRAFLORES (105100) y otro SAN MIGUEL (105063), convencionales: dan la lluvia del día.
+  - {code: "105134", name: Piura, basin: Piura, zone: ciudad, place: Castilla, lat: -5.19323, lon: -80.62098}
+  - {code: "105112", name: Miraflores, basin: Piura, zone: ciudad, place: Castilla, lat: -5.17528, lon: -80.61654}
+  - {code: "105143", name: San Miguel, basin: Piura, zone: ciudad, place: Catacaos, lat: -5.24619, lon: -80.68425}

@@ -130,5 +130,6 @@ test("lluvia.html: «Ahora en la sierra» arriba, entre la frase y el buscador, 
   assert.ok(at('id="lv-lead"') < at('id="lv-now"') && at('id="lv-now"') < at('id="lv-body"') && at('id="lv-body"') < at('id="lv-q"'));
   // La tarjeta de la portada que lleva aquí dice la misma oración (rainText).
   assert.match(leer("js/principal.js"), /<a class="card" href="lluvia\.html">.*\$\{rainText\(data\)\}/);
-  assert.match(leer("js/lluvia.js"), /<p class="lv-now-text">\$\{rainText\(data\)\}<\/p>/);
+  // D83: en la ciudad, su propia oración (cityRainText); en la sierra, la de la portada.
+  assert.match(leer("js/lluvia.js"), /<p class="lv-now-text">\$\{zone === "ciudad" \? esc\(cityRainText\(data\)\) : rainText\(data\)\}<\/p>/);
 });

@@ -74,6 +74,25 @@ def rain_last_hour(client: Client) -> list[dict]:
     return _data(client.get_json(f"{SENAMHI_API}/station/variables/LLUVIA/stations")) or []
 
 
+def station_series(client: Client, code: str) -> dict:
+    """Últimas 48 lecturas horarias de una estación automática (D83): {columns, readings: [{date: "DD/MM/AAAA", time:
+    "HH:MM", values: [{column, value}]}]}, en hora local. La lluvia va en la columna N_LLUVIA (mm/h)."""
+    return _data(client.get_json(f"{SENAMHI_API}/station/stations/{code}/time-series"))
+
+
+def series_rain(payload: dict) -> list[tuple[datetime, float | None]]:
+    """[(hora local, mm)] de station_series; mm es None si la hora no trae dato."""
+    out = []
+    for row in (payload or {}).get("readings") or []:
+        try:
+            t = datetime.strptime(f"{row['date']} {row['time']}", "%d/%m/%Y %H:%M").replace(tzinfo=LIMA)
+        except (KeyError, ValueError, TypeError):
+            continue
+        value = next((v.get("value") for v in row.get("values") or [] if v.get("column") == "N_LLUVIA"), None)
+        out.append((t, float(value) if isinstance(value, (int, float)) and value >= 0 else None))
+    return out
+
+
 def rain_daily(client: Client, day: str, department: str = "PIURA") -> dict:
     """Lluvia diaria por estación de un departamento, con calificación de extremos."""
     params = {"variable": "PREC", "date": day, "department": department}

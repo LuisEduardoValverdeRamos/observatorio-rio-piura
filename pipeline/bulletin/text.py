@@ -840,13 +840,37 @@ def rain_intensity(mm: float) -> str:
 def _last_hour_line(latest: Latest, now: datetime) -> str:
     """Lluvia de la última hora en las estaciones de la sierra (rain_now), con la regla de 3 horas del sitio. Solo si
     alguna midió 1 mm o más."""
-    fresh = [r for r in latest.rain_now if r.last_hour_mm is not None and r.time_local is not None and now - r.time_local <= STALE_AFTER]
+    fresh = [r for r in latest.rain_now if r.zone == "sierra" and r.last_hour_mm is not None and r.time_local is not None
+             and now - r.time_local <= STALE_AFTER]
     top = max(fresh, key=lambda r: r.last_hour_mm, default=None)
     if top is None or top.last_hour_mm < 1:
         return ""
     mm = f"{fmt.num(top.last_hour_mm, 1)}{fmt.NBSP}mm"
     # D82: solo los mm («fuerte» chocaba con el nivel 3 de los avisos); la escala está en el glosario del sitio.
     return f"Última hora ({fmt.hour(top.time_local)}): llovió en la sierra; la mayor, {mm} en {top.name}"
+
+
+def city_rain_line(latest: Latest, now: datetime) -> str:
+    """D83: la lluvia medida en la ciudad de Piura y el Bajo Piura (rain_now con zone «ciudad»; cityRainText en comun.js):
+    la última hora, si alguna midió 1 mm o más, y lo acumulado en 24 horas, si alguna pasó de 1 mm. «Lluvia en la
+    ciudad, última hora (22:00): 43,8 mm en Piura (Castilla); en 24 horas, 124,8 mm en Piura (Castilla) y 86,5 mm en
+    San Miguel (Catacaos)». Vacío sin lluvia o sin esas estaciones."""
+    rows = [r for r in latest.rain_now if r.zone == "ciudad"]
+    mm = lambda v: f"{fmt.num(v, 1)}{fmt.NBSP}mm"  # noqa: E731
+    where = lambda r: f"{r.name} ({r.place})" if r.place and r.place != r.name else r.name  # noqa: E731
+    fresh = [r for r in rows if r.last_hour_mm is not None and r.time_local is not None and now - r.time_local <= STALE_AFTER]
+    wet = sorted((r for r in fresh if r.last_hour_mm >= 1), key=lambda r: -r.last_hour_mm)
+    day = sorted((r for r in rows if r.sum_24h_mm is not None and r.sum_24h_mm >= 1), key=lambda r: -r.sum_24h_mm)
+    if not wet and not day:
+        return ""
+    parts = []
+    if wet:
+        hours = sorted({fmt.hour(r.time_local) for r in wet})
+        parts.append(f"última hora ({' y '.join(hours)}): {_list_join([f'{mm(r.last_hour_mm)} en {where(r)}' for r in wet])}")
+    if day:
+        missing = lambda r: f" (faltan {24 - r.hours_24h} {'hora' if 24 - r.hours_24h == 1 else 'horas'})" if r.hours_24h < 24 else ""  # noqa: E731
+        parts.append(f"en 24 horas, {_list_join([f'{mm(r.sum_24h_mm)} en {where(r)}{missing(r)}' for r in day])}")
+    return "Lluvia en la ciudad, " + "; ".join(parts)
 
 
 def _rain_day_line(latest: Latest, now: datetime) -> str:
@@ -922,7 +946,8 @@ def _rain_lines(latest: Latest, now: datetime) -> list[str]:
         held = held_line(latest, "lluvia ni del tiempo")
         if held:
             lines.append(_capital(held))
-    extra = (ravine_line(latest, now), _last_hour_line(latest, now), _rain_day_line(latest, now))
+    # D83: la lluvia medida en la ciudad, antes que la de la sierra.
+    extra = (ravine_line(latest, now), city_rain_line(latest, now), _last_hour_line(latest, now), _rain_day_line(latest, now))
     return lines + [line for line in extra if line]
 
 

@@ -681,8 +681,12 @@ function lastHourText(p, data) {
     const r = (data.rain_now || []).find((x) => x.code === s.code);
     if (!r || r.last_hour_mm === null || !r.time_local) return `Sin dato de la última hora en ${s.name}.`;
     if (isStale(r.time_local, data)) return `Sin dato reciente de la lluvia de cada hora en ${s.name}: el último es del ${dayHour(r.time_local)}.`;
-    // D82: solo los mm, sin «fuerte» o «moderada», que chocaban con los niveles de los avisos.
-    return `Última hora: ${num(r.last_hour_mm, 1)}${NBSP}mm en ${s.name} (dato ${ofTime(r.time_local)}).`;
+    // D82: solo los mm, sin «fuerte» o «moderada», que chocaban con los niveles de los avisos. D83: una estación de la
+    // ciudad lleva su distrito («Piura (Castilla)»), y con 1 mm o más en 24 horas, también lo acumulado.
+    const where = r.place && r.place !== r.name ? `${r.name} (${r.place}), dato ${ofTime(r.time_local)}` : `${s.name} (dato ${ofTime(r.time_local)})`;
+    const missing = r.hours_24h < 24 ? ` (faltan ${24 - r.hours_24h} ${24 - r.hours_24h === 1 ? "hora" : "horas"})` : "";
+    const day = typeof r.sum_24h_mm === "number" && r.sum_24h_mm >= 1 ? ` En 24 horas, ${num(r.sum_24h_mm, 1)}${NBSP}mm${missing}.` : "";
+    return `Última hora: ${num(r.last_hour_mm, 1)}${NBSP}mm en ${where}.${day}`;
   }).join(" ");
 }
 
