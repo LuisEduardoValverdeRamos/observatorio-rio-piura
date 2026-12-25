@@ -238,20 +238,28 @@ def resolve_thresholds(st: StationConfig, prev: dict | None) -> tuple[Thresholds
     return Thresholds(), "none"
 
 
-def gone_since(code: str, monitoring: dict[str, dict], prev: dict | None, now: datetime) -> datetime | None:
-    """D84. Desde cuándo SENAMHI no tiene la estación en su lista de estaciones de caudal (product=MONITORING). Pasó con
+def gone_since(
+    code: str, monitoring: dict[str, dict], prev: dict | None, now: datetime, fetch_failed: bool | None = None
+) -> datetime | None:
+    """D84. Desde cuándo SENAMHI no tiene la estación en su lista de estaciones hidrológicas (product=MONITORING). Pasó con
     Tambogrande el 23-dic-2026: entre las 07:21 y las 12:43 dejó la lista (de 144 a 143) y su serie responde «No existe
-    una estación hidrológica con el código 47E0522C», también para fechas pasadas. Sin la lista (no respondió o no se
-    consultó), queda lo de la corrida anterior; la primera corrida en que falta pone la hora de ahora."""
+    una estación hidrológica con el código 47E0522C», también para fechas pasadas. Cuenta solo si además falló su serie
+    en esta corrida (fetch_failed): una lista que llegue incompleta no marca estaciones que siguen respondiendo. Si la
+    serie respondió, o la estación está en la lista, nada. Sin la lista o sin consultar la serie (fetch_failed None),
+    queda lo de la corrida anterior; la primera corrida en que falta pone la hora de ahora."""
     old = None
     if prev and prev.get("gone_since"):
         try:
             old = datetime.fromisoformat(prev["gone_since"])
         except (TypeError, ValueError):
             old = None
+    if fetch_failed is False:
+        return None
     if not monitoring:
         return old
-    return None if code in monitoring else (old or now)
+    if code in monitoring:
+        return None
+    return (old or now) if fetch_failed else old
 
 
 def build_state(
@@ -401,7 +409,8 @@ def fetch_stations(
         states.append(
             build_state(
                 st, thresholds, th_source, now, monitoring.get(st.code), daily,
-                peaks_catalog, transit_links, fetched_at, from_cache, gone_since(st.code, monitoring, prev, now),
+                peaks_catalog, transit_links, fetched_at, from_cache,
+                gone_since(st.code, monitoring, prev, now, (st.code in failed) if client else None),
             )
         )
     if client:

@@ -163,7 +163,7 @@ function stationRows(data) {
     const state = s.value === null ? "Sin dato en 72 horas" : live ? "Al día" : "Sin dato reciente";
     // D84: la estación ya no figura entre las estaciones hidrológicas de SENAMHI (gone_since: la primera actualización
     // en que faltó; Tambogrande faltó desde el 23-dic-2026, antes de que el pipeline lo anotara).
-    const gone = isGone(s, data) ? `<span class="cell-note">SENAMHI dejó de publicarla: no figura entre sus estaciones hidrológicas (el observatorio lo vio por primera vez el ${dayHour(s.gone_since)})</span>` : "";
+    const gone = isGone(s, data) ? `<span class="cell-note">SENAMHI dejó de publicarla: no figura entre sus estaciones hidrológicas desde la actualización del ${dayHour(s.gone_since)}</span>` : "";
     const cached = s.from_cache && s.value !== null ? '<span class="cell-note">Tomado del archivo del observatorio</span>' : "";
     return `<tr class="${live ? "" : "old"}"><th scope="row">${esc(s.name)}<span class="cell-note">${esc(RIVER_NAME[s.river_id] || s.river || "")}</span></th>
       <td><span class="m-label">Último dato: </span>${s.time_local ? whenAgo(s.time_local) : "—"}</td>

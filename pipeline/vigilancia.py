@@ -11,9 +11,13 @@ momento en que el corte cumplió 2 horas, el aviso ya salió. Así no importa si
 corrida.
 
 D84: también falla si una estación ya no figura entre las estaciones hidrológicas de SENAMHI (`gone_since` en
-`stations`, que pone run.py) hace 2 horas o más, una vez por estación: pasó con Tambogrande el 23-dic-2026 y en el
-sitio solo se veía «sin dato». Si el sitio o los caudales están cortados, ese aviso sale primero y nombra también las
-estaciones retiradas.
+`stations`, que pone run.py) y no tiene dato al día: pasó con Tambogrande el 23-dic-2026 y en el sitio solo se veía «sin
+dato». Falla una vez por estación, entre las 2 y las 4 horas desde `gone_since` (así un aviso del sitio cortado de días
+después no se confunde con este y una corrida atrasada no lo pierde), si la última corrida que falló no es de ese
+tramo (con 15 minutos de margen: la hora de la corrida es la de su creación, un poco antes que la del script). Si el
+sitio o los caudales están cortados, ese aviso sale primero y nombra también las estaciones retiradas. Queda un
+cruce: el aviso de una estación cuenta como «último aviso» para la regla del archivo ilegible (no repite antes de 24
+horas) y al revés.
 
 Si no se puede leer el archivo (el sitio caído, latest.json roto o sin la hora), lo vuelve a intentar a los 3 minutos;
 si la segunda lectura también falla, falla (D77, auditoría B2). Para no mandar un correo por hora con el sitio caído,
@@ -42,6 +46,10 @@ READ_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError)
 LIMA = timezone(timedelta(hours=-5))
 # Las series de caudal: la misma consulta que mira run.py para no repetir consultas (minutes_since_last_fetch).
 RIVERS_SOURCE = "senamhi_api_hydrogram"
+# D84: estación retirada. Dato al día: 3 horas, como isLive en el sitio; tramo del aviso y margen de la hora de la corrida.
+LIVE_FOR = timedelta(hours=3)
+GONE_WINDOW = timedelta(hours=2)
+RUN_SLACK = timedelta(minutes=15)
 
 
 def parse_utc(text: str) -> datetime:
@@ -69,16 +77,20 @@ def rivers_fetched(latest: dict) -> datetime | None:
     return None
 
 
-def gone_stations(latest: dict) -> list[tuple[str, str, datetime, str | None]]:
-    """(nombre, código, desde, último dato) de las estaciones que SENAMHI dejó de publicar (D84), de la más antigua a
-    la más nueva. Una hora ilegible no cuenta."""
+def gone_stations(latest: dict, now: datetime) -> list[tuple[str, str, datetime, str | None]]:
+    """(nombre, código, desde, último dato) de las estaciones que SENAMHI dejó de publicar (D84) y no tienen dato al día,
+    de la más antigua a la más nueva. Una hora ilegible no cuenta."""
     stations = latest.get("stations")
     out = []
     for s in stations if isinstance(stations, list) else []:
         if not isinstance(s, dict) or not s.get("gone_since"):
             continue
         try:
-            out.append((str(s.get("name") or s.get("code")), str(s.get("code") or ""), parse_utc(s["gone_since"]), s.get("time_local")))
+            since = parse_utc(s["gone_since"])
+            last = s.get("time_local")
+            if last and s.get("value") is not None and now - parse_utc(last) <= LIVE_FOR:
+                continue
+            out.append((str(s.get("name") or s.get("code")), str(s.get("code") or ""), since, last))
         except (TypeError, ValueError):
             continue
     return sorted(out, key=lambda g: g[2])
@@ -106,14 +118,15 @@ def lima(t: datetime) -> str:
 
 def verdict(latest: dict, now: datetime, last_alert: datetime | None = None) -> tuple[bool, str]:
     """(falla, mensaje). Primero el corte del sitio o de los caudales (site_verdict); si no falla, falla si una estación
-    lleva 2 horas o más fuera de la lista de SENAMHI y last_alert no es de después de que cumplió esas 2 horas (D84)."""
+    lleva entre 2 y 4 horas fuera de la lista de SENAMHI y last_alert no es de ese tramo (D84)."""
     failed, message = site_verdict(latest, now, last_alert)
-    gone = gone_stations(latest)
+    gone = gone_stations(latest, now)
     if not gone:
         return failed, message
     if failed:
         return True, f"{message} Además, SENAMHI dejó de publicar: {gone_text(gone)}."
-    due = [g for g in gone if now - g[2] >= ALERT_FROM and not (last_alert is not None and last_alert >= g[2] + ALERT_FROM)]
+    due = [g for g in gone if ALERT_FROM <= now - g[2] < ALERT_FROM + GONE_WINDOW
+           and not (last_alert is not None and last_alert >= g[2] + ALERT_FROM - RUN_SLACK)]
     if not due:
         return False, f"{message} SENAMHI sigue sin publicar: {gone_text(gone)}."
     return True, (

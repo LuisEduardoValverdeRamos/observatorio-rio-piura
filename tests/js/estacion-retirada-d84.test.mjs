@@ -13,6 +13,7 @@ const TG = "47E0522C";
 function datos({ gone = true, pechp = true } = {}) {
   const d = fixture();
   d.generated_at_utc = "2026-12-24T15:20:00Z";
+  d.sources = (d.sources || []).map((x) => ({ ...x, last_attempt_utc: d.generated_at_utc, last_success_utc: d.generated_at_utc }));
   for (const s of d.stations) {
     // Las demás, al día.
     s.time_local = "2026-12-24T10:00:00-05:00";
@@ -55,6 +56,24 @@ test("la nota: SENAMHI la dejó de publicar y el dato del PECHP frente al amaril
   assert.equal(c.with({ data: viejo, s: tg(viejo) }, "offlineNote(s, data)"), "");
 });
 
+test("revisión: sin repetir el PECHP del dato trabado, con 72 horas sin dato y con la hora de la lista", () => {
+  const c = cargar({ ahora: AHORA });
+  // Trabado en amarillo y después retirada: flatNote ya da la lectura del PECHP; offlineNote no la repite.
+  const trabado = datos();
+  Object.assign(tg(trabado), { value: 600, status: "amarillo", flat_hours: 10, flat_range: [599, 601], next_threshold: "orange", pct_next: 85.7 });
+  const notes = c.with({ data: trabado, s: tg(trabado) }, "dataNotesHtml(s, data)");
+  assert.equal((notes.match(/PECHP/g) || []).length, 1);
+  assert.match(notes, /SENAMHI dejó de publicar esta estación/);
+  // Sin dato en 72 horas (value null): la tarjeta lleva la nota.
+  const vacio = datos();
+  Object.assign(tg(vacio), { value: null, time_local: null, quality: "missing" });
+  assert.match(c.with({ data: vacio, s: tg(vacio) }, "stationCard(s, data, '')"), /Sin dato de Tambogrande en las últimas 72 horas.*<p class="bp-small">SENAMHI dejó de publicar esta estación.*PECHP/);
+  // «Comprobado» con la hora de la última respuesta de la lista de SENAMHI, no la de la actualización.
+  const lista = datos();
+  lista.sources = [{ source: "senamhi_api_stations", ok: false, last_success_utc: "2026-12-24T13:20:00Z", last_attempt_utc: "2026-12-24T15:20:00Z" }];
+  assert.match(c.with({ data: lista, s: tg(lista) }, "offlineNote(s, data)"), /\(comprobado a las 08:20\)/);
+});
+
 test("el titular dice el motivo y el dato del PECHP", () => {
   const c = cargar({ ahora: AHORA });
   const { bajo } = c.with({ data: datos() }, "headline(data)");
@@ -70,7 +89,7 @@ test("la línea de estaciones sin dato, la ficha, la tarjeta y Fuentes", () => {
   assert.match(c.with({ data: d, s: tg(d) }, "stationCard(s, data, '')"), /<p class="bp-small">SENAMHI dejó de publicar esta estación.*PECHP/);
   assert.match(c.with({ data: d, list: [tg(d)] }, "upstreamNotesHtml(list, data)"), /<strong>Tambogrande:<\/strong> SENAMHI dejó de publicar/);
   const e = cargar({ archivos: ["js/comun.js", "js/estado.js"], ahora: AHORA });
-  assert.match(e.with({ data: d }, "stationRows(data)"), /SENAMHI dejó de publicarla: no figura entre sus estaciones hidrológicas \(el observatorio lo vio por primera vez el 23 dic, 12:43\)/);
+  assert.match(e.with({ data: d }, "stationRows(data)"), /SENAMHI dejó de publicarla: no figura entre sus estaciones hidrológicas desde la actualización del 23 dic, 12:43/);
 });
 
 test("Gráficos por río: la tira lleva la nota", () => {

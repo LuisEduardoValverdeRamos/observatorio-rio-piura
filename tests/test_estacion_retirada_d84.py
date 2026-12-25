@@ -26,17 +26,23 @@ SEEN = datetime(2026, 12, 23, 17, 43, tzinfo=UTC)
 def test_gone_since_la_primera_corrida_en_que_falta_y_se_conserva():
     later = SEEN + timedelta(hours=5)
     listed = {"210503": {}, "47E0415A": {}}
-    # Falta por primera vez: la hora de ahora.
-    assert run.gone_since(TG, listed, None, SEEN) == SEEN
-    assert run.gone_since(TG, listed, {"gone_since": None}, SEEN) == SEEN
+    # Falta por primera vez y su serie falló: la hora de ahora.
+    assert run.gone_since(TG, listed, None, SEEN, True) == SEEN
+    assert run.gone_since(TG, listed, {"gone_since": None}, SEEN, True) == SEEN
     # Sigue faltando: la hora de la primera vez.
-    assert run.gone_since(TG, listed, {"gone_since": SEEN.isoformat()}, later) == SEEN
+    assert run.gone_since(TG, listed, {"gone_since": SEEN.isoformat()}, later, True) == SEEN
     # Vuelve a la lista: nada.
-    assert run.gone_since(TG, {**listed, TG: {}}, {"gone_since": SEEN.isoformat()}, later) is None
+    assert run.gone_since(TG, {**listed, TG: {}}, {"gone_since": SEEN.isoformat()}, later, True) is None
+    # Falta de la lista, pero su serie respondió (una lista incompleta): nada, aunque estuviera marcada.
+    assert run.gone_since(TG, listed, None, SEEN, False) is None
+    assert run.gone_since(TG, listed, {"gone_since": SEEN.isoformat()}, later, False) is None
+    # Falta de la lista y la serie no se consultó: lo de la corrida anterior, sin marcar una nueva.
+    assert run.gone_since(TG, listed, None, SEEN, None) is None
+    assert run.gone_since(TG, listed, {"gone_since": SEEN.isoformat()}, later, None) == SEEN
     # Sin la lista (SENAMHI no respondió o no se consultó): lo de la corrida anterior.
-    assert run.gone_since(TG, {}, {"gone_since": SEEN.isoformat()}, later) == SEEN
-    assert run.gone_since(TG, {}, None, later) is None
-    assert run.gone_since(TG, {}, {"gone_since": "ilegible"}, later) is None
+    assert run.gone_since(TG, {}, {"gone_since": SEEN.isoformat()}, later, True) == SEEN
+    assert run.gone_since(TG, {}, None, later, True) is None
+    assert run.gone_since(TG, {}, {"gone_since": "ilegible"}, later, True) is None
 
 
 def test_fetch_stations_marca_la_que_no_esta_en_la_lista(tracker, history_root):  # noqa: F811
@@ -55,6 +61,16 @@ def test_fetch_stations_marca_la_que_no_esta_en_la_lista(tracker, history_root):
     previous = {TG: {"gone_since": SEEN.isoformat()}}
     again = {s.code: s for s in run.fetch_stations(client, cfg, NOW, previous, tracker, False, [], [])}
     assert again[TG].gone_since == SEEN
+    # Una lista incompleta (sin Tambogrande) con su serie respondiendo: no la marca.
+    tg_payload = deepcopy(payload)
+    tg_payload["data"]["station"]["code"] = TG
+    ok = FakeClient({
+        f"/stations/{TG}/hydrogram": tg_payload,
+        "/hydrogram": FetchError("HTTP 404"),
+        "/hydrology/stations": {"status": True, "data": rows},
+    })
+    states = {s.code: s for s in run.fetch_stations(ok, cfg, NOW, previous, tracker, False, [], [])}
+    assert states[TG].gone_since is None
 
 
 def retired(raw: dict) -> dict:
@@ -104,6 +120,25 @@ def test_titular_y_boletin_dicen_lo_mismo_con_la_estacion_retirada():
     assert any("sin dato reciente de Puente Ñácara y Tambogrande (SENAMHI dejó de publicarla; el PECHP midió 264 m³/s el 28 nov a las 07:00)." in h for h in seen)
 
 
+def test_titular_y_boletin_con_la_estacion_retirada_en_color():
+    """Revisión de D84: con el último dato en amarillo (menos de 24 horas), el motivo va junto a «sin dato desde entonces»."""
+    raw = retired(variants()["copia"])
+    gen = datetime.fromisoformat(raw["generated_at_utc"].replace("Z", "+00:00"))
+    lima = timezone(timedelta(hours=-5))
+    s = next(x for x in raw["stations"] if x["code"] == TG)
+    last = (gen - timedelta(hours=6)).astimezone(lima).replace(minute=0, second=0, microsecond=0)
+    s["series_72h"] = [[t, 800.0] for t, _ in s["series_72h"]] + [[last.strftime("%Y-%m-%dT%H:%M"), 800.0]]
+    s.update(value=800.0, status="amarillo", time_local=last.isoformat(), time_utc=last.astimezone(UTC).isoformat())
+    s["pechp_ref"] = None
+    cases = [(pipeline_at(raw, gen + timedelta(hours=h)), gen + timedelta(hours=h)) for h in (0, 5, 12)]
+    seen = []
+    for (data, now), site in zip(cases, site_headlines(cases)["casos"]):
+        want = _joined((site["bajo"], site["river"], site.get("rain")))
+        assert text.verdict(Latest.model_validate(data), now) == want
+        seen.append(want)
+    assert "Tambogrande en amarillo (último dato a las 10:00; sin dato desde entonces; SENAMHI dejó de publicarla)" in seen[0]
+
+
 def test_el_pechp_solo_si_es_posterior_al_ultimo_dato_de_senamhi():
     raw = retired(variants()["copia"])
     s = next(x for x in raw["stations"] if x["code"] == TG)
@@ -129,8 +164,8 @@ def latest_with(gone: str | None, generated: str = GENERATED) -> dict:
         "generated_at_utc": generated,
         "sources": [{"source": "senamhi_api_hydrogram", "ok": True, "last_success_utc": generated}],
         "stations": [
-            {"code": "47E0415A", "name": "Puente Ñácara", "gone_since": None, "time_local": "2026-12-25T10:00:00-05:00"},
-            {"code": TG, "name": "Tambogrande", "gone_since": gone, "time_local": "2026-12-22T14:00:00-05:00"},
+            {"code": "47E0415A", "name": "Puente Ñácara", "gone_since": None, "value": 213.0, "time_local": "2026-12-25T10:00:00-05:00"},
+            {"code": TG, "name": "Tambogrande", "gone_since": gone, "value": 269.22, "time_local": "2026-12-22T14:00:00-05:00"},
         ],
     }
 
@@ -142,17 +177,26 @@ def test_vigilancia_avisa_una_vez_cuando_una_estacion_lleva_2_horas_fuera():
     # Menos de 2 horas: no avisa, pero lo dice.
     failed, message = vigilancia.verdict(latest, since + timedelta(hours=1), None)
     assert not failed and "SENAMHI sigue sin publicar: Tambogrande (47E0522C)" in message
-    # 2 horas: avisa, con el último dato y qué revisar.
+    # Entre 2 y 4 horas: avisa, con el último dato y qué revisar.
+    assert vigilancia.verdict(latest, since + timedelta(hours=2), None)[0] is True
     failed, message = vigilancia.verdict(latest, T0, None)
     assert failed
     assert message.startswith("SENAMHI dejó de publicar una estación: Tambogrande (47E0522C), desde el 25-12-2026 07:20 "
                               "(último dato: 22-12-2026 14:00).")
     assert "pipeline/config/stations.yml" in message
-    # El aviso ya salió (una corrida que falló después de cumplir las 2 horas): no se repite.
+    # El aviso ya salió en el tramo: no se repite, tampoco si la corrida se creó unos minutos antes de las 2 horas.
+    assert vigilancia.verdict(latest, T0, since + timedelta(hours=2, minutes=30))[0] is False
+    assert vigilancia.verdict(latest, T0, since + timedelta(hours=1, minutes=50))[0] is False
+    # Pasadas las 4 horas no avisa: un aviso de otra cosa días después no lo vuelve a mandar.
     later = latest_with(gone, "2026-12-25T21:20:00Z")
-    assert vigilancia.verdict(later, T0 + timedelta(hours=6), since + timedelta(hours=2, minutes=30))[0] is False
+    assert vigilancia.verdict(later, T0 + timedelta(hours=6), None)[0] is False
     # Un aviso anterior (de otro corte): sí sale.
     assert vigilancia.verdict(latest, T0, since - timedelta(hours=1))[0] is True
+    # Con dato al día (la serie sigue llegando), no cuenta como retirada.
+    live = latest_with(gone)
+    live["stations"][1]["time_local"] = "2026-12-25T09:00:00-05:00"
+    assert vigilancia.verdict(live, T0, None)[0] is False
+    assert vigilancia.gone_stations(live, T0) == []
     # Sin estaciones retiradas, como antes.
     assert vigilancia.verdict(latest_with(None), T0, None)[0] is False
 
@@ -174,4 +218,4 @@ def test_vigilancia_titulo_del_correo(tmp_path):
     assert failed and title == "Sitio desactualizado"
     # Una hora de estación ilegible no cuenta.
     bad = latest_with("ayer")
-    assert vigilancia.gone_stations(bad) == []
+    assert vigilancia.gone_stations(bad, T0) == []

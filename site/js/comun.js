@@ -472,12 +472,17 @@ function isGone(s, data) {
   return Boolean(s.gone_since) && !isLive(s, data);
 }
 
-// Para el titular y el boletín: « (SENAMHI dejó de publicarla; el PECHP midió 264 m³/s el 24 dic a las 07:00)», o "".
-// offline_aside en pipeline/bulletin/text.py.
-function offlineAside(s, data) {
+// Para el titular y el boletín: «SENAMHI dejó de publicarla; el PECHP midió 264 m³/s el 24 dic a las 07:00», o "".
+// offline_parts en pipeline/bulletin/text.py.
+function offlineParts(s, data) {
   const ref = pechpFallback(s, data);
-  const parts = [isGone(s, data) ? "SENAMHI dejó de publicarla" : "", ref ? `el PECHP midió ${val(ref.value, s.unit)} ${atTime(ref.time_local)}` : ""];
-  const text = parts.filter(Boolean).join("; ");
+  return [isGone(s, data) ? "SENAMHI dejó de publicarla" : "", ref ? `el PECHP midió ${val(ref.value, s.unit)} ${atTime(ref.time_local)}` : ""]
+    .filter(Boolean).join("; ");
+}
+
+// « (SENAMHI dejó de publicarla; …)», o "". offline_aside en pipeline/bulletin/text.py.
+function offlineAside(s, data) {
+  const text = offlineParts(s, data);
   return text ? ` (${text})` : "";
 }
 
@@ -495,8 +500,12 @@ function pechpLevel(v, s) {
 // dic a las 07:00, con un máximo de 274 m³/s en 24 horas; el amarillo de SENAMHI es 500 m³/s.» Texto para HTML, o "".
 function offlineNote(s, data) {
   const out = [];
-  if (isGone(s, data)) out.push(`SENAMHI dejó de publicar esta estación: ya no figura entre sus estaciones hidrológicas (comprobado ${atTime(data.generated_at_utc)}).`);
-  const ref = pechpFallback(s, data);
+  // La hora es la de la última respuesta de la lista de SENAMHI (sin ella, gone_since viene de la corrida anterior).
+  const list = (data.sources || []).find((x) => x.source === "senamhi_api_stations");
+  const checked = (list && list.last_success_utc) || data.generated_at_utc;
+  if (isGone(s, data)) out.push(`SENAMHI dejó de publicar esta estación: ya no figura entre sus estaciones hidrológicas (comprobado ${atTime(checked)}).`);
+  // El dato que casi no cambia (flatNote) ya dice la lectura del PECHP: no se repite.
+  const ref = flatNote(s) ? null : pechpFallback(s, data);
   if (ref) {
     const max = typeof ref.max_24h === "number" ? `, con un máximo de ${val(ref.max_24h, s.unit)} en 24 horas` : "";
     const level = pechpLevel(ref.value, s);
@@ -683,7 +692,8 @@ function bajoSummary(by, data) {
   // Una estación cortada mientras subía también cuenta, con su último dato.
   const risingOld = up.filter((s) => !isLive(s, data) && !high.includes(s) && s.value !== null && !oldExpired(s) && TREND_RISES.includes(lastTrend(s)));
   const noData = up.filter((s) => !isLive(s, data) && !high.includes(s) && !risingOld.includes(s));
-  const since = (s) => ` (último dato ${atTime(s.time_local)}; sin dato desde entonces)`;
+  // Revisión de D84: con el motivo y el dato del PECHP también si la estación sigue en color o subía (offlineParts).
+  const since = (s) => { const off = offlineParts(s, data); return ` (último dato ${atTime(s.time_local)}; sin dato desde entonces${off ? `; ${off}` : ""})`; };
   const level = (s) => `${s.name} en ${STATUS[s.status].label.toLowerCase()}${isLive(s, data) ? "" : since(s)}`;
   // «el caudal sube en …» y, con la tendencia compuesta (D76), «el caudal subió y ahora baja en …».
   const verb = { subiendo: "sube", "subió y ahora baja": "subió y ahora baja", "bajó y ahora sube": "bajó y ahora sube" };
@@ -866,7 +876,10 @@ function upstreamCard(s, data, withTime) {
 function stationCard(st, data, note, name = st ? st.name : "", withWarning = true) {
   const senamhi = `Consulte el <a href="${safeUrl((data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>.`;
   const last = note ? `<p class="bp-small">${note}</p>` : "";
-  if (!st || st.value === null) return `<p class="bp-small">Sin dato de ${esc(name)} en las últimas 72 horas. ${senamhi}</p>${last}`;
+  if (!st || st.value === null) {
+    const off = st ? offlineNote(st, data) : "";
+    return `<p class="bp-small">Sin dato de ${esc(name)} en las últimas 72 horas. ${senamhi}</p>${off ? `<p class="bp-small">${off}</p>` : ""}${last}`;
+  }
   // El aviso de SENAMHI de la estación y la nota del dato que casi no cambia, como en la portada.
   const notes = [offlineNote(st, data), flatNote(st), withWarning ? warningNote(st, data) : ""].filter(Boolean).map((n) => `<p class="bp-small">${n}</p>`).join("");
   if (!isLive(st, data)) {
