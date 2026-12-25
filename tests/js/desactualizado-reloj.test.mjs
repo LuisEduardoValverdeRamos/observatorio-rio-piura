@@ -47,5 +47,7 @@ test("A6: lluvia.html y quebradas.html tienen el recuadro, solo para la actualiz
     assert.ok(html.indexOf('id="stale"') < html.indexOf("</h1>") + 400, page);
   }
   // El título fijo «Dónde llovió ayer» ya no queda solo en el HTML: lluvia.js lo arma con la fecha.
-  assert.match(readFileSync(new URL("js/lluvia.js", SITE), "utf8"), /\$\("h-lv-rain"\)\.textContent = lvRainTitle\(data\.rain_day\)/);
+  // D86: con la pestaña «Ayer» de la lista (listTitle); las otras dos, «la última hora» y «las últimas 24 horas».
+  assert.match(readFileSync(new URL("js/lluvia.js", SITE), "utf8"), /\$\("h-lv-rain"\)\.textContent = listTitle\(data\)/);
+  assert.match(readFileSync(new URL("js/lluvia.js", SITE), "utf8"), /: lvRainTitle\(data\.rain_day\);/);
 });

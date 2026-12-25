@@ -74,6 +74,12 @@ def rain_last_hour(client: Client) -> list[dict]:
     return _data(client.get_json(f"{SENAMHI_API}/station/variables/LLUVIA/stations")) or []
 
 
+def active_stations(client: Client) -> list[dict]:
+    """Catálogo de estaciones activas de SENAMHI (D86): código, nombre, tipo, ubigeo (departmentId, provinceId,
+    districtId) y coordenadas de cada una, de todo el país."""
+    return _data(client.get_json(f"{SENAMHI_API}/station/stations/actives")) or []
+
+
 def station_series(client: Client, code: str) -> dict:
     """Últimas 48 lecturas horarias de una estación automática (D83): {columns, readings: [{date: "DD/MM/AAAA", time:
     "HH:MM", values: [{column, value}]}]}, en hora local. La lluvia va en la columna N_LLUVIA (mm/h)."""

@@ -243,3 +243,22 @@ rain_stations:
   - {code: "105134", name: Piura, basin: Piura, zone: ciudad, place: Castilla, lat: -5.19323, lon: -80.62098}
   - {code: "105112", name: Miraflores, basin: Piura, zone: ciudad, place: Castilla, lat: -5.17528, lon: -80.61654}
   - {code: "105143", name: San Miguel, basin: Piura, zone: ciudad, place: Catacaos, lat: -5.24619, lon: -80.68425}
+
+# D86: la lluvia de cada hora va en todas las estaciones automáticas de Piura: las de /api/station/variables/LLUVIA/stations
+# que el catálogo /api/station/stations/actives pone en el departamento 20 (33 el 25-dic-2026 a las 17:00). Las de
+# rain_stations conservan su nombre, cuenca y zona; el nombre de las demás sale de aquí, o, si no está, de stations
+# (las hidrológicas) o del catálogo con mayúscula inicial. Nombres del catálogo, con tildes.
+rain_names:
+  "105144": Bernal
+  "105120": Chusis
+  "104109": El Chira
+  "104113": Partidor
+  "104114": Alto de Poclus
+  "472F95C4": Hacienda Bigote
+  "472FA05E": Malacasí
+  "472FC5B8": Paimas
+  "472FD6CE": Lancones
+  "472FE354": Huancabamba
+  "47E037CA": Corral del Medio
+  "47E0E1A2": Bocatoma Chipillico
+  "47E0C74E": Puente Macará

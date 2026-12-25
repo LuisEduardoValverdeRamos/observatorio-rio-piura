@@ -126,18 +126,20 @@ test("aviso de lluvias sin su mapa por distrito: «Aún no se sabe» hoy tambié
   assert.match(c.run("leadText(DATA, D, BY)"), /^Hay aviso de lluvias de SENAMHI para hoy \(N.° 522\), pero aún falta su mapa por distrito\./);
 });
 
-test("la frase de arriba: distritos por nivel, vigencia de todos los avisos de lluvias y dónde llovió más", () => {
+test("la frase de arriba: distritos con aviso y el nivel mayor; la vigencia, en la leyenda; dónde llovió más, en «Ayer»", () => {
   const c = pagina();
-  assert.equal(c.run("leadText(DATA, D, BY)"),
-    "SENAMHI tiene aviso de lluvias para hoy en 3 de los 5 distritos de Piura: nivel 4 (extremo) en 2 y nivel 3 (fuerte) en 1; rige hasta el 20 dic. Ayer, donde más llovió fue Catacaos: 26,4\u00a0mm.");
+  // D86: sin rain_now, solo la oración del aviso.
+  assert.equal(c.run("leadText(DATA, D)"), "Hoy hay aviso de lluvias de SENAMHI en 3 de los 5 distritos de Piura; en 2, de nivel 4 (extremo).");
+  assert.match(c.run("legendHtml(D, DATA.rain_warning_areas[0].districts, [522], DATA)"), /Aviso de SENAMHI N.° 522; rige hasta el 20 dic\. Es un pronóstico/);
+  assert.equal(c.run("dayLeadText(DATA, D, BY)"), "Ayer, donde más llovió fue Catacaos: 26,4\u00a0mm.");
   // Dos avisos de lluvias vigentes: la vigencia es la del que termina más tarde, aunque no sea el primero.
   const dos = pagina({ weather_warnings: [...datos().weather_warnings, aviso(530, "LLUVIAS DE MODERADA A FUERTE INTENSIDAD", "sábado, 19", "miércoles, 23")] });
   assert.equal(dos.run("rainWarningsUntil(DATA)"), "2026-12-23");
-  assert.match(dos.run("leadText(DATA, D, BY)"), /rige hasta el 23 dic\. Falta el mapa por distrito del aviso N.° 530\./);
+  assert.match(dos.run("leadText(DATA, D)"), /; en 2, de nivel 4 \(extremo\)\. Falta el mapa por distrito del aviso N.° 530\.$/);
   // Sin avisos de lluvias: se dice.
   const sin = pagina({ weather_warnings: [aviso(525, "INCREMENTO DE TEMPERATURA DIURNA", "sábado, 19", "martes, 22")], rain_warning_areas: [] });
   assert.equal(sin.run("rainWarningsUntil(DATA)"), null);
-  assert.match(sin.run("leadText(DATA, D, BY)"), /^Hoy no hay aviso de lluvias de SENAMHI para Piura\. Ayer, donde más llovió fue Catacaos/);
+  assert.equal(sin.run("leadText(DATA, D)"), "Hoy no hay aviso de lluvias de SENAMHI para Piura.");
 });
 
 test("lo medido: la calificación de SENAMHI y siete días de la estación", () => {
@@ -156,7 +158,7 @@ test("¿Llovió en X? sin estación: lo dice, con la más cercana y su distancia
   const c = pagina();
   const html = c.run(`measuredHtml(d("Castilla"), DATA, ST, BY)`);
   assert.match(html, /Castilla no tiene estación de lluvia\./);
-  assert.match(html, /La más cercana es San Miguel, a 15,7 km, en Catacaos\. Ayer, 26,4 mm/);
+  assert.match(html, /La más cercana es San Miguel, en Catacaos, a 15,7 km\.<\/p><p class="lv-day">Ayer, 26,4 mm/);
   assert.equal((html.match(/<li/g) || []).length, 7);
   const own = c.run(`measuredHtml(d("Catacaos"), DATA, ST, BY)`);
   assert.match(own, /estación San Miguel, dentro del distrito/);
@@ -180,8 +182,9 @@ test("la lista: las 8 primeras, el resto plegado y la nota con los distritos sin
     return rainListHtml(many, by);
   })()`);
   const top = html.slice(0, html.indexOf("<details"));
-  assert.equal((top.match(/<li>/g) || []).length, 8);
-  assert.match(top, /^<ul class="lv-rain"><li><div><b>D8<\/b>/, "de mayor a menor");
+  assert.equal((top.match(/<li /g) || []).length, 8);
+  // D86: al tocar la fila se elige el distrito.
+  assert.match(top, /^<ul class="lv-rain"><li class="lv-row" data-ubigeo="900008"><div><button type="button" class="lv-name" data-ubigeo="900008">D8<\/button>/, "de mayor a menor");
   assert.match(html, /<summary>Ver los 9 distritos con estación<\/summary>/);
   assert.match(html, /<b>2 de los 11 distritos no tienen estación de lluvia\.<\/b>/);
 });
@@ -207,7 +210,10 @@ test("el mapa: un trazo por distrito con su nivel; el elegido, resaltado y al fi
   assert.equal(paths.length, 5);
   assert.deepEqual(paths.at(-1), ["200104", "lv-d l3 on"]);
   assert.deepEqual(paths.find((p) => p[0] === "200401"), ["200401", "lv-d none"]);
-  assert.match(svg, /<title>Catacaos: Nivel 4 \(extremo\) en menos de la mitad del distrito<\/title>/);
+  // D86: sin <title> (el recuadro del mapa lo reemplaza); el texto, en aria-label. Al final, el contorno bajo el cursor.
+  assert.match(svg, /aria-label="Catacaos: Nivel 4 \(extremo\) en menos de la mitad del distrito"/);
+  assert.doesNotMatch(svg, /<title>/);
+  assert.match(svg, /<path class="lv-hover" d="M0 0" pointer-events="none"><\/path><\/svg>$/);
   const keys = c.run(`legendHtml(D, DATA.rain_warning_areas[0].districts, [522])`);
   assert.match(keys, /Nivel 4 \(extremo\)<\/span> 2 distritos/);
   assert.match(keys, /Nivel 3 \(fuerte\)<\/span> 1 distrito</);

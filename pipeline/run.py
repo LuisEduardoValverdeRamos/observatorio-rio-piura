@@ -36,6 +36,7 @@ import argparse
 import json
 import logging
 import re
+import unicodedata
 from datetime import UTC, datetime, timedelta
 
 import yaml
@@ -91,7 +92,7 @@ from pipeline.settings import (
     load_yaml_list,
 )
 from pipeline.sources import pechp, reportes, senamhi_api, senamhi_wfs
-from pipeline.transform import derive, history, rain_districts, ravine_places, ravines
+from pipeline.transform import derive, history, rain_districts, rain_hourly, ravine_places, ravines
 from pipeline.transform.normalize import ResponseMismatch, check_hydrogram, readings_from_hydrogram, thresholds_from_api
 
 log = logging.getLogger("pipeline")
@@ -619,69 +620,136 @@ def last_24_hours(series: list[tuple], now_local: datetime) -> list[tuple[str, f
     return [(h.strftime("%Y-%m-%dT%H:%M"), None if by_hour.get(h) is None else round(by_hour[h], 2)) for h in hours]
 
 
-def fetch_rain(client: Client | None, cfg, now: datetime, tracker: SourceTracker) -> list[RainNow]:
-    """Lluvia de la última hora en la cuenca alta (una consulta nacional) y, del archivo, el acumulado de 24 h y
-    cada una de esas 24 horas (series_24h)."""
-    if client and cfg.rain_stations:
+# D86: el catálogo de estaciones de SENAMHI se consulta una vez al día (hora de Lima) y se guarda aquí, solo con las de
+# Piura (rain_hourly.piura_catalog).
+RAIN_CATALOG_CACHE = "estaciones_activas.json"
+
+
+def rain_catalog(client: Client | None, now: datetime) -> dict[str, dict]:
+    """{código: estación} del catálogo de SENAMHI en Piura: el guardado si es de hoy; si no, se consulta y se guarda.
+    Si la consulta falla, el guardado de otro día (se vuelve a intentar en la corrida siguiente)."""
+    path = CACHE_DIR / RAIN_CATALOG_CACHE
+    saved = read_json(path)
+    saved = saved if isinstance(saved, dict) else {}
+    today = now.astimezone(LIMA).strftime("%Y-%m-%d")
+    if client and saved.get("date") != today:
         try:
-            rows = {r["stationId"]: r for r in senamhi_api.rain_last_hour(client)}
+            rows = rain_hourly.piura_catalog(senamhi_api.active_stations(client))
+            if rows:
+                saved = {"date": today, "fetched_at_utc": now.isoformat().replace("+00:00", "Z"), "stations": rows}
+                write_json(path, saved)
+        except Exception as exc:  # noqa: BLE001 — sin catálogo nuevo sirve el de otro día
+            log.warning("Catálogo de estaciones de SENAMHI no disponible: %s", exc)
+    return {str(r["stationId"]): r for r in saved.get("stations") or [] if isinstance(r, dict) and r.get("stationId")}
+
+
+def rain_meta(code: str, cfg, catalog: dict[str, dict], prev: dict, places: dict[str, dict]) -> dict:
+    """Nombre, cuenca, zona y ubicación de una estación de lluvia de cada hora (D86). Las de rain_stations conservan lo
+    suyo; el nombre de las demás sale de rain_names, de stations o del catálogo. El distrito, del catálogo; sin catálogo,
+    lo de la corrida anterior."""
+    st = next((s for s in cfg.rain_stations if s.code == code), None)
+    row = catalog.get(code) or {}
+    old = prev.get(code) or {}
+    ubigeo = rain_hourly.ubigeo_of(row) if row else old.get("ubigeo")
+    ubigeo = ubigeo if ubigeo in places else None
+    hydro = next((s.name for s in cfg.stations if s.code == code), None)
+    name = ((st.name if st else None) or cfg.rain_names.get(code) or hydro
+            or (rain_hourly.title_name(row["name"]) if row.get("name") else None) or old.get("name") or code)
+    lat = st.lat if st else rain_hourly.coord(row.get("latitude"))
+    lon = st.lon if st else rain_hourly.coord(row.get("longitude"))
+    if lat is None or lon is None:
+        lat, lon = old.get("lat"), old.get("lon")
+    return {"name": name, "basin": st.basin if st else None, "zone": st.zone if st else None, "place": st.place if st else None,
+            "ubigeo": ubigeo, "district": places[ubigeo]["name"] if ubigeo else None, "lat": lat, "lon": lon}
+
+
+def rain_archive_code(code: str, cfg, catalog: dict[str, dict]) -> str:
+    """Nombre del archivo de lluvia de una estación (data/history/AAAA-MM/<nombre>.csv). Las hidrológicas (las de
+    stations o tipo «H» en el catálogo) llevan «-lluvia»: su archivo con el código es el del caudal o el nivel."""
+    hydro = any(s.code == code for s in cfg.stations) or (catalog.get(code) or {}).get("typeId") == "H"
+    return f"{code}-lluvia" if hydro else code
+
+
+def fetch_rain(client: Client | None, cfg, now: datetime, tracker: SourceTracker, previous: dict | None = None) -> list[RainNow]:
+    """Lluvia de la última hora en las estaciones automáticas de Piura (D86: las de la consulta nacional que el catálogo
+    pone en Piura, más las de rain_stations) y, de cada una, sus últimas 48 horas; del archivo, el acumulado de 24 h y
+    cada una de esas 24 horas (series_24h). Sin la consulta nacional o sin catálogo, también las de la corrida anterior.
+    Si la serie de una falla, queda lo archivado y se marca (series_failed)."""
+    catalog = rain_catalog(client, now)
+    places = rain_hourly.districts()
+    prev = {r["code"]: r for r in (previous or {}).get("rain_now") or [] if isinstance(r, dict) and r.get("code")}
+    codes = [st.code for st in cfg.rain_stations]
+    failed: list[str] = []
+    listed = False
+    meta: dict[str, dict] = {}
+    if client:
+        try:
+            rows = {str(r["stationId"]): r for r in senamhi_api.rain_last_hour(client)}
+            listed = bool(rows)
+            codes += sorted(c for c in rows if c in catalog and c not in codes)
+            meta = {c: rain_meta(c, cfg, catalog, prev, places) for c in codes}
             readings = []
-            for st in cfg.rain_stations:
-                row = rows.get(st.code)
+
+            def reading(code: str, t: datetime, value: float | None) -> Reading:
+                m = meta[code]
+                return Reading(
+                    source=senamhi_api.SOURCE, station_code=rain_archive_code(code, cfg, catalog), station_name=m["name"], river="",
+                    basin=m["basin"] or "", lat=m["lat"] or 0.0, lon=m["lon"] or 0.0, variable="rain", unit="mm",
+                    time_local=t, time_utc=t.astimezone(UTC), value=value, fetched_at_utc=now,
+                    quality="ok" if value is not None else "missing",
+                )
+
+            for code in codes:
+                row = rows.get(code)
                 if not row or not row.get("lastValidAt"):
                     continue
-                t = senamhi_api.parse_local(row["lastValidAt"])
                 value = row.get("value")
                 value = float(value) if isinstance(value, (int, float)) and value >= 0 else None
-                readings.append(
-                    Reading(
-                        source=senamhi_api.SOURCE, station_code=st.code, station_name=st.name, river="",
-                        basin=st.basin, lat=st.lat, lon=st.lon, variable="rain", unit="mm",
-                        time_local=t, time_utc=t.astimezone(UTC), value=value, fetched_at_utc=now,
-                        quality="ok" if value is not None else "missing",
-                    )
-                )
-            # D83: de las estaciones de la ciudad, también sus últimas 48 horas: si el laptop durmió esa noche, el
-            # acumulado de 24 horas sale completo al despertar (la consulta nacional da solo la última hora).
-            for st in (s for s in cfg.rain_stations if s.zone == "ciudad"):
+                readings.append(reading(code, senamhi_api.parse_local(row["lastValidAt"]), value))
+            # D83: las últimas 48 horas, para que el acumulado de 24 horas salga completo si el laptop durmió (la consulta
+            # nacional da solo la última hora). D86: de todas, una consulta por estación (Client deja 1 s entre consultas).
+            for code in codes:
                 try:
-                    for t, value in senamhi_api.series_rain(senamhi_api.station_series(client, st.code)):
-                        readings.append(
-                            Reading(
-                                source=senamhi_api.SOURCE, station_code=st.code, station_name=st.name, river="",
-                                basin=st.basin, lat=st.lat, lon=st.lon, variable="rain", unit="mm",
-                                time_local=t, time_utc=t.astimezone(UTC), value=value, fetched_at_utc=now,
-                                quality="ok" if value is not None else "missing",
-                            )
-                        )
+                    readings += [reading(code, t, value) for t, value in senamhi_api.series_rain(senamhi_api.station_series(client, code))]
                 except Exception as exc:  # noqa: BLE001 — sin la serie queda la última hora de la consulta nacional
-                    log.warning("Serie de 48 h de %s (%s) no disponible: %s", st.name, st.code, exc)
+                    failed.append(code)
+                    log.warning("Serie de 48 h de %s (%s) no disponible: %s", meta[code]["name"], code, exc)
             history.upsert(readings)
-            tracker.record("senamhi_api_lluvia", True, detail=f"{len(cfg.rain_stations)} estaciones de lluvia horaria (sierra y ciudad)")
+            detail = f"{len(codes)} estaciones de lluvia horaria en Piura"
+            if failed:
+                detail += f"; sin su serie de 48 horas: {', '.join(meta[c]['name'] for c in failed)}"
+            tracker.record("senamhi_api_lluvia", True, detail=detail)
         except Exception as exc:  # con datos raros se sigue con lo archivado (D31)
             record_failure(tracker, "senamhi_api_lluvia", exc)
+    if not listed or not catalog:
+        codes += [c for c in prev if c not in codes]
     now_local = now.astimezone(LIMA)
     result = []
-    for st in cfg.rain_stations:
-        series = history.load_series(st.code, now_local - timedelta(hours=24), now_local)
+    for code in codes:
+        m = meta.get(code) or rain_meta(code, cfg, catalog, prev, places)
+        series = history.load_series(rain_archive_code(code, cfg, catalog), now_local - timedelta(hours=24), now_local)
         valid = [(t, v) for t, v in series if v is not None]
         last = valid[-1] if valid else None
         result.append(
             RainNow(
-                code=st.code,
-                name=st.name,
-                basin=st.basin,
-                zone=st.zone,
-                place=st.place,
+                code=code,
+                **m,
                 time_local=last[0] if last else None,
                 last_hour_mm=last[1] if last else None,
                 sum_24h_mm=round(sum(v for _, v in valid), 1) if valid else None,
                 hours_24h=len(valid),
                 quality="missing" if not last else ("stale" if now - last[0] > STALE_AFTER else "ok"),
                 series_24h=last_24_hours(series, now_local),
+                series_failed=code in failed,
             )
         )
-    return result
+    # Las de rain_stations primero (la sierra y la ciudad, en su orden); las demás, por nombre.
+    head = len(cfg.rain_stations)
+    return result[:head] + sorted(result[head:], key=lambda r: (plain_name(r.name), r.code))
+
+
+def plain_name(name: str) -> str:
+    return unicodedata.normalize("NFD", name or "").encode("ascii", "ignore").decode().lower()
 
 
 def fetch_rain_day(client: Client | None, now: datetime, tracker: SourceTracker) -> RainDay | None:
@@ -1149,7 +1217,8 @@ def main(argv: list[str] | None = None) -> int:
     reservoirs = safely(tracker, "senamhi_wfs_reservorios", cached(Reservoir, prev_res), fetch_reservoirs, client, cfg, now, tracker, prev_res)
     pechp_report = safely(tracker, "pechp_csv", None, fetch_pechp, client, now, tracker)
     attach_pechp_refs(states, now)
-    rain_now = safely(tracker, "senamhi_api_lluvia", [], fetch_rain, client, cfg, now, tracker)
+    rain_now = safely(tracker, "senamhi_api_lluvia", [], fetch_rain, client, cfg, now, tracker, previous_latest)
+    rain_hourly_districts = rain_hourly.by_district(rain_now, rain_hourly.capitals())
     rain_day = safely(tracker, "senamhi_api_lluvia_diaria", None, fetch_rain_day, client, now, tracker)
     weather, weather_unconfirmed, weather_confirmed = safely(
         tracker, "senamhi_api_avisos_meteo", weather_kept, fetch_weather_warnings, client, cfg, now, tracker, previous_latest
@@ -1183,6 +1252,7 @@ def main(argv: list[str] | None = None) -> int:
         reservoirs=reservoirs,
         pechp=pechp_report,
         rain_now=rain_now,
+        rain_hourly_districts=rain_hourly_districts,
         rain_day=rain_day,
         hydro_warnings=hydro,
         hydro_warnings_unconfirmed=hydro_unconfirmed,

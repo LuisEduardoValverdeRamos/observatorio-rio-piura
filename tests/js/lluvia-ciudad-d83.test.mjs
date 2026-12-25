@@ -51,19 +51,9 @@ test("portada: la fila «Lluvia en la ciudad» arriba si llovió, y la tarjeta s
   const titles = (html) => [...html.matchAll(/<p class="hl-shead"><span>([^<]+)<\/span>/g)].map((m) => m[1]);
   assert.deepEqual(titles(rows(datos())), ["Los ríos", "Aviso de lluvias", "Lluvia en la ciudad", "Quebradas"]);
   assert.deepEqual(titles(rows(datos({ lluvia: false }))), ["Los ríos", "Aviso de lluvias", "Quebradas"]);
-  assert.match(leer("js/principal.js"), /<a class="card" href="lluvia\.html#lv-ciudad">\$\{icon\("cloud-rain"\)\}<span><span class="quick-title">Lluvia en la ciudad<\/span>/);
-});
-
-test("Lluvia: «Ahora en la ciudad y el Bajo Piura», antes que la sierra, con el distrito de cada estación", () => {
-  const html = leer("lluvia.html");
-  assert.ok(html.indexOf('id="lv-ciudad"') < html.indexOf('id="lv-now"'));
-  const c = cargar({ ahora: AHORA });
-  Object.assign(c.global, navegador());
-  c.run(leer("js/lluvia.js"));
-  const city = c.with({ data: datos() }, 'nowHtml(data, "ciudad")');
-  assert.match(city, /<b>Piura<\/b><small>Castilla<\/small>/);
-  assert.match(city, /<b>San Miguel<\/b><small>Catacaos<\/small>/);
-  assert.doesNotMatch(c.with({ data: datos() }, "nowHtml(data)"), /Castilla/);
+  // D86: la fila y la tarjeta llevan a la lista de la lluvia de cada hora de Lluvia.
+  assert.match(leer("js/principal.js"), /<a class="card" href="lluvia\.html#lv-lista">\$\{icon\("cloud-rain"\)\}<span><span class="quick-title">Lluvia en la ciudad<\/span>/);
+  assert.match(leer("js/principal.js"), /<a href="lluvia\.html#lv-lista">Ver la lluvia de cada hora<\/a>/);
 });
 
 test("Mi zona: la estación de la ciudad más cercana, con la última hora y las 24 horas", () => {

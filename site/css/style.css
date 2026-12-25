@@ -1557,14 +1557,6 @@ table.refs td { font-weight: 600; white-space: nowrap; padding: 8px 0; }
    punteado. Una fila por estación con lluvia o sin dato reciente, como la lista de «Dónde llovió ayer» pero sin barra:
    el nombre y su cuenca a la izquierda; los mm y la hora, a la derecha. Sin dato reciente, en gris. Sin la línea de
    las secciones de las páginas de lectura (main.wrap > section): las otras secciones de Lluvia no la llevan. */
-main.wrap > section.lv-now { margin-top: 28px; padding-top: 0; border-top: 0; }
-.page main.lv .lv-now-text { margin: 0; max-width: 44em; font-size: 17px; line-height: 26px; }
-.lv-now-list { max-width: 560px; margin: 12px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-.page main.lv .lv-now-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; max-width: none; padding: 8px 2px; border-bottom: 1px solid var(--line); }
-.lv-now-list small { display: block; font-size: 12px; line-height: 16px; color: var(--muted); }
-.lv-now-v { text-align: right; font-variant-numeric: tabular-nums; }
-.lv-now-list li.none { color: var(--muted); }
-.page main.lv .lv-now-rest { margin: 8px 0 0; max-width: 44em; font-size: 14px; line-height: 20px; color: var(--ink-2); }
 .lv-mine { margin-top: 24px; padding: 16px 20px 20px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); scroll-margin-top: 8px; }
 .lv-findrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .lv-findrow label { font-weight: 700; }
@@ -1624,6 +1616,37 @@ main.wrap > section.lv-now { margin-top: 28px; padding-top: 0; border-top: 0; }
 .lv-more summary { padding: 8px 0; }
 /* Sin borde punteado: en esta página, el punteado es solo para lo esperado. */
 .page main.lv .lv-gap { margin: 12px 0 0; max-width: none; padding: 10px 14px; border-radius: 10px; background: var(--surface-2); }
+/* D86: la lluvia de cada hora. «Ahora» en la ficha del distrito: la última hora, 24 barras y las 24 horas. */
+.lv-ahora { margin: 8px 0 12px; padding: 0 0 12px; border-bottom: 1px solid var(--line); }
+.page main.lv .lv-k2 { margin: 0 0 2px; max-width: none; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--muted); }
+.lv-ahora-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.page main.lv .lv-v1 { margin: 0; max-width: none; font-size: 20px; line-height: 28px; font-weight: 700; }
+.lv-v1 span { font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.lv-spark { display: inline-flex; align-items: flex-end; gap: 1px; flex: none; height: 28px; padding-bottom: 1px; border-bottom: 1px solid var(--line-2); }
+.lv-spark i { display: block; width: 4px; border-radius: 1px 1px 0 0; background: var(--rc0); }
+.lv-spark i.na { background: var(--line-2); }
+.lv-spark i.y { background: var(--chart); }
+.page main.lv .lv-day { margin: 0 0 8px; max-width: none; font-size: 17px; line-height: 24px; font-weight: 700; }
+/* Las pestañas de la lista: última hora, 24 horas y ayer. */
+.lv-seg { display: inline-flex; margin: 0 0 12px; padding: 3px; border-radius: 10px; background: var(--surface-2); }
+.lv-seg button { min-height: 36px; padding: 6px 14px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font: 600 14px/20px var(--font); cursor: pointer; }
+.lv-seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(13, 30, 45, .18); }
+.lv-seg button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lv-rain li.lv-row { cursor: pointer; }
+.lv-name { padding: 0; border: 0; background: none; color: var(--ink); font: 700 15px/22px var(--font); text-align: left; cursor: pointer; }
+.lv-rain li.lv-row:hover .lv-name, .lv-name:hover { color: var(--link); text-decoration: underline; }
+.page main.lv .lv-dry { margin: 10px 0 0; max-width: none; font-size: 13px; line-height: 20px; color: var(--muted); }
+.page main.lv .lv-daylead { margin: 0 0 10px; max-width: none; font-weight: 600; }
+/* El mapa: el contorno del distrito bajo el cursor y su recuadro; en el celular, «Ver su ficha». */
+.lv-mapbox .lv-hover { fill: none; stroke: var(--ink); stroke-width: 2.2; }
+.lv-tip { position: absolute; z-index: 50; max-width: 260px; padding: 8px 10px; border-radius: 8px; background: var(--ink); color: var(--surface); font: 400 13px/18px var(--font); box-shadow: var(--shadow); pointer-events: none; }
+.lv-tip[hidden] { display: none; }
+.lv-tip b { display: block; font-size: 15px; line-height: 20px; }
+.lv-tip span { display: block; opacity: .82; }
+.lv-tip span.w { margin-top: 4px; opacity: 1; font-weight: 600; }
+.lv-up { margin-left: 6px; font-weight: 600; white-space: nowrap; }
+@media (min-width: 900px) { .lv-up { display: none; } }
+@media (max-width: 520px) { .lv-seg { display: flex; } .lv-seg button { flex: 1; padding: 6px 8px; } }
 main.wrap > #lv-body > section.lv-provsec { margin-top: 40px; }
 .lv-prov { border-bottom: 1px solid var(--line); }
 .lv-prov:first-of-type { border-top: 2px solid var(--ink); }

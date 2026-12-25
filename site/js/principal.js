@@ -855,8 +855,9 @@ function frontRowsHtml(data) {
   const st = ravineState(data);
   const qChip = st.kind === "zones" ? chip(ravineStatus(Math.max(...st.rw.zones.map((z) => z.level))))
     : chip(st.kind === "lapsed" ? RAVINE_LAPSED : st.kind === "failed" ? RAVINE_FAILED : RAIN_NONE);
-  // D83: si llovió en la ciudad (cityRained), su fila va después de la del aviso: lo medido junto a lo previsto.
-  const cityRow = cityRained(data) ? row("Lluvia en la ciudad", "", cityRainText(data), `<a href="lluvia.html#lv-ciudad">Ver la lluvia de cada hora</a>`) : "";
+  // D83: si llovió en la ciudad (cityRained), su fila va después de la del aviso: lo medido junto a lo previsto. D86: lleva
+  // a la lista de la lluvia de cada hora de Lluvia (#lv-lista); las tarjetas de la ciudad y la sierra, también.
+  const cityRow = cityRained(data) ? row("Lluvia en la ciudad", "", cityRainText(data), `<a href="lluvia.html#lv-lista">Ver la lluvia de cada hora</a>`) : "";
   return row("Los ríos", ref ? stationPill(ref, data) : chip(NO_DATA), rivers || "Esta actualización no trae el dato de los ríos.", `<a href="rios.html">Ver los gráficos por río</a>`)
     + row("Aviso de lluvias", rainChip, piuraRainSentence(data) || "Hoy no hay aviso de lluvias de SENAMHI para Piura en la última consulta.", `<a href="lluvia.html">Ver por distrito en Lluvia</a>`)
     + cityRow
@@ -980,8 +981,8 @@ function renderSummary(data) {
   // D83: la lluvia medida en la ciudad, junto a la de la sierra (solo con un latest.json que trae esas estaciones).
   const cityText = cityRainText(data);
   html += `<nav class="quick" aria-label="Lluvia y avisos">
-      ${cityText ? `<a class="card" href="lluvia.html#lv-ciudad">${icon("cloud-rain")}<span><span class="quick-title">Lluvia en la ciudad</span><span class="quick-text">${esc(cityText)}</span></span>${icon("chevron-right", "s")}</a>` : ""}
-      <a class="card" href="lluvia.html">${icon("cloud-rain")}<span><span class="quick-title">Lluvia en la sierra</span><span class="quick-text">${rainText(data)}</span></span>${icon("chevron-right", "s")}</a>
+      ${cityText ? `<a class="card" href="lluvia.html#lv-lista">${icon("cloud-rain")}<span><span class="quick-title">Lluvia en la ciudad</span><span class="quick-text">${esc(cityText)}</span></span>${icon("chevron-right", "s")}</a>` : ""}
+      <a class="card" href="lluvia.html#lv-lista">${icon("cloud-rain")}<span><span class="quick-title">Lluvia en la sierra</span><span class="quick-text">${rainText(data)}</span></span>${icon("chevron-right", "s")}</a>
       <a class="card" href="avisos.html">${icon("triangle-alert")}<span><span class="quick-title">Avisos de SENAMHI</span>${avisosLines(data).map((t) => `<span class="quick-text">${t}</span>`).join("")}</span>${icon("chevron-right", "s")}</a>
     </nav>`;
   if (amotape) html += riverCard(amotape, "Río Chira", "En Amotape", data, ["El Chira no pasa por el Bajo Piura."]);
