@@ -1235,7 +1235,7 @@ function drawFind(id) {
   $("mz-name").textContent = "Mi zona";
   for (const el of ["mz-sub", "mz-verdict", "mz-sema", "mz-todo", "mz-actions", "mz-body"]) $(el).hidden = true;
   $("mz-find").hidden = false;
-  // D81: un lugar guardado que ya no existe (otro id) deja de guardarse: si no, la barra seguiría llevando aquí.
+  // Un lugar guardado que ya no existe (otro id) deja de guardarse: si no, Lluvia, Quebradas e Impactos lo seguirían buscando.
   try {
     const saved = JSON.parse(localStorage.getItem(MY_ZONE_KEY) || "null");
     if (id && saved && saved.lugar === id) localStorage.removeItem(MY_ZONE_KEY);
