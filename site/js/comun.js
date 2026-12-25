@@ -1273,11 +1273,15 @@ function warningPhase(w) {
 
 // Lluvia de la última hora en la parte alta de los ríos (rain_now, las estaciones automáticas de la sierra),
 // con la misma regla de lluvia.html: solo cuentan los datos de las últimas 3 horas. Dice a qué hora y dónde;
-// sin dato reciente, lo dice en vez de dar un número viejo. En la portada y, desde D82, en «Ahora en la sierra» de
-// lluvia.html (nowHtml), a la que lleva la tarjeta de la portada: las dos dicen la misma oración.
+// sin dato reciente, lo dice en vez de dar un número viejo. En la tarjeta «Lluvia en la sierra» de la portada (D82 la
+// repetía en «Ahora en la sierra» de lluvia.html; D86 quitó esa sección).
+// D83: la zona de una estación de rain_now: «sierra» o «ciudad»; sin el campo (latest.json anteriores a D83), de la sierra.
+// D86: null en las demás estaciones automáticas de Piura, que no cuentan en la sierra ni en la ciudad.
+const rainZone = (r) => (r.zone === undefined ? "sierra" : r.zone);
+
 function rainText(data) {
-  // D83: solo las de la sierra; las de la ciudad van en cityRainText. Sin zone (latest.json anteriores), son de la sierra.
-  const rows = (data.rain_now || []).filter((r) => (r.zone || "sierra") === "sierra");
+  // D83: solo las de la sierra; las de la ciudad van en cityRainText.
+  const rows = (data.rain_now || []).filter((r) => rainZone(r) === "sierra");
   const mm = (v) => `${num(v, 1)}${NBSP}mm`;
   const fresh = rows.filter((r) => r.last_hour_mm !== null && r.time_local && !isStale(r.time_local, data));
   if (!fresh.length) {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Lluvia · Observatorio Río Piura</title>
-<meta name="description" content="Lluvia en Piura: la de la última hora en la sierra y, en cada distrito, qué espera SENAMHI en su aviso de lluvias para hoy y los próximos días, y cuánto llovió ayer en la estación del distrito o en la más cercana.">
+<meta name="description" content="Lluvia en Piura, distrito por distrito: qué espera SENAMHI en su aviso de lluvias para hoy y los próximos días, cuánto llovió en la última hora y en 24 horas en sus estaciones automáticas, y cuánto llovió ayer.">
 <!--@include head.html-->
 <script>window.obsLatest = fetch("data/latest.json", { cache: "no-cache" }).catch(function () { return null; });</script>
 </head>
@@ -21,20 +21,9 @@
        datos; solo la actualización vieja (data-scope="update"): el caudal de las estaciones no es el tema de la página. -->
   <div class="banner" id="stale" role="alert" data-scope="update" hidden></div>
   <p class="lead" id="lv-lead" aria-live="polite">Cargando los datos…</p>
-  <!-- D82 (diagnóstico de usabilidad, punto 17): la lluvia de la última hora en la sierra, a la que lleva la tarjeta
-       «Lluvia en la sierra» de la portada. Va fuera de #lv-body: no necesita los distritos y sale apenas llega
-       latest.json (js/lluvia.js, drawNow). -->
-  <!-- D83: la lluvia de cada hora en la ciudad de Piura y el Bajo Piura, antes que la de la sierra (drawNow). -->
-  <section class="lv-now" id="lv-ciudad" aria-labelledby="h-lv-ciudad" hidden>
-    <h2 id="h-lv-ciudad">Ahora en la ciudad y el Bajo Piura</h2>
-    <p class="lv-sub">Medido por SENAMHI cada hora en sus estaciones automáticas de Piura y Miraflores, en Castilla, y de San Miguel, en Catacaos. Solo cuentan los datos de las últimas 3 horas.</p>
-    <div id="lv-ciudad-body"></div>
-  </section>
-  <section class="lv-now" id="lv-now" aria-labelledby="h-lv-now" hidden>
-    <h2 id="h-lv-now">Ahora en la sierra</h2>
-    <p class="lv-sub">Medido por SENAMHI cada hora. Solo cuentan los datos de las últimas 3 horas.</p>
-    <div id="lv-now-body"></div>
-  </section>
+  <!-- D86: las secciones «Ahora en la ciudad y el Bajo Piura» (D83) y «Ahora en la sierra» (D82) ya no están: la
+       lluvia de cada hora de todas las estaciones automáticas de Piura va en el mensaje, en la ficha del distrito y en la
+       lista junto al mapa (#lv-lista, a la que llevan la portada y sus tarjetas). -->
   <noscript><p class="banner">Esta página necesita JavaScript para mostrar los datos. Consulte el <a href="https://www.senamhi.gob.pe/?p=aviso-meteorologico">aviso meteorológico de SENAMHI</a>.</p></noscript>
   <div id="lv-body" hidden>
     <section class="lv-mine" id="lv-find" aria-label="Su distrito">
@@ -51,14 +40,14 @@
     <div class="lv-region">
       <section aria-labelledby="h-lv-map">
         <h2 id="h-lv-map">Dónde se espera lluvia hoy</h2>
-        <p class="lv-sub">Aviso de lluvias de SENAMHI, por distrito.</p>
+        <p class="lv-sub">Aviso de lluvias de SENAMHI, por distrito. Pase el cursor o toque un distrito para ver su nombre.</p>
         <div class="lv-mapbox" id="lv-map"></div>
         <p class="lv-info" id="lv-info" aria-live="polite"></p>
         <div id="lv-keys"></div>
       </section>
-      <section aria-labelledby="h-lv-rain">
-        <h2 id="h-lv-rain">Dónde llovió ayer</h2>
-        <p class="lv-sub">Medido por SENAMHI, de 07:00 a 07:00, en los distritos que tienen estación.</p>
+      <section id="lv-lista" aria-labelledby="h-lv-rain">
+        <h2 id="h-lv-rain">Dónde llovió en la última hora</h2>
+        <p class="lv-sub" id="lv-rain-sub">Medido por SENAMHI cada hora en sus estaciones automáticas de Piura.</p>
         <div id="lv-rain"></div>
       </section>
     </div>

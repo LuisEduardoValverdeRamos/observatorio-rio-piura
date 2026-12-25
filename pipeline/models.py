@@ -148,6 +148,9 @@ class Config(BaseModel):
     reservoirs: list[ReservoirConfig]
     warning_points: list[WarningPoint]
     rain_stations: list[RainStationConfig] = []
+    # D86: nombre de cada estación automática de lluvia de Piura que no está en rain_stations ni en stations (el catálogo
+    # de SENAMHI los da en mayúsculas y sin tildes: «MALACASI», «PUENTE ÑACARA»). {código: nombre}.
+    rain_names: dict[str, str] = {}
 
 
 class Reading(BaseModel):
@@ -520,10 +523,20 @@ class RainNow(BaseModel):
 
     code: str
     name: str
-    basin: str
+    # D86: las estaciones que no están en rain_stations (stations.yml) no traen cuenca ni zona.
+    basin: str | None = None
     # D83: «sierra» o «ciudad» y el distrito de la estación. Los latest.json anteriores no los traen: son de la sierra.
-    zone: Literal["sierra", "ciudad"] = "sierra"
+    # D86: None en las demás estaciones automáticas de Piura (no cuentan en la sierra ni en la ciudad).
+    zone: Literal["sierra", "ciudad"] | None = "sierra"
     place: str | None = None
+    # D86: dónde está, del catálogo de SENAMHI (/api/station/stations/actives): el distrito es «20» + provinceId +
+    # districtId, no el cruce con los límites distritales (que pone la estación Lancones en Querecotillo).
+    ubigeo: str | None = None
+    district: str | None = None
+    lat: float | None = None
+    lon: float | None = None
+    # D86: la consulta de sus últimas 48 horas falló en esta corrida: lo demás es lo que había en el archivo.
+    series_failed: bool = False
     time_local: datetime | None
     last_hour_mm: float | None
     sum_24h_mm: float | None
@@ -534,6 +547,14 @@ class RainNow(BaseModel):
         default_factory=list,
         description="Pares [hora local, mm] de las 24 horas que terminan en la hora en punto de la corrida; mm es null si la hora falta en el archivo.",
     )
+
+
+class RainHourlyDistrict(BaseModel):
+    """D86: las estaciones de lluvia de cada hora de un distrito (own, en el distrito según el catálogo de SENAMHI) y las
+    más cercanas de fuera (near: [código, km desde la capital del distrito], de la más cercana a la más lejana)."""
+
+    own: list[str] = []
+    near: list[tuple[str, float]] = []
 
 
 class RainDayStation(BaseModel):
@@ -586,6 +607,8 @@ class Latest(BaseModel):
     reservoirs: list[Reservoir]
     pechp: PechpReport | None = None
     rain_now: list[RainNow] = []
+    # D86: {ubigeo: estaciones de cada hora del distrito y las más cercanas}, para los 65 distritos. None: anterior a D86.
+    rain_hourly_districts: dict[str, RainHourlyDistrict] | None = None
     rain_day: RainDay | None = None
     hydro_warnings: list[HydroWarning]
     # Una respuesta vacía no borra los avisos confirmados hace menos de 6 h: se conservan sin confirmar

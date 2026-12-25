@@ -466,3 +466,7 @@ Luis reportó que «Mi zona» lo llevaba a un distrito cualquiera: era D81 (los 
 
 Con el «ai» (sí) de Luis se publicó D85 a las 11:40 (merge `ec8fd28`); «Tests» y «Publicar el sitio», bien. Verificado en vivo con un lugar guardado: los enlaces «Mi zona» de la portada, Lluvia, Gráficos por río y una ficha llevan a `mi-zona.html`, y la portada dice «¿Cómo está su distrito?»; Mi zona en 76 vistas sin fallas. La corrida de las 11:20 no consultó a SENAMHI (la manual de las 10:51 fue hace menos de 30 minutos); la siguiente, a las 12:20.
 
+## 2026-12-25 — El panel de Lluvia con todas las estaciones (D86)
+
+Luis preguntó si se tomaban todas las estaciones: los ríos, sí; la lluvia de cada hora, solo 11 de las 33 automáticas de Piura (Hacienda Barrios marcaba 14,3 mm en una hora y no salía). Con su maqueta y su lista: D86, rama `lluviapanel`, sin publicar. La primera corrida de prueba con datos reales mostró que la lluvia de las estaciones hidrológicas se escribía en el archivo del caudal y lo pisaba: se deshizo en la copia de trabajo y la lluvia de esas estaciones va en `<código>-lluvia.csv`.
+

@@ -1,7 +1,7 @@
-// D82 (diagnóstico de usabilidad, punto 17): «Ahora en la sierra», arriba de lluvia.html, con la lluvia de la última hora
-// de las estaciones automáticas de la sierra (rain_now). La oración es la de la tarjeta de la portada (rainText); debajo,
-// estación por estación, los mm y la hora, solo con datos de las últimas 3 horas. Con el reloj del 22-dic-2026, 16:30 en
-// Lima.
+// D82 (diagnóstico de usabilidad, punto 17): la oración de la lluvia de la última hora en las estaciones automáticas de la
+// sierra (rainText), la de la tarjeta «Lluvia en la sierra» de la portada, solo con datos de las últimas 3 horas. D86: la
+// sección «Ahora en la sierra» de lluvia.html ya no está (la lluvia de cada hora va en el mensaje, la ficha y la lista);
+// la tarjeta lleva a la lista (lluvia.html#lv-lista). Con el reloj del 22-dic-2026, 16:30 en Lima.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -43,93 +43,51 @@ function pagina(ahora = AHORA) {
   return cargar({ archivos: ["js/comun.js", "js/lluvia.js"], ahora });
 }
 
-// Las filas de la lista, en texto: [nombre, cuenca, lo de la derecha].
-function filas(html) {
-  return [...html.matchAll(/<li( class="none")?><span><b>([^<]*)<\/b>(?:<small>([^<]*)<\/small>)?<\/span><span class="lv-now-v">(.*?)<\/span><\/li>/g)]
-    .map((m) => [m[2], m[3] || "", sp(m[4].replace(/<small>/, " · ").replace(/<[^>]+>/g, "")), !!m[1]]);
-}
-
-test("con lluvia: la oración de la portada y, estación por estación, los mm y la hora de cada dato", () => {
+test("con lluvia: cuántas estaciones y la mayor, con su cuenca y su hora", () => {
   const c = pagina();
-  const D = datos();
-  const html = c.with({ D }, "nowHtml(D)");
-  const frase = c.with({ D }, "rainText(D)");
-  assert.equal(sp(frase), "En la última hora llovió en 2 estaciones de la parte alta de los ríos. La mayor lluvia fue de 17,5 mm en Huarmaca, cuenca del Piura, a las 16:00.");
-  assert.ok(html.startsWith(`<p class="lv-now-text">${frase}</p>`), "la misma oración que la tarjeta de la portada");
-  assert.deepEqual(filas(html), [
-    ["Huarmaca", "cuenca del Piura", "17,5 mm · a las 16:00", false],
-    ["Canchaque", "cuenca del Piura", "4,2 mm · a las 15:00", false],
-    ["Sapillica", "cuenca del Chira", "Sin dato reciente · último: 09:00", true],
-    ["Hualcuy (Ayabaca)", "cuenca del Chira", "Sin dato reciente · ningún dato en 24 horas", true],
-  ]);
-  assert.match(html, /<p class="lv-now-rest">No llovió en Chulucanas, Morropón, Chalaco y Santo Domingo \(datos de las 15:00 y las 16:00\)\.<\/p>$/);
-  // Lo que agrega la sección va solo en mm: «fuerte» es el nivel 3 del aviso de lluvias.
-  const agregado = html.slice(html.indexOf("</p>") + 4);
-  assert.doesNotMatch(agregado, /débil|moderad|fuerte|torrencial/i);
-  // El dato de las 09:00 tiene más de 3 horas: su número no sale.
-  assert.doesNotMatch(html, /2,0/);
+  assert.equal(sp(c.with({ D: datos() }, "rainText(D)")),
+    "En la última hora llovió en 2 estaciones de la parte alta de los ríos. La mayor lluvia fue de 17,5 mm en Huarmaca, cuenca del Piura, a las 16:00.");
 });
 
-test("sin lluvia: la oración; con estaciones sin dato reciente, cuáles y la hora de su último dato", () => {
+test("sin lluvia: cuántas de las estaciones tienen dato reciente y de qué hora", () => {
   const c = pagina();
   const seco = datos();
   seco.rain_now = seco.rain_now.map((r) => (r.last_hour_mm > 0 && r.name !== "Sapillica" ? { ...r, last_hour_mm: 0 } : r));
-  const html = c.with({ D: seco }, "nowHtml(D)");
-  assert.ok(html.startsWith('<p class="lv-now-text">En la última hora no llovió en 6 de las 8 estaciones de la parte alta de los ríos Piura y Chira (datos de las 15:00 y las 16:00).</p>'));
-  assert.deepEqual(filas(html).map((f) => f[0]), ["Sapillica", "Hualcuy (Ayabaca)"]);
-  assert.doesNotMatch(html, /lv-now-rest/, "la oración ya cuenta las estaciones secas");
-  // Todas al día y secas: solo la oración.
+  assert.equal(c.with({ D: seco }, "rainText(D)"),
+    "En la última hora no llovió en 6 de las 8 estaciones de la parte alta de los ríos Piura y Chira (datos de las 15:00 y las 16:00).");
   const todas = { ...seco, rain_now: seco.rain_now.slice(0, 6) };
-  assert.equal(c.with({ D: todas }, "nowHtml(D)"),
-    '<p class="lv-now-text">En la última hora no llovió en las seis estaciones de la parte alta de los ríos Piura y Chira (datos de las 15:00 y las 16:00).</p>');
+  assert.equal(c.with({ D: todas }, "rainText(D)"),
+    "En la última hora no llovió en las seis estaciones de la parte alta de los ríos Piura y Chira (datos de las 15:00 y las 16:00).");
 });
 
-test("dato viejo: la hora del último dato, sin sus mm ni la lista", () => {
-  // Seis horas después: ningún dato tiene menos de 3 horas.
+test("dato viejo: la hora del último dato, sin sus mm", () => {
   const c = pagina("2026-12-23T03:30:00Z");
-  const html = c.with({ D: datos() }, "nowHtml(D)");
-  assert.equal(html, '<p class="lv-now-text">Sin dato reciente de lluvia en las estaciones de la sierra: el último es del 22 dic, 16:00.</p>');
-  assert.doesNotMatch(html, /mm/);
+  assert.equal(c.with({ D: datos() }, "rainText(D)"), "Sin dato reciente de lluvia en las estaciones de la sierra: el último es del 22 dic, 16:00.");
 });
 
-test("un dato reciente de antes de la medianoche lleva su día", () => {
-  const c = pagina("2026-12-23T05:30:00Z");
-  const D = datos({ rain_now: [{ ...fila("Canchaque", "Piura", "23:00", 1.4), time_local: "2026-12-22T23:00:00-05:00" }, fila("Huarmaca", "Piura", null, null)] });
-  assert.deepEqual(filas(c.with({ D }, "nowHtml(D)")).map((f) => f[2]), ["1,4 mm · el 22 dic a las 23:00", "Sin dato reciente · ningún dato en 24 horas"]);
-});
-
-test("latest.json sin rain_now (anterior) o con la lista vacía: la oración de la portada, sin lista, y no se cae", () => {
+test("latest.json sin rain_now (anterior) o con la lista vacía: no se cae", () => {
   const c = pagina();
   const viejo = fixture();
   assert.equal(viejo.rain_now, undefined, "la copia del 28-nov no trae rain_now");
   for (const D of [viejo, { ...viejo, rain_now: [] }, { ...viejo, rain_now: null }]) {
-    const html = c.with({ D }, "nowHtml(D)");
-    assert.equal(html, `<p class="lv-now-text">${c.with({ D }, "rainText(D)")}</p>`);
-    assert.equal(html, '<p class="lv-now-text">Sin dato reciente de lluvia en las estaciones de la sierra.</p>');
+    assert.equal(c.with({ D }, "rainText(D)"), "Sin dato reciente de lluvia en las estaciones de la sierra.");
   }
 });
 
-test("la sección sale aunque no carguen los distritos y cambia con el reloj en el refresco sin datos nuevos", () => {
+test("D86: las demás estaciones automáticas de Piura (zone null) no cuentan en la sierra; sin el campo, sí", () => {
   const c = pagina();
-  const els = {};
-  c.global.document = { getElementById: (id) => (els[id] ||= { id, hidden: true, innerHTML: "", textContent: "" }) };
-  c.with({ D: datos() }, "state.data = D; lv.geoFailed = true; drawPage();");
-  assert.equal(els["lv-now"].hidden, false);
-  assert.match(els["lv-now-body"].innerHTML, /^<p class="lv-now-text">En la última hora llovió en 2 estaciones/);
-  assert.match(els["lv-lead"].textContent, /No se pudo cargar la lista de distritos/);
-  // tick: los mismos datos, cuatro horas después.
-  c.global.__ahora = Date.parse("2026-12-23T01:30:00Z");
-  c.run("drawPage()");
-  assert.equal(els["lv-now-body"].innerHTML, '<p class="lv-now-text">Sin dato reciente de lluvia en las estaciones de la sierra: el último es del 22 dic, 16:00.</p>');
+  const D = datos();
+  D.rain_now.push({ ...fila("Hacienda Bigote", null, "16:00", 21.2), zone: null });
+  assert.match(sp(c.with({ D }, "rainText(D)")), /La mayor lluvia fue de 17,5 mm en Huarmaca/);
+  const sin = datos({ rain_now: [{ ...fila("Canchaque", "Piura", "16:00", 1.4) }] });
+  assert.equal(sin.rain_now[0].zone, undefined);
+  assert.match(sp(c.with({ D: sin }, "rainText(D)")), /1,4 mm en Canchaque/);
 });
 
-test("lluvia.html: «Ahora en la sierra» arriba, entre la frase y el buscador, oculta hasta que llegan los datos", () => {
+test("lluvia.html sin «Ahora en la sierra»; la tarjeta de la portada lleva a la lista de la lluvia de cada hora", () => {
   const html = leer("lluvia.html");
-  assert.match(html, /<section class="lv-now" id="lv-now" aria-labelledby="h-lv-now" hidden>\s*<h2 id="h-lv-now">Ahora en la sierra<\/h2>/);
-  const at = (s) => html.indexOf(s);
-  assert.ok(at('id="lv-lead"') < at('id="lv-now"') && at('id="lv-now"') < at('id="lv-body"') && at('id="lv-body"') < at('id="lv-q"'));
-  // La tarjeta de la portada que lleva aquí dice la misma oración (rainText).
-  assert.match(leer("js/principal.js"), /<a class="card" href="lluvia\.html">.*\$\{rainText\(data\)\}/);
-  // D83: en la ciudad, su propia oración (cityRainText); en la sierra, la de la portada.
-  assert.match(leer("js/lluvia.js"), /<p class="lv-now-text">\$\{zone === "ciudad" \? esc\(cityRainText\(data\)\) : rainText\(data\)\}<\/p>/);
+  assert.doesNotMatch(html, /id="lv-now"|id="lv-ciudad"/);
+  assert.match(html, /<section id="lv-lista" aria-labelledby="h-lv-rain">/);
+  assert.match(leer("js/principal.js"), /<a class="card" href="lluvia\.html#lv-lista">.*Lluvia en la sierra.*\$\{rainText\(data\)\}/);
+  assert.doesNotMatch(leer("js/lluvia.js"), /drawNow|nowGroups|lv-now-body/);
 });
