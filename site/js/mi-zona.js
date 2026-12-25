@@ -446,7 +446,8 @@ function riverRowHtml(p, data, by) {
   const now = isLive(ref, data) ? `${val(ref.value, ref.unit)}${ref.trend && ref.trend.label ? `, ${ref.trend.label}` : ""}${nextThresholdNote(ref, data)}` : capitalize(oldShare(ref));
   const ups = (p.upstream || []).map((c) => by[c]).filter((s) => s && LEVEL_RANK[toneOf(s, data)] > 0);
   const up = ups.length ? ` Aguas arriba: ${listJoin(ups.map((s) => `${s.name}, ${stateWords(s, data)}`))}.` : "";
-  const note = warningNote(ref, data);
+  // D84: si SENAMHI dejó de publicar la estación o hay dato del PECHP (offlineNote).
+  const note = [offlineNote(ref, data), warningNote(ref, data)].filter(Boolean).join(" ");
   return `${esc(`${now}. ${placeRelation(p, ref)}${up}`)}${note ? ` ${note}` : ""}`;
 }
 
@@ -875,7 +876,7 @@ function riverShareLine(p, data) {
   if (!ref) return `Esta actualización no trae el dato de la estación de río de referencia de ${p.name}.`;
   const now = isLive(ref, data)
     ? `${stateWords(ref, data)}, ${val(ref.value, ref.unit)}${ref.trend && ref.trend.label ? `, ${ref.trend.label}` : ""}${nextThresholdNote(ref, data)}`
-    : oldShare(ref);
+    : `${oldShare(ref)}${offlineAside(ref, data)}`;
   return `${riverHead(p, ref)}: ${now}.`;
 }
 

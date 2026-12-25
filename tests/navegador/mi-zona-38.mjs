@@ -21,6 +21,8 @@ const WIDTHS = [[390, 844, true], [1366, 768, false]];
 const MIN_PX = 11.5;
 const MIN_CHART_PX = 12;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// D84: una estación sin ningún dato en 72 horas (Tambogrande, retirada por SENAMHI) no tiene gráfico: no cuenta como falla.
+const EMPTY = new Set((await (await fetch(`${BASE}data/latest.json`)).json()).stations.filter((s) => s.value === null).map((s) => s.code));
 
 const profile = mkdtempSync(join(tmpdir(), "mz38_"));
 const port = 9400 + Math.floor(Math.random() * 400);
@@ -120,7 +122,7 @@ try {
           if (ox > 0.5 && oy > 0.5) fail(`${where}: «${a.text}» pisa a «${b.text}»`);
         }
       }
-      if (p.river_station && !m.chartBox) fail(`${where}: sin gráfico del río`);
+      if (p.river_station && !EMPTY.has(p.river_station) && !m.chartBox) fail(`${where}: sin gráfico del río`);
       for (const [i, a] of m.chartTexts.entries()) {
         minChartPx = Math.min(minChartPx, a.px);
         if (a.px < MIN_CHART_PX - 0.01) fail(`${where}: gráfico del río, «${a.text}» a ${a.px.toFixed(1)} px`);

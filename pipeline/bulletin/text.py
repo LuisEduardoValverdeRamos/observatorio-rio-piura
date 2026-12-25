@@ -452,6 +452,33 @@ def passed_peak(s: StationState, now: datetime) -> int | None:
     return math.floor(since + 0.5) if since <= min(36, max(hours) if hours else 36) else None
 
 
+def pechp_fallback(s: StationState, now: datetime):
+    """D84. Lectura del PECHP en la misma estación si la estación no tiene dato al día y la del PECHP es posterior a su
+    último dato (pechpFallback en comun.js)."""
+    ref = s.pechp_ref
+    if is_live(s, now) or ref is None:
+        return None
+    if s.value is not None and s.time_local is not None and ref.time_local <= s.time_local:
+        return None
+    return ref
+
+
+def offline_parts(s: StationState, now: datetime) -> str:
+    """«SENAMHI dejó de publicarla; el PECHP midió 264 m³/s el 24 dic a las 07:00», o "" (offlineParts en comun.js)."""
+    ref = pechp_fallback(s, now)
+    parts = [
+        "SENAMHI dejó de publicarla" if s.gone_since and not is_live(s, now) else "",
+        f"el PECHP midió {fmt.value(ref.value, s.unit)} {_at_time(ref.time_local, now)}" if ref else "",
+    ]
+    return "; ".join(p for p in parts if p)
+
+
+def offline_aside(s: StationState, now: datetime) -> str:
+    """« (SENAMHI dejó de publicarla; …)», o "" (offlineAside en comun.js)."""
+    text = offline_parts(s, now)
+    return f" ({text})" if text else ""
+
+
 def bajo_summary(by: dict[str, StationState], now: datetime) -> str:
     """Lo que viene hacia el Bajo Piura en una oración (bajoSummary en comun.js)."""
     up = [by[c] for c in UPSTREAM if c in by]
@@ -461,7 +488,10 @@ def bajo_summary(by: dict[str, StationState], now: datetime) -> str:
     rising = [s for s in ok if s.trend.label in derive.TREND_RISES]
     rising_old = [s for s in up if not is_live(s, now) and s not in high and s.value is not None and not old_expired(s, now) and last_trend(s) in derive.TREND_RISES]
     no_data = [s for s in up if not is_live(s, now) and s not in high and s not in rising_old]
-    since = lambda s: f" (último dato {_at_time(s.time_local, now)}; sin dato desde entonces)"  # noqa: E731
+    # Revisión de D84: con el motivo y el dato del PECHP también si la estación sigue en color o subía (offline_parts).
+    def since(s: StationState) -> str:
+        off = offline_parts(s, now)
+        return f" (último dato {_at_time(s.time_local, now)}; sin dato desde entonces{'; ' + off if off else ''})"
     if high:
         what = _list_join([f"{s.name} en {s.status}{'' if is_live(s, now) else since(s)}" for s in high])
     else:
@@ -484,7 +514,8 @@ def bajo_summary(by: dict[str, StationState], now: datetime) -> str:
             for i, s in enumerate(on_the_way)
         )
     if no_data:
-        return f"sin dato reciente de {names(no_data)}."
+        # D84: con el motivo, si SENAMHI la dejó de publicar, y el dato del PECHP (offline_aside).
+        return f"sin dato reciente de {' y '.join(s.name + offline_aside(s, now) for s in no_data)}."
     return f"aguas arriba ({names(up).replace('Puente ', '')}), caudal normal y sin subir."
 
 

@@ -10,6 +10,15 @@ workflow le pasa la hora de la última corrida de vigilancia que falló (--ultim
 momento en que el corte cumplió 2 horas, el aviso ya salió. Así no importa si GitHub atrasa u omite una
 corrida.
 
+D84: también falla si una estación ya no figura entre las estaciones hidrológicas de SENAMHI (`gone_since` en
+`stations`, que pone run.py) y no tiene dato al día: pasó con Tambogrande el 23-dic-2026 y en el sitio solo se veía «sin
+dato». Falla una vez por estación, entre las 2 y las 4 horas desde `gone_since` (así un aviso del sitio cortado de días
+después no se confunde con este y una corrida atrasada no lo pierde), si la última corrida que falló no es de ese
+tramo (con 15 minutos de margen: la hora de la corrida es la de su creación, un poco antes que la del script). Si el
+sitio o los caudales están cortados, ese aviso sale primero y nombra también las estaciones retiradas. Queda un
+cruce: el aviso de una estación cuenta como «último aviso» para la regla del archivo ilegible (no repite antes de 24
+horas) y al revés.
+
 Si no se puede leer el archivo (el sitio caído, latest.json roto o sin la hora), lo vuelve a intentar a los 3 minutos;
 si la segunda lectura también falla, falla (D77, auditoría B2). Para no mandar un correo por hora con el sitio caído,
 no falla si la última corrida de vigilancia que falló es de las 24 horas anteriores: lo dice en el registro.
@@ -37,6 +46,10 @@ READ_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError)
 LIMA = timezone(timedelta(hours=-5))
 # Las series de caudal: la misma consulta que mira run.py para no repetir consultas (minutes_since_last_fetch).
 RIVERS_SOURCE = "senamhi_api_hydrogram"
+# D84: estación retirada. Dato al día: 3 horas, como isLive en el sitio; tramo del aviso y margen de la hora de la corrida.
+LIVE_FOR = timedelta(hours=3)
+GONE_WINDOW = timedelta(hours=2)
+RUN_SLACK = timedelta(minutes=15)
 
 
 def parse_utc(text: str) -> datetime:
@@ -64,6 +77,35 @@ def rivers_fetched(latest: dict) -> datetime | None:
     return None
 
 
+def gone_stations(latest: dict, now: datetime) -> list[tuple[str, str, datetime, str | None]]:
+    """(nombre, código, desde, último dato) de las estaciones que SENAMHI dejó de publicar (D84) y no tienen dato al día,
+    de la más antigua a la más nueva. Una hora ilegible no cuenta."""
+    stations = latest.get("stations")
+    out = []
+    for s in stations if isinstance(stations, list) else []:
+        if not isinstance(s, dict) or not s.get("gone_since"):
+            continue
+        try:
+            since = parse_utc(s["gone_since"])
+            last = s.get("time_local")
+            if last and s.get("value") is not None and now - parse_utc(last) <= LIVE_FOR:
+                continue
+            out.append((str(s.get("name") or s.get("code")), str(s.get("code") or ""), since, last))
+        except (TypeError, ValueError):
+            continue
+    return sorted(out, key=lambda g: g[2])
+
+
+def gone_text(gone: list[tuple[str, str, datetime, str | None]]) -> str:
+    """«Tambogrande (47E0522C), desde el 25-12-2026 11:20 (último dato: 22-12-2026 14:00)»; varias, separadas por «; »."""
+    def last(t: str | None) -> str:
+        try:
+            return f"último dato: {lima(parse_utc(t))}" if t else "sin dato en 72 horas"
+        except (TypeError, ValueError):
+            return "último dato ilegible"
+    return "; ".join(f"{name} ({code}), desde el {lima(since)} ({last(t)})" for name, code, since, t in gone)
+
+
 def span(age: timedelta) -> str:
     """«2 h 35 min»."""
     minutes = max(0, int(age.total_seconds() // 60))
@@ -75,6 +117,28 @@ def lima(t: datetime) -> str:
 
 
 def verdict(latest: dict, now: datetime, last_alert: datetime | None = None) -> tuple[bool, str]:
+    """(falla, mensaje). Primero el corte del sitio o de los caudales (site_verdict); si no falla, falla si una estación
+    lleva entre 2 y 4 horas fuera de la lista de SENAMHI y last_alert no es de ese tramo (D84)."""
+    failed, message = site_verdict(latest, now, last_alert)
+    gone = gone_stations(latest, now)
+    if not gone:
+        return failed, message
+    if failed:
+        return True, f"{message} Además, SENAMHI dejó de publicar: {gone_text(gone)}."
+    due = [g for g in gone if ALERT_FROM <= now - g[2] < ALERT_FROM + GONE_WINDOW
+           and not (last_alert is not None and last_alert >= g[2] + ALERT_FROM - RUN_SLACK)]
+    if not due:
+        return False, f"{message} SENAMHI sigue sin publicar: {gone_text(gone)}."
+    return True, (
+        f"SENAMHI dejó de publicar {'una estación' if len(gone) == 1 else f'{len(gone)} estaciones'}: {gone_text(gone)}. "
+        "Ya no figura entre sus estaciones hidrológicas (servicios.senamhi.gob.pe/api/hydrology/stations?product=MONITORING) "
+        "y su serie responde «No existe una estación hidrológica con el código…». El sitio la muestra sin dato y, si el "
+        "PECHP la informa, con su dato de las 07:00. Revisar en el Observatorio SENAMHI si la retiraron o si cambió de "
+        "código; si cambió, poner el nuevo en pipeline/config/stations.yml. Este aviso sale una vez por estación."
+    )
+
+
+def site_verdict(latest: dict, now: datetime, last_alert: datetime | None = None) -> tuple[bool, str]:
     """(falla, mensaje). Falla si el corte (desde la más vieja entre la última actualización y la última consulta de
     caudales que respondió) tiene 2 horas o más y last_alert (la última corrida de vigilancia que falló) no es de
     este corte."""
@@ -133,7 +197,13 @@ def check(args: argparse.Namespace, now: datetime, last_alert: datetime | None) 
         with open(args.archivo, encoding="utf-8") as f:
             latest = json.load(f)
     failed, message = verdict(latest, now, last_alert)
-    title = "Sitio desactualizado" if age_of(latest, now) >= ALERT_FROM else "SENAMHI no responde"
+    site_failed, _ = site_verdict(latest, now, last_alert)
+    if age_of(latest, now) >= ALERT_FROM:
+        title = "Sitio desactualizado"
+    elif site_failed:
+        title = "SENAMHI no responde"
+    else:
+        title = "Estación retirada por SENAMHI"
     return failed, title, message
 
 

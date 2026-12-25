@@ -300,6 +300,9 @@ class StationState(BaseModel):
     flat_range: tuple[float, float] | None = None
     pechp_ref: PechpRef | None = None
     revised_72h: Revisions | None = None
+    gone_since: datetime | None = Field(
+        None, description="D84: desde cuándo la estación no está en la lista de estaciones de caudal de SENAMHI (UTC)."
+    )
     source: str
     source_url: str
     fetched_at_utc: datetime | None

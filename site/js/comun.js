@@ -457,6 +457,63 @@ function flatNote(s) {
   return text;
 }
 
+// D84. Estación que SENAMHI dejó de publicar (gone_since: no está en su lista de estaciones hidrológicas; pasó con
+// Tambogrande el 23-dic-2026) y lectura de las 07:00 del informe diario del PECHP en la misma estación (pechp_ref,
+// Tambogrande y La Ardilla). Solo con la estación sin dato al día; la del PECHP, si es posterior al último dato de
+// SENAMHI. pechp_fallback en pipeline/bulletin/text.py.
+function pechpFallback(s, data) {
+  const ref = s.pechp_ref;
+  if (isLive(s, data) || !ref || typeof ref.value !== "number" || !ref.time_local) return null;
+  if (s.value !== null && s.time_local && new Date(ref.time_local) <= new Date(s.time_local)) return null;
+  return ref;
+}
+
+function isGone(s, data) {
+  return Boolean(s.gone_since) && !isLive(s, data);
+}
+
+// Para el titular y el boletín: «SENAMHI dejó de publicarla; el PECHP midió 264 m³/s el 24 dic a las 07:00», o "".
+// offline_parts en pipeline/bulletin/text.py.
+function offlineParts(s, data) {
+  const ref = pechpFallback(s, data);
+  return [isGone(s, data) ? "SENAMHI dejó de publicarla" : "", ref ? `el PECHP midió ${val(ref.value, s.unit)} ${atTime(ref.time_local)}` : ""]
+    .filter(Boolean).join("; ");
+}
+
+// « (SENAMHI dejó de publicarla; …)», o "". offline_aside en pipeline/bulletin/text.py.
+function offlineAside(s, data) {
+  const text = offlineParts(s, data);
+  return text ? ` (${text})` : "";
+}
+
+// El dato del PECHP frente a los umbrales de SENAMHI: «está sobre el amarillo de SENAMHI (500 m³/s)» o «el amarillo de
+// SENAMHI es 500 m³/s»; "" sin umbrales.
+function pechpLevel(v, s) {
+  const th = s.thresholds || {};
+  const top = ["red", "orange", "yellow"].find((k) => typeof th[k] === "number" && v >= th[k]);
+  if (top) return `está sobre el ${TH_NAME[top]} de SENAMHI (${val(th[top], s.unit)})`;
+  return typeof th.yellow === "number" ? `el amarillo de SENAMHI es ${val(th.yellow, s.unit)}` : "";
+}
+
+// Nota de la tarjeta y la ficha: «SENAMHI dejó de publicar esta estación: ya no figura entre sus estaciones
+// hidrológicas (comprobado a las 10:20). El informe diario del PECHP (Proyecto Especial Chira-Piura) da 264 m³/s el 24
+// dic a las 07:00, con un máximo de 274 m³/s en 24 horas; el amarillo de SENAMHI es 500 m³/s.» Texto para HTML, o "".
+function offlineNote(s, data) {
+  const out = [];
+  // La hora es la de la última respuesta de la lista de SENAMHI (sin ella, gone_since viene de la corrida anterior).
+  const list = (data.sources || []).find((x) => x.source === "senamhi_api_stations");
+  const checked = (list && list.last_success_utc) || data.generated_at_utc;
+  if (isGone(s, data)) out.push(`SENAMHI dejó de publicar esta estación: ya no figura entre sus estaciones hidrológicas (comprobado ${atTime(checked)}).`);
+  // El dato que casi no cambia (flatNote) ya dice la lectura del PECHP: no se repite.
+  const ref = flatNote(s) ? null : pechpFallback(s, data);
+  if (ref) {
+    const max = typeof ref.max_24h === "number" ? `, con un máximo de ${val(ref.max_24h, s.unit)} en 24 horas` : "";
+    const level = pechpLevel(ref.value, s);
+    out.push(`El informe diario del PECHP (Proyecto Especial Chira-Piura) da ${val(ref.value, s.unit)} ${atTime(ref.time_local)}${max}${level ? `; ${level}` : ""}.`);
+  }
+  return out.join(" ");
+}
+
 // «9 dic, de 04:00 a 21:00», «9 dic, 04:00» o «del 8 dic a las 23:00 al 9 dic a las 21:00».
 function spanText(fromIso, toIso) {
   if (dayHour(fromIso) === dayHour(toIso)) return dayHour(fromIso);
@@ -478,10 +535,10 @@ function revisedNote(s) {
   return text;
 }
 
-// Las dos notas de la estación, cada una en su recuadro, para la ficha de la estación y las demás páginas
+// Las notas de la estación (la de D84, si SENAMHI la dejó de publicar o hay dato del PECHP), cada una en su recuadro, para la ficha de la estación y las demás páginas
 // (data queda en la firma, como en las demás reglas de estación). HTML, o "" si no hay nada que decir.
 function dataNotesHtml(s, data) {
-  return [flatNote(s), revisedNote(s)].filter(Boolean)
+  return [offlineNote(s, data), flatNote(s), revisedNote(s)].filter(Boolean)
     .map((t) => `<div class="note datanote">${icon("circle-alert", "s")}<p>${t}</p></div>`).join("");
 }
 
@@ -635,7 +692,8 @@ function bajoSummary(by, data) {
   // Una estación cortada mientras subía también cuenta, con su último dato.
   const risingOld = up.filter((s) => !isLive(s, data) && !high.includes(s) && s.value !== null && !oldExpired(s) && TREND_RISES.includes(lastTrend(s)));
   const noData = up.filter((s) => !isLive(s, data) && !high.includes(s) && !risingOld.includes(s));
-  const since = (s) => ` (último dato ${atTime(s.time_local)}; sin dato desde entonces)`;
+  // Revisión de D84: con el motivo y el dato del PECHP también si la estación sigue en color o subía (offlineParts).
+  const since = (s) => { const off = offlineParts(s, data); return ` (último dato ${atTime(s.time_local)}; sin dato desde entonces${off ? `; ${off}` : ""})`; };
   const level = (s) => `${s.name} en ${STATUS[s.status].label.toLowerCase()}${isLive(s, data) ? "" : since(s)}`;
   // «el caudal sube en …» y, con la tendencia compuesta (D76), «el caudal subió y ahora baja en …».
   const verb = { subiendo: "sube", "subió y ahora baja": "subió y ahora baja", "bajó y ahora sube": "bajó y ahora sube" };
@@ -656,7 +714,8 @@ function bajoSummary(by, data) {
   const onTheWay = ok.filter((s) => passedPeak(s) !== null);
   // Con dos estaciones son dos oraciones: la segunda empieza con mayúscula.
   if (onTheWay.length) return onTheWay.map((s, i) => `${i ? "Por" : "por"} ${s.name} pasó una crecida hace ${passedPeak(s)} h (máximo de ${val(s.peak_72h.value, s.unit)}). Esa agua puede estar en camino a la ciudad (estimación del observatorio).`).join(" ");
-  if (noData.length) return `sin dato reciente de ${names(noData)}.`;
+  // D84: con el motivo, si SENAMHI la dejó de publicar, y el dato del PECHP (offlineAside).
+  if (noData.length) return `sin dato reciente de ${noData.map((s) => `${s.name}${offlineAside(s, data)}`).join(" y ")}.`;
   return `aguas arriba (${names(up).replace(/Puente /g, "")}), caudal normal y sin subir.`;
 }
 
@@ -817,9 +876,12 @@ function upstreamCard(s, data, withTime) {
 function stationCard(st, data, note, name = st ? st.name : "", withWarning = true) {
   const senamhi = `Consulte el <a href="${safeUrl((data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>.`;
   const last = note ? `<p class="bp-small">${note}</p>` : "";
-  if (!st || st.value === null) return `<p class="bp-small">Sin dato de ${esc(name)} en las últimas 72 horas. ${senamhi}</p>${last}`;
+  if (!st || st.value === null) {
+    const off = st ? offlineNote(st, data) : "";
+    return `<p class="bp-small">Sin dato de ${esc(name)} en las últimas 72 horas. ${senamhi}</p>${off ? `<p class="bp-small">${off}</p>` : ""}${last}`;
+  }
   // El aviso de SENAMHI de la estación y la nota del dato que casi no cambia, como en la portada.
-  const notes = [flatNote(st), withWarning ? warningNote(st, data) : ""].filter(Boolean).map((n) => `<p class="bp-small">${n}</p>`).join("");
+  const notes = [offlineNote(st, data), flatNote(st), withWarning ? warningNote(st, data) : ""].filter(Boolean).map((n) => `<p class="bp-small">${n}</p>`).join("");
   if (!isLive(st, data)) {
     const ref = isOldAlert(st, data) ? thresholdText(st) : "";
     return `<p class="bp-big">${stationPill(st, data)}</p>
@@ -860,7 +922,7 @@ function upstreamNotesHtml(list, data) {
   const notes = list.map((s) => {
     // Un último dato en color cuyo plazo venció va en gris en su tarjeta; aquí, en qué color estaba (D49).
     const expired = isExpiredAlert(s, data) ? `${lastData(s, data)}.` : "";
-    const text = [expired, flatNote(s), warningNote(s, data)].filter(Boolean).join(" ");
+    const text = [expired, offlineNote(s, data), flatNote(s), warningNote(s, data)].filter(Boolean).join(" ");
     return text ? `<p><strong>${esc(s.name)}:</strong> ${text}</p>` : "";
   }).join("");
   const moving = list.map((s) => arrival(s, data)).filter((a) => a.moving);
@@ -1099,7 +1161,8 @@ function staleUpdateText(data, senamhi) {
 // Ñácara (último: 06:00) y Tambogrande (último: 07:00).» Más de tres, cuántas y, plegadas, cuáles: antes eran diez
 // nombres con «último dato hace 4 h 1 min» que llenaban la primera pantalla del celular. HTML con su ícono.
 function staleListHtml(list, total) {
-  const when = (s) => (!s.time_local || s.value === null ? "ningún dato en 72 horas"
+  // D84: «Tambogrande (SENAMHI dejó de publicarla; último: 22 dic, 14:00)». La lista es de estaciones sin dato al día.
+  const when = (s) => (s.gone_since ? "SENAMHI dejó de publicarla; " : "") + (!s.time_local || s.value === null ? "ningún dato en 72 horas"
     : `último: ${day(s.time_local) === day(Date.now()) ? hour(s.time_local) : dayHour(s.time_local)}`);
   const names = listJoin(list.map((s) => `${esc(s.name)} (${when(s)})`));
   if (list.length <= 3) return `${icon("circle-alert")}<span>Sin dato nuevo de ${names}.</span>`;

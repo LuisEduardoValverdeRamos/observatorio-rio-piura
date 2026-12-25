@@ -238,6 +238,30 @@ def resolve_thresholds(st: StationConfig, prev: dict | None) -> tuple[Thresholds
     return Thresholds(), "none"
 
 
+def gone_since(
+    code: str, monitoring: dict[str, dict], prev: dict | None, now: datetime, fetch_failed: bool | None = None
+) -> datetime | None:
+    """D84. Desde cuándo SENAMHI no tiene la estación en su lista de estaciones hidrológicas (product=MONITORING). Pasó con
+    Tambogrande el 23-dic-2026: entre las 07:21 y las 12:43 dejó la lista (de 144 a 143) y su serie responde «No existe
+    una estación hidrológica con el código 47E0522C», también para fechas pasadas. Cuenta solo si además falló su serie
+    en esta corrida (fetch_failed): una lista que llegue incompleta no marca estaciones que siguen respondiendo. Si la
+    serie respondió, o la estación está en la lista, nada. Sin la lista o sin consultar la serie (fetch_failed None),
+    queda lo de la corrida anterior; la primera corrida en que falta pone la hora de ahora."""
+    old = None
+    if prev and prev.get("gone_since"):
+        try:
+            old = datetime.fromisoformat(prev["gone_since"])
+        except (TypeError, ValueError):
+            old = None
+    if fetch_failed is False:
+        return None
+    if not monitoring:
+        return old
+    if code in monitoring:
+        return None
+    return (old or now) if fetch_failed else old
+
+
 def build_state(
     st: StationConfig,
     thresholds: Thresholds,
@@ -249,6 +273,7 @@ def build_state(
     transit_links: list[dict],
     fetched_at: datetime | None,
     from_cache: bool,
+    gone: datetime | None = None,
 ) -> StationState:
     now_local = now.astimezone(LIMA)
     series = history.load_series(st.code, now_local - timedelta(hours=SERIES_HOURS), now_local)
@@ -321,6 +346,7 @@ def build_state(
         flat_hours=flat[0] if flat else None,
         flat_range=flat[1] if flat else None,
         revised_72h=revised,
+        gone_since=gone,
         source=senamhi_api.SOURCE,
         source_url=SENAMHI_OBSERVATORY_URL,
         fetched_at_utc=fetched_at,
@@ -384,6 +410,7 @@ def fetch_stations(
             build_state(
                 st, thresholds, th_source, now, monitoring.get(st.code), daily,
                 peaks_catalog, transit_links, fetched_at, from_cache,
+                gone_since(st.code, monitoring, prev, now, (st.code in failed) if client else None),
             )
         )
     if client:
