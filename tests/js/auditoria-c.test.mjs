@@ -101,7 +101,6 @@ test("C: un solo criterio para contar estaciones sin dato: el resumen de la port
   const p = cargarPortada({ ahora });
   const n = p.with({ data: d }, "staleStations(data).length");
   assert.ok(n >= 2);
-  assert.match(p.with({ data: d }, "stationsText(data)"), new RegExp(`^12 estaciones de los ríos Piura y Chira; .*; ${n} sin dato reciente\\.$`));
   // El Tumbes no cuenta: con él al día, el mismo número.
   const { d: sinTumbes } = datos(["47E0522C", afluente.code]);
   assert.equal(p.with({ data: sinTumbes }, "staleStations(data).length"), n);

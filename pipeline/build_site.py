@@ -33,7 +33,7 @@ from datetime import date, datetime
 import yaml
 
 from pipeline import fmt
-from pipeline.bulletin.text import headline, headlines, piura_rain
+from pipeline.bulletin.text import headlines, piura_rain
 from pipeline.models import Latest, PlacesConfig
 from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, IMPACTS_PATH, LATEST_PATH, PUBLIC_URL, REPO_URL, ROOT, load_config
 from pipeline.sources import reportes
@@ -114,23 +114,22 @@ def not_found_page(out: Path) -> None:
     page.write_text(text, encoding="utf-8", newline="\n")
 
 
+WEEKDAYS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+
+
 def verdict_heading(path: Path | None = None) -> str | None:
-    """D77 (auditoría D1): el titular de la portada escrito en el HTML, para que se lea sin esperar a latest.json ni a
-    JavaScript. Es el titular del boletín (text.headline, igual al de comun.js: tests/test_paridad_js.py) a la
-    hora de la corrida, con la hora de la actualización; principal.js lo reemplaza al llegar los datos
-    (renderHeadline). None si no se puede armar: queda el texto fijo de index.html y el sitio se publica igual. D81: sin
-    la oración del aviso de lluvias, que en la portada va en su fila, debajo del titular (el boletín la sigue llevando)."""
+    """D77 (auditoría D1): el título del panel de la portada escrito en el HTML, para que se lea sin esperar a latest.json
+    ni a JavaScript; principal.js lo reemplaza al llegar los datos (renderHeadline). D87: «Situación a las 17:20» con el
+    día al costado («vie 25 dic · hora de Perú»), como situationTime en principal.js; el titular largo ya no va en la
+    portada. None si no se puede leer latest.json: queda el texto fijo de index.html y el sitio se publica igual."""
     try:
         latest = Latest.model_validate_json((path or LATEST_PATH).read_text(encoding="utf-8"))
-        text = " ".join(part for part in headline(latest) if part)
-    except Exception:  # noqa: BLE001 — el titular es secundario: nunca debe impedir publicar el sitio
-        return None
-    if not text:
+    except Exception:  # noqa: BLE001 — el título es secundario: nunca debe impedir publicar el sitio
         return None
     t = latest.generated_at_utc
-    main = re.sub(r"\(estimación del observatorio[^)]*\)", lambda m: f'<span class="hl-note">{m.group(0)}</span>', html.escape(text))
-    when = f"Actualizado el {fmt.short_date(t.astimezone(fmt.LIMA).date().isoformat())} a las {fmt.hour(t)}, hora de Perú."
-    return f'<span class="hl-main">{main}</span> <span class="hl-time">{html.escape(when)}</span>'
+    local = t.astimezone(fmt.LIMA)
+    when = f"{WEEKDAYS[local.weekday()]} {fmt.short_date(local.date().isoformat())} · hora de Perú"
+    return f'<span class="hl-main">Situación a las {html.escape(fmt.hour(t))}</span> <span class="hl-time">{html.escape(when)}</span>'
 
 
 def expand_includes(out: Path) -> None:

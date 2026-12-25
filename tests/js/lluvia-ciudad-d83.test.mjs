@@ -45,17 +45,12 @@ test("la ciudad: lo de la última hora y lo acumulado en 24 horas, con las horas
   assert.equal(c.with({ data: datos({ lluvia: false }) }, "cityRained(data)"), false);
 });
 
-test("portada: la fila «Lluvia en la ciudad» arriba si llovió, y la tarjeta siempre", () => {
+test("D87: la portada ya no lleva la fila ni la tarjeta «Lluvia en la ciudad»", () => {
   const c = cargarPortada({ ahora: AHORA });
-  const rows = (data) => c.with({ data }, "state.data = data; frontRowsHtml(data)");
-  const titles = (html) => [...html.matchAll(/<p class="hl-shead"><span>([^<]+)<\/span>/g)].map((m) => m[1]);
-  assert.deepEqual(titles(rows(datos())), ["Los ríos", "Aviso de lluvias", "Lluvia en la ciudad", "Quebradas"]);
-  assert.deepEqual(titles(rows(datos({ lluvia: false }))), ["Los ríos", "Aviso de lluvias", "Quebradas"]);
-  // D86: la fila y la tarjeta llevan a la lista de la lluvia de cada hora de Lluvia.
-  assert.match(leer("js/principal.js"), /<a class="card" href="lluvia\.html#lv-lista">\$\{icon\("cloud-rain"\)\}<span><span class="quick-title">Lluvia en la ciudad<\/span>/);
-  assert.match(leer("js/principal.js"), /<a href="lluvia\.html#lv-lista">Ver la lluvia de cada hora<\/a>/);
+  const titles = [...c.with({ data: datos() }, "state.data = data; frontRowsHtml(data)").matchAll(/<p class="hl-shead"><span>([^<]+)/g)].map((m) => m[1].trim());
+  assert.deepEqual(titles, ["Río Piura", "Río Chira", "Lluvias", "Quebradas"]);
+  assert.doesNotMatch(leer("js/principal.js"), /Lluvia en la ciudad|cityRainText/);
 });
-
 test("Mi zona: la estación de la ciudad más cercana, con la última hora y las 24 horas", () => {
   const PLACES = JSON.parse(readFileSync(new URL("../../pipeline/config/places.json", import.meta.url), "utf8")).places;
   const c = cargar({ ahora: AHORA });

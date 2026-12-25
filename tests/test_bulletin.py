@@ -506,13 +506,15 @@ def test_image_renders_with_stale_stations(tmp_path):
     assert out.stat().st_size > 10_000
 
 
-def _drawn(monkeypatch, latest: Latest, tmp_path) -> list[tuple[float, float, str, float]]:
-    """Textos que dibuja la imagen: (x, y, texto, ancho)."""
+def _drawn(monkeypatch, latest: Latest, tmp_path) -> list[tuple[float, float, str, float, float]]:
+    """Textos que dibuja la imagen, en píxeles de la imagen final (se dibuja al doble, image.SCALE): (x, y, texto,
+    ancho, tamaño de letra)."""
     calls = []
     original = ImageDraw.ImageDraw.text
+    k = image.SCALE
 
     def text(self, xy, txt, *args, font=None, **kwargs):
-        calls.append((xy[0], xy[1], txt, self.textlength(txt, font=font)))
+        calls.append((xy[0] / k, xy[1] / k, txt, self.textlength(txt, font=font) / k, getattr(font, "size", 0) / k))
         return original(self, xy, txt, *args, font=font, **kwargs)
 
     monkeypatch.setattr(ImageDraw.ImageDraw, "text", text)
@@ -520,22 +522,57 @@ def _drawn(monkeypatch, latest: Latest, tmp_path) -> list[tuple[float, float, st
     return calls
 
 
-def test_image_text_fits_and_matches_the_bulletin(monkeypatch, tmp_path):
-    """Ningún texto de la imagen se sale del ancho ni de la altura, y dice lo mismo que el boletín de texto (avisos de
-    lluvia sin número, «casi en amarillo», teléfonos cortos y Poechos solo con la lectura del día)."""
+FOOT = "No es una fuente oficial"
+# D87: los estados de la imagen que deben caber: normal, amarillo, rojo, dato viejo en rojo y con la línea de Poechos.
+CITY_YELLOW = {"value": 1000.0, "status": "amarillo", "next_threshold": "orange", "pct_next": 76.9}
+CITY_OLD_RED = {"quality": "stale", "value": 1950.0, "status": "rojo", "next_threshold": None, "time_local": "2026-12-13T08:00:00-05:00", "trend": STALE_TREND}
+
+
+def _image_states() -> dict[str, Latest]:
     data = json.loads(TODAY.read_text(encoding="utf-8"))
     data["pechp"]["date"] = "2026-12-13"
-    for latest in (_today(), Latest.model_validate(data), _today({"47E0522C": TAMBO_YELLOW, "47E0B1DE": {"value": 1400.0, "status": "rojo"}})):
+    return {
+        "normal": _today(),
+        "amarillo": _today({"210503": CITY_YELLOW, "47E0522C": TAMBO_YELLOW}),
+        "rojo": _today({"210503": {"value": 2100.0, "status": "rojo", "next_threshold": None}, "47E0B1DE": {"value": 1400.0, "status": "rojo", "next_threshold": None}}),
+        "dato viejo en rojo": _today({"210503": CITY_OLD_RED}),
+        "Poechos": Latest.model_validate(data),
+    }
+
+
+def test_image_text_fits_and_matches_the_bulletin(monkeypatch, tmp_path):
+    """Ningún texto de la imagen se sale del ancho ni pisa el pie, en los cinco estados, y dice lo mismo que el boletín
+    de texto (avisos de lluvia sin número, «casi en amarillo», teléfonos cortos y Poechos solo con la lectura del día)."""
+    for name, latest in _image_states().items():
         calls = _drawn(monkeypatch, latest, tmp_path)
-        over = [(x, w, t) for x, y, t, w in calls if x + w > image.W - image.MARGIN + 1 or y > image.H - 30]
-        assert not over, over
-        # El contenido termina antes de las tres líneas del pie.
-        assert max(y for _, y, _, _ in calls[:-3]) + 40 <= calls[-3][1]
-    texts = [t.replace("\xa0", " ") for _, _, t, _ in _drawn(monkeypatch, _today(), tmp_path)]
+        over = [(x, w, t) for x, y, t, w, _ in calls if x < image.MARGIN - 1 or x + w > image.W - image.MARGIN + 1]
+        assert not over, (name, over)
+        foot = next(i for i, c in enumerate(calls) if c[2].startswith(FOOT))
+        # El contenido termina antes del pie (el alto de una línea de su letra), y el pie dentro de la imagen.
+        bottom = max(y + size * 1.15 for _, y, _, _, size in calls[:foot])
+        assert bottom <= calls[foot][1], (name, bottom, calls[foot][1])
+        assert max(y + size * 1.15 for _, y, _, _, size in calls[foot:]) <= image.H, name
+    texts = [t.replace(" ", " ") for _, _, t, _, _ in _drawn(monkeypatch, _today(), tmp_path)]
     joined = " ".join(texts)
-    # D80: el aviso de lluvias como en el veredicto, con el nivel de los distritos de Piura y sin número de aviso.
-    assert "Aviso de lluvias de SENAMHI para hoy en 4 de los 65 distritos de Piura" in joined and "N.° 510" not in joined
+    # D80: el aviso de lluvias como en el veredicto, con el nivel de los distritos de Piura y sin número de aviso. D87: el
+    # comienzo de la oración va de título de la tarjeta.
+    assert "Aviso de lluvias de SENAMHI" in texts and "Hoy en 4 de los 65 distritos de Piura" in joined and "N.° 510" not in joined
     assert "extremo en el país" not in joined
-    assert "Dato de las 11:00 · bajando · casi en amarillo" in texts
-    assert "105 Policía · 106 SAMU." in joined and "Poechos" not in joined
-    assert "2 000 m³/s al Chira a las 07:00 del 13 dic" in " ".join(t.replace("\xa0", " ") for _, _, t, _ in _drawn(monkeypatch, Latest.model_validate(data), tmp_path))
+    assert "Puente Eguiguren · dato de las 11:00" in texts and "Subiendo" in texts and " · El amarillo empieza en 900 m³/s" in texts
+    # En el Chira, cerca del umbral: «casi en amarillo», con el umbral.
+    chira = texts[texts.index("Río Chira en Amotape"):]
+    assert "Puente Simón Rodríguez · dato de las 11:00" in chira and "Bajando" in chira
+    assert any(t.startswith(" · casi en amarillo (") and t.endswith(" m³/s)") for t in chira)
+    assert ["105", "Policía", "106", "SAMU"] == texts[texts.index("105"):texts.index("105") + 4] and "Poechos" not in joined
+    poechos = " ".join(t.replace(" ", " ") for _, _, t, _, _ in _drawn(monkeypatch, _image_states()["Poechos"], tmp_path))
+    assert "2 000 m³/s al Chira a las 07:00 del 13 dic" in poechos
+    old = [t.replace(" ", " ") for _, _, t, _, _ in _drawn(monkeypatch, _image_states()["dato viejo en rojo"], tmp_path)]
+    assert "ROJO · 1 950 m³/s · DATO DE LAS 08:00" in old
+
+
+def test_image_font_is_the_site_inter_with_its_weight_axis():
+    """D87: Pillow carga la Inter del sitio (woff2) y cambia el peso por su eje: no hace falta otra copia en TTF."""
+    regular, bold = image._font(30, 400), image._font(30, 800)
+    assert str(image.FONT_PATH).endswith("inter-subset-wght-normal.woff2")
+    assert regular.get_variation_axes()[0]["name"] == b"Weight"
+    assert bold.getlength("Río Piura 1 478 m³/s") > regular.getlength("Río Piura 1 478 m³/s")

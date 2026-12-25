@@ -65,11 +65,12 @@ for (const [reloj, ahora] of Object.entries(RELOJES)) {
     const h = c.with({ data: datos() }, "headline(data)");
     assert.equal(sin(h.river), ESPERADO[reloj].river);
     assert.equal(h.rain, ESPERADO[reloj].rain);
-    // D81: el titular de la portada lleva los ríos; el aviso de lluvias va en su fila, justo debajo.
+    // D87: la portada ya no lleva el titular («Situación a las HH:MM»); el aviso de lluvias va en su fila, desde «Hoy»,
+    // y sin la coletilla de las calles con un aviso de nivel 2.
     c.with({ data: datos() }, "renderHeadline(data)");
-    assert.ok(sin(c.run("state.headline")).includes(ESPERADO[reloj].river));
-    assert.ok(!c.run("state.headline").includes("Aviso de lluvias"));
-    assert.ok(sin(c.with({ data: datos() }, "frontRowsHtml(data)")).includes(ESPERADO[reloj].rain));
+    assert.match(c.run("state.headline"), /^<span class="hl-main">Situación a las \d\d:\d\d<\/span> <span class="hl-time">\S+ \d+ \S+ · hora de Perú<\/span>$/);
+    const fila = ESPERADO[reloj].rain.replace(/^Aviso de lluvias de SENAMHI para hoy/, "Hoy").replace(" La lluvia puede inundar calles aunque el río esté normal.", "");
+    assert.ok(sin(c.with({ data: datos() }, "frontRowsHtml(data)")).includes(fila));
   });
 }
 

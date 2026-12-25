@@ -474,3 +474,7 @@ Luis preguntó si se tomaban todas las estaciones: los ríos, sí; la lluvia de 
 
 Con el «sí, publica» de Luis se publicó D86 a las 18:08 (merge `ee615ef`); «Tests» y «Publicar el sitio», bien. La corrida de datos de las 18:20, la primera con el código nuevo, tardó unos 70 segundos: guardó el catálogo (`data/cache/estaciones_activas.json`), creó los archivos de lluvia de las estaciones nuevas (las hidrológicas, en `<código>-lluvia.csv`) y en los archivos de caudal solo agregó lecturas de caudal. Esa hora SENAMHI no publicó El Chira en su lista de la última hora (su último dato era de las 08:00): quedaron 32 estaciones y Marcavelica pasó a «sin estación que mida cada hora». Verificado en vivo con `tests/navegador/lluvia-86.mjs` (sin fallas; «En la última hora llovió en 17 de las 32 estaciones…; lo más fuerte, 19,9 mm en Puente Ñácara») y Mi zona en 76 vistas sin fallas.
 
+## 2026-12-25 — La portada y la imagen del boletín (D87)
+
+Con la maqueta de la portada y la imagen nueva del boletín de Luis: D87, rama `portada`, sin publicar. El panel pasa a «Situación a las HH:MM» y cuatro filas (Río Piura, Río Chira, Lluvias y Quebradas), sin el titular largo, las tarjetas ni el recuadro de recomendaciones; la ficha de la estación, con la escala en una línea por hecho y los teléfonos en cuadrícula; la imagen, con Inter (Pillow carga la woff2 del sitio con su eje de peso).
+

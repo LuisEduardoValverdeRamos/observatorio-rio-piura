@@ -70,34 +70,39 @@ test("Qué recomiendan ahora: las citas con su fuente y su lugar en Qué hacer; 
   assert.equal(c.with({ data: viejo }, "actionsNowHtml(actionsNow(data), data)"), "");
 });
 
-test("portada: el resumen de tres filas (los ríos, el aviso de lluvias y las quebradas) y el recuadro, que sale solo si hace falta", () => {
+test("D87: portada en cuatro filas (Río Piura, Río Chira, Lluvias y Quebradas); el río de más color, primero", () => {
   const c = cargarPortada({ ahora: AHORA });
+  const titles = (html) => [...html.matchAll(/<p class="hl-shead"><span>([^<]+)/g)].map((m) => m[1].trim());
   const html = c.with({ data: datos({ lluvia: { 200101: 2 } }) }, "state.data = data; frontRowsHtml(data)");
-  const titles = [...html.matchAll(/<p class="hl-shead"><span>([^<]+)<\/span>/g)].map((m) => m[1]);
-  assert.deepEqual(titles, ["Los ríos", "Aviso de lluvias", "Quebradas"]);
-  // El río: la etiqueta de la peor de las dos estaciones (el Chira en rojo) y las dos, con su dato.
-  assert.match(html, /<span class="chip s-r">.*ROJO<\/span>/);
-  assert.match(html, /Río Piura en la ciudad: normal, [\d\s]+m³\/s, estable\. Río Chira en Amotape: rojo, [\d\s]+m³\/s, bajando\./);
-  assert.match(html, /Aviso de lluvias de SENAMHI para hoy: nivel 2 \(moderado\) en 1 de los 65 distritos de Piura/);
+  // El Chira en rojo va primero y lleva la línea de INDECI; el Piura, normal, no.
+  assert.deepEqual(titles(html), ["Río Chira", "Río Piura", "Lluvias", "Quebradas"]);
+  const [chira, piura] = html.split('<div class="hl-srow').slice(1, 3);
+  assert.match(chira, /<span class="chip s-r">.*ROJO<\/span>/);
+  assert.match(chira, /No cruce el río ni las quebradas crecidas, a pie ni en vehículo \(INDECI\)\. <a href="que-hacer\.html#rio-crecido">Qué hacer<\/a>/);
+  assert.doesNotMatch(piura, /INDECI/);
+  assert.match(piura, /El Bajo Piura no tiene estación: se guía por este dato\./);
+  assert.match(html, /Hoy: nivel 2 \(moderado\) en 1 de los 65 distritos de Piura/);
+  // Con el mismo color, el Piura primero.
+  assert.deepEqual(titles(c.with({ data: datos({ chira: "normal" }) }, "state.data = data; frontRowsHtml(data)")), ["Río Piura", "Río Chira", "Lluvias", "Quebradas"]);
   // Sin aviso de lluvias hoy.
   const sin = c.with({ data: datos({ chira: "normal" }) }, "state.data = data; data.weather_warnings = []; frontRowsHtml(data)");
   assert.match(sin, /SIN AVISO POR AHORA<\/span><\/span><\/p><p class="hl-stext">Hoy no hay aviso de lluvias de SENAMHI para Piura en la última consulta\./);
-  // Revisión: con Ñácara en rojo y la ciudad y Amotape en normal, la fila no dice NORMAL y nombra a Ñácara.
+  // Con Ñácara en rojo, la fila del Piura lo dice con la oración de llegada (bajoSummary), en lugar de la lista.
   const nacara = datos({ chira: "normal" });
   nacara.stations.find((s) => s.code === "47E0415A").status = "rojo";
   const up = c.with({ data: nacara }, "state.data = data; frontRowsHtml(data)");
-  assert.match(up, /<span>Los ríos<\/span><span class="hl-chips"><span class="chip s-r">/);
-  assert.match(up, /Aguas arriba: Puente Ñácara, rojo\./);
-  // El HTML de la portada: las filas y el recuadro van entre el titular y el acceso a Mi zona; un solo bloque para compartir.
+  assert.match(up, /Puente Ñácara en rojo/);
+  assert.doesNotMatch(up, /Aguas arriba:/);
+  // El HTML de la portada: las filas entre el título y el acceso a Mi zona; un solo bloque para compartir; sin el recuadro.
   const index = leer("index.html");
-  const order = ['id="contenido"', 'id="stale-st"', 'id="hl-sema"', 'id="todo-now"', 'class="hl-mz"', 'class="share hl-share"', 'id="summary"'];
+  const order = ['id="contenido"', 'id="stale-st"', 'id="hl-sema"', 'class="hl-mz"', 'class="share hl-share"', 'id="summary"'];
   assert.deepEqual(order.map((k) => index.indexOf(k)), order.map((k) => index.indexOf(k)).sort((a, b) => a - b));
+  assert.ok(!index.includes('id="todo-now"'));
   assert.equal(index.match(/data-share="wa"/g).length, 1);
   assert.ok(!index.includes('class="fold howto"'), "«Cómo leer el mapa» es un enlace");
   assert.match(index, /<p class="howto-link"><a href="rio.html">Cómo leer el mapa/);
 });
-
-test("portada: las estaciones van plegadas (abiertas si alguna está en color) y sin el Tumbes; las quebradas, en su fila", () => {
+test("D87: las demás estaciones, un plegable por río, sin la estación de la fila; abiertos solo si alguna está en color", () => {
   const html = (data) => {
     const summary = { innerHTML: "", querySelectorAll: () => [], querySelector: () => null };
     const doc = navegador().document;
@@ -105,15 +110,18 @@ test("portada: las estaciones van plegadas (abiertas si alguna está en color) y
     c.with({ data }, "state.data = data; renderSummary(data)");
     return summary.innerHTML;
   };
+  // El Chira en rojo es la estación de su fila: no abre el plegable del Chira.
   const rojo = html(datos());
-  assert.match(rojo, /<details class="fold st-fold" open><summary><span>Ver las 12 estaciones<\/span><\/summary>/);
+  assert.match(rojo, /<details class="fold st-fold" data-fold="piura"><summary><span>\d+ estaciones más del río Piura y sus afluentes<\/span>/);
+  assert.match(rojo, /<details class="fold st-fold" data-fold="chira"><summary><span>\d+ estaciones más del río Chira<\/span>/);
+  assert.ok(!rojo.includes('data-code="210503"') && !rojo.includes('data-code="47E0B1DE"'), "sin la estación de cada fila");
   assert.ok(!rojo.includes("Río Tumbes") && !rojo.includes("El Tigre"), "el Tumbes queda en Gráficos por río");
-  assert.ok(!rojo.includes('<span class="quick-title">Quebradas</span>'), "las quebradas van en el resumen de tres filas");
-  const normal = datos({ chira: "normal" });
-  for (const s of normal.stations) if (s.status && s.status !== "normal") s.status = "normal";
-  assert.match(html(normal), /<details class="fold st-fold"><summary>/);
+  assert.match(rojo, /<a href="rios\.html">Gráficos por río<\/a><a href="avisos\.html">Avisos de SENAMHI vigentes<\/a><a href="rio\.html#capacidad">¿Cuánto aguanta el río\?<\/a>/);
+  // Ñácara en rojo abre el del Piura.
+  const nacara = datos({ chira: "normal" });
+  nacara.stations.find((s) => s.code === "47E0415A").status = "rojo";
+  assert.match(html(nacara), /<details class="fold st-fold" data-fold="piura" open>/);
 });
-
 test("Mi zona: lo que recomiendan para el lugar (su estación, las de aguas arriba y el aviso de lluvias del distrito)", () => {
   const PLACES = JSON.parse(readFileSync(new URL("../../pipeline/config/places.json", import.meta.url), "utf8")).places;
   const c = cargar({ ahora: AHORA });
