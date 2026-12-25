@@ -1,51 +1,43 @@
 {
- "date": "2026-12-23",
+ "date": "2026-12-24",
  "stations": [
-  {
-   "code": "P-4.6429_-80.5472_LANCONES-2",
-   "name": "LANCONES",
-   "district": "LANCONES",
-   "value_mm": 38.7,
-   "extreme": "Día extremadamente lluvioso",
-   "extreme_level": 3
-  },
   {
    "code": "P-4.6429_-80.5472_LANCONES",
    "name": "LANCONES",
    "district": "LANCONES",
-   "value_mm": 34.3,
-   "extreme": "Día extremadamente lluvioso",
-   "extreme_level": 3
-  },
-  {
-   "code": "P-5.3398_-79.8579_MALACASI-2",
-   "name": "MALACASI",
-   "district": "SALITRAL",
-   "value_mm": 27.8,
-   "extreme": "Día muy lluvioso",
-   "extreme_level": 2
+   "value_mm": 128.0,
+   "extreme": null,
+   "extreme_level": null
   },
   {
    "code": "472F6540",
    "name": "CHULUCANAS",
    "district": "CHULUCANAS",
-   "value_mm": 17.9,
+   "value_mm": 70.4,
    "extreme": null,
    "extreme_level": null
   },
   {
-   "code": "P-5.1947_-79.9711_MORROPON",
-   "name": "MORROPON",
-   "district": "MORROPON",
-   "value_mm": 9.0,
+   "code": "47E0415A",
+   "name": "PUENTE ÑACARA",
+   "district": "CHULUCANAS",
+   "value_mm": 63.9,
    "extreme": null,
    "extreme_level": null
   },
   {
-   "code": "P-5.3209_-79.7857_HACIENDA-BIGOTE",
-   "name": "HACIENDA BIGOTE",
-   "district": "SAN JUAN DE BIGOTE",
-   "value_mm": 5.9,
+   "code": "47E09732",
+   "name": "LA ARDILLA",
+   "district": "LANCONES",
+   "value_mm": 55.2,
+   "extreme": null,
+   "extreme_level": null
+  },
+  {
+   "code": "P-4.4775_-80.3979_ALAMOR",
+   "name": "ALAMOR",
+   "district": "LANCONES",
+   "value_mm": 42.3,
    "extreme": null,
    "extreme_level": null
   },
@@ -53,23 +45,79 @@
    "code": "47E0E1A2",
    "name": "BOCATOMA CHIPILLICO",
    "district": "LAS LOMAS",
-   "value_mm": 5.4,
+   "value_mm": 33.4,
    "extreme": null,
    "extreme_level": null
   },
   {
-   "code": "47E0F2D4",
-   "name": "LAGARTERA",
-   "district": "LAS LOMAS",
-   "value_mm": 1.55,
+   "code": "P-5.3209_-79.7857_HACIENDA-BIGOTE",
+   "name": "HACIENDA BIGOTE",
+   "district": "SAN JUAN DE BIGOTE",
+   "value_mm": 33.3,
    "extreme": null,
    "extreme_level": null
   },
   {
-   "code": "105105",
-   "name": "CHUSIS",
-   "district": "SECHURA",
-   "value_mm": 0.8,
+   "code": "47E074C0",
+   "name": "HACIENDA BARRIOS",
+   "district": "SAN JUAN DE BIGOTE",
+   "value_mm": 29.7,
+   "extreme": null,
+   "extreme_level": null
+  },
+  {
+   "code": "47E0B1DE",
+   "name": "PUENTE SIMON RODRIGUEZ",
+   "district": "AMOTAPE",
+   "value_mm": 25.6,
+   "extreme": null,
+   "extreme_level": null
+  },
+  {
+   "code": "P-5.3398_-79.8579_MALACASI-2",
+   "name": "MALACASI",
+   "district": "SALITRAL",
+   "value_mm": 23.3,
+   "extreme": "Día muy lluvioso",
+   "extreme_level": 2
+  },
+  {
+   "code": "47E067B6",
+   "name": "SALITRAL",
+   "district": "SALITRAL",
+   "value_mm": 21.2,
+   "extreme": null,
+   "extreme_level": null
+  },
+  {
+   "code": "P-5.1947_-79.9711_MORROPON",
+   "name": "MORROPON",
+   "district": "MORROPON",
+   "value_mm": 20.4,
+   "extreme": null,
+   "extreme_level": null
+  },
+  {
+   "code": "104090",
+   "name": "LA ESPERANZA",
+   "district": "COLAN",
+   "value_mm": 18.4,
+   "extreme": "Día extremadamente lluvioso",
+   "extreme_level": 3
+  },
+  {
+   "code": "104079",
+   "name": "MALLARES",
+   "district": "MARCAVELICA",
+   "value_mm": 17.7,
+   "extreme": "Día extremadamente lluvioso",
+   "extreme_level": 3
+  },
+  {
+   "code": "47E9177A",
+   "name": "EL CIRUELO",
+   "district": "SUYO",
+   "value_mm": 15.0,
    "extreme": null,
    "extreme_level": null
   },
@@ -77,23 +125,63 @@
    "code": "100131",
    "name": "SANTO DOMINGO",
    "district": "SANTO DOMINGO",
-   "value_mm": 0.5,
+   "value_mm": 13.9,
+   "extreme": "Día lluvioso",
+   "extreme_level": 1
+  },
+  {
+   "code": "47E0F2D4",
+   "name": "LAGARTERA",
+   "district": "LAS LOMAS",
+   "value_mm": 11.0,
    "extreme": null,
    "extreme_level": null
   },
   {
-   "code": "104058",
-   "name": "AYABACA",
-   "district": "AYABACA",
-   "value_mm": 0.0,
+   "code": "104084",
+   "name": "PARTIDOR",
+   "district": "LAS LOMAS",
+   "value_mm": 9.6,
+   "extreme": "Día lluvioso",
+   "extreme_level": 1
+  },
+  {
+   "code": "105012",
+   "name": "BERNAL",
+   "district": "BERNAL",
+   "value_mm": 4.7,
    "extreme": null,
    "extreme_level": null
   },
   {
-   "code": "47E037CA",
-   "name": "CORRAL DEL MEDIO",
-   "district": "BUENOS AIRES",
-   "value_mm": 0.0,
+   "code": "47E0522C",
+   "name": "TAMBO GRANDE",
+   "district": "TAMBO GRANDE",
+   "value_mm": 3.2,
+   "extreme": null,
+   "extreme_level": null
+  },
+  {
+   "code": "105063",
+   "name": "SAN MIGUEL",
+   "district": "CATACAOS",
+   "value_mm": 2.6,
+   "extreme": null,
+   "extreme_level": null
+  },
+  {
+   "code": "105105",
+   "name": "CHUSIS",
+   "district": "SECHURA",
+   "value_mm": 2.4,
+   "extreme": null,
+   "extreme_level": null
+  },
+  {
+   "code": "47E0C74E",
+   "name": "PUENTE MACARA",
+   "district": "SUYO",
+   "value_mm": 1.8,
    "extreme": null,
    "extreme_level": null
   },
@@ -101,7 +189,23 @@
    "code": "472761E6",
    "name": "HUARMACA",
    "district": "HUARMACA",
-   "value_mm": 0.0,
+   "value_mm": 0.5,
+   "extreme": null,
+   "extreme_level": null
+  },
+  {
+   "code": "47E037CA",
+   "name": "CORRAL DEL MEDIO",
+   "district": "BUENOS AIRES",
+   "value_mm": 0.1,
+   "extreme": null,
+   "extreme_level": null
+  },
+  {
+   "code": "P-5.2468_-79.4540_HUANCABAMBA",
+   "name": "HUANCABAMBA",
+   "district": "HUANCABAMBA",
+   "value_mm": 0.1,
    "extreme": null,
    "extreme_level": null
   },
@@ -138,15 +242,15 @@
    "extreme_level": null
   },
   {
-   "code": "105063",
-   "name": "SAN MIGUEL",
-   "district": "CATACAOS",
+   "code": "P-5.0795_-80.0162_SAN-PEDRO",
+   "name": "SAN PEDRO",
+   "district": "MORROPON",
    "value_mm": 0.0,
    "extreme": null,
    "extreme_level": null
   }
  ],
- "reporting": 18,
+ "reporting": 31,
  "source": "SENAMHI, observaciones diarias de precipitación",
- "fetched_at_utc": "2026-12-24T16:20:13Z"
+ "fetched_at_utc": "2026-12-25T14:20:11Z"
 }

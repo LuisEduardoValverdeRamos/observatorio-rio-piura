@@ -1,91 +1,91 @@
 {
- "generated_at_utc": "2026-12-25T12:52:51+00:00",
+ "generated_at_utc": "2026-12-25T14:20:11+00:00",
  "sources": [
   {
    "source": "senamhi_api_stations",
    "ok": true,
-   "last_attempt_utc": "2026-12-25T12:52:51Z",
-   "last_success_utc": "2026-12-25T12:52:51Z",
+   "last_attempt_utc": "2026-12-25T14:20:11Z",
+   "last_success_utc": "2026-12-25T14:20:11Z",
    "error": null,
    "detail": "143 estaciones"
   },
   {
    "source": "senamhi_api_hydrogram",
    "ok": true,
-   "last_attempt_utc": "2026-12-25T12:52:51Z",
-   "last_success_utc": "2026-12-25T12:52:51Z",
+   "last_attempt_utc": "2026-12-25T14:20:11Z",
+   "last_success_utc": "2026-12-25T14:20:11Z",
    "error": "47E0522C",
-   "detail": "13/14 estaciones; 158 lecturas nuevas, 0 revisadas"
+   "detail": "13/14 estaciones; 8 lecturas nuevas, 0 revisadas"
   },
   {
    "source": "senamhi_wfs_avisos",
    "ok": true,
-   "last_attempt_utc": "2026-12-25T12:52:51Z",
-   "last_success_utc": "2026-12-25T12:52:51Z",
+   "last_attempt_utc": "2026-12-25T14:20:11Z",
+   "last_success_utc": "2026-12-25T14:20:11Z",
    "error": null,
    "detail": "1 aviso vigente en la DZ01"
   },
   {
    "source": "senamhi_wfs_reservorios",
    "ok": true,
-   "last_attempt_utc": "2026-12-25T12:52:51Z",
-   "last_success_utc": "2026-12-25T12:52:51Z",
+   "last_attempt_utc": "2026-12-25T14:20:11Z",
+   "last_success_utc": "2026-12-25T14:20:11Z",
    "error": null,
    "detail": "2 reservorios"
   },
   {
    "source": "pechp_csv",
    "ok": true,
-   "last_attempt_utc": "2026-12-25T12:52:51Z",
-   "last_success_utc": "2026-12-25T12:52:51Z",
+   "last_attempt_utc": "2026-12-25T14:20:11Z",
+   "last_success_utc": "2026-12-25T14:20:11Z",
    "error": null,
    "detail": "último informe publicado: 2026-12-24"
   },
   {
    "source": "senamhi_api_lluvia",
    "ok": true,
-   "last_attempt_utc": "2026-12-25T12:52:51Z",
-   "last_success_utc": "2026-12-25T12:52:51Z",
+   "last_attempt_utc": "2026-12-25T14:20:11Z",
+   "last_success_utc": "2026-12-25T14:20:11Z",
    "error": null,
    "detail": "11 estaciones de lluvia horaria (sierra y ciudad)"
   },
   {
    "source": "senamhi_api_lluvia_diaria",
-   "ok": false,
-   "last_attempt_utc": "2026-12-25T12:52:51Z",
-   "last_success_utc": "2026-12-24T16:20:13Z",
-   "error": "https://servicios.senamhi.gob.pe/api/meteorology/observations: HTTP 404",
-   "detail": null
+   "ok": true,
+   "last_attempt_utc": "2026-12-25T14:20:11Z",
+   "last_success_utc": "2026-12-25T14:20:11Z",
+   "error": null,
+   "detail": "31 estaciones el 2026-12-24"
   },
   {
    "source": "senamhi_api_avisos_meteo",
    "ok": true,
-   "last_attempt_utc": "2026-12-25T12:52:51Z",
-   "last_success_utc": "2026-12-25T12:52:51Z",
+   "last_attempt_utc": "2026-12-25T14:20:11Z",
+   "last_success_utc": "2026-12-25T14:20:11Z",
    "error": null,
    "detail": "3 avisos (vigentes y próximos de lluvia)"
   },
   {
    "source": "senamhi_wfs_quebradas",
    "ok": true,
-   "last_attempt_utc": "2026-12-25T12:52:51Z",
-   "last_success_utc": "2026-12-25T12:52:51Z",
+   "last_attempt_utc": "2026-12-25T14:20:11Z",
+   "last_success_utc": "2026-12-25T14:20:11Z",
    "error": null,
    "detail": "sin zonas con aviso en Piura"
   },
   {
    "source": "senamhi_quebradas_comprobacion",
    "ok": true,
-   "last_attempt_utc": "2026-12-25T12:52:51Z",
-   "last_success_utc": "2026-12-25T12:52:51Z",
+   "last_attempt_utc": "2026-12-25T14:20:11Z",
+   "last_success_utc": "2026-12-25T14:20:11Z",
    "error": null,
    "detail": "sin zonas en Piura: no hay capas que comprobar"
   },
   {
    "source": "senamhi_wfs_avisos_lluvia",
    "ok": true,
-   "last_attempt_utc": "2026-12-25T12:52:51Z",
-   "last_success_utc": "2026-12-25T12:52:51Z",
+   "last_attempt_utc": "2026-12-25T14:20:11Z",
+   "last_success_utc": "2026-12-25T14:20:11Z",
    "error": null,
    "detail": "1 mapa del aviso 533: 0 consultados, 1 en caché"
   }
