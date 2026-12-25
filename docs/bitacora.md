@@ -461,3 +461,8 @@ Con el «sí» de Luis se publicó D84 a las 10:24 (merge `80b33c1`, armado y pr
 ## 2026-12-25 — «Mi zona» siempre a la página general (D85)
 
 Luis reportó que «Mi zona» lo llevaba a un distrito cualquiera: era D81 (los enlaces llevaban al último lugar abierto, y cualquier lugar abierto quedaba guardado). Eligió que lleve siempre a la página general: D85, rama `mizona-general`, sin publicar.
+
+## 2026-12-25 — D85 publicado
+
+Con el «ai» (sí) de Luis se publicó D85 a las 11:40 (merge `ec8fd28`); «Tests» y «Publicar el sitio», bien. Verificado en vivo con un lugar guardado: los enlaces «Mi zona» de la portada, Lluvia, Gráficos por río y una ficha llevan a `mi-zona.html`, y la portada dice «¿Cómo está su distrito?»; Mi zona en 76 vistas sin fallas. La corrida de las 11:20 no consultó a SENAMHI (la manual de las 10:51 fue hace menos de 30 minutos); la siguiente, a las 12:20.
+
