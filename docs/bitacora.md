@@ -456,5 +456,8 @@ Luis preguntó por qué Tambogrande no tenía dato. Consulta directa a la API de
 
 ## 2026-12-25 — D84 publicado
 
-Con el «sí» de Luis se publicó D84 a las 10:24 (merge `80b33c1`, armado y probado en el worktree después de la corrida de las 10:20); «Tests» y «Publicar el sitio», bien. El `latest.json` de las 10:20 no traía `gone_since`: se corrió la tarea a mano a las 10:51 (`d77bc04`) y desde ahí Tambogrande figura retirada por SENAMHI (desde las 10:51 del 25-dic; en realidad faltó desde el 23-dic). Verificado en vivo: el titular, la línea de estaciones sin dato, Gráficos por río, Bajo Piura, Mi zona y Fuentes lo dicen con el dato del PECHP; el boletín también. Mi zona en 76 vistas sin fallas y sin errores de JavaScript en las demás páginas. La vigilancia debería mandar el correo «Estación retirada por SENAMHI» en la corrida de las 12:50 o 13:50.
+Con el «sí» de Luis se publicó D84 a las 10:24 (merge `80b33c1`, armado y probado en el worktree después de la corrida de las 10:20); «Tests» y «Publicar el sitio», bien. El `latest.json` de las 10:20 no traía `gone_since`: se corrió la tarea a mano a las 10:51 (`d77bc04`) y desde ahí Tambogrande figura retirada por SENAMHI (desde las 10:51 del 25-dic; en realidad faltó desde el 23-dic). Verificado en vivo: el titular, la línea de estaciones sin dato, Gráficos por río, Bajo Piura, Mi zona y Fuentes lo dicen con el dato del PECHP; el boletín también. Mi zona en 76 vistas sin fallas y sin errores de JavaScript en las demás páginas. La vigilancia debería mandar el correo «Estación retirada por SENAMHI» en la corrida de las 13:50 (entre 2 y 4 horas desde las 10:51).
 
+## 2026-12-25 — «Mi zona» siempre a la página general (D85)
+
+Luis reportó que «Mi zona» lo llevaba a un distrito cualquiera: era D81 (los enlaces llevaban al último lugar abierto, y cualquier lugar abierto quedaba guardado). Eligió que lleve siempre a la página general: D85, rama `mizona-general`, sin publicar.

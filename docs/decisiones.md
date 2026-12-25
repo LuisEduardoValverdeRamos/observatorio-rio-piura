@@ -1195,3 +1195,9 @@ Luis preguntó por qué Tambogrande no tenía dato. Es de SENAMHI: su último ca
 - Lo que no hace: no toma la altura del agua de la otra serie de SENAMHI (llega a ratos y los umbrales de Tambogrande son de caudal) ni cambia el estado ni el color de la estación: el dato del PECHP es una vez al día y de otra red. «EN VIVO» (paquete 4) cuenta con Tambogrande: queda para cuando Luis confirme esa regla.
 - Pruebas: `tests/test_estacion_retirada_d84.py` (8) y `tests/js/estacion-retirada-d84.test.mjs` (5). JS 316, Python 407.
 
+**D85. «Mi zona» lleva siempre a la página general (25-dic-2026).**
+Luis: al tocar «Mi zona» no llegaba a `mi-zona.html` sino a «algún distrito random». Era D81: los enlaces a Mi zona (barra, menú, portada, pie) llevaban al último lugar abierto, y cualquier lugar abierto quedaba guardado, también desde el botón de Lluvia, desde Quebradas o desde un enlace de WhatsApp. Opciones que se le dieron: guardar el lugar a pedido, siempre la página general, o la general con el último lugar arriba. Luis eligió «siempre la general».
+- `ui.js` ya no reescribe los enlaces `a[href="mi-zona.html"]` ni cambia el título del acceso de la portada (vuelve a «¿Cómo está su distrito?»).
+- El último lugar abierto sigue guardado en el teléfono (`rememberZone`) para lo que ya lo usaba antes de D81: Lluvia, Quebradas e Impactos abren ese distrito o esa zona si se llega sin hash (D70, D74). Si eso también confunde, se puede quitar.
+- Pruebas: la de D81 en `tests/js/paquete2-d81.test.mjs` pasa a comprobar que ningún script reescribe esos enlaces. En el navegador (`scratchpad/qa85.mjs`), con Tambogrande guardado, los enlaces «Mi zona» de la portada, Lluvia, Gráficos por río y una ficha llevan a `mi-zona.html`, y tocar la barra desde la ficha de Catacaos abre la página general; Mi zona en 76 vistas sin fallas.
+

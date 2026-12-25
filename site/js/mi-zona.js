@@ -1247,8 +1247,8 @@ function drawFind(id) {
 }
 
 // El último lugar que se abrió, su zona de «Qué pasó en cada zona» (D70) y su distrito (D74): impactos.html y lluvia.html
-// abren esa zona y ese distrito si se llega sin hash. D81: con su nombre, la barra, el menú y la portada llevan a su ficha
-// (ui.js). Queda solo en este teléfono.
+// abren esa zona y ese distrito si se llega sin hash. Queda solo en este teléfono. D85: los enlaces a Mi zona ya no llevan a
+// este lugar (con D81 lo hacían); el nombre queda guardado, sin uso por ahora.
 const MY_ZONE_KEY = "observatorio-piura:mi-zona";
 function rememberZone(p) {
   const zona = /^impactos\.html#([\w-]+)$/.exec(p.impacts_anchor || "");

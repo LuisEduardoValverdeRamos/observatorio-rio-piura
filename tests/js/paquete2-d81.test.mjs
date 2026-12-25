@@ -133,16 +133,17 @@ test("Mi zona: lo que recomiendan para el lugar (su estación, las de aguas arri
   const page = leer("mi-zona.html");
   assert.ok(page.indexOf('id="mz-sema"') < page.indexOf('id="mz-todo"') && page.indexOf('id="mz-todo"') < page.indexOf('id="mz-actions"'));
   assert.ok(page.indexOf('id="mz-form"') < page.indexOf('id="mz-find-msg"'));
-  // El lugar se guarda con su nombre, para la portada.
+  // El lugar se guarda con su nombre (D81; desde D85, sin uso en los enlaces).
   assert.match(leer("js/mi-zona.js"), /JSON\.stringify\(\{ lugar: p\.id, nombre: p\.name,/);
 });
 
-test("Mi zona recuerda el lugar: con uno guardado, la barra, el menú y la portada llevan a su ficha", () => {
+test("D85: los enlaces a Mi zona llevan siempre a la página general (antes, D81, al último lugar abierto)", () => {
   const ui = leer("js/ui.js");
-  assert.match(ui, /zoneLinks\.forEach\(\(a\) => \{ a\.href = z \? `mi-zona\.html#lugar=\$\{z\.lugar\}` : "mi-zona\.html"; \}\);/);
-  // Al tocarlos se rehacen: el lugar pudo cambiar en la misma página.
-  assert.match(ui, /zoneLinks\.forEach\(\(a\) => a\.addEventListener\("click", pointZone\)\);/);
-  assert.match(ui, /title\.textContent = `¿Cómo está \$\{saved\.nombre\}\?`/);
+  assert.doesNotMatch(ui, /mi-zona\.html#lugar=/);
+  assert.doesNotMatch(ui, /hl-mz-title/);
+  // Ninguna página reescribe esos enlaces y la portada dice «su distrito», sin nombre.
+  for (const f of ["js/principal.js", "js/app.js", "js/comun.js", "js/mi-zona.js"]) assert.doesNotMatch(leer(f), /a\[href="mi-zona\.html"\]/);
+  assert.match(leer("index.html"), /<a class="hl-mz" href="mi-zona\.html">.*<span class="hl-mz-title">¿Cómo está su distrito\?<\/span>/);
   // En el celular, «Mi zona» con su palabra y la guía en el menú «Más».
   const header = leer("_inc/header.html");
   assert.match(header, /<button class="nav-guide" type="button" data-guide-open aria-haspopup="dialog" aria-controls="guide">Guía de uso<\/button>/);
