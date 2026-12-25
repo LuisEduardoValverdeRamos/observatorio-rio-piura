@@ -1235,7 +1235,7 @@ function drawFind(id) {
   $("mz-name").textContent = "Mi zona";
   for (const el of ["mz-sub", "mz-verdict", "mz-sema", "mz-todo", "mz-actions", "mz-body"]) $(el).hidden = true;
   $("mz-find").hidden = false;
-  // D81: un lugar guardado que ya no existe (otro id) deja de guardarse: si no, la barra seguiría llevando aquí.
+  // Un lugar guardado que ya no existe (otro id) deja de guardarse: si no, Lluvia, Quebradas e Impactos lo seguirían buscando.
   try {
     const saved = JSON.parse(localStorage.getItem(MY_ZONE_KEY) || "null");
     if (id && saved && saved.lugar === id) localStorage.removeItem(MY_ZONE_KEY);
@@ -1247,8 +1247,8 @@ function drawFind(id) {
 }
 
 // El último lugar que se abrió, su zona de «Qué pasó en cada zona» (D70) y su distrito (D74): impactos.html y lluvia.html
-// abren esa zona y ese distrito si se llega sin hash. D81: con su nombre, la barra, el menú y la portada llevan a su ficha
-// (ui.js). Queda solo en este teléfono.
+// abren esa zona y ese distrito si se llega sin hash. Queda solo en este teléfono. D85: los enlaces a Mi zona ya no llevan a
+// este lugar (con D81 lo hacían); el nombre queda guardado, sin uso por ahora.
 const MY_ZONE_KEY = "observatorio-piura:mi-zona";
 function rememberZone(p) {
   const zona = /^impactos\.html#([\w-]+)$/.exec(p.impacts_anchor || "");
