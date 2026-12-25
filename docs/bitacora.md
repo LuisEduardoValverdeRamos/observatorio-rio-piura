@@ -470,3 +470,7 @@ Con el «ai» (sí) de Luis se publicó D85 a las 11:40 (merge `ec8fd28`); «Tes
 
 Luis preguntó si se tomaban todas las estaciones: los ríos, sí; la lluvia de cada hora, solo 11 de las 33 automáticas de Piura (Hacienda Barrios marcaba 14,3 mm en una hora y no salía). Con su maqueta y su lista: D86, rama `lluviapanel`, sin publicar. La primera corrida de prueba con datos reales mostró que la lluvia de las estaciones hidrológicas se escribía en el archivo del caudal y lo pisaba: se deshizo en la copia de trabajo y la lluvia de esas estaciones va en `<código>-lluvia.csv`.
 
+## 2026-12-25 — D86 publicado
+
+Con el «sí, publica» de Luis se publicó D86 a las 18:08 (merge `ee615ef`); «Tests» y «Publicar el sitio», bien. La corrida de datos de las 18:20, la primera con el código nuevo, tardó unos 70 segundos: guardó el catálogo (`data/cache/estaciones_activas.json`), creó los archivos de lluvia de las estaciones nuevas (las hidrológicas, en `<código>-lluvia.csv`) y en los archivos de caudal solo agregó lecturas de caudal. Esa hora SENAMHI no publicó El Chira en su lista de la última hora (su último dato era de las 08:00): quedaron 32 estaciones y Marcavelica pasó a «sin estación que mida cada hora». Verificado en vivo con `tests/navegador/lluvia-86.mjs` (sin fallas; «En la última hora llovió en 17 de las 32 estaciones…; lo más fuerte, 19,9 mm en Puente Ñácara») y Mi zona en 76 vistas sin fallas.
+
