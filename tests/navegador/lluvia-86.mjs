@@ -183,6 +183,12 @@ for (const [w, h, mobile] of WIDTHS) {
     await sleep(100);
     const info = await p.run(`(() => { const a = document.querySelector("#lv-info a.lv-up"); return a ? [a.textContent, getComputedStyle(a).display] : null; })()`);
     if (!info || info[0] !== "Ver su ficha" || info[1] === "none") fail(`celular: la línea del mapa sin «Ver su ficha»: ${JSON.stringify(info)}`);
+    // Revisión de D86: con otro distrito guardado por Mi zona, «Ver su ficha» sube a la ficha del distrito tocado.
+    await p.run(`localStorage.setItem("observatorio-piura:mi-zona", JSON.stringify({ distrito: "200101" })), document.querySelector("#lv-info a.lv-up").click()`);
+    await sleep(400);
+    const after = await p.run(`[lv.ubigeo, location.hash]`);
+    if (after[0] !== "200104" || after[1] !== "#distrito=200104") fail(`celular: «Ver su ficha» cambió el distrito: ${after.join(" ")}`);
+    await p.run(`localStorage.clear()`);
   }
 
   // La portada lleva a la lista.

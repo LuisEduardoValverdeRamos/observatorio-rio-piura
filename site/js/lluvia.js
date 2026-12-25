@@ -271,7 +271,8 @@ function nowHtml(d, data, named = null) {
   if (h.own.length) {
     // Sus estaciones no tienen dato reciente: lo dice y da la más cercana con dato.
     const small = `${oldText.trim()}${near ? ` La más cercana con dato reciente es ${nearText}: ${lastHourValue(near.station).toLowerCase()}; en 24 horas, ${mmText(sum24(near.station))}.` : ""}`;
-    return nowBlock(near ? near.station : null, "Sin dato reciente", small);
+    // Sin la hora ni las barras de la cercana: se leerían como del distrito (revisión de D86).
+    return nowBlock(null, "Sin dato reciente", small);
   }
   if (!near) {
     return nowBlock(null, "Sin dato reciente", `${bare ? "" : `${esc(d.name)} no tiene estación que mida cada hora. `}Las estaciones cercanas que miden cada hora no tienen dato reciente.`);
@@ -636,6 +637,16 @@ if (typeof document !== "undefined" && $("lv-body")) {
     if (tab) {
       lv.mode = tab.dataset.lvMode;
       drawPage();
+      // El dibujo reemplaza las pestañas: el foco vuelve a la elegida (teclado y lector de pantalla).
+      const again = document.querySelector(`[data-lv-mode="${lv.mode}"]`);
+      if (again) again.focus();
+      return;
+    }
+    // «Ver su ficha» (celular): sube a la ficha y deja el enlace del distrito como está.
+    const up = ev.target.closest("a.lv-up");
+    if (up) {
+      ev.preventDefault();
+      $("lv-find").scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     const el = ev.target.closest("#lv-map path[data-ubigeo], .lv-pick, .lv-row");
@@ -649,7 +660,12 @@ if (typeof document !== "undefined" && $("lv-body")) {
   document.body.appendChild(tip);
   $("lv-map").addEventListener("pointermove", showTip);
   $("lv-map").addEventListener("pointerleave", () => showTip({}));
-  addEventListener("hashchange", () => { const u = startDistrict(); if (u && u !== lv.ubigeo) selectDistrict(u, false); });
+  // Solo un enlace #distrito=…: otro hash (#lv-find, #lv-lista) no cambia el distrito (revisión de D86).
+  addEventListener("hashchange", () => {
+    const m = /^#distrito=(\d{6})$/.exec(location.hash);
+    if (m && m[1] !== lv.ubigeo) selectDistrict(m[1], false);
+    else if (location.hash === "#lv-lista" && !$("lv-body").hidden) $("lv-lista").scrollIntoView();
+  });
   startData({
     render: (data, fromCache) => { renderHeader(data, fromCache); drawPage(); },
     failed: () => { $("lv-lead").textContent = "No se pudieron cargar los datos. Revise su conexión y vuelva a intentar."; },

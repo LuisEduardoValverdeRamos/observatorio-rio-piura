@@ -1217,12 +1217,15 @@ def main(argv: list[str] | None = None) -> int:
     reservoirs = safely(tracker, "senamhi_wfs_reservorios", cached(Reservoir, prev_res), fetch_reservoirs, client, cfg, now, tracker, prev_res)
     pechp_report = safely(tracker, "pechp_csv", None, fetch_pechp, client, now, tracker)
     attach_pechp_refs(states, now)
-    rain_now = safely(tracker, "senamhi_api_lluvia", [], fetch_rain, client, cfg, now, tracker, previous_latest)
-    rain_hourly_districts = rain_hourly.by_district(rain_now, rain_hourly.capitals())
     rain_day = safely(tracker, "senamhi_api_lluvia_diaria", None, fetch_rain_day, client, now, tracker)
     weather, weather_unconfirmed, weather_confirmed = safely(
         tracker, "senamhi_api_avisos_meteo", weather_kept, fetch_weather_warnings, client, cfg, now, tracker, previous_latest
     )
+    # D86: la lluvia de cada hora pide unas 33 series a SENAMHI; va después de la lluvia diaria y los avisos, que usan
+    # el mismo servidor, para que dos series caídas (el corte de Client) no los dejen sin consultar. Si falla entera,
+    # rain_hourly_districts queda null: el sitio no dice que ningún distrito tiene estación.
+    rain_now = safely(tracker, "senamhi_api_lluvia", [], fetch_rain, client, cfg, now, tracker, previous_latest)
+    rain_hourly_districts = rain_hourly.by_district(rain_now, rain_hourly.capitals()) if rain_now else None
     ravines_kept = (kept_ravines(previous_latest), *previous_hold(previous_latest, "ravine_warnings"))
     ravine, ravine_unconfirmed, ravine_confirmed = safely(
         tracker, RAVINES_SOURCE, ravines_kept, fetch_ravine_warnings, client, now, tracker, previous_latest

@@ -98,7 +98,8 @@ test("«Ahora» con estación propia: la de más lluvia en la última hora y, si
 
 test("«Ahora» con su estación sin dato reciente: lo dice (nunca «no llovió») y da la más cercana con dato", () => {
   const html = texto(pagina().run(`nowHtml(d("Salitral", "Sullana"), DATA)`));
-  assert.equal(html, "Ahora · dato de las 16:00 Sin dato reciente Sin dato reciente en El Chira (último dato de las 08:00). "
+  // Sin la hora ni las barras de la cercana (se leerían como del distrito).
+  assert.equal(html, "Ahora · sin dato reciente Sin dato reciente Sin dato reciente en El Chira (último dato de las 08:00). "
     + "La más cercana con dato reciente es la estación San Miguel, en el distrito de Catacaos, a 30,0 km: no llovió en la última hora; en 24 horas, 2,5 mm.");
   assert.doesNotMatch(html, /No llovió/);
 });
@@ -158,4 +159,13 @@ test("las pestañas: la última hora primero; el título y la línea de abajo ca
   const viejo = pagina({ rain_hourly_districts: undefined });
   viejo.with({ GEO }, `var P = { districts: D, byDistrict: {}, stations: [] };`);
   assert.doesNotMatch(viejo.run(`listHtml(P, DATA)`), /lv-seg/);
+});
+
+test("revisión: «Ver su ficha» no cambia el distrito y las pestañas recuperan el foco", async () => {
+  const { readFileSync } = await import("node:fs");
+  const js = readFileSync(new URL("../../site/js/lluvia.js", import.meta.url), "utf8");
+  // El hashchange solo mira #distrito=…: #lv-find no vuelve al distrito guardado por Mi zona.
+  assert.match(js, /addEventListener\("hashchange", \(\) => \{\n    const m = \/\^#distrito=/);
+  assert.match(js, /const up = ev\.target\.closest\("a\.lv-up"\);\n    if \(up\) \{\n      ev\.preventDefault\(\);/);
+  assert.match(js, /if \(again\) again\.focus\(\);/);
 });
