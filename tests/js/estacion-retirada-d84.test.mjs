@@ -1,0 +1,88 @@
+// D84: estación que SENAMHI dejó de publicar (Tambogrande salió de su lista de estaciones hidrológicas el 23-dic-2026)
+// y la lectura del PECHP cuando la estación no tiene dato al día. Último caudal de SENAMHI: 269,22 m³/s a las 14:00 del
+// 22-dic; informe del PECHP del 24-dic: 264 m³/s a las 07:00, máximo de 274 m³/s en 24 horas.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { cargar, fixture } from "./cargar.mjs";
+
+const N = "\u00a0";
+const AHORA = Date.parse("2026-12-24T10:30:00-05:00");
+const TG = "47E0522C";
+
+function datos({ gone = true, pechp = true } = {}) {
+  const d = fixture();
+  d.generated_at_utc = "2026-12-24T15:20:00Z";
+  for (const s of d.stations) {
+    // Las demás, al día.
+    s.time_local = "2026-12-24T10:00:00-05:00";
+    s.series_72h = s.series_72h.map(([, v]) => ["2026-12-24T10:00", v]);
+  }
+  const s = d.stations.find((x) => x.code === TG);
+  Object.assign(s, { value: 269.22, time_local: "2026-12-22T14:00:00-05:00", quality: "stale", status: "normal",
+    thresholds: { yellow: 500, orange: 700, red: 1200 }, gone_since: gone ? "2026-12-23T17:43:00Z" : null,
+    pechp_ref: pechp ? { value: 264, time_local: "2026-12-24T07:00:00-05:00", max_24h: 274, date: "2026-12-24" } : null });
+  return d;
+}
+const tg = (d) => d.stations.find((x) => x.code === TG);
+
+test("la nota: SENAMHI la dejó de publicar y el dato del PECHP frente al amarillo", () => {
+  const c = cargar({ ahora: AHORA });
+  const d = datos();
+  assert.equal(c.with({ data: d, s: tg(d) }, "offlineNote(s, data)"),
+    "SENAMHI dejó de publicar esta estación: ya no figura entre sus estaciones hidrológicas (comprobado a las 10:20). "
+    + `El informe diario del PECHP (Proyecto Especial Chira-Piura) da 264${N}m³/s a las 07:00, con un máximo de 274${N}m³/s en 24 horas; el amarillo de SENAMHI es 500${N}m³/s.`);
+  // Sobre un umbral, cuál.
+  const alto = datos();
+  tg(alto).pechp_ref.value = 820;
+  assert.match(c.with({ data: alto, s: tg(alto) }, "offlineNote(s, data)"), new RegExp(`da 820${N}m³/s a las 07:00, con un máximo de 274${N}m³/s en 24 horas; está sobre el naranja de SENAMHI \\(700${N}m³/s\\)\\.$`));
+  // Solo una de las dos.
+  const soloPechp = datos({ gone: false });
+  assert.match(c.with({ data: soloPechp, s: tg(soloPechp) }, "offlineNote(s, data)"), /^El informe diario del PECHP/);
+  const soloGone = datos({ pechp: false });
+  assert.match(c.with({ data: soloGone, s: tg(soloGone) }, "offlineNote(s, data)"), /hidrológicas \(comprobado a las 10:20\)\.$/);
+  // Con dato al día no hay nota, aunque traiga gone_since o pechp_ref.
+  const vivo = datos();
+  Object.assign(tg(vivo), { time_local: "2026-12-24T10:00:00-05:00", quality: "ok" });
+  assert.equal(c.with({ data: vivo, s: tg(vivo) }, "offlineNote(s, data)"), "");
+  // Un último dato de SENAMHI posterior a las 07:00 del PECHP: el del PECHP no va.
+  const despues = datos({ gone: false });
+  tg(despues).time_local = "2026-12-24T07:00:00-05:00";
+  assert.equal(c.with({ data: despues, s: tg(despues) }, "offlineNote(s, data)"), "");
+  // Un latest.json anterior a D84: nada.
+  const viejo = datos({ gone: false, pechp: false });
+  delete tg(viejo).gone_since;
+  assert.equal(c.with({ data: viejo, s: tg(viejo) }, "offlineNote(s, data)"), "");
+});
+
+test("el titular dice el motivo y el dato del PECHP", () => {
+  const c = cargar({ ahora: AHORA });
+  const { bajo } = c.with({ data: datos() }, "headline(data)");
+  assert.equal(bajo, `Hacia el Bajo Piura: sin dato reciente de Tambogrande (SENAMHI dejó de publicarla; el PECHP midió 264${N}m³/s a las 07:00).`);
+});
+
+test("la línea de estaciones sin dato, la ficha, la tarjeta y Fuentes", () => {
+  const c = cargar({ ahora: AHORA });
+  const d = datos();
+  assert.match(c.with({ data: d, list: [tg(d)] }, "staleListHtml(list, 12)"), /Sin dato nuevo de Tambogrande \(SENAMHI dejó de publicarla; último: 22 dic, 14:00\)\./);
+  const notes = c.with({ data: d, s: tg(d) }, "dataNotesHtml(s, data)");
+  assert.match(notes, /class="note datanote".*SENAMHI dejó de publicar esta estación/);
+  assert.match(c.with({ data: d, s: tg(d) }, "stationCard(s, data, '')"), /<p class="bp-small">SENAMHI dejó de publicar esta estación.*PECHP/);
+  assert.match(c.with({ data: d, list: [tg(d)] }, "upstreamNotesHtml(list, data)"), /<strong>Tambogrande:<\/strong> SENAMHI dejó de publicar/);
+  const e = cargar({ archivos: ["js/comun.js", "js/estado.js"], ahora: AHORA });
+  assert.match(e.with({ data: d }, "stationRows(data)"), /SENAMHI dejó de publicarla: no figura entre sus estaciones hidrológicas \(el observatorio lo vio por primera vez el 23 dic, 12:43\)/);
+});
+
+test("Gráficos por río: la tira lleva la nota", () => {
+  const c = cargar({ ahora: AHORA });
+  Object.assign(c.global, {
+    matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+    addEventListener: () => {},
+    innerWidth: 360,
+    document: { querySelectorAll: () => [], getElementById: () => null, addEventListener: () => {} },
+  });
+  c.global.startData = () => {};
+  c.run(readFileSync(new URL("../../site/js/app.js", import.meta.url), "utf8"));
+  const d = datos();
+  assert.match(c.with({ data: d, s: tg(d) }, "stripHtml(s, data)"), /<span class="cell-note">SENAMHI dejó de publicar esta estación/);
+});
