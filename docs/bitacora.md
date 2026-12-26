@@ -500,3 +500,7 @@ Luis avisó, urgente, que el sitio decía «sin aviso de quebradas» desde el 24
 ## 2026-12-26 — quebradas.html con una marca por zona (D90)
 
 Después de D89, Luis pidió ajustar quebradas.html: D90, rama `quebradas-mapa` (sobre `quebradas`). El mapa de distritos va en tonos suaves y con una marca por zona (triángulo el nivel 4, círculos el 3 y el 2): con el aviso del 25 dic, 708 marcas. El recuadro al pasar el cursor es el de lluvia.html, ahora compartido; en el celular, tocar un distrito lo dice debajo del mapa con «Ver su ficha». Arriba, el mensaje en dos oraciones y la línea de INDECI de la portada; «¿Dónde vive?» a 441 px en el celular. El pie se quedó con «¿Qué dice SENAMHI en cada nivel?»; lo de cómo decide SENAMHI pasó a acerca.html. Capturas en `Descargas/quebradas-d90-capturas`.
+
+## 2026-12-26 — Cuatro cambios en paralelo (D91 a D94)
+
+Antes de publicar D89, Luis pidió cuatro cambios más, uno por agente y en paralelo: D91, el menú «Más» sin Bajo Piura, Glosario ni Fuentes, y en «Fuentes y actualización» los tramos plegados con «De noche el sitio casi no se actualiza: en los últimos 7 días, 7 noches sin datos»; D92, Tambogrande «retirada por SENAMHI de su monitoreo de caudal el 23 dic», con la fecha fija en stations.yml y la nota del último caudal; D93, «Cómo funciona el río» en dos páginas (rio.html y rio-chira.html, nueva), con Poechos en el Chira; D94, la página Bajo Piura pasa a Mi zona (filtro con 17 lugares y redirección). Se unieron en orden, después de D89 y D90, con todas las pruebas tras cada unión.
