@@ -86,12 +86,13 @@ test("D93: Tambogrande retirada por SENAMHI (D84) lleva el texto de comun.js (of
   const { stages, document } = pagina(["47E0522C"]);
   c.with({ document, D: data }, "paintRiver(D)");
   const esperado = c.with({ S: tg, D: data }, "offlineNote(S, D)");
-  assert.ok(esperado.startsWith("SENAMHI dejó de publicar esta estación"), esperado);
+  // D92: el texto de estación retirada es «SENAMHI la retiró de su monitoreo de caudal el …» (goneText).
+  assert.ok(esperado.startsWith("SENAMHI la retiró de su monitoreo de caudal el 28 nov"), esperado);
   assert.equal(stages[0].note.innerHTML, esperado);
   assert.equal(stages[0].note.hidden, false);
   assert.match(stages[0].now.innerHTML, /SIN DATO<\/span> en las últimas 72 horas/);
   // rio.js no escribe un texto propio de estación retirada.
-  assert.ok(!/dejó de publicar/.test(leer("js/rio.js").replace(/^\s*\/\/.*$/gm, "")));
+  assert.ok(!/dejó de publicar|la retiró de su monitoreo/.test(leer("js/rio.js").replace(/^\s*\/\/.*$/gm, "")));
 });
 
 test("D93: Poechos, San Lorenzo y la presa Sullana, con su fecha y su fuente; sin dato, la línea queda oculta", () => {
