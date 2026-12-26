@@ -23,7 +23,7 @@ test("ninguna fila tiene más de cuatro líneas de datos, en todos los escenario
   }
 });
 
-test("con todo lo que puede decir una fila, quedan cuatro líneas: sale primero «Bajo Piura» y después «Umbral»", () => {
+test("con todo lo que puede decir una fila: hasta cuatro líneas y unos seis renglones; salen «Bajo Piura» y después «Umbral», nunca el aviso ni «Aguas arriba»", () => {
   const c = cargarPortada({ ahora: AHORA });
   const d = structuredClone(BASE);
   const city = d.stations.find((s) => s.code === "210503");
@@ -39,17 +39,30 @@ test("con todo lo que puede decir una fila, quedan cuatro líneas: sale primero 
   d.hydro_warnings_confirmed_utc = "2026-11-28T15:00:00Z";
   const html = c.with({ data: d }, "state.data = data; frontRowsHtml(data)");
   const [rojo, piura] = filas(html);
-  assert.deepEqual(etiquetas(rojo), ["Umbral:", "Aviso de SENAMHI:", "Sin confirmar:", "Dato de SENAMHI:"]);
+  // La nota del dato quieto es larga: con ella no caben el umbral ni la línea del Bajo Piura.
+  assert.deepEqual(etiquetas(rojo), ["Aviso de SENAMHI:", "Sin confirmar:", "Dato de SENAMHI:"]);
   assert.deepEqual(etiquetas(piura), ["Aviso de SENAMHI:", "Sin confirmar:", "Dato de SENAMHI:", "Aguas arriba:"]);
+  // Sin el dato quieto, el umbral vuelve.
+  delete city.flat_hours;
+  delete chira.flat_hours;
+  assert.deepEqual(etiquetas(filas(c.with({ data: d }, "state.data = data; frontRowsHtml(data)"))[0]), ["Umbral:", "Aviso de SENAMHI:", "Sin confirmar:"]);
+  city.flat_hours = 6;
+  chira.flat_hours = 5;
   assert.match(rojo, /<li><span class="hl-lab">Aviso de SENAMHI:<\/span> N\.° 1964, probable desborde del río<\/li>/);
   assert.match(sp(rojo), /<li><span class="hl-lab">Dato de SENAMHI:<\/span> casi no cambia desde [^<]+ \(5 h, entre 1 400,0 y 1 401,0 m³\/s\)\. /);
   // El enlace a Bajo Piura queda aunque su línea salga.
   assert.match(piura, /<a href="bajo-piura\.html">Ver Bajo Piura<\/a>/);
-  // Sin aviso que lo confirme, «Sin aviso:» con la nota de siempre, en minúscula tras la etiqueta.
+  // Sin aviso que lo confirme, «Sin aviso:» corto (la oración larga queda en la ficha), con la hora de la consulta.
   d.hydro_warnings = [];
   d.hydro_warnings_unconfirmed = false;
   const sin = filas(c.with({ data: d }, "state.data = data; frontRowsHtml(data)"))[0];
-  assert.match(sin, /<li><span class="hl-lab">Sin aviso:<\/span> pasó el umbral rojo de SENAMHI\. /);
+  assert.match(sin, /<li><span class="hl-lab">Sin aviso:<\/span> SENAMHI no tenía uno vigente para esta estación a las \d\d:\d\d\. <a href="[^"]+" rel="noopener">Ver avisos<\/a><\/li>/);
+  // Con un aviso vigente de nivel menor que el dato: una sola línea, con el número una vez.
+  d.hydro_warnings = [{ number: 1880, level: "naranja", station: chira.name, river: "Chira", danger: "Incremento del caudal.", status: "Vigente" }];
+  const menor = filas(c.with({ data: d }, "state.data = data; frontRowsHtml(data)"))[0];
+  assert.match(menor, /<li><span class="hl-lab">Aviso de SENAMHI:<\/span> N\.° 1880 \(naranja, menor que el dato\), incremento del caudal<\/li>/);
+  assert.equal(menor.split("1880").length - 1, 1);
+  assert.doesNotMatch(menor, /Sin aviso:/);
 });
 
 test("el orden de un río: Umbral, Aviso, Aguas arriba (solo el Piura) y Bajo Piura; el Chira «no pasa por ahí»", () => {
@@ -99,4 +112,30 @@ test("Lluvias: «Ver su distrito» en su propia línea; Quebradas no cambia", ()
   assert.match(lluvias, /<\/ul><p class="hl-links"><a href="lluvia\.html">Ver su distrito<\/a><\/p><\/div>$/);
   assert.match(quebradas, /<p class="hl-stext">[^<]+ <a href="quebradas\.html">Ver quebradas<\/a><\/p><\/div>$/);
   assert.doesNotMatch(quebradas, /hl-notes/);
+});
+
+test("revisión: «Aguas arriba» queda siempre que hay algo que decir, y ningún pedazo de la base sale del plegable", () => {
+  const pedazos = Object.values(BASE_LLEGADA).flatMap((b) => b.split(/[;,] /).filter((p) => p.length > 15));
+  for (const [nombre, armar] of ESCENARIOS) {
+    const data = armar();
+    const c = cargarPortada({ ahora: T });
+    const html = c.with({ data }, "state.data = data; frontRowsHtml(data)");
+    const piura = filas(html).find((r) => r.includes("Río Piura"));
+    if (!piura) continue;
+    const up = c.with({ data }, "upstreamNote(Object.fromEntries(data.stations.map((s) => [s.code, s])), data)");
+    assert.equal(etiquetas(piura).includes("Aguas arriba:"), !!up, nombre);
+    const fuera = html.replace(/<details class="fold hl-basis">.*?<\/details>/g, "");
+    for (const p of pedazos) assert.ok(!fuera.includes(p), `${nombre}: «${p}» fuera del plegable`);
+  }
+});
+
+test("revisión: «Ahora:» con el día si el dato es de ayer (pasada la medianoche)", () => {
+  // 00:40 del 29 nov en Lima: el dato de las 23:20 del 28 todavía es reciente.
+  const c = cargarPortada({ ahora: Date.parse("2026-11-29T05:40:00Z") });
+  const d = structuredClone(BASE);
+  d.generated_at_utc = "2026-11-29T05:30:00Z";
+  d.rain_now = [{ code: "x", name: "Chulucanas", district: "Chulucanas", zone: null, time_local: "2026-11-28T23:20:00-05:00", last_hour_mm: 35.4, quality: "ok", series_24h: [] }];
+  assert.equal(sp(c.with({ data: d }, "heavyRainText(data)")), "llueve fuerte, 35,4 mm en una hora en Chulucanas (28 nov, 23:20)");
+  d.rain_now[0].time_local = "2026-11-29T00:20:00-05:00";
+  assert.equal(sp(c.with({ data: d }, "heavyRainText(data)")), "llueve fuerte, 35,4 mm en una hora en Chulucanas (00:20)");
 });

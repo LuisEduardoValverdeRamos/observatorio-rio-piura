@@ -712,7 +712,8 @@ function bajoSummary(by, data, short = false) {
   if (moving.length) {
     const first = Math.min(...moving.map((a) => a.from));
     const last = Math.max(...moving.map((a) => a.to));
-    if (short) return `${what}; llegaría a la ciudad ${windowShort(first, last)} (estimación${moving.some((a) => a.old) ? " con el último dato" : ""}).`;
+    // En la corta, la hora del último dato ya va en «what» (since): sin «con el último dato».
+    if (short) return `${what}; llegaría a la ciudad ${windowShort(first, last)} (estimación).`;
     return `${what}. Esa agua llegaría a la ciudad ${windowText(first, last)} (estimación del observatorio${moving.some((a) => a.old) ? " con el último dato" : ""}${arrivalBasis(movingUp)}).`;
   }
   // Revisión de D82: una subida chica (bajo la mitad del amarillo, bigEnough) no da hora de llegada: se dice por qué.
@@ -753,11 +754,12 @@ function cityCalm(city, data) {
 // Veredicto de la página Bajo Piura, en HTML. Si lo de aguas arriba no trae nada (upstreamQuiet: Ñácara y Tambogrande
 // al día, sin color, sin subir y sin una crecida reciente en camino) y el río en la ciudad tampoco está en color ni
 // subiendo, «Por ahora no viene una crecida por el río.», sin nombres de estaciones. Si no, la frase de bajoSummary
-// («Hacia el Bajo Piura: …», con su llegada y su base), la misma del titular de la portada. bajoSummary no cambia: la
+// («Hacia el Bajo Piura: …», con su llegada y su base), la misma del titular de la portada. bajoSummary (la versión larga) no cambia: la
 // usan el titular y la paridad con el boletín (D57). Con un aviso de lluvias que hoy marca algún distrito del Bajo Piura
 // (bajoRainClause, D80; antes, cualquier aviso de nivel fuerte o más en el país), se agrega en negrita. rain (Mi zona,
 // D62): la frase del aviso de lluvias del distrito del lugar («rige un aviso de lluvias de nivel extremo hasta el 17 dic»,
-// HTML ya escapado, o "") en lugar de la de bajoRainClause.
+// HTML ya escapado, o "") en lugar de la de bajoRainClause. D88: bajoSummary tiene una versión corta (short) para la fila
+// del Piura en la portada; aquí va la larga, la de siempre.
 function bajoVerdict(data, rain) {
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
   if (rain === undefined) rain = bajoRainClause(data);

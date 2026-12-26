@@ -103,7 +103,7 @@ test("portada: con agua en camino, la fila del río Piura dice la llegada y su b
   // base, solo dentro de «Cómo se estima la llegada», cerrado.
   const piura = html.split('<div class="hl-srow').find((r) => r.includes("Río Piura"));
   assert.match(piura, /<li><span class="hl-lab">Aguas arriba:<\/span> Puente Ñácara en amarillo; llegaría a la ciudad (el \d+ \S+, de \d\d:\d\d a 03:00|del \d+ \S+, \d\d:\d\d, al \d+ \S+, 03:00) \(estimación\)<\/li>/, nombre);
-  const [fuera, dentro] = piura.split('<details class="fold hl-basis"><summary>Cómo se estima la llegada</summary>');
+  const [fuera, dentro] = piura.split('<details class="fold hl-basis"><summary><span>Cómo se estima la llegada</span></summary>');
   assert.ok(dentro && dentro.startsWith(`<p>Desde Puente Ñácara: ${BASE_LLEGADA["47E0415A"]}.</p></details>`), nombre);
   assert.ok(!fuera.includes(BASE_LLEGADA["47E0415A"]), nombre);
   // Sin agua en camino, sin el plegable.

@@ -869,24 +869,41 @@ function arrivalBasisHtml(by, data) {
   const moving = UPSTREAM.map((c) => by[c]).filter((s) => s && arrival(s, data).moving);
   const parts = moving.map((s) => [s.name, ((s.downstream || []).find((l) => isCity(l) && l.basis) || {}).basis]).filter(([, b]) => b);
   if (!parts.length) return "";
-  return `<details class="fold hl-basis"><summary>Cómo se estima la llegada</summary>`
+  return `<details class="fold hl-basis"><summary><span>Cómo se estima la llegada</span></summary>`
     + parts.map(([name, b]) => `<p>Desde ${esc(name)}: ${esc(b)}.</p>`).join("") + `</details>`;
 }
 
 // D88 (a pedido de Luis, 25-dic-2026): la nota de cada fila, una lista sin viñetas con un dato por línea y su etiqueta
-// en seminegrita al inicio («Umbral:», «Aguas arriba:», «Hoy:»…), hasta NOTE_MAX líneas. lines: [clave, etiqueta, dato
-// en HTML ya escapado]; las vacías se omiten. Con más de NOTE_MAX, sale primero la del Bajo Piura (el enlace queda) y
-// después el umbral (la etiqueta de color lo dice y la ficha lo trae).
+// en seminegrita al inicio («Umbral:», «Aguas arriba:», «Hoy:»…), hasta NOTE_MAX líneas y unos NOTE_ROWS renglones a
+// 390 px (ROW_CHARS caracteres por renglón, una estimación: el ancho del texto es de 324 px). lines: [clave, etiqueta,
+// dato en HTML ya escapado]; las vacías se omiten. Si no cabe, salen en el orden de NOTE_DROP: primero la del Bajo Piura
+// (el enlace queda), después el umbral (la etiqueta de color lo dice y la ficha lo trae) y, solo para no pasar de
+// NOTE_MAX, la nota del dato quieto (va en la ficha). «Aguas arriba» y el aviso no salen nunca.
 const NOTE_MAX = 4;
-const NOTE_DROP = ["bajo", "umbral"];
+const NOTE_ROWS = 6;
+const ROW_CHARS = 46;
+const NOTE_DROP = [["bajo", "rows"], ["umbral", "rows"], ["dato", "max"]];
+const noteRows = (list) => list.reduce((a, [, label, html]) => a + Math.ceil((label.length + 1 + html.replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, "x").length) / ROW_CHARS), 0);
 const noDot = (t) => String(t).replace(/\.$/, "");
 // «Pasó el umbral…» → «pasó el umbral…» tras la etiqueta; «SENAMHI…» queda igual.
 const lowerFirst = (t) => String(t).replace(/^[A-ZÁÉÍÓÚÑ](?=[a-záéíóúñ ])/, (c) => c.toLowerCase());
 function notesHtml(lines) {
   let list = lines.filter(([, , html]) => html);
-  for (const key of NOTE_DROP) if (list.length > NOTE_MAX) list = list.filter(([k]) => k !== key);
+  for (const [key, why] of NOTE_DROP) {
+    if (list.length > NOTE_MAX || (why === "rows" && noteRows(list) > NOTE_ROWS)) list = list.filter(([k]) => k !== key);
+  }
   if (!list.length) return "";
-  return `<ul class="hl-notes" role="list">${list.slice(0, NOTE_MAX).map(([, label, html]) => `<li><span class="hl-lab">${label}</span> ${html}</li>`).join("")}</ul>`;
+  return `<ul class="hl-notes" role="list">${list.map(([, label, html]) => `<li><span class="hl-lab">${label}</span> ${html}</li>`).join("")}</ul>`;
+}
+
+// D88, revisión: «Sin aviso:» corto para la fila (la oración larga, noWarningHtml, sigue en la ficha): que SENAMHI no tenía
+// un aviso vigente para la estación en la última consulta o, con la lista sin confirmar, en la que trajo avisos y por qué
+// no se confirma. HTML.
+function noWarningShort(s, data) {
+  const link = ` <a href="${SENAMHI_HYDRO_URL}" rel="noopener">Ver avisos</a>`;
+  const since = heldSince(data, "hydro");
+  if (since) return `SENAMHI no tenía uno vigente para esta estación ${atTime(since)}; ${esc(lowerFirst(heldWhy(data, "hydro")))}.${link}`;
+  return `SENAMHI no tenía uno vigente para esta estación ${atTime(checkedAt(data, HELD.hydro.source))}.${link}`;
 }
 
 // La fila de un río: nombre y lugar, su etiqueta, el caudal y la tendencia en grande con la curva de 72 horas, y la nota
@@ -900,16 +917,20 @@ function riverRowHtml(s, name, where, data, extra, links = "", after = "") {
       : `Último dato: ${val(s.value, s.unit)}, ${dayHour(s.time_local)}`;
   const hot = ["naranja", "rojo"].includes(s.status) && (live || !!stateOf(s, data).old);
   const w = warningFor(s, data);
-  const over = overWithoutWarning(s, data);
+  const lower = lowerWarning(s, data);
+  // Sin aviso vigente (o solo uno próximo) con el dato sobre un umbral: «Sin aviso:». Con uno vigente de nivel menor, se
+  // dice en la línea del aviso (revisión de D88: antes, dos líneas con el mismo número).
+  const over = overWithoutWarning(s, data) && !lower;
   // Revisión de D87: con la lista de avisos sin confirmar (heldSince), se dice, como en la ficha; D88: en su línea.
   const held = w && heldSince(data, "hydro") && !over ? esc(noDot(lowerFirst(heldText(data, "hydro", true)))) : "";
-  const warn = w ? `N.° ${esc(w.number)}${w.status === "Próximo" ? " (próximo)" : ""}${w.danger ? `, ${esc(noDot(w.danger.split(". ")[0]).toLowerCase())}` : ""}` : "";
+  const what = w && w.danger ? `, ${esc(noDot(w.danger.split(". ")[0]).toLowerCase())}` : w && w.level ? `, nivel ${esc(w.level)}` : "";
+  const warn = w ? `N.° ${esc(w.number)}${w.status === "Próximo" ? " (próximo)" : ""}${lower ? ` (${esc(lower.level)}, menor que el dato)` : ""}${what}` : "";
   const flat = flatNote(s);
   const notes = notesHtml([
     ["umbral", "Umbral:", esc(thresholdNote(s, data))],
     ["aviso", "Aviso de SENAMHI:", warn],
     ["held", "Sin confirmar:", held],
-    ["sinaviso", lowerWarning(s, data) ? "Aviso menor:" : "Sin aviso:", over ? lowerFirst(noWarningHtml(s, data)) : ""],
+    ["sinaviso", "Sin aviso:", over ? noWarningShort(s, data) : ""],
     ["dato", "Dato de SENAMHI:", flat ? esc(noDot(flat.replace(/^El dato de SENAMHI /, ""))) : ""],
     ...extra,
   ]);
@@ -921,13 +942,15 @@ function riverRowHtml(s, name, where, data, extra, links = "", after = "") {
 }
 
 // La lluvia de la última hora solo si es fuerte: más de HEAVY_RAIN_MM en alguna estación con dato reciente (D86: todas las
-// automáticas de Piura), tras «Ahora:» (D88): «llueve fuerte, 35,4 mm en una hora en Chulucanas (19:00)». "" si no.
+// automáticas de Piura), tras «Ahora:» (D88): «llueve fuerte, 35,4 mm en una hora en Chulucanas (19:00)»; si el dato es de
+// ayer (pasada la medianoche), con el día: «(25 dic, 23:20)». "" si no.
 function heavyRainText(data) {
   const fresh = (data.rain_now || []).filter((r) => typeof r.last_hour_mm === "number" && r.time_local && !isStale(r.time_local, data));
   const top = fresh.sort((a, b) => b.last_hour_mm - a.last_hour_mm)[0];
   if (!top || !(top.last_hour_mm > HEAVY_RAIN_MM)) return "";
   const where = top.district && plain(top.district) !== plain(top.name) ? `, ${top.district}` : "";
-  return `llueve fuerte, ${num(top.last_hour_mm, 1)}${NBSP}mm en una hora en ${top.name}${where} (${hour(top.time_local)})`;
+  const when = day(top.time_local) === day(Date.now()) ? hour(top.time_local) : dayHour(top.time_local);
+  return `llueve fuerte, ${num(top.last_hour_mm, 1)}${NBSP}mm en una hora en ${top.name}${where} (${when})`;
 }
 
 // El aviso de lluvias de hoy, tras «Hoy:» (D88): en cuántos distritos de Piura, solo el nivel más alto (con cuántos

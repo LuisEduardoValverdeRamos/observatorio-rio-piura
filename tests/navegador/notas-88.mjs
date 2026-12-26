@@ -2,7 +2,7 @@
 // ninguna fila con más de cuatro líneas de datos; 14 px con 20 px de interlínea, 4 px entre líneas, sin viñetas y la
 // etiqueta en peso 600 y del color del texto; para el lector de pantalla, la etiqueta y su dato en el mismo elemento de
 // la lista (árbol de accesibilidad de Chrome); con agua en camino (Ñácara en amarillo y Tambogrande en naranja, subiendo),
-// la nota del Piura en seis renglones o menos a 390 px y la base de la llegada solo dentro de «Cómo se estima la llegada»,
+// la nota del Piura en seis renglones o menos a 390 px (también con la ciudad en amarillo sin aviso) y la base de la llegada solo dentro de «Cómo se estima la llegada»,
 // cerrado. Con CAPTURAS=<carpeta>, guarda capturas de las cuatro filas con los datos del sitio y con agua en camino. No
 // corre con `node --test` (necesita Chrome y el sitio servido):
 //
@@ -100,6 +100,15 @@ function coming(data) {
   data.generated_at_utc = new Date(now - 10 * 60e3).toISOString();
 }
 
+// Revisión de D88: además, la ciudad en amarillo sin aviso de SENAMHI que lo confirme (la fila suma «Sin aviso:»).
+function comingCity(data) {
+  coming(data);
+  const city = data.stations.find((x) => x.code === "210503");
+  const t = data.stations.find((x) => x.code === "47E0415A").time_local;
+  Object.assign(city, { status: "amarillo", value: 950, next_threshold: "orange", quality: "ok", time_local: t, flat_hours: 0 });
+  data.hydro_warnings = (data.hydro_warnings || []).filter((w) => !/EGUIGUREN/i.test(w.station || ""));
+}
+
 async function check(p, w, mobile, label) {
   // Las notas: cuántas líneas por fila, el estilo y, para el Piura, los renglones.
   const notes = await p.run(`(() => [...document.querySelectorAll("#hl-sema .hl-srow")].map((r) => {
@@ -127,7 +136,7 @@ async function check(p, w, mobile, label) {
     for (const l of r.lines) console.log(`    ${l}`);
   }
   const piura = notes.find((r) => r.title === "Río Piura");
-  if (label === "agua en camino") {
+  if (label.startsWith("agua en camino")) {
     if (!piura || !piura.basis || piura.basis.open) fail(`${label} ${w} px: sin «Cómo se estima la llegada» cerrado`);
     if (mobile && piura && piura.rows > 6) fail(`${label} ${w} px: la nota del Piura ocupa ${piura.rows} renglones`);
   }
@@ -155,7 +164,7 @@ async function shotRows(p, file) {
   writeFileSync(file, Buffer.from(s.result.data, "base64"));
 }
 
-for (const [label, change] of [["datos del sitio", null], ["agua en camino", coming]]) {
+for (const [label, change] of [["datos del sitio", null], ["agua en camino", coming], ["agua en camino y la ciudad en amarillo sin aviso", comingCity]]) {
   for (const [w, h, mobile] of WIDTHS) {
     console.log(`— ${label}, ${w} px`);
     const p = await page(change);
@@ -163,8 +172,8 @@ for (const [label, change] of [["datos del sitio", null], ["agua en camino", com
     await check(p, w, mobile, label);
     if (SHOTS) {
       mkdirSync(SHOTS, { recursive: true });
-      await shotRows(p, join(SHOTS, `${w}-filas${change ? "-agua-en-camino" : ""}.png`));
-      if (change) {
+      await shotRows(p, join(SHOTS, `${w}-filas${change === coming ? "-agua-en-camino" : change ? "-ciudad-amarilla" : ""}.png`));
+      if (change === coming) {
         await p.run(`document.querySelector("details.hl-basis").open = true`);
         await sleep(200);
         await shotRows(p, join(SHOTS, `${w}-filas-agua-en-camino-base-abierta.png`));

@@ -81,7 +81,7 @@ test("D87: portada en cuatro filas (Río Piura, Río Chira, Lluvias y Quebradas)
   assert.match(chira, /No cruce el río ni las quebradas crecidas, a pie ni en vehículo \(INDECI\)\. <a href="que-hacer\.html#rio-crecido">Qué hacer<\/a>/);
   assert.doesNotMatch(piura, /INDECI/);
   // D88: la nota, un dato por línea con su etiqueta.
-  assert.match(piura, /<li><span class="hl-lab">Bajo Piura:<\/span> no tiene estación; se guía por este dato<\/li>/);
+  assert.match(chira, /<li><span class="hl-lab">Bajo Piura:<\/span> el Chira no pasa por ahí<\/li>/);
   assert.match(html, /<li><span class="hl-lab">Hoy:<\/span> aviso en 1 de los 65 distritos de Piura, nivel 2 \(moderado\)/);
   // Con el mismo color, el Piura primero.
   assert.deepEqual(titles(c.with({ data: datos({ chira: "normal" }) }, "state.data = data; frontRowsHtml(data)")), ["Río Piura", "Río Chira", "Lluvias", "Quebradas"]);
