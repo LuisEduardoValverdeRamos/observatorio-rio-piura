@@ -853,13 +853,14 @@ function thresholdNote(s, data) {
 
 // Aguas arriba de la ciudad, tras «Aguas arriba:»: Ñácara y Tambogrande con su caudal y su tendencia, o «sin dato de …».
 // Si viene agua (en color, subiendo, con hora de llegada o con una crecida que pasó), la versión corta de la oración de
-// llegada (bajoSummary con short, D88) en lugar de la lista.
+// llegada (bajoSummary con short, D88) en lugar de la lista. D92: «sin dato de Tambogrande (SENAMHI la retiró de su
+// monitoreo de caudal el 23 dic)», con el motivo, como el titular (offlineAside).
 function upstreamNote(by, data) {
   const up = UPSTREAM.map((c) => by[c]).filter(Boolean);
   const coming = up.some((s) => arrival(s, data).moving || (toneOf(s, data) !== "none" && s.status !== "normal")
     || (isLive(s, data) && (passedPeak(s) !== null || TREND_RISES.includes(s.trend.label))));
   if (coming) return bajoSummary(by, data, true);
-  const parts = up.map((s) => (isLive(s, data) ? `${s.name}, ${val(s.value, s.unit)}${s.trend && s.trend.label ? `, ${s.trend.label}` : ""}` : `sin dato de ${s.name}`));
+  const parts = up.map((s) => (isLive(s, data) ? `${s.name}, ${val(s.value, s.unit)}${s.trend && s.trend.label ? `, ${s.trend.label}` : ""}` : `sin dato de ${s.name}${offlineAside(s, data)}`));
   return parts.join("; ");
 }
 

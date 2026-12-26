@@ -19,6 +19,10 @@ sitio o los caudales están cortados, ese aviso sale primero y nombra también l
 cruce: el aviso de una estación cuenta como «último aviso» para la regla del archivo ilegible (no repite antes de 24
 horas) y al revés.
 
+D92 (a pedido de Luis, 26-dic-2026): el correo dice lo mismo que el sitio, «SENAMHI retiró de su monitoreo de caudal…»,
+con el día y la primera actualización sin la estación. Una fecha conocida en pipeline/config/stations.yml (la de
+Tambogrande, 23-dic) manda sobre la que guardó la detección; si ya pasaron las 4 horas desde ella, no hay correo.
+
 Si no se puede leer el archivo (el sitio caído, latest.json roto o sin la hora), lo vuelve a intentar a los 3 minutos;
 si la segunda lectura también falla, falla (D77, auditoría B2). Para no mandar un correo por hora con el sitio caído,
 no falla si la última corrida de vigilancia que falló es de las 24 horas anteriores: lo dice en el registro.
@@ -78,7 +82,7 @@ def rivers_fetched(latest: dict) -> datetime | None:
 
 
 def gone_stations(latest: dict, now: datetime) -> list[tuple[str, str, datetime, str | None]]:
-    """(nombre, código, desde, último dato) de las estaciones que SENAMHI dejó de publicar (D84) y no tienen dato al día,
+    """(nombre, código, desde, último dato) de las estaciones que SENAMHI retiró (D84) y no tienen dato al día,
     de la más antigua a la más nueva. Una hora ilegible no cuenta."""
     stations = latest.get("stations")
     out = []
@@ -97,13 +101,17 @@ def gone_stations(latest: dict, now: datetime) -> list[tuple[str, str, datetime,
 
 
 def gone_text(gone: list[tuple[str, str, datetime, str | None]]) -> str:
-    """«Tambogrande (47E0522C), desde el 25-12-2026 11:20 (último dato: 22-12-2026 14:00)»; varias, separadas por «; »."""
+    """«Tambogrande (47E0522C), el 23-12-2026 (primera actualización sin ella: 12:43; último dato: 22-12-2026 14:00)»;
+    varias, separadas por «; »."""
     def last(t: str | None) -> str:
         try:
             return f"último dato: {lima(parse_utc(t))}" if t else "sin dato en 72 horas"
         except (TypeError, ValueError):
             return "último dato ilegible"
-    return "; ".join(f"{name} ({code}), desde el {lima(since)} ({last(t)})" for name, code, since, t in gone)
+    return "; ".join(
+        f"{name} ({code}), el {lima(since)[:10]} (primera actualización sin ella: {lima(since)[11:]}; {last(t)})"
+        for name, code, since, t in gone
+    )
 
 
 def span(age: timedelta) -> str:
@@ -124,17 +132,18 @@ def verdict(latest: dict, now: datetime, last_alert: datetime | None = None) -> 
     if not gone:
         return failed, message
     if failed:
-        return True, f"{message} Además, SENAMHI dejó de publicar: {gone_text(gone)}."
+        return True, f"{message} Además, estaciones que SENAMHI retiró de su monitoreo de caudal: {gone_text(gone)}."
     due = [g for g in gone if ALERT_FROM <= now - g[2] < ALERT_FROM + GONE_WINDOW
            and not (last_alert is not None and last_alert >= g[2] + ALERT_FROM - RUN_SLACK)]
     if not due:
-        return False, f"{message} SENAMHI sigue sin publicar: {gone_text(gone)}."
+        return False, f"{message} Estaciones que SENAMHI retiró de su monitoreo de caudal: {gone_text(gone)}."
     return True, (
-        f"SENAMHI dejó de publicar {'una estación' if len(gone) == 1 else f'{len(gone)} estaciones'}: {gone_text(gone)}. "
+        f"SENAMHI retiró de su monitoreo de caudal {'una estación' if len(gone) == 1 else f'{len(gone)} estaciones'}: {gone_text(gone)}. "
         "Ya no figura entre sus estaciones hidrológicas (servicios.senamhi.gob.pe/api/hydrology/stations?product=MONITORING) "
-        "y su serie responde «No existe una estación hidrológica con el código…». El sitio la muestra sin dato y, si el "
-        "PECHP la informa, con su dato de las 07:00. Revisar en el Observatorio SENAMHI si la retiraron o si cambió de "
-        "código; si cambió, poner el nuevo en pipeline/config/stations.yml. Este aviso sale una vez por estación."
+        "y su serie responde «No existe una estación hidrológica con el código…». El sitio dice que SENAMHI la retiró de "
+        "su monitoreo de caudal y, si el PECHP la informa, da su dato de las 07:00. Revisar en el Observatorio SENAMHI si "
+        "la retiraron o si cambió de código; si cambió, poner el nuevo en pipeline/config/stations.yml. Este aviso sale "
+        "una vez por estación."
     )
 
 

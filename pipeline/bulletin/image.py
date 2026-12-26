@@ -19,6 +19,7 @@ from pipeline import fmt
 from pipeline.bulletin.text import (
     NEAR_PCT,
     PHONES,
+    gone_text,
     is_expired_alert,
     is_live,
     is_old_alert,
@@ -324,9 +325,16 @@ def _river_card(c: Canvas, y: float, title: str, s: StationState | None, now: da
             ok = r.quality == "ok"
             c.circle(x + 9, cy + 26, 8, fill=STATUS[rs]["edge"] if ok else None, outline=STATUS[rs]["edge"], width=2.4)
             nw = c.text(x + 30, cy + 8, r.name, 29, 700, INK)
-            what = (r.trend.label or "sin dato de tendencia") if ok else f"sin dato desde {_since(r)}"
-            c.text(x + 30 + nw + 12, cy + 11, f"{r.place} · {what}" if r.place != r.name else what, 25, 400, MUTED)
+            # D92: la estación que SENAMHI retiró lo dice con el texto del sitio (gone_text), no «sin dato desde…».
+            what = (r.trend.label or "sin dato de tendencia") if ok else (gone_text(r, now) or f"sin dato desde {_since(r)}")
+            label = f"{r.place} · {what}" if r.place != r.name else what
             value = fmt.value(r.value, r.unit) if ok or is_old_alert(r, now) else "—"
+            # Achica la letra (hasta 21) si la línea no cabe antes del valor.
+            room = inner_right - (x + 30 + nw + 12) - c.width(value, 29, 700) - 16
+            size = 25
+            while size > 21 and c.width(label, size, 400) > room:
+                size -= 1
+            c.text(x + 30 + nw + 12, cy + 11 + (25 - size) * 0.5, label, size, 400, MUTED)
             c.text(inner_right, cy + 8, value, 29, 700, INK if ok else MUTED, right=True)
             cy += 52
     if note_lines:

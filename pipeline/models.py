@@ -40,6 +40,8 @@ class StationConfig(BaseModel):
     thresholds: Thresholds | None = None
     key: bool = False
     note: str | None = None
+    # D92: fecha conocida en que SENAMHI la retiró de su monitoreo de caudal (run.gone_since la respeta).
+    gone_since: datetime | None = None
 
 
 class RiverConfig(BaseModel):
