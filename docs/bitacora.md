@@ -513,6 +513,10 @@ Con el «luego lo subes todo» de Luis se publicaron D89 a D94 a las 09:24 (merg
 
 Luis pidió tres partes para Mi zona: D95, los 33 distritos que faltaban (71 lugares; estación de río solo en Salitral, San Juan de Bigote, Suyo y Lancones); D96, la ficha con un veredicto de tres oraciones sin cifras, la fila del río por líneas, Tambogrande dentro de «Aguas arriba» y el tablero con una sola oración y las ocho provincias; D97, «Usar mi ubicación», con el distrito calculado en el teléfono, la lista para elegir cuando el margen toca varios distritos y «Cerca de usted» con los centros poblados del aviso de quebradas. D95 y D96 los hicieron dos agentes en paralelo; D97, encima. Sin publicar. Las pruebas a mano en teléfonos quedan para Luis.
 
+## 2026-12-26 — D95 a D97 publicados
+
+Con el «Publica D95 a D97» de Luis, después de sus tres arreglos (Lancones sin el Alamor aguas arriba, las quebradas en la última oración del veredicto y los dos Salitral con su provincia en el mensaje de WhatsApp y en «Ubicación aproximada»), se publicó a las 12:03 (`5f0e3f8`); «Tests» y «Publicar el sitio», bien. En vivo, sin fallas: `ubicacion-97.mjs` (la ubicación simulada por Chrome necesita la dirección segura, que ahora existe), `mi-zona-96.mjs`, Mi zona en 142 vistas (71 lugares), `quebradas-90.mjs` y `bajo-piura-94.mjs`. Las pruebas a mano en Android, iPhone, WhatsApp y Facebook quedan para Luis. Sigue, en un cambio aparte: la lluvia horaria de Mi zona desde rain_hourly_districts y borrar bajoVerdict.
+
 ## 2026-12-26 — Mi zona con la lluvia de cada hora de Lluvia (D98)
 
 Después de publicar D95 a D97, en un cambio aparte: D98, rama `mz-lluvia`. Mi zona toma la lluvia de cada hora de rain_hourly_districts, como Lluvia (las estaciones del distrito o hasta tres cercanas con su distancia), con una prueba de paridad para los 65 distritos; la lluvia diaria «zona» va hasta tres estaciones (Canchaque llevaba 16); bajoVerdict se borró y sus casos pasaron al veredicto nuevo. Sin publicar.
