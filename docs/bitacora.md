@@ -532,3 +532,7 @@ Después de las dos pruebas del día (desde GitHub, la API de SENAMHI no respond
 ## 2026-12-26 — D99 en marcha
 
 Se publicó D99 a las 15:16 (merge `8c37d3d`), después de pasar la tarea del laptop del minuto 20 al 50 (`Set-ScheduledTask`, con WakeToRun igual). Primera corrida real de «Actualizar datos», a mano, a las 15:17: latest.json tenía 57 minutos; el pipeline corrió por el relevo con 17 de 17 fuentes, subió «Actualizar datos 2026-12-26T20:18Z» (`3a728b1`) y llamó a «Publicar el sitio», que corrió por workflow_dispatch y publicó: en vivo, `generated_at_utc` 20:17:09Z, con la dirección del sitio en `project.public_url` y sin la del relevo en status.json, latest.json ni runs.json. Queda dejarlo correr 24 horas y contar cuántas actualizaciones hizo GitHub, cuántas el laptop y con qué retraso.
+
+## 2026-12-26 — D100 publicado
+
+Ajuste de Luis a D99: el mínimo de GitHub baja de 30 a 20 minutos, y el flujo corre `run.py --force` (el mínimo propio de 30 minutos de `run.py`, D53, habría hecho saltar igual la corrida tras el laptop). Publicado a las 15:56 (merge `d605a8b`); «Tests» y «Publicar el sitio» bien. A las 15:50 el laptop vio datos de 33 minutos y no corrió, como corresponde, pero su registro escribió mal las tildes de la línea nueva: el script va sin BOM y PowerShell 5.1 lo lee como ANSI. Arreglo en la rama `log-ascii` (mensajes sin tildes y una prueba que lo exige), sin publicar.
