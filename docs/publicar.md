@@ -5,6 +5,11 @@ público `LuisEduardoValverdeRamos/observatorio-rio-piura`).
 
 ## Datos: cada hora, desde GitHub, con el relevo de Cloudflare (D99)
 
+**Quién lanza los flujos (D102).** Los horarios de GitHub Actions casi no corren en este repositorio. Por eso un Worker de
+Cloudflare, `disparador-observatorio` (`disparador/`, ver su README), lanza cada hora «Actualizar datos» (minuto 20) y
+«Vigilar el sitio» (minuto 50) con `workflow_dispatch`, con un token de permisos finos que vence al año (fecha en D102).
+Los horarios de GitHub siguen puestos, de respaldo.
+
 La API de SENAMHI (`servicios.senamhi.gob.pe`) no responde a los servidores de GitHub (30-nov y 26-dic-2026, D43); sí
 responde a Cloudflare. El GeoServer de SENAMHI (`idesep.senamhi.gob.pe`) y el PECHP sí responden a GitHub.
 
