@@ -39,7 +39,7 @@ const NO_STATION = { label: "SIN ESTACIÓN", cls: "s-u", icon: "circle-dashed" }
 const WEEKDAY = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 // geo: los distritos; days: data/rain_days.json (null mientras no llega, false si falló).
 // timingFor: el lugar con el que se dibujó el aviso del Bajo Piura (D94).
-const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false, ravines: null, ravinesAsked: false, timingFor: null, here: null };
+const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false, ravines: null, ravinesAsked: false, timingFor: null, here: null, counted: null };
 // Filtro del tablero: grupo ("" = ninguno), provincia ("" = todas) y lo escrito. El grupo va en la dirección
 // (#grupo=bajo-piura); la provincia y lo escrito, no.
 const board = { group: "", prov: "", text: "" };
@@ -1814,6 +1814,26 @@ function rememberZone(p) {
   try { localStorage.setItem(MY_ZONE_KEY, JSON.stringify({ lugar: p.id, nombre: p.name, zona: zona ? zona[1] : null, distrito: p.ubigeo || null })); } catch (_) { /* vale para esta visita */ }
 }
 
+// D101: cada ficha abierta cuenta en GoatCounter como «mi-zona/<id del lugar>» (un evento). Solo el id de places.json:
+// nunca coordenadas ni si se abrió con «Usar mi ubicación». Una vez por apertura (mzDraw redibuja la misma ficha con cada
+// dato); al volver al tablero, la siguiente cuenta otra vez. Si count.js todavía no cargó (llega con async), se espera
+// hasta 10 s; bloqueado o sin red, no se cuenta y la página sigue igual.
+function placeCountPath(p) {
+  return `mi-zona/${p.id}`;
+}
+function countPlace(p, tries = 20) {
+  if (tries === 20) {
+    if (mz.counted === p.id) return;
+    mz.counted = p.id;
+  }
+  const gc = window.goatcounter;
+  if (gc && typeof gc.count === "function") {
+    try { gc.count({ path: placeCountPath(p), title: p.name, event: true }); } catch (_) { /* sin métricas, igual */ }
+  } else if (tries > 0) {
+    setTimeout(() => { if (mz.counted === p.id) countPlace(p, tries - 1); }, 500);
+  }
+}
+
 // Dibuja el lugar del hash, o el tablero, con los datos que hay (state.data, de startData). focus: se llegó con un
 // enlace dentro de la página: el foco va al título.
 function mzDraw(focus) {
@@ -1821,9 +1841,11 @@ function mzDraw(focus) {
   mzStaleScope(p, state.data);
   if (state.data) renderStaleStations(state.data);
   if (!p) {
+    mz.counted = null;
     drawFind(id);
   } else {
     mz.wasPlace = true;
+    countPlace(p);
     document.title = `${p.name} · Mi zona · Observatorio Río Piura`;
     $("mz-crumb").innerHTML = `<a href="#">Mi zona</a> <span aria-hidden="true">›</span> ${esc(p.name)}`;
     $("mz-name").textContent = p.name;

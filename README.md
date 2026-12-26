@@ -37,8 +37,8 @@ El detalle y las limitaciones están en [`docs/fuentes-datos-rio-piura.md`](docs
 ```
 
 - `pipeline/`: consulta las fuentes una vez por hora y por estación, normaliza, valida, calcula estado y tendencia, y escribe `data/`.
-- `site/`: HTML, CSS y JavaScript sin paso de compilación ni pedidos a otros servidores. Lee un solo `data/latest.json` por carga. Las tres dependencias (la tipografía Inter, uPlot para el gráfico y MapLibre para el mapa interactivo) y los íconos de Lucide se sirven desde `site/vendor/`, con su versión y su licencia (`site/vendor/README.md`). La carga inicial de la portada pesa unos 134 KB comprimidos; uPlot se pide al abrir la primera estación y MapLibre solo con 4G informada por el navegador o a pedido del usuario.
-- `.github/workflows/fetch.yml`: arma y publica el sitio en GitHub Pages con cada commit a `main`. Los datos se consultan desde un equipo en el Perú con `pipeline/actualizar_local.ps1`, porque SENAMHI no responde desde los servidores de GitHub.
+- `site/`: HTML, CSS y JavaScript sin paso de compilación. Lee un solo `data/latest.json` por carga. El único pedido a otro servidor es el de las métricas: GoatCounter (`gc.zgo.at` para el script, con su huella de integridad, y `observatoriopiura.goatcounter.com` para el conteo), sin cookies (D101). Las tres dependencias (la tipografía Inter, uPlot para el gráfico y MapLibre para el mapa interactivo) y los íconos de Lucide se sirven desde `site/vendor/`, con su versión y su licencia (`site/vendor/README.md`). La carga inicial de la portada pesa unos 134 KB comprimidos; uPlot se pide al abrir la primera estación y MapLibre solo con 4G informada por el navegador o a pedido del usuario.
+- `.github/workflows/fetch.yml`: arma y publica el sitio en GitHub Pages, en https://observatoriopiura.org/ (D101), con cada commit a `main`. Los datos se consultan cada hora desde GitHub (`actualizar.yml`), con la API de SENAMHI por un relevo en Cloudflare (`relevo/`), porque SENAMHI no responde a los servidores de GitHub; un equipo del autor queda de respaldo con `pipeline/actualizar_local.ps1` (D99).
 
 ### Correrlo en su computadora
 

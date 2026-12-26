@@ -20,8 +20,9 @@ bucket_name = "observatorio-reportes-fotos"
 
 [vars]
 # Sitios que pueden enviar el formulario, separados por comas, sin «/» al final. Es el origen
-# (esquema y dominio), no la dirección completa de la página. Agregue el dominio propio cuando exista.
-ALLOWED_ORIGINS = "https://luiseduardovalverderamos.github.io"
+# (esquema y dominio), no la dirección completa de la página. El dominio propio desde D101; github.io queda mientras
+# dure el cambio (sus direcciones redirigen al propio).
+ALLOWED_ORIGINS = "https://observatoriopiura.org,https://luiseduardovalverderamos.github.io"
 # Envíos por hora desde una misma conexión (IPv4, o el prefijo /64 de una IPv6). Sin esta línea, 20.
 # Los operadores móviles ponen a muchos teléfonos detrás de una misma IPv4 (CGNAT): un límite bajo
 # bloquearía a vecinos que reportan a la vez. El límite solo frena avalanchas; contra robots está Turnstile.

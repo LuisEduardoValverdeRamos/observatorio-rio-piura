@@ -251,9 +251,11 @@ def test_glossary_terms_have_ids_and_the_map_buttons_link_to_them(site):
 def test_about_page_order_and_the_author_link_everywhere(site):
     page = read(site, "acerca.html")
     main = page[page.index('<main class="wrap about prose-page"'):page.index("</main>")]
-    # D71: entradilla, para quién es, el aviso y cuatro secciones en este orden; lo de antes ya no va.
+    # D71: entradilla, para quién es, el aviso y las secciones en este orden (D101: «Qué se mide de las visitas»); lo de
+    # antes ya no va.
     assert re.findall(r"<h2[^>]*>(.*?)</h2>", main) == [
-        "Qué es oficial y qué calcula el observatorio", "Cómo se actualiza", "Quién lo hace", "Usar los datos o avisar de un error"]
+        "Qué es oficial y qué calcula el observatorio", "Cómo se actualiza", "Qué se mide de las visitas", "Quién lo hace",
+        "Usar los datos o avisar de un error"]
     assert main.index('class="lead"') < main.index("Está pensado para quienes") < main.index('class="about-alert"') < main.index("<h2")
     for gone in ("Por qué existe", "Qué hace", "Cómo funciona", "Errores y aportes", "openstreetmap.org", "Tesis en el repositorio", "Página personal"):
         assert gone not in main, gone

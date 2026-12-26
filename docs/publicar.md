@@ -1,7 +1,28 @@
 # Cómo se actualiza y se publica el observatorio
 
-Estado al 26-dic-2026. Sitio: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/ (GitHub Pages, repositorio
-público `LuisEduardoValverdeRamos/observatorio-rio-piura`).
+Estado al 26-dic-2026. Sitio: https://observatoriopiura.org/ (GitHub Pages con dominio propio desde D101, repositorio
+público `LuisEduardoValverdeRamos/observatorio-rio-piura`). Las direcciones viejas
+(`https://luiseduardovalverderamos.github.io/observatorio-rio-piura/…`) redirigen al dominio propio con la misma ruta.
+
+## Dominio propio y métricas (D101)
+
+- **Dominio:** `observatoriopiura.org`, comprado en Cloudflare; el DNS está ahí, con el proxy apagado («DNS only») en
+  todos los registros: cuatro A y cuatro AAAA en la raíz (las direcciones de GitHub Pages), `www` como CNAME a
+  `luiseduardovalverderamos.github.io` (GitHub redirige `www` a la raíz) y el TXT
+  `_github-pages-challenge-LuisEduardoValverdeRamos` que verifica el dominio en la cuenta de GitHub (Settings → Pages →
+  Verified domains): nadie más puede usarlo en Pages. Con el proxy encendido, GitHub no puede emitir el certificado.
+- **En el repositorio:** Settings → Pages → Custom domain = `observatoriopiura.org`, con «Enforce HTTPS». La publicación
+  es por Actions (`fetch.yml`), así que no hace falta un archivo `CNAME`.
+- **Dirección pública:** la variable del repositorio `OBSERVATORIO_PUBLIC_URL` = `https://observatoriopiura.org/` (la leen
+  `actualizar.yml`, `fetch.yml` y `vigilancia.yml`); el equipo del autor la toma de `actualizar_local.ps1`, y
+  `vigilancia.yml` la tiene por defecto. De ella salen canonical, og:url, el enlace del boletín y de la imagen.
+- **Métricas:** GoatCounter, cuenta `observatoriopiura` (https://observatoriopiura.goatcounter.com). El fragmento está en
+  `site/_inc/head.html` (todas las páginas), con `count.v4.js` y su huella de integridad (si GoatCounter cambia el
+  archivo, el navegador no lo corre: hay que poner la versión nueva y su huella de
+  https://www.goatcounter.com/help/countjs-versions). Mi zona cuenta cada ficha abierta como el evento
+  `mi-zona/<id del lugar>`, nunca coordenadas. Sin cookies. Para que no se cuenten las visitas del autor: abrir una vez
+  https://observatoriopiura.org/#toggle-goatcounter en cada navegador y teléfono (queda guardado en ese navegador; otra
+  vez, lo vuelve a activar). count.js tampoco cuenta en `localhost` ni en archivos locales.
 
 ## Datos: cada hora, desde GitHub, con el relevo de Cloudflare (D99)
 

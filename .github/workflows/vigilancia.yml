@@ -39,7 +39,7 @@ jobs:
           PUBLIC_URL: ${{ vars.OBSERVATORIO_PUBLIC_URL }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          base="${PUBLIC_URL:-https://luiseduardovalverderamos.github.io/observatorio-rio-piura/}"
+          base="${PUBLIC_URL:-https://observatoriopiura.org/}"
           # Hora de la última corrida que falló (el último aviso); vacía si no hay o si gh no responde.
           last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow vigilancia.yml --status failure --limit 1 --json createdAt -q '.[0].createdAt' 2>/dev/null || true)
           python3 pipeline/vigilancia.py --url "${base%/}/data/latest.json" --ultimo-aviso "$last"

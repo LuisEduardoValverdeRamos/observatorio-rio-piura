@@ -25,7 +25,7 @@
 $repo = Split-Path -Parent $PSScriptRoot
 Set-Location $repo
 if (-not $env:OBSERVATORIO_PUBLIC_URL) {
-    $env:OBSERVATORIO_PUBLIC_URL = "https://luiseduardovalverderamos.github.io/observatorio-rio-piura/"
+    $env:OBSERVATORIO_PUBLIC_URL = "https://observatoriopiura.org/"
 }
 # Sin esto, Python escribe el registro en cp1252 al no tener consola.
 $env:PYTHONIOENCODING = "utf-8"
