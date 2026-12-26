@@ -160,7 +160,7 @@ test("Poechos: la tira entre La Ardilla y Simón Rodríguez y, al final del Chir
   const lines = c.with({ data }, "poechosLines(data)");
   assert.equal((lines.match(/<p>/g) || []).length, 3);
   assert.ok(lines.includes(`Llenado de los reservorios: Poechos, 19,1${NB}% (10 dic); San Lorenzo, 60,2${NB}% (9 dic), según SENAMHI.`), lines);
-  assert.ok(lines.includes(`Descarga de Poechos al río Chira: 2${NB}000${NB}m³/s el 10 dic a las 07:00`) && lines.includes('href="rio.html#poechos"'), lines);
+  assert.ok(lines.includes(`Descarga de Poechos al río Chira: 2${NB}000${NB}m³/s el 10 dic a las 07:00`) && lines.includes('href="rio-chira.html#poechos"'), lines);
   assert.ok(lines.includes('id="poechos"'), lines);
 });
 

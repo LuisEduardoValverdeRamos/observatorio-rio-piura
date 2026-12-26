@@ -990,7 +990,7 @@ function frontRowsHtml(data) {
   const piura = riverRowHtml(city, "Río Piura", "en la ciudad", data,
     [["arriba", "Aguas arriba:", esc(noDot(upstreamNote(by, data)))], ["bajo", "Bajo Piura:", "no tiene estación; se guía por este dato"]],
     `<a href="bajo-piura.html">Ver Bajo Piura</a>`, arrivalBasisHtml(by, data));
-  const chira = riverRowHtml(amotape, "Río Chira", "en Amotape", data, [["bajo", "Bajo Piura:", "el Chira no pasa por ahí"]]);
+  const chira = riverRowHtml(amotape, "Río Chira", "en Amotape", data, [["bajo", "Bajo Piura:", "el Chira no pasa por ahí"]], `<a href="rio-chira.html">Cómo funciona el río Chira</a>`);
   const rank = (s) => (s ? LEVEL_RANK[toneOf(s, data)] ?? 0 : -1);
   const rivers = (rank(amotape) > rank(city) ? chira + piura : piura + chira)
     || row("Los ríos", "", chip(NO_DATA), "Esta actualización no trae el dato de los ríos.", `<a href="rios.html">Ver los gráficos por río</a>`);
@@ -1337,7 +1337,7 @@ function stationHtml(s, data) {
       <h3 id="h-more">Más sobre esta estación</h3>
       <div class="links">
         ${areas.map((a) => `<a class="lk" href="impactos.html#${esc(a.id)}">${icon("history")}<span>Qué pasó en ${esc(shortArea(a))} en crecidas anteriores</span>${icon("chevron-right", "s")}</a>`).join("")}
-        <a class="lk" href="rio.html">${icon("book-open")}<span>Cómo funciona el río</span>${icon("chevron-right", "s")}</a>
+        <a class="lk" href="${s.river_id === "chira" ? "rio-chira.html" : "rio.html"}">${icon("book-open")}<span>Cómo funciona el río</span>${icon("chevron-right", "s")}</a>
         ${csvMonth ? `<a class="lk" href="data/history/${csvMonth}/${encodeURIComponent(s.code)}.csv" download>${icon("download")}<span>Descargar los datos del mes (CSV)</span>${icon("chevron-right", "s")}</a>` : ""}
         <a class="lk" href="${riosHref(s)}">${icon("list")}<span>Ver en Gráficos por río</span>${icon("chevron-right", "s")}</a>
         <a class="lk" href="${safeUrl(s.source_url || (data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">${icon("external-link")}<span>Ver en el Observatorio SENAMHI</span>${icon("chevron-right", "s")}</a>

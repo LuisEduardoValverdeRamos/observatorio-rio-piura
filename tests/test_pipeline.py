@@ -210,7 +210,8 @@ def test_capacity_is_a_paragraph_in_rio(tmp_path):
     paragraph = re.search(r'<div class="rio-inset" id="capacidad">.*?</div>', river, re.S).group(0)
     assert "No hay una cifra oficial" in paragraph and "«probable desborde del río»" in paragraph
     assert re.search(r"4\s000\sm³/s después de 1983", paragraph) and re.search(r"unos 2\s000\sm³/s", paragraph)
-    assert "Para el Chira no hay cifra publicada." in paragraph
+    # D93: con enlace a la escala del Chira.
+    assert 'Para el Chira no hay cifra publicada (<a href="rio-chira.html#capacidad">ver río Chira</a>).' in paragraph
     for url in ("sigridv3/documento/972/descargar", "udep.edu.pe/hoy/2023/03/"):
         assert url in paragraph and river.count(url) == 2, url
     assert "<table" not in river

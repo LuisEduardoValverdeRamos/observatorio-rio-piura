@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cómo funciona el río Chira · Observatorio Río Piura</title>
+<meta name="description" content="El río Chira de Ecuador al mar: la frontera, Poechos, Sullana y Amotape, cada etapa con su estación en vivo; qué pasó con cada caudal en Puente Simón Rodríguez y por qué no hay hora de llegada.">
+<!--@include head.html-->
+</head>
+<body class="page inner">
+<!--@include header.html-->
+<div class="wrap rio-crumb">
+  <nav class="breadcrumb" aria-label="Ruta"><a href="./">Mapa</a> <span aria-hidden="true">›</span> Cómo funciona el río</nav>
+</div>
+<!-- D93 (a pedido de Luis, 26-dic-2026): el río Chira con el molde de rio.html (D69): la espina de la lluvia al mar, cada
+     etapa con su estación en vivo (js/rio.js), los afluentes con su estación al costado de la espina (.rio-trib) y
+     Poechos como represa. Solo lo que ya está en el repositorio con su fuente: docs/impactos-historicos.md §2,
+     docs/tiempos-transito.md §3, data/impactos.json (zona bajo-chira), pipeline/config/stations.yml y rain_zones.yml.
+     Las altitudes del riel son del catálogo de estaciones de SENAMHI (data/cache/estaciones_activas.json, 26-dic); los
+     afluentes no van en el riel. -->
+<main class="wrap rio-page prose-page" id="contenido">
+  <nav class="rio-pick" aria-label="Elegir el río"><a href="rio.html">Río Piura</a><a href="rio-chira.html" aria-current="page">Río Chira</a></nav>
+  <h1>Cómo funciona el río Chira</h1>
+  <p class="lead">El río Chira trae agua de Ecuador y de la sierra de Piura. Pasa por la frontera, entra a la represa de Poechos y sigue por Sullana y Amotape hasta el mar. Poechos regula lo que baja: en el Bajo Chira importa lo que entra a la represa y lo que ella descarga.</p>
+
+  <nav class="rio-anchors" aria-labelledby="h-mirar">
+    <h2 class="rio-kicker" id="h-mirar">Qué mirar, en el orden del agua</h2>
+    <ol>
+      <li><a href="#lluvia"><span class="rio-n" aria-hidden="true">1</span><strong>Lluvia en la sierra y en Ecuador</strong><span>Es la primera señal.</span></a></li>
+      <li><a href="#frontera"><span class="rio-n" aria-hidden="true">2</span><strong>La frontera</strong><span>Macará y El Ciruelo: el agua que llega de Ecuador.</span></a></li>
+      <li><a href="#ardilla"><span class="rio-n" aria-hidden="true">3</span><strong>La Ardilla y el Alamor</strong><span>Lo que entra a Poechos.</span></a></li>
+      <li><a href="#poechos"><span class="rio-n" aria-hidden="true">4</span><strong>Poechos</strong><span>Su llenado y lo que descarga al Chira.</span></a></li>
+      <li><a href="#sullana"><span class="rio-n" aria-hidden="true">5</span><strong>Sullana y el valle</strong><span>El Chipillico y San Lorenzo.</span></a></li>
+      <li><a href="#amotape"><span class="rio-n" aria-hidden="true">6</span><strong>Puente Simón Rodríguez</strong><span>La última estación del río.</span></a></li>
+      <li><a href="#desembocadura"><span class="rio-n" aria-hidden="true">7</span><strong>La desembocadura</strong><span>Sin estaciones hasta el mar.</span></a></li>
+    </ol>
+  </nav>
+
+  <div class="rio">
+    <section class="rio-stage" id="lluvia" aria-labelledby="h-lluvia">
+      <span class="rio-node rio-node-rain" aria-hidden="true"></span>
+      <h2 id="h-lluvia">Llueve en la sierra y en Ecuador</h2>
+      <p class="rio-sub">Cuenca alta · no es una estación</p>
+      <p>Parte del agua del Chira viene de Ecuador (ANA). El río hace de límite entre los dos países por unos 50 km, de la confluencia con el río Macará a la del Alamor, y recorre unos 170 km en el Perú (JICA).</p>
+      <p>La lluvia que cae en la parte alta, en Ayabaca, Suyo, Sapillica, Las Lomas o Lancones, va a los ríos de la cuenca y a los reservorios Poechos y San Lorenzo, y puede subir el caudal del Chira.</p>
+      <p>El observatorio no lee estaciones de Ecuador: el servicio de datos por hora del INAMHI, el servicio meteorológico de ese país, solo responde a su propio visor. Desde aquí, el agua que llega de Ecuador se sigue en Macará y El Ciruelo.</p>
+      <p class="rio-watch"><strong>Qué mirar:</strong> la lluvia en Ayabaca, Sapillica y la parte alta del Chira. Está en <a href="lluvia.html">Lluvia</a>.</p>
+    </section>
+
+    <section class="rio-stage rio-station rio-trib" id="frontera" data-station="47E0C74E" aria-labelledby="h-macara">
+      <span class="rio-node" role="img" aria-label="Estación Puente Internacional Macará"></span>
+      <h2 id="h-macara">Puente Internacional Macará</h2>
+      <p class="rio-sub">Río Macará · en la frontera con Ecuador</p>
+      <p class="rio-now" hidden></p>
+      <p class="rio-note" hidden></p>
+      <p>SENAMHI no publica umbrales para esta estación: el sitio muestra su caudal sin color («Sin umbral»).</p>
+    </section>
+
+    <section class="rio-stage rio-station" id="ciruelo" data-station="47E9177A" aria-labelledby="h-ciruelo">
+      <p class="rio-alt"><span class="rio-alt-h">altitud aprox.</span><span class="sr-only">Altitud: </span>225 m</p>
+      <span class="rio-node" role="img" aria-label="Estación El Ciruelo"></span>
+      <h2 id="h-ciruelo">El Ciruelo</h2>
+      <p class="rio-sub">Río Chira · Suyo (Ayabaca), en la frontera</p>
+      <p class="rio-now" hidden></p>
+      <p class="rio-note" hidden></p>
+      <p>En marzo de 2017 llegó a 2 286 m³/s (PECHP).</p>
+      <p class="rio-watch"><strong>Qué mirar:</strong> Macará y El Ciruelo muestran el agua que llega de Ecuador, antes de Poechos. Están en <a href="rios.html#chira">Gráficos por río</a>.</p>
+    </section>
+
+    <section class="rio-stage rio-station rio-trib" id="alamor" data-station="47E0D438" aria-labelledby="h-alamor">
+      <span class="rio-node" role="img" aria-label="Estación Alamor"></span>
+      <h2 id="h-alamor">Alamor</h2>
+      <p class="rio-sub">Río Alamor · Lancones</p>
+      <p class="rio-now" hidden></p>
+      <p class="rio-note" hidden></p>
+      <p>El río Alamor llega al Chira donde este deja de ser la frontera con Ecuador (JICA).</p>
+    </section>
+
+    <section class="rio-stage rio-station" id="ardilla" data-station="47E09732" aria-labelledby="h-ardilla">
+      <p class="rio-alt"><span class="sr-only">Altitud: </span>134 m</p>
+      <span class="rio-node" role="img" aria-label="Estación La Ardilla"></span>
+      <h2 id="h-ardilla">La Ardilla</h2>
+      <p class="rio-sub">Entrada a Poechos · Lancones</p>
+      <p class="rio-now" hidden></p>
+      <p class="rio-note" hidden></p>
+      <p>El PECHP, que opera Poechos, mide aquí el caudal que entra a la represa (Correo). En abril de 2023 llegó a 2 768 m³/s, a las 03:00 del 27 de abril (serie horaria de SENAMHI).</p>
+      <p class="rio-watch"><strong>Qué mirar:</strong> La Ardilla dice cuánta agua entra a Poechos. Lo que baja hacia Sullana depende de lo que Poechos descarga.</p>
+    </section>
+
+    <section class="rio-stage rio-dam" id="poechos" aria-labelledby="h-poechos">
+      <span class="rio-node rio-node-dam" aria-hidden="true"></span>
+      <h2 id="h-poechos">Poechos</h2>
+      <p class="rio-sub">Represa y reservorio · a unos 40 km al noreste de Sullana</p>
+      <!-- El llenado (reservoirs de latest.json, SENAMHI) y la descarga al Chira del informe del PECHP (pechp). -->
+      <p class="rio-dato" data-dato="poechos" hidden></p>
+      <p><strong>El llenado de Poechos y lo que descarga sirven para seguir al Chira aguas abajo, hacia Sullana y Amotape. No anticipan una crecida en el Bajo Piura.</strong></p>
+      <p>La represa de Poechos está en el río Chira y regula el agua que el Chira trae desde Ecuador. Opera desde 1976 (ANA).</p>
+      <p>Cuando Poechos descarga mucha agua, esa agua va al río Chira, hacia Sullana y el Bajo Chira. El 16 y 17 de abril de 2023, Poechos descargó 2 945 m³/s por su aliviadero y el Chira se desbordó en distritos de Sullana y Paita (INDECI). En Puente Simón Rodríguez, el río llegó a 2 046 m³/s el 17 de abril (serie horaria de SENAMHI). El caudal siguió alto dos semanas: el 29 de abril, ya en descenso, se rompió el dique 1020 en el Bajo Chira (Correo).</p>
+      <p>De Poechos sale también el canal Daniel Escobar, que lleva agua para el riego del Medio y Bajo Piura y la entrega al río Piura en Curumuy, antes de la ciudad. Su caudal de diseño es de 70 m³/s: poco frente a una crecida del río Piura, que en 2017 superó los 3 000 m³/s. Más abajo, la presa Los Ejidos desvía esa agua al canal Biaggio Arbulú para regar el Bajo Piura (ANA).</p>
+      <p class="rio-watch"><strong>Qué mirar:</strong> el llenado y la última descarga. Están en <a href="rios.html#poechos">Gráficos por río</a>.</p>
+      <details class="rio-more">
+        <summary>Esquema de Poechos y el río Chira<svg class="i s" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>
+        <figure class="basin">
+          <svg viewBox="2 -7 366 348" role="img" aria-label="Esquema del río Chira: el río viene de Ecuador, pasa por La Ardilla y entra a la represa Poechos. Las descargas de Poechos siguen por el Chira hacia la presa Sullana y Amotape. El canal Daniel Escobar lleva agua de riego de Poechos al río Piura, en Curumuy.">
+            <path class="b-river" d="M90 14 V312"/>
+            <text class="b-name" x="106" y="24">Río Chira</text>
+            <text class="b-note" x="106" y="39">viene de Ecuador</text>
+
+            <circle class="b-node" cx="90" cy="72" r="7"/>
+            <text class="b-name" x="106" y="76">La Ardilla</text>
+            <text class="b-note" x="106" y="91">entrada a Poechos</text>
+
+            <rect class="b-dam" x="58" y="112" width="64" height="30" rx="4"/>
+            <text class="b-name" x="134" y="124">Represa Poechos</text>
+            <text class="b-note" x="134" y="139">regula el Chira</text>
+
+            <path class="b-canal" d="M104 142 V162 H326"/>
+            <polygon class="b-arrow" points="336,162 326,157 326,167"/>
+            <text class="b-name" x="134" y="182">Canal Daniel Escobar</text>
+            <text class="b-note" x="134" y="197">al río Piura en Curumuy · riego</text>
+
+            <text class="b-note" x="78" y="190" text-anchor="end">descargas</text>
+            <text class="b-note" x="78" y="204" text-anchor="end">al Chira</text>
+
+            <circle class="b-node" cx="90" cy="232" r="7"/>
+            <text class="b-name" x="106" y="236">Presa Sullana</text>
+            <text class="b-note" x="106" y="251">Sullana</text>
+            <circle class="b-node" cx="90" cy="280" r="7"/>
+            <text class="b-name" x="106" y="284">Puente Simón Rodríguez</text>
+            <text class="b-note" x="106" y="299">Amotape</text>
+
+            <path class="b-sea" d="M20 320 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0"/>
+          </svg>
+          <figcaption>Esquema, no a escala. Las descargas de Poechos siguen por el río Chira. Al río Piura solo llega el canal de riego.</figcaption>
+        </figure>
+      </details>
+    </section>
+
+    <div class="rio-leg">
+      <p class="rio-leg-h">De Poechos a la presa Sullana</p>
+      <ul class="rio-pills">
+        <li><strong>40,91 km</strong> por el río</li>
+        <li>sin estimación de cuánto tarda</li>
+      </ul>
+      <p class="rio-leg-note">Distancia de la ANA. Lo que llega a Sullana depende de lo que descarga Poechos, y el observatorio no tiene estimación del tiempo de llegada en el Chira. Más en <a href="#tiempos">la nota del final</a>.</p>
+    </div>
+
+    <section class="rio-stage rio-station rio-trib" id="lagartera" data-station="47E0F2D4" aria-labelledby="h-lagartera">
+      <span class="rio-node" role="img" aria-label="Estación Lagartera"></span>
+      <h2 id="h-lagartera">Lagartera</h2>
+      <p class="rio-sub">Río Chipillico · Las Lomas</p>
+      <p class="rio-now" hidden></p>
+      <p class="rio-note" hidden></p>
+      <!-- El llenado de San Lorenzo (reservoirs de latest.json, SENAMHI). -->
+      <p class="rio-dato" data-dato="san-lorenzo" hidden></p>
+      <p>El reservorio San Lorenzo está en la cuenca del Chira, en el río Chipillico, y riega el valle de San Lorenzo (ANA).</p>
+    </section>
+
+    <section class="rio-stage" id="sullana" aria-labelledby="h-sullana">
+      <span class="rio-node rio-node-dot" aria-hidden="true"></span>
+      <h2 id="h-sullana">Sullana y el valle</h2>
+      <p class="rio-sub">Presa Sullana · no es una estación de SENAMHI</p>
+      <!-- El caudal del Chira en la presa Sullana a las 07:00, del informe del PECHP (pechp de latest.json). -->
+      <p class="rio-dato" data-dato="sullana" hidden></p>
+      <p>En la presa Sullana el PECHP mide el caudal del Chira cada día. En marzo de 2017, SENAMHI avisó: «sobre las 16:00 horas, la presa Sullana viene descargando un caudal de 2,768 m3/s, este incremento de aguas sobre el río Chira viene generando inundaciones en las localidades de Amotape, La Huaca, Vichayal y Miramar y daños al puente Simón Rodríguez principalmente».</p>
+      <p>En abril de 2023, el desborde llegó a Miguel Checa, Querecotillo, Lancones, Salitral y Marcavelica, en la provincia de Sullana, aguas arriba de la última estación (INDECI).</p>
+    </section>
+
+    <div class="rio-leg">
+      <p class="rio-leg-h">De la presa Sullana al mar</p>
+      <ul class="rio-pills">
+        <li><strong>63 km</strong> por el río</li>
+      </ul>
+      <p class="rio-leg-note">Distancia de la ANA. Puente Simón Rodríguez está en ese tramo; no se pudo establecer a cuántos kilómetros.</p>
+    </div>
+
+    <section class="rio-stage rio-station" id="amotape" data-station="47E0B1DE" aria-labelledby="h-amotape">
+      <p class="rio-alt"><span class="sr-only">Altitud: </span>12 m</p>
+      <span class="rio-node" role="img" aria-label="Estación Puente Simón Rodríguez"></span>
+      <h2 id="h-amotape">Puente Simón Rodríguez</h2>
+      <p class="rio-sub">Amotape · Bajo Chira</p>
+      <p class="rio-now" hidden></p>
+      <p class="rio-note" hidden></p>
+      <!-- Umbrales de stations.yml (API de SENAMHI, 28-nov-2026); tests/test_rio_chira_d93.py comprueba que coincidan. -->
+      <p class="rio-th">Umbrales de SENAMHI: amarillo 600 m³/s, naranja 1 000 m³/s y rojo 1 300 m³/s.</p>
+      <p>En la crecida de 1998 el puente colapsó por erosión en sus bases (CAF).</p>
+      <p class="rio-watch"><strong>Qué mirar:</strong> Puente Simón Rodríguez es la última estación del Chira. El observatorio compara su caudal con lo que pasó en el Bajo Chira en crecidas anteriores.</p>
+      <!-- Cifras de data/impactos.json (zona bajo-chira), de mayor a menor, entre los umbrales de SENAMHI.
+           tests/test_rio_chira_d93.py comprueba que coincidan. -->
+      <div class="rio-inset" id="capacidad">
+        <h3>¿Cuánto aguanta el río?</h3>
+        <p>No hay una cifra publicada de la capacidad del cauce del Chira. SENAMHI fija tres umbrales para Puente Simón Rodríguez y en sus avisos describe el rojo como «probable desborde del río». Un estudio de JICA de 2013 dice que en el Chira «no es suficiente la capacidad hidráulica, razón por la cual se producen desbordamientos en todos los tramos».</p>
+        <p>Qué pasó con cada caudal, de mayor a menor, en m³/s:</p>
+        <ol class="rio-scale">
+          <li data-flow="3227"><a class="rio-scale-row" href="impactos.html#bajo-chira-3227-1983"><span class="q">3 227<small>media diaria</small></span><span class="y">1983</span><span class="s">Daños catastróficos, sin cifras, en Sullana, Ignacio Escudero, Marcavelica y Querecotillo.</span></a></li>
+          <li data-flow="3005"><a class="rio-scale-row" href="impactos.html#bajo-chira-3005-1998"><span class="q">3 005<small>media diaria</small></span><span class="y">1998</span><span class="s">Colapsó el puente Simón Rodríguez y se cortó el agua a Talara, Amotape y Vichayal.</span></a></li>
+          <li data-flow="1529"><a class="rio-scale-row" href="impactos.html#bajo-chira-1529-2023"><span class="q">1 529</span><span class="y">2023<small>16 abr</small></span><span class="s">Desborde del Chira con daños a viviendas y cultivos.</span></a></li>
+          <li data-flow="1300" class="rio-scale-th" data-level="rojo"><div class="rio-scale-row"><span class="q">1 300</span><span class="t"><b>Umbral rojo</b> de SENAMHI en Puente Simón Rodríguez</span></div></li>
+          <li data-flow="1247"><a class="rio-scale-row" href="impactos.html#bajo-chira-1247-2023"><span class="q">1 247</span><span class="y">2023<small>27 abr</small></span><span class="s">Desborde por la margen derecha en Querecotillo, con daños a 4 000 ha de cultivos.</span></a></li>
+          <li data-flow="1187"><a class="rio-scale-row" href="impactos.html#bajo-chira-1187-2023"><span class="q">1 187</span><span class="y">2023<small>29 abr</small></span><span class="s">Rotura de más de 100 m del dique 1020 con el caudal ya en descenso.</span></a></li>
+          <li data-flow="1000" class="rio-scale-th" data-level="naranja"><div class="rio-scale-row"><span class="q">1 000</span><span class="t"><b>Umbral naranja</b> de SENAMHI en Puente Simón Rodríguez</span></div></li>
+          <li data-flow="600" class="rio-scale-th" data-level="amarillo"><div class="rio-scale-row"><span class="q">600</span><span class="t"><b>Umbral amarillo</b> de SENAMHI en Puente Simón Rodríguez</span></div></li>
+        </ol>
+        <p class="rio-scale-note">Los caudales de 1983 y 1998 son medias diarias de Puente Sullana, otra estación: no se comparan uno a uno con los de Amotape. Los de 2023 son de Puente Simón Rodríguez, de la serie horaria de SENAMHI archivada por el observatorio. El Chira está regulado por Poechos: importa también cuánto tiempo se mantiene el caudal alto. <a href="impactos.html#bajo-chira">Detalle y fuentes de cada crecida</a></p>
+      </div>
+    </section>
+
+    <section class="rio-gap" id="desembocadura" aria-labelledby="h-desembocadura">
+      <h2 id="h-desembocadura">La desembocadura, sin estaciones</h2>
+      <p class="rio-sub">Del puente al mar, por el Bajo Chira</p>
+      <p>Aguas abajo de Puente Simón Rodríguez no hay estaciones. En abril de 2023, la rotura del dique 1020 dejó a más de 1 000 familias en riesgo en Isla San Lorenzo y La Bocana de Colán (Correo).</p>
+      <p>Para el Bajo Chira, la señal está en Amotape y aguas arriba: en La Ardilla y en lo que descarga Poechos.</p>
+    </section>
+
+    <div class="rio-sea" id="mar">
+      <p class="rio-alt"><span class="sr-only">Altitud: </span>0 m</p>
+      <svg class="rio-wave" viewBox="0 0 240 16" aria-hidden="true" focusable="false"><path d="M0 8 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0"/></svg>
+      <p class="rio-sub">Océano Pacífico</p>
+    </div>
+  </div>
+
+  <section class="rio-tail" aria-labelledby="h-videos">
+    <h2 id="h-videos">Video de una institución pública</h2>
+    <p class="small muted">Se abre en YouTube y consume datos.</p>
+    <ul>
+      <li><a href="https://www.youtube.com/watch?v=5VBcpD8DNXY" rel="noopener">Recorrido virtual del sistema hidráulico Poechos</a>. Proyecto Especial Chira-Piura, 2016, 15 minutos. Animación de Poechos, la presa Sullana, el canal Daniel Escobar, Curumuy y la presa Los Ejidos.</li>
+    </ul>
+  </section>
+
+  <section class="rio-tail" id="tiempos" aria-labelledby="h-tiempos">
+    <h2 id="h-tiempos">Sobre los tiempos y las altitudes</h2>
+    <p>El río de esta página es un esquema, no a escala. Los afluentes con estación (Macará, Alamor y el Chipillico) van al costado del cauce.</p>
+    <p>El observatorio no tiene estimación de cuánto tarda el agua en bajar por el Chira, y el sitio no da horas de llegada para este río. No se encontró ningún tiempo de tránsito publicado para el Chira. Además, Poechos regula el caudal: lo que llega a Sullana y a Amotape depende de lo que descarga el PECHP, no solo de lo que baja por el río.</p>
+    <p>Hay dos distancias oficiales: de Poechos a la presa Sullana, 40,91 km, y de la presa Sullana al mar, 63 km (ANA).</p>
+    <p>Las altitudes son aproximadas: El Ciruelo está a 225 m, La Ardilla a 134 m y Puente Simón Rodríguez a 12 m, según el catálogo de estaciones de SENAMHI. El mar, 0 m.</p>
+  </section>
+
+  <section class="sources-wide">
+    <h2>Fuentes</h2>
+    <ul class="small">
+      <li>Autoridad Nacional del Agua (2012). <a href="https://hdl.handle.net/20.500.12543/1962" rel="noopener"><cite>Diagnóstico de la gestión de los recursos hídricos de la cuenca Chira-Piura</cite></a>. Poechos, el agua que llega de Ecuador, canal Daniel Escobar, Curumuy, Los Ejidos y San Lorenzo.</li>
+      <li>Autoridad Nacional del Agua. <a href="https://sigrid.cenepred.gob.pe/sigridv3/documento/4257" rel="noopener"><cite>Resumen ejecutivo de la delimitación de la faja marginal del río Chira</cite></a> (documento 4257 del SIGRID). De Poechos a la presa derivadora Sullana, 40,91 km.</li>
+      <li>Autoridad Nacional del Agua (2018). <a href="https://sigrid.cenepred.gob.pe/sigridv3/documento/5505" rel="noopener"><cite>Resolución Directoral N.° 435-2018-ANA-AAA-JZ-V</cite></a> (documento 5505 del SIGRID). De la presa derivadora Sullana a la desembocadura, km 0+000 a 63+000.</li>
+      <li>JICA y MINAG. <a href="https://openjicareport.jica.go.jp/pdf/12124475_04.pdf" rel="noopener"><cite>Hidrología de máximas avenidas del río Chira</cite></a>, Apéndice 5. El Chira como límite con Ecuador y su longitud en el Perú.</li>
+      <li>JICA y MINAG (2013). <a href="https://openjicareport.jica.go.jp/pdf/12125241_02.pdf" rel="noopener"><cite>Estudio preparatorio, Anexo 4, Plan de control de inundaciones</cite></a>, tabla 2-9. Capacidad hidráulica del Chira.</li>
+      <li>Proyecto Especial Chira-Piura (2017). <a href="https://cdn.www.gob.pe/uploads/document/file/3274125/Informes%20T%C3%A9cnicos%20hidro%20N%C2%B0%2000003-2017.pdf" rel="noopener"><cite>Informe hidrometeorológico, marzo 2017</cite></a>, p. 2. Caudal de El Ciruelo en marzo de 2017.</li>
+      <li>Proyecto Especial Chira-Piura. <a href="https://www.gob.pe/23713-consultar-informe-hidrometeorologico-diario-del-sistema-de-rios-chira-piura" rel="noopener">Informe hidrometeorológico diario del sistema de ríos Chira-Piura</a>. Descarga de Poechos y caudal en la presa Sullana a las 07:00.</li>
+      <li>SENAMHI (2017). <a href="https://www.senamhi.gob.pe/?p=aviso-hidrologico-detalle&amp;a=2017&amp;b=052&amp;c=026&amp;d=SENA" rel="noopener">Aviso hidrológico N.° 052</a>, 22 de marzo de 2017. Descarga de la presa Sullana e inundaciones en el Bajo Chira.</li>
+      <li>SENAMHI. Series horarias de Puente Simón Rodríguez y La Ardilla de abril de 2023, archivadas por el observatorio: <a href="data/history/2023-04/47E0B1DE.csv">Puente Simón Rodríguez</a> y <a href="data/history/2023-04/47E09732.csv">La Ardilla</a> (CSV). Datos sujetos a revisión.</li>
+      <li>SENAMHI. <a href="https://servicios.senamhi.gob.pe/api/station/stations/actives" rel="noopener">Catálogo de estaciones</a>, consultado el 26 de diciembre de 2026. Altitud de El Ciruelo (225 m), La Ardilla (134 m) y Puente Simón Rodríguez (12 m).</li>
+      <li>SENAMHI. Porcentaje de llenado de los reservorios Poechos y San Lorenzo, de su servicio de mapas. Ver <a href="estado.html">Fuentes y actualización</a>.</li>
+      <li>INDECI (2023). <a href="https://portal.indeci.gob.pe/wp-content/uploads/2023/07/INFORME-DE-EMERGENCIA-N.%C2%BA-2186-27JUL2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-164-DEE.pdf" rel="noopener"><cite>Informe de emergencia N.° 2186</cite></a>, 27 de julio de 2023, p. 1. Descarga de Poechos del 16 y 17 de abril de 2023 y desborde del Chira.</li>
+      <li>INGEMMET (2017). <a href="https://sigrid.cenepred.gob.pe/sigridv3/documento/3969/descargar" rel="noopener"><cite>Peligros geológicos y geo-hidrológicos detonados por El Niño Costero 2017 en la región Piura</cite></a>. Caudales del río Piura en 2017.</li>
+      <li>CAF (2000). <a href="https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf" rel="noopener"><cite>Las lecciones de El Niño</cite></a>, vol. V, Perú, p. 61-63. Colapso del puente Simón Rodríguez en 1998.</li>
+      <li>Correo (24 de febrero de 2026). <a href="https://diariocorreo.pe/edicion/piura/piura-pechp-garantiza-manejo-seguro-del-reservorio-poechos-ante-incremento-del-caudal-del-rio-chira-noticia/" rel="noopener">PECHP garantiza manejo seguro del reservorio Poechos</a>. La Ardilla como medida de lo que entra a Poechos.</li>
+      <li>Correo (1 de mayo de 2023). <a href="https://diariocorreo.pe/peru/piura-mas-de-mil-familias-estan-en-riesgo-al-colapsar-el-dique-1020-en-el-bajo-chira-peru-noticia/" rel="noopener">Más de mil familias están en riesgo al colapsar el dique 1020 en el Bajo Chira</a>.</li>
+      <li>INAMHI (Ecuador). <a href="https://servicios.inamhi.gob.ec/aplicaciones-web/" rel="noopener">Aplicaciones web</a>. Su servicio de datos por hora solo acepta pedidos desde su visor.</li>
+      <li>Observatorio Río Piura. <a href="https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura/blob/main/docs/tiempos-transito.md" rel="noopener">Tiempos de tránsito</a>, §3: lo que se buscó sobre el Chira y por qué no hay estimación. <a href="impactos.html#bajo-chira">Qué pasó en el Bajo Chira</a>: cada crecida con sus fuentes.</li>
+    </ul>
+  </section>
+</main>
+<!--@include footer.html-->
+<script src="js/comun.js" defer></script>
+<script src="js/ui.js" defer></script>
+<script src="js/rio.js" defer></script>
+</body>
+</html>
