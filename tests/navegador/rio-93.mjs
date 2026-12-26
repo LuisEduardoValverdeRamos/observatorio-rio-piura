@@ -173,7 +173,7 @@ for (const [w, h, mobile] of WIDTHS) {
   await open(p, "rio.html", w, h, mobile);
   const note = await p.run(`(() => { const n = document.querySelector("#tambogrande .rio-note"); return { hidden: n.hidden, text: n.textContent,
     others: [...document.querySelectorAll(".rio-note")].filter((x) => !x.hidden).length }; })()`);
-  if (note.hidden || !/^SENAMHI dejó de publicar esta estación/.test(note.text)) fail(`Tambogrande ${w} px: nota ${JSON.stringify(note)}`);
+  if (note.hidden || !/^SENAMHI la retiró de su monitoreo de caudal el \d+ \S+\./.test(note.text)) fail(`Tambogrande ${w} px: nota ${JSON.stringify(note)}`);
   if (note.others !== 1) fail(`Tambogrande ${w} px: ${note.others} notas a la vista`);
   console.log(`  ${note.text}`);
   if (p.errors.length) fail(`Tambogrande ${w} px: errores de JavaScript: ${p.errors.join(" | ")}`);
