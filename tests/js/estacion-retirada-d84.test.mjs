@@ -124,3 +124,16 @@ test("D92: goneText, el texto reutilizable", () => {
     assert.doesNotMatch(src, /"SENAMHI dejó de publicarla|`SENAMHI dejó de publicar|desde la actualización del \$\{dayHour\(s\.gone_since/, f);
   }
 });
+
+test("D92: la fila del Piura en la portada dice el motivo", async () => {
+  const { cargarPortada } = await import("./dom-juguete.mjs");
+  const c = cargarPortada({ ahora: AHORA });
+  const d = datos({ pechp: false });
+  Object.assign(tg(d), { value: null, time_local: null, quality: "missing", series_72h: [] });
+  const nacara = d.stations.find((x) => x.code === "47E0415A");
+  Object.assign(nacara, { peak_72h: null, status: "normal", quality: "ok", trend: { ...nacara.trend, label: "estable" } });
+  for (const l of nacara.downstream || []) Object.assign(l, { eta_from_local: null, eta_to_local: null });
+  const by = "Object.fromEntries(data.stations.map((x) => [x.code, x]))";
+  const note = c.with({ data: d }, `state.data = data; upstreamNote(${by}, data)`).replace(/\u00a0/g, " ");
+  assert.match(note, /; sin dato de Tambogrande \(SENAMHI la retiró de su monitoreo de caudal el 23 dic\)$/);
+});
