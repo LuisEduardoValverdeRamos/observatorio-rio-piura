@@ -35,6 +35,9 @@ const st = (d, code) => d.stations.find((s) => s.code === code);
 function poner(s, { value, status, hace = 1, trend = "estable" }) {
   const t = Math.floor((T - hace * H) / H) * H;
   s.value = value; s.status = status; s.time_local = value === null ? null : lima(t); s.quality = value === null ? "missing" : "ok";
+  // Revisión de D88: el umbral siguiente según el estado, como lo da el pipeline (run.py), para que la fila no diga «el
+  // amarillo empieza en…» de una estación en amarillo.
+  if (s.thresholds) s.next_threshold = { amarillo: "orange", naranja: "red", rojo: null }[status] ?? (status === "normal" ? "yellow" : s.next_threshold);
   s.trend = { delta_1h: 0, delta_3h: 0, delta_6h: 0, label: value === null ? null : trend };
   s.series_72h = value === null ? [] : Array.from({ length: 72 }, (_, i) => [lima(t - (71 - i) * H).slice(0, 16), value]);
   s.peak_72h = value === null ? null : { value, time_local: s.time_local };

@@ -33,32 +33,34 @@ test("el título: «Situación a las HH:MM» y el día al costado", () => {
   assert.equal(c.run('situationTime("2026-12-26T04:30:00Z").when'), "vie 25 dic · hora de Perú");
 });
 
-test("la nota del río: el umbral siguiente o «sobre el umbral rojo», y aguas arriba con caudal y tendencia o «sin dato de»", () => {
+// D88: las notas van tras su etiqueta («Umbral:», «Aguas arriba:»), sin mayúscula ni punto al final.
+test("la nota del río: el umbral siguiente o «sobre el rojo», y aguas arriba con caudal y tendencia o «sin dato de»", () => {
   const c = cargarPortada({ ahora: AHORA });
   const d = datos();
   c.with({ data: d }, "state.data = data");
   const s = (code) => `data.stations.find((x) => x.code === "${code}")`;
-  assert.equal(sp(c.with({ data: d }, `thresholdNote(${s("47E0B1DE")}, data)`)), "Sobre el umbral rojo, 1 300 m³/s.");
-  assert.match(sp(c.with({ data: d }, `thresholdNote(${s("210503")}, data)`)), /^El amarillo empieza en 900 m³\/s\.$/);
+  assert.equal(sp(c.with({ data: d }, `thresholdNote(${s("47E0B1DE")}, data)`)), "sobre el rojo, 1 300 m³/s");
+  assert.match(sp(c.with({ data: d }, `thresholdNote(${s("210503")}, data)`)), /^el amarillo empieza en 900 m³\/s$/);
   const by = "Object.fromEntries(data.stations.map((x) => [x.code, x]))";
   // En la copia de prueba pasó una crecida por las dos: eso es agua en camino y va la oración de llegada.
-  assert.match(sp(c.with({ data: d }, `upstreamNote(${by}, data)`)), /^Por Puente Ñácara pasó una crecida hace \d+ h/);
+  assert.match(sp(c.with({ data: d }, `upstreamNote(${by}, data)`)), /^por Puente Ñácara pasó una crecida hace \d+ h/);
   // Sin crecida ni subida: la lista, con caudal y tendencia.
   for (const code of ["47E0415A", "47E0522C"]) Object.assign(d.stations.find((x) => x.code === code), { peak_72h: null, status: "normal", trend: { ...d.stations.find((x) => x.code === code).trend, label: "estable" } });
   const note = sp(c.with({ data: d }, `state.data = data; upstreamNote(${by}, data)`));
-  assert.match(note, /^Aguas arriba: Puente Ñácara, [\d ]+ m³\/s(, \S+)?; (sin dato de Tambogrande|Tambogrande, [\d ]+ m³\/s.*)\.$/);
+  assert.match(note, /^Puente Ñácara, [\d ]+ m³\/s(, \S+)?; (sin dato de Tambogrande|Tambogrande, [\d ]+ m³\/s.*)$/);
   // Sin dato al día de Ñácara: «sin dato de Puente Ñácara».
   const viejo = structuredClone(d);
   viejo.stations.find((x) => x.code === "47E0415A").time_local = "2026-11-27T08:00:00-05:00";
   assert.match(sp(c.with({ data: viejo }, `state.data = data; upstreamNote(${by}, data)`)), /sin dato de Puente Ñácara/);
 });
 
-test("la fila de las lluvias: desde «Hoy»; la coletilla solo con nivel 3 o 4 y el río normal; la lluvia medida si pasa de 10 mm", () => {
+test("la fila de las lluvias: «Hoy:»; «En la ciudad:» solo con nivel 3 o 4 y el río normal; «Ahora:» si pasa de 10 mm", () => {
   const c = cargarPortada({ ahora: AHORA });
-  const fila = (d) => sp(c.with({ data: d }, "state.data = data; rainRowText(data)"));
-  const tail = "La lluvia puede inundar calles aunque el río esté normal.";
-  // Nivel 2: sin la coletilla.
-  assert.equal(fila(datos({ lluvia: { 200101: 2 } })), "Hoy: nivel 2 (moderado) en 1 de los 65 distritos de Piura; rige hasta el 29 nov.");
+  // D88: una línea por dato, con su etiqueta.
+  const fila = (d) => sp(c.with({ data: d }, "state.data = data; notesHtml(rainLines(data))").replace(/<\/li><li>/g, " | ").replace(/<[^>]+>/g, ""));
+  const tail = "En la ciudad: la lluvia puede inundar calles aunque el río esté normal";
+  // Nivel 2: sin la línea de las calles.
+  assert.equal(fila(datos({ lluvia: { 200101: 2 } })), "Hoy: aviso en 1 de los 65 distritos de Piura, nivel 2 (moderado); rige hasta el 29 nov");
   // Nivel 3 con la ciudad normal y al día: con la coletilla.
   assert.ok(fila(datos({ lluvia: { 200101: 3 } })).endsWith(tail));
   // Nivel 4 con la ciudad en amarillo: sin ella.
@@ -66,11 +68,11 @@ test("la fila de las lluvias: desde «Hoy»; la coletilla solo con nivel 3 o 4 y
   amarillo.stations.find((x) => x.code === "210503").status = "amarillo";
   assert.ok(!fila(amarillo).includes(tail));
   // La lluvia medida: solo si alguna estación con dato reciente pasó de 10 mm en la última hora.
-  assert.ok(!fila(datos({ lluvia: { 200101: 2 }, rain: [est("Piura", "Castilla", 10)] })).includes("Ahora llueve"));
+  assert.ok(!fila(datos({ lluvia: { 200101: 2 }, rain: [est("Piura", "Castilla", 10)] })).includes("Ahora:"));
   assert.ok(fila(datos({ lluvia: { 200101: 2 }, rain: [est("Hacienda Bigote", "San Juan de Bigote", 21.2), est("Piura", "Castilla", 12)] }))
-    .endsWith("Ahora llueve fuerte: 21,2 mm en una hora en Hacienda Bigote (San Juan de Bigote) (dato de las 16:00)."));
+    .endsWith(" | Ahora: llueve fuerte, 21,2 mm en una hora en Hacienda Bigote, San Juan de Bigote (16:00)"));
   // Un dato de más de 3 horas no cuenta.
-  assert.ok(!fila(datos({ lluvia: { 200101: 2 }, rain: [est("Chulucanas", "Chulucanas", 30, "12:00")] })).includes("Ahora llueve"));
+  assert.ok(!fila(datos({ lluvia: { 200101: 2 }, rain: [est("Chulucanas", "Chulucanas", 30, "12:00")] })).includes("Ahora:"));
 });
 
 test("con un río en naranja o rojo, su fila lleva la línea de INDECI, sin comillas; en amarillo, no", () => {
@@ -87,8 +89,9 @@ test("con un río en naranja o rojo, su fila lleva la línea de INDECI, sin comi
   held.hydro_warnings_unconfirmed = true;
   held.hydro_warnings_confirmed_utc = "2026-11-28T15:00:00Z";
   const row = c.with({ data: held }, "state.data = data; frontRowsHtml(data)").split('<div class="hl-srow')[1];
-  const said = c.with({ data: held }, "heldSince(data, 'hydro') ? heldText(data, 'hydro', true) : ''");
-  if (said && c.with({ data: held }, "!!warningFor(data.stations.find((x) => x.code === '47E0B1DE'), data)")) assert.ok(sp(row).includes(sp(said).replace(/&/g, "&amp;")), row);
+  // D88: en su propia línea, «Sin confirmar:».
+  const said = c.with({ data: held }, "heldSince(data, 'hydro') ? esc(noDot(lowerFirst(heldText(data, 'hydro', true)))) : ''");
+  if (said && c.with({ data: held }, "!!warningFor(data.stations.find((x) => x.code === '47E0B1DE'), data)")) assert.ok(sp(row).includes(`<li><span class="hl-lab">Sin confirmar:</span> ${sp(said)}</li>`), row);
   const amarillo = datos();
   amarillo.stations.find((x) => x.code === "47E0B1DE").status = "amarillo";
   assert.doesNotMatch(c.with({ data: amarillo }, "state.data = data; frontRowsHtml(data)"), /INDECI/);

@@ -671,6 +671,15 @@ html:not(.js) .hl-mz { display: none; }
 .hl-act .i { flex: none; margin-top: 2px; }
 .hl-act a { color: inherit; white-space: nowrap; }
 .hl-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 0; font-size: 14px; line-height: 20px; }
+/* D88: la nota de cada fila, un dato por línea con su etiqueta en seminegrita; sin viñetas ni columna de etiquetas (a 390 px
+   no cabe). «Cómo se estima la llegada», plegado debajo. */
+.hl-notes { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.hl-notes li { margin: 0; padding: 0; }
+.hl-notes li + li { margin-top: 4px; }
+.hl-notes .hl-lab { font-weight: 600; color: var(--ink); }
+details.hl-basis { margin: 6px 0 0; font-size: 14px; line-height: 20px; }
+details.hl-basis > summary { padding: 2px 0; font-size: 14px; line-height: 20px; font-weight: 400; }
+.hl-basis p { margin: 4px 0 0; color: var(--ink-2); }
 .hl-open { padding: 0; border: 0; background: none; color: var(--link); font: 400 14px/20px var(--font); text-decoration: underline; cursor: pointer; }
 .hl-open:hover { color: var(--link-hover); }
 .hl-more { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; font-size: 14px; line-height: 20px; }

@@ -107,10 +107,11 @@ for (const [w, h, mobile] of WIDTHS) {
     box.remove();
     const by = Object.fromEntries(state.data.stations.map((s) => [s.code, s]));
     const v = (s) => (s && s.value !== null ? val(s.value, s.unit).replace(/[\\u00a0\\u202f]/g, " ") : null);
-    const rain = rainRowText(state.data).replace(/[\\u00a0\\u202f]/g, " ");
+    // D88: la línea «Hoy:» de la fila de las lluvias.
+    const rain = rainTodayText(state.data).replace(/[\\u00a0\\u202f]/g, " ");
     const ravine = (ravineFrontText(state.data) || ravineStateText(ravineState(state.data))).replace(/[\\u00a0\\u202f]/g, " ");
     return { text, values: [["Puente Eguiguren", v(by["210503"])], ["Puente Simón Rodríguez", v(by["47E0B1DE"])], ["Puente Ñácara", v(by["47E0415A"])]],
-      rain: rain.split(". ")[0], ravine: ravine.split(" · ")[0] };
+      rain, ravine: ravine.split(" · ")[0] };
   })()`);
   for (const [name, value] of seen.values) if (value && count(seen.text, value) !== 1) fail(`${w} px: ${name} (${value}) aparece ${count(seen.text, value)} veces`);
   if (count(seen.text, seen.rain) !== 1) fail(`${w} px: la lluvia («${seen.rain}») aparece ${count(seen.text, seen.rain)} veces`);

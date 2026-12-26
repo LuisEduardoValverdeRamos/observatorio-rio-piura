@@ -84,20 +84,29 @@ test("titular: con todo normal, una sola oración y sin espacio de más en el HT
     { bajo: "", river: "Los ríos Piura y Chira están normales, por debajo del amarillo de SENAMHI.", rain: lluvia, time: "Actualizado a las 16:36, hora de Perú." }, nombre);
   c.with({ data }, "renderHeadline(data)");
   // D87: en la portada, «Situación a las HH:MM» con el día; el aviso de lluvias va en su fila, sin la coletilla de las
-  // calles (sin nivel conocido).
+  // calles (sin nivel conocido). D88: tras «Hoy:».
   assert.equal(c.run("state.headline"), `<span class="hl-main">Situación a las 16:36</span> <span class="hl-time">sáb 28 nov · hora de Perú</span>`);
-  assert.ok(c.with({ data }, "frontRowsHtml(data)").includes(lluvia.replace(" La lluvia puede inundar calles aunque el río esté normal.", "")));
+  const front = c.with({ data }, "frontRowsHtml(data)");
+  assert.ok(front.includes('<li><span class="hl-lab">Hoy:</span> rige un aviso de lluvias de SENAMHI hasta el 29 nov, pero aún falta su mapa por distrito</li>'));
+  assert.ok(!front.includes("En la ciudad:"));
   // Sin aviso de lluvias vigente, una sola oración.
   data.weather_warnings = [];
   assert.equal(c.with({ data }, "headline(data).rain"), "");
 });
 
-test("portada: con agua en camino, la fila del río Piura dice la llegada con su base entre paréntesis", () => {
+test("portada: con agua en camino, la fila del río Piura dice la llegada y su base va aparte, en un plegable cerrado", () => {
   const [nombre, armar] = ESCENARIOS.find(([n]) => n.startsWith("2. "));
   const data = armar();
   const c = cargarPortada({ ahora: T });
   const html = c.with({ data }, "state.data = data; frontRowsHtml(data)");
-  // D87: la oración de llegada del titular (bajoSummary) reemplaza la lista de aguas arriba.
-  assert.ok(html.includes(`a las 03:00 (estimación del observatorio: ${BASE_LLEGADA["47E0415A"]}).`), nombre);
-  assert.ok(!html.includes("Aguas arriba:"), nombre);
+  // D87: la oración de llegada (bajoSummary) reemplaza la lista de aguas arriba. D88: la corta, tras «Aguas arriba:»; la
+  // base, solo dentro de «Cómo se estima la llegada», cerrado.
+  const piura = html.split('<div class="hl-srow').find((r) => r.includes("Río Piura"));
+  assert.match(piura, /<li><span class="hl-lab">Aguas arriba:<\/span> Puente Ñácara en amarillo; llegaría a la ciudad (el \d+ \S+, de \d\d:\d\d a 03:00|del \d+ \S+, \d\d:\d\d, al \d+ \S+, 03:00) \(estimación\)<\/li>/, nombre);
+  const [fuera, dentro] = piura.split('<details class="fold hl-basis"><summary><span>Cómo se estima la llegada</span></summary>');
+  assert.ok(dentro && dentro.startsWith(`<p>Desde Puente Ñácara: ${BASE_LLEGADA["47E0415A"]}.</p></details>`), nombre);
+  assert.ok(!fuera.includes(BASE_LLEGADA["47E0415A"]), nombre);
+  // Sin agua en camino, sin el plegable.
+  const [, normal] = ESCENARIOS.find(([n]) => n.startsWith("1. "));
+  assert.doesNotMatch(c.with({ data: normal() }, "state.data = data; frontRowsHtml(data)"), /hl-basis/);
 });

@@ -47,15 +47,22 @@ const ESPERADO = {
     // D80: el nivel de los distritos de Piura, no el del aviso (extremo en el país).
     rain: "Aviso de lluvias de SENAMHI para hoy en 2 de los 65 distritos de Piura: nivel 3 (fuerte) en 1 y nivel 2 (moderado) en 1; "
       + "rige hasta el 20 dic. La lluvia puede inundar calles aunque el río esté normal.",
+    // D88: en la portada, solo el nivel más alto; con nivel 3 y la ciudad normal al día, «En la ciudad:».
+    front: "aviso en 2 de los 65 distritos de Piura; lo más alto, nivel 3 (fuerte) en 1; rige hasta el 20 dic",
+    city: true,
   },
   // D80: con el dato viejo, lo que dijo el último dato, en pasado, y la ciudad que subía.
   "00:30 del día siguiente": {
     river: "Ríos Piura y Chira: normales en su último dato, pero Puente Eguiguren subía. Ninguna estación tiene dato después del 20 dic a las 12:00.",
     rain: "Aviso de lluvias de SENAMHI para hoy: nivel 2 (moderado) en 1 de los 65 distritos de Piura; rige hasta el 23 dic. La lluvia puede inundar calles aunque el río esté normal.",
+    front: "aviso en 1 de los 65 distritos de Piura, nivel 2 (moderado); rige hasta el 23 dic",
+    city: false,
   },
   "30 horas después": {
     river: "Ríos Piura y Chira: normales en su último dato, pero Puente Eguiguren subía. Ninguna estación tiene dato después del 20 dic a las 12:00.",
     rain: "Aviso de lluvias de SENAMHI para hoy: nivel 2 (moderado) en 1 de los 65 distritos de Piura; rige hasta el 23 dic. La lluvia puede inundar calles aunque el río esté normal.",
+    front: "aviso en 1 de los 65 distritos de Piura, nivel 2 (moderado); rige hasta el 23 dic",
+    city: false,
   },
 };
 
@@ -65,12 +72,13 @@ for (const [reloj, ahora] of Object.entries(RELOJES)) {
     const h = c.with({ data: datos() }, "headline(data)");
     assert.equal(sin(h.river), ESPERADO[reloj].river);
     assert.equal(h.rain, ESPERADO[reloj].rain);
-    // D87: la portada ya no lleva el titular («Situación a las HH:MM»); el aviso de lluvias va en su fila, desde «Hoy»,
-    // y sin la coletilla de las calles con un aviso de nivel 2.
+    // D87: la portada ya no lleva el titular («Situación a las HH:MM»); el aviso de lluvias va en su fila. D88: tras «Hoy:»,
+    // y la oración de las calles en su línea solo con nivel 3 o 4 y la ciudad normal al día.
     c.with({ data: datos() }, "renderHeadline(data)");
     assert.match(c.run("state.headline"), /^<span class="hl-main">Situación a las \d\d:\d\d<\/span> <span class="hl-time">\S+ \d+ \S+ · hora de Perú<\/span>$/);
-    const fila = ESPERADO[reloj].rain.replace(/^Aviso de lluvias de SENAMHI para hoy/, "Hoy").replace(" La lluvia puede inundar calles aunque el río esté normal.", "");
-    assert.ok(sin(c.with({ data: datos() }, "frontRowsHtml(data)")).includes(fila));
+    const front = sin(c.with({ data: datos() }, "frontRowsHtml(data)"));
+    assert.ok(front.includes(`<li><span class="hl-lab">Hoy:</span> ${ESPERADO[reloj].front}</li>`), front);
+    assert.equal(front.includes("En la ciudad:</span> la lluvia puede inundar calles aunque el río esté normal"), ESPERADO[reloj].city);
   });
 }
 

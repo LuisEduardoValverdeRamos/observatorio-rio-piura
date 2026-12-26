@@ -80,19 +80,21 @@ test("D87: portada en cuatro filas (Río Piura, Río Chira, Lluvias y Quebradas)
   assert.match(chira, /<span class="chip s-r">.*ROJO<\/span>/);
   assert.match(chira, /No cruce el río ni las quebradas crecidas, a pie ni en vehículo \(INDECI\)\. <a href="que-hacer\.html#rio-crecido">Qué hacer<\/a>/);
   assert.doesNotMatch(piura, /INDECI/);
-  assert.match(piura, /El Bajo Piura no tiene estación: se guía por este dato\./);
-  assert.match(html, /Hoy: nivel 2 \(moderado\) en 1 de los 65 distritos de Piura/);
+  // D88: la nota, un dato por línea con su etiqueta.
+  assert.match(chira, /<li><span class="hl-lab">Bajo Piura:<\/span> el Chira no pasa por ahí<\/li>/);
+  assert.match(html, /<li><span class="hl-lab">Hoy:<\/span> aviso en 1 de los 65 distritos de Piura, nivel 2 \(moderado\)/);
   // Con el mismo color, el Piura primero.
   assert.deepEqual(titles(c.with({ data: datos({ chira: "normal" }) }, "state.data = data; frontRowsHtml(data)")), ["Río Piura", "Río Chira", "Lluvias", "Quebradas"]);
   // Sin aviso de lluvias hoy.
   const sin = c.with({ data: datos({ chira: "normal" }) }, "state.data = data; data.weather_warnings = []; frontRowsHtml(data)");
-  assert.match(sin, /SIN AVISO POR AHORA<\/span><\/span><\/p><p class="hl-stext">Hoy no hay aviso de lluvias de SENAMHI para Piura en la última consulta\./);
-  // Con Ñácara en rojo, la fila del Piura lo dice con la oración de llegada (bajoSummary), en lugar de la lista.
+  assert.match(sin, /SIN AVISO POR AHORA<\/span><\/span><\/p><ul class="hl-notes" role="list"><li><span class="hl-lab">Hoy:<\/span> sin aviso de lluvias de SENAMHI para Piura en la última consulta<\/li><\/ul>/);
+  // Con Ñácara en rojo, la fila del Piura lo dice con la oración de llegada (bajoSummary, corta desde D88), en lugar de la
+  // lista de estaciones.
   const nacara = datos({ chira: "normal" });
   nacara.stations.find((s) => s.code === "47E0415A").status = "rojo";
   const up = c.with({ data: nacara }, "state.data = data; frontRowsHtml(data)");
-  assert.match(up, /Puente Ñácara en rojo/);
-  assert.doesNotMatch(up, /Aguas arriba:/);
+  assert.match(up, /<span class="hl-lab">Aguas arriba:<\/span> Puente Ñácara en rojo/);
+  assert.doesNotMatch(up, /Puente Ñácara, [\d  ]+ m³\/s/);
   // El HTML de la portada: las filas entre el título y el acceso a Mi zona; un solo bloque para compartir; sin el recuadro.
   const index = leer("index.html");
   const order = ['id="contenido"', 'id="stale-st"', 'id="hl-sema"', 'class="hl-mz"', 'class="share hl-share"', 'id="summary"'];
