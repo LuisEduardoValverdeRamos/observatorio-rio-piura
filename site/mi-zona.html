@@ -20,6 +20,8 @@
       <header class="page-head">
         <h1 id="mz-name" tabindex="-1">Mi zona</h1>
         <p class="mz-sub" id="mz-sub" hidden></p>
+        <!-- D97: abierta con «Usar mi ubicación», el distrito que salió y «Cambiar»; nunca las coordenadas. -->
+        <p class="mz-located" id="mz-located" hidden></p>
         <div class="banner" id="stale" role="alert" hidden></div>
         <noscript><p class="banner">Esta página necesita JavaScript. Consulte el <a href="https://observatorio.senamhi.gob.pe/investigadores/agua/monitoreo-hidrologico">Observatorio SENAMHI</a> o el <a href="data/boletin.txt">último boletín en texto</a>.</p></noscript>
         <p class="page-verdict" id="mz-verdict" hidden></p>
@@ -40,6 +42,8 @@
         <!-- D81: el semáforo (río, aviso de lluvias y quebradas) antes de los botones (antes iba debajo de «Todos los
              lugares») y, con el río en naranja o rojo o un aviso de lluvias de nivel 3 o 4, lo que recomiendan SENAMHI e
              INDECI (placeActions). -->
+        <!-- D97: con la ficha abierta por ubicación, los tres centros poblados del aviso de quebradas más cercanos. -->
+        <section class="mz-near" id="mz-near" aria-labelledby="mz-near-h" hidden></section>
         <section class="mz-sema" id="mz-sema" aria-label="Resumen del lugar" hidden></section>
         <div class="mz-todo" id="mz-todo" hidden></div>
         <!-- D79: «Copiar texto» y «Ver el mensaje» junto al botón de WhatsApp (antes, la vista previa iba al final de la página,
@@ -71,6 +75,14 @@
               <svg class="i s" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
               <input class="pc-in" id="mz-q" type="search" placeholder="Distrito o centro poblado" aria-describedby="mz-count" autocapitalize="off" spellcheck="false" enterkeyhint="go">
             </div>
+            <!-- D97 (a pedido de Luis, 26-dic-2026): el permiso de ubicación se pide solo al tocar el botón (mi-zona.js,
+                 locateMe); el distrito se calcula en el teléfono y las coordenadas no se guardan ni se envían. -->
+            <div class="mz-locate">
+              <button type="button" class="btn" id="mz-locate"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-map-pin"/></svg>Usar mi ubicación</button>
+              <span class="t12 muted">Su ubicación no sale de su teléfono.</span>
+            </div>
+            <p class="mz-locate-msg" id="mz-locate-msg" role="status"></p>
+            <div class="mz-locate-pick" id="mz-locate-pick" hidden></div>
           </form>
           <div>
             <p class="pc-label" id="mz-prov-l" style="margin: 0">Zona o provincia</p>

@@ -39,7 +39,7 @@ const NO_STATION = { label: "SIN ESTACIÓN", cls: "s-u", icon: "circle-dashed" }
 const WEEKDAY = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 // geo: los distritos; days: data/rain_days.json (null mientras no llega, false si falló).
 // timingFor: el lugar con el que se dibujó el aviso del Bajo Piura (D94).
-const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false, ravines: null, ravinesAsked: false, timingFor: null };
+const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false, ravines: null, ravinesAsked: false, timingFor: null, here: null };
 // Filtro del tablero: grupo ("" = ninguno), provincia ("" = todas) y lo escrito. El grupo va en la dirección
 // (#grupo=bajo-piura); la provincia y lo escrito, no.
 const board = { group: "", prov: "", text: "" };
@@ -1415,6 +1415,148 @@ function mzMap(p, data, by) {
     + `<circle class="mz-me" cx="${n(px)}" cy="${n(py)}" r="${n(rme)}"/>${labels}</svg>`;
 }
 
+// ---------- «Usar mi ubicación» (D97) ----------
+
+// D97 (a pedido de Luis, 26-dic-2026): el botón pide la posición solo al tocarlo (nunca al cargar), con estas opciones; el
+// distrito sale de geo/distritos.json (punto en polígono) en el teléfono. Si el margen de precisión toca más de un
+// distrito, se muestran para elegir. Las coordenadas quedan en mz.here, en memoria: no se guardan (rememberZone guarda
+// solo el lugar, como siempre), no se envían y no van en la dirección.
+const MZ_LOCATE = { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 };
+// Un centro poblado de places.json a menos de esto se ofrece; los del aviso de quebradas, a menos de MZ_NEAR_KM.
+const MZ_CP_KM = 2;
+const MZ_NEAR_KM = 5;
+// Con más distritos dentro del margen, la ubicación es muy imprecisa para elegir: se pide buscar por nombre.
+const MZ_PICK_MAX = 6;
+
+// Kilómetros entre dos puntos [lon, lat] (plano con la longitud corregida por la latitud: sobra para unos km).
+function kmBetween(a, b) {
+  const k = Math.cos(((a[1] + b[1]) / 2) * Math.PI / 180);
+  return Math.hypot((a[0] - b[0]) * k * 111.32, (a[1] - b[1]) * 110.57);
+}
+
+// Kilómetros del punto [lon, lat] al borde de un anillo [[lon, lat], …].
+function ringKm(ring, pt) {
+  const k = Math.cos(pt[1] * Math.PI / 180) * 111.32, ky = 110.57;
+  const xy = ([lon, lat]) => [(lon - pt[0]) * k, (lat - pt[1]) * ky];
+  let best = Infinity;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [x1, y1] = xy(ring[j]), [x2, y2] = xy(ring[i]);
+    const dx = x2 - x1, dy = y2 - y1, len = dx * dx + dy * dy;
+    const t = len ? Math.max(0, Math.min(1, -(x1 * dx + y1 * dy) / len)) : 0;
+    best = Math.min(best, Math.hypot(x1 + t * dx, y1 + t * dy));
+  }
+  return best;
+}
+
+// Los distritos que toca la posición [lon, lat] con su margen (km): el que la contiene (inDistrict) y los que tienen el
+// borde a menos del margen, primero el que la contiene y después por cercanía. [{ f, inside, km }].
+function districtsNear(geo, pt, marginKm) {
+  return (geo.features || []).map((f) => {
+    const inside = inDistrict([pt[1], pt[0]], f.geometry);
+    const km = inside ? 0 : Math.min(...outerRings(f.geometry).map((r) => ringKm(r, pt)));
+    return { f, inside, km };
+  }).filter((d) => d.inside || d.km <= marginKm).sort((a, b) => b.inside - a.inside || a.km - b.km);
+}
+
+// Qué hacer con una posición: { kind: "outside" } fuera de Piura; { kind: "vague" } si el margen toca más de MZ_PICK_MAX
+// distritos; { kind: "pick", list } si toca más de uno (o uno solo sin estar dentro: el borde de Piura); si no,
+// { kind: "place", place, cp }, con el centro poblado de places.json más cercano a menos de MZ_CP_KM, si lo hay.
+function locateChoice(geo, places, pt, accuracyM) {
+  const near = districtsNear(geo, pt, Math.max(0, (accuracyM || 0) / 1000));
+  if (!near.length) return { kind: "outside" };
+  if (near.length > MZ_PICK_MAX) return { kind: "vague" };
+  const placeOf = (f) => places.find((p) => p.kind === "distrito" && p.ubigeo === f.properties.ubigeo) || null;
+  if (near.length > 1 || !near[0].inside) return { kind: "pick", list: near.map((d) => ({ f: d.f, place: placeOf(d.f) })) };
+  const place = placeOf(near[0].f);
+  if (!place) return { kind: "pick", list: [{ f: near[0].f, place: null }] };
+  const cp = places.filter((p) => p.kind !== "distrito" && typeof p.lat === "number")
+    .map((p) => ({ p, km: kmBetween(pt, [p.lon, p.lat]) })).filter((x) => x.km < MZ_CP_KM).sort((a, b) => a.km - b.km)[0];
+  return { kind: "place", place, cp: cp ? cp.p : null };
+}
+
+// La línea de la ficha abierta con la ubicación: «Ubicación aproximada: Catacaos. Cambiar» y, con un centro poblado
+// cerca, «¿Está en Narihualá?». HTML.
+function locatedHtml(here) {
+  const cp = here.cp && here.cp.id !== placeOfHash().id ? ` <a href="#lugar=${esc(here.cp.id)}">¿Está en ${esc(here.cp.name)}?</a>` : "";
+  return `${icon("map-pin", "s")}<span>Ubicación aproximada: ${esc(here.name)}. <a href="#" data-mz-relocate>Cambiar</a>${cp}</span>`;
+}
+
+// «Cerca de usted, en el aviso de quebradas de SENAMHI»: los tres centros poblados del aviso vigente (data/quebradas.json
+// comprobado, ravinePlacesDoc) más cercanos a la posición, a menos de MZ_NEAR_KM, con su nivel y la distancia. "" si no
+// hay ninguno o no hay aviso con centros poblados.
+function nearHtml(here, data) {
+  const doc = ravinePlacesDoc(mz.ravines, data);
+  if (!doc || !Array.isArray(doc.places)) return "";
+  const names = Object.fromEntries(((mz.geo && mz.geo.features) || []).map((f) => [f.properties.ubigeo, f.properties.name]));
+  const near = doc.places.filter((c) => Array.isArray(c.at)).map((c) => ({ c, km: kmBetween([here.lon, here.lat], c.at) }))
+    .filter((x) => x.km < MZ_NEAR_KM).sort((a, b) => a.km - b.km).slice(0, 3);
+  if (!near.length) return "";
+  const km = (v) => (v < 0.1 ? `menos de 100${NBSP}m` : v < 1 ? `${num(Math.round(v * 1000 / 50) * 50)}${NBSP}m` : `${num(v, 1)}${NBSP}km`);
+  return `<h2 class="mz-near-h" id="mz-near-h">Cerca de usted, en el aviso de quebradas de SENAMHI</h2><ul>`
+    + near.map(({ c, km: d }) => `<li><b>${esc(c.name)}</b>${names[c.ubigeo] ? ` <span class="muted">(${esc(names[c.ubigeo])})</span>` : ""}: nivel ${esc(c.level)}, a ${km(d)}</li>`).join("")
+    + `</ul><p class="t12 muted">Es la lista de SENAMHI por centro poblado, no una evaluación de su casa.</p>`;
+}
+
+// Abre la ficha de un lugar elegido por ubicación (con el centro poblado cercano, si lo hay).
+function openLocated(place, pt, cp = null) {
+  mz.here = { ids: [place.id, ...(cp ? [cp.id] : [])], name: place.name, lat: pt[1], lon: pt[0], cp };
+  $("mz-locate-msg").textContent = "";
+  $("mz-locate-pick").hidden = true;
+  if (location.hash === `#lugar=${place.id}`) mzDraw(true);
+  else location.hash = `lugar=${place.id}`;
+}
+
+// Lo que dice el botón según lo que pasó: el texto de una línea y, con el permiso bloqueado, cómo volver a activarlo.
+async function locateFailed(err) {
+  const say = (t) => { $("mz-locate-msg").textContent = t; };
+  const tail = " Busque su distrito por nombre.";
+  if (err && err.code === 1) {
+    let state = "";
+    try { state = navigator.permissions ? (await navigator.permissions.query({ name: "geolocation" })).state : ""; } catch (_) { /* sin la API */ }
+    say(state === "denied"
+      ? "El permiso de ubicación está bloqueado para esta página. Para activarlo, toque el candado o el ícono junto a la dirección, entre a «Permisos» y permita «Ubicación»." + tail
+      : "No se dio permiso para usar la ubicación." + tail);
+    return;
+  }
+  say(err && err.code === 3 ? "La ubicación no llegó en 10 segundos." + tail : "No pudimos saber dónde está." + tail);
+}
+
+// El botón: pide la posición y, con ella, abre la ficha o muestra los distritos para elegir.
+function locateMe() {
+  const btn = $("mz-locate"), say = (t) => { $("mz-locate-msg").textContent = t; };
+  $("mz-locate-pick").hidden = true;
+  if (!navigator.geolocation || !window.isSecureContext) { say("Este navegador no da la ubicación. Busque su distrito por nombre."); return; }
+  say("Buscando su ubicación…");
+  btn.disabled = true;
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    btn.disabled = false;
+    const pt = [pos.coords.longitude, pos.coords.latitude];
+    let geo = mz.geo;
+    if (!geo) {
+      try { const res = await fetch(MZ_GEO_URL); if (!res.ok) throw new Error("HTTP " + res.status); geo = mz.geo = await res.json(); } catch (_) { geo = null; }
+    }
+    if (!geo) { say("No se pudo cargar el mapa de distritos. Busque su distrito por nombre."); return; }
+    const ch = locateChoice(geo, MZ.places, pt, pos.coords.accuracy);
+    if (ch.kind === "outside") { say("Su ubicación queda fuera de Piura. Busque su distrito por nombre."); return; }
+    if (ch.kind === "vague") { say(`La ubicación es muy imprecisa (unos ${num(Math.round(pos.coords.accuracy / 1000))}${NBSP}km de margen). Busque su distrito por nombre.`); return; }
+    if (ch.kind === "place") { openLocated(ch.place, pt, ch.cp); return; }
+    // Más de un distrito en el margen: se elige; los que no tienen ficha llevan a Lluvia.
+    say("Su ubicación aproximada toca estos distritos. Elija el suyo:");
+    const box = $("mz-locate-pick");
+    box.innerHTML = ch.list.map(({ f, place }) => place
+      ? `<button type="button" class="btn mz-pick" data-mz-pick="${esc(place.id)}">${esc(place.name)}</button>`
+      : `<a class="btn" href="lluvia.html#distrito=${esc(f.properties.ubigeo)}">${esc(f.properties.name)}</a>`).join("");
+    box.hidden = false;
+    box.onclick = (e) => {
+      const b = e.target.closest("[data-mz-pick]");
+      const place = b && MZ.places.find((p) => p.id === b.dataset.mzPick);
+      if (place) openLocated(place, pt);
+    };
+    const first = box.querySelector("button, a");
+    if (first) first.focus();
+  }, (err) => { btn.disabled = false; locateFailed(err); }, MZ_LOCATE);
+}
+
 // La geometría de los distritos, una sola vez; sin conexión la da la copia de sw.js, si la página se abrió antes.
 async function mzLoadGeo() {
   try {
@@ -1485,7 +1627,7 @@ function drawFind(id) {
   document.title = "Mi zona · Observatorio Río Piura";
   $("mz-crumb").textContent = "Mi zona";
   $("mz-name").textContent = "Mi zona";
-  for (const el of ["mz-sub", "mz-verdict", "mz-timing", "mz-sema", "mz-todo", "mz-actions", "mz-body"]) if ($(el)) $(el).hidden = true;
+  for (const el of ["mz-sub", "mz-located", "mz-near", "mz-verdict", "mz-timing", "mz-sema", "mz-todo", "mz-actions", "mz-body"]) if ($(el)) $(el).hidden = true;
   $("mz-find").hidden = false;
   // Un lugar guardado que ya no existe (otro id) deja de guardarse: si no, Lluvia, Quebradas e Impactos lo seguirían buscando.
   try {
@@ -1521,6 +1663,14 @@ function mzDraw(focus) {
     $("mz-name").textContent = p.name;
     $("mz-sub").textContent = placeDescription(p);
     $("mz-sub").hidden = false;
+    // D97: abierta con «Usar mi ubicación» (mz.here, solo en memoria): la línea y, abajo, los centros poblados cercanos.
+    const here = mz.here && mz.here.ids.includes(p.id) ? mz.here : null;
+    if (!here) mz.here = null;
+    $("mz-located").innerHTML = here ? locatedHtml(here) : "";
+    $("mz-located").hidden = !here;
+    const near = here && state.data ? nearHtml(here, state.data) : "";
+    $("mz-near").innerHTML = near;
+    $("mz-near").hidden = !near;
     rememberZone(p);
     $("mz-find").hidden = true;
     $("mz-body").hidden = false;
@@ -1614,6 +1764,15 @@ $("mz-provs").addEventListener("click", (e) => {
   board.prov = b.dataset.prov || "";
   try { history.replaceState(null, "", `${location.pathname}${location.search}${board.group ? `#grupo=${board.group}` : ""}`); } catch (_) { /* la dirección queda igual */ }
   drawBoard(state.data);
+});
+$("mz-locate").addEventListener("click", locateMe);
+// «Cambiar» (D97): se olvida la ubicación y vuelve el tablero, con el foco en el buscador.
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-mz-relocate]")) return;
+  e.preventDefault();
+  mz.here = null;
+  location.hash = "";
+  setTimeout(() => $("mz-q").focus(), 0);
 });
 $("mz-q").addEventListener("input", () => {
   board.text = $("mz-q").value;

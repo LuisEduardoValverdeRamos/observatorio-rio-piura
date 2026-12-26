@@ -2047,3 +2047,17 @@ main.wrap > #revisados, main.wrap > #datos { margin-top: 48px; padding-top: 24px
 .phone-grid a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 14px; }
 .phone-grid b { font-size: 17px; color: var(--link); }
 .phone-grid a:hover { border-color: var(--ink-2); }
+/* D97: «Usar mi ubicación» en el tablero de Mi zona, la línea de la ficha abierta con ella y «Cerca de usted». */
+.mz-locate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; }
+.mz-locate .btn { min-height: 44px; }
+.mz-locate-msg { margin: 6px 0 0; font-size: 14px; line-height: 20px; }
+.mz-locate-msg:empty { display: none; }
+.mz-locate-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.mz-locate-pick .btn { min-height: 44px; }
+.mz-located { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.mz-located .i { flex: none; margin-top: 2px; }
+.mz-near { margin: 12px 0 0; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); }
+.mz-near-h { margin: 0 0 6px; font-size: 15px; line-height: 22px; }
+.mz-near ul { margin: 0; padding: 0; list-style: none; }
+.mz-near li { padding: 2px 0; font-size: 14px; line-height: 20px; }
+.mz-near p { margin: 6px 0 0; }

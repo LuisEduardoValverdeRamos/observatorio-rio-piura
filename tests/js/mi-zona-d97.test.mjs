@@ -1,0 +1,96 @@
+// D97: «Usar mi ubicación» en Mi zona (mi-zona.js): el distrito por punto en polígono, los distritos para elegir si el
+// margen de precisión toca más de uno, fuera de Piura, el centro poblado cercano, la línea de la ficha y «Cerca de
+// usted» con los centros poblados del aviso de quebradas. Con dos distritos cuadrados de prueba, lado a lado.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { cargar, fixture } from "./cargar.mjs";
+import { navegador } from "./dom-juguete.mjs";
+
+const NB = " ";
+const cuadro = (ubigeo, name, lon, lat, side = 0.1) => ({
+  type: "Feature",
+  properties: { ubigeo, name, province: "Piura" },
+  geometry: { type: "Polygon", coordinates: [[[lon, lat], [lon + side, lat], [lon + side, lat + side], [lon, lat + side], [lon, lat]]] },
+});
+// Catacaos a la izquierda (lon -80.7 a -80.6) y Cura Mori a la derecha (-80.6 a -80.5), de -5.3 a -5.2.
+const GEO = { type: "FeatureCollection", features: [cuadro("200105", "Catacaos", -80.7, -5.3), cuadro("200115", "Cura Mori", -80.6, -5.3)] };
+const PLACES = [
+  { id: "catacaos", kind: "distrito", name: "Catacaos", ubigeo: "200105", lat: -5.25, lon: -80.65 },
+  { id: "cura-mori", kind: "distrito", name: "Cura Mori", ubigeo: "200115", lat: -5.25, lon: -80.55 },
+  { id: "narihuala", kind: "centro poblado", name: "Narihualá", district: "Catacaos", ubigeo: "200105", lat: -5.26, lon: -80.66 },
+];
+
+function pagina() {
+  const c = cargar({ ahora: "2026-11-28T21:40:00Z" });
+  Object.assign(c.global, navegador());
+  c.run(readFileSync(new URL("../../site/js/mi-zona.js", import.meta.url), "utf8"));
+  c.with({ P: PLACES, G: GEO }, "MZ = { frame: null, places: P, zones: {}, facts: {}, write: '', ravines_doc: '' }; mz.geo = G");
+  return c;
+}
+const elegir = (c, lon, lat, acc) => JSON.parse(c.with({ G: GEO, P: PLACES, pt: [lon, lat], acc }, `JSON.stringify((() => { const r = locateChoice(G, P, pt, acc); return { kind: r.kind, place: r.place && r.place.id, cp: r.cp && r.cp.id, list: r.list && r.list.map((x) => x.place ? x.place.id : x.f.properties.ubigeo) }; })())`));
+
+test("dentro de un distrito, lejos del borde: se abre ese distrito; con un centro poblado a menos de 2 km, se ofrece", () => {
+  const c = pagina();
+  assert.deepEqual(elegir(c, -80.68, -5.22, 200), { kind: "place", place: "catacaos", cp: null });
+  // A unos 1,1 km de Narihualá.
+  assert.deepEqual(elegir(c, -80.65, -5.255, 200), { kind: "place", place: "catacaos", cp: "narihuala" });
+});
+
+test("en el borde: si el margen toca más de un distrito, no se elige solo; se muestran para escoger", () => {
+  const c = pagina();
+  // A unos 220 m del límite entre los dos, con 500 m de margen.
+  assert.deepEqual(elegir(c, -80.602, -5.25, 500).list, ["catacaos", "cura-mori"]);
+  assert.equal(elegir(c, -80.602, -5.25, 500).kind, "pick");
+  // Con 100 m de margen, alcanza para elegir.
+  assert.deepEqual(elegir(c, -80.602, -5.25, 100), { kind: "place", place: "catacaos", cp: null });
+  // Fuera del polígono pero a menos del margen (el borde de Piura): se pregunta, no se elige solo.
+  assert.deepEqual(elegir(c, -80.702, -5.25, 500), { kind: "pick", list: ["catacaos"] });
+});
+
+test("fuera de Piura y con un margen enorme", () => {
+  const c = pagina();
+  assert.deepEqual(elegir(c, -77.04, -12.05, 50), { kind: "outside" });
+  // Más distritos que MZ_PICK_MAX dentro del margen: muy imprecisa.
+  const muchos = { type: "FeatureCollection", features: Array.from({ length: 8 }, (_, i) => cuadro(`2001${String(i).padStart(2, "0")}`, `D${i}`, -80.7 + i * 0.01, -5.3, 0.01)) };
+  assert.equal(c.with({ G: muchos, P: [] }, "locateChoice(G, P, [-80.66, -5.295], 20000).kind"), "vague");
+});
+
+test("la línea de la ficha y «Cerca de usted»: tres centros poblados del aviso a menos de 5 km, con nivel y distancia", () => {
+  const c = pagina();
+  c.run(`mz.here = { ids: ["catacaos", "narihuala"], name: "Catacaos", lat: -5.25, lon: -80.65, cp: MZ.places[2] }`);
+  const line = c.run("locatedHtml(mz.here)");
+  assert.match(line, /Ubicación aproximada: Catacaos\. <a href="#" data-mz-relocate>Cambiar<\/a> <a href="#lugar=narihuala">¿Está en Narihualá\?<\/a>/);
+  // ravinePlacesDoc comprueba que el archivo sea del aviso vigente: aquí, el archivo tal cual.
+  c.run("ravinePlacesDoc = (doc) => doc");
+  c.run(`mz.ravines = { places: [
+    { name: "Lejos", ubigeo: "200115", level: 4, at: [-80.55, -5.25] },
+    { name: "Simbilá", ubigeo: "200105", level: 3, at: [-80.651, -5.252] },
+    { name: "Pedregal", ubigeo: "200105", level: 2, at: [-80.66, -5.26] },
+    { name: "Monte Sullón", ubigeo: "200105", level: 2, at: [-80.63, -5.24] },
+    { name: "Otro", ubigeo: "200105", level: 2, at: [-80.62, -5.23] },
+  ] }`);
+  const html = c.with({ D: fixture() }, "nearHtml(mz.here, D)").replaceAll(NB, " ");
+  assert.match(html, /^<h2 class="mz-near-h" id="mz-near-h">Cerca de usted, en el aviso de quebradas de SENAMHI<\/h2><ul>/);
+  const items = [...html.matchAll(/<li><b>([^<]+)<\/b>[^:]*: nivel (\d), a ([^<]+)<\/li>/g)].map((m) => [m[1], m[2], m[3]]);
+  assert.deepEqual(items.map((x) => x[0]), ["Simbilá", "Pedregal", "Monte Sullón"]);
+  assert.equal(items[0][2], "250 m");
+  assert.match(items[1][2], /^1,\d km$/);
+  assert.match(html, /<p class="t12 muted">Es la lista de SENAMHI por centro poblado, no una evaluación de su casa\.<\/p>$/);
+  // Ninguno a menos de 5 km: el bloque no sale.
+  c.run(`mz.ravines = { places: [{ name: "Lejos", ubigeo: "200115", level: 4, at: [-80.3, -5.25] }] }`);
+  assert.equal(c.with({ D: fixture() }, "nearHtml(mz.here, D)"), "");
+});
+
+test("las opciones y lo que no se guarda: la posición no va a la dirección ni al almacenamiento", () => {
+  const js = readFileSync(new URL("../../site/js/mi-zona.js", import.meta.url), "utf8");
+  assert.match(js, /const MZ_LOCATE = \{ enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 \};/);
+  // getCurrentPosition solo dentro de locateMe (al tocar el botón), nunca al cargar.
+  assert.equal(js.split("getCurrentPosition").length - 1, 1);
+  const body = js.slice(js.indexOf("function locateMe"), js.indexOf("// La geometría de los distritos"));
+  assert.doesNotMatch(body, /localStorage|sessionStorage|fetch\([^M]|latitude[^;]*location\.hash/);
+  // rememberZone guarda el lugar, sin coordenadas.
+  assert.doesNotMatch(js.slice(js.indexOf("function rememberZone"), js.indexOf("function rememberZone") + 400), /lat|lon/);
+  const html = readFileSync(new URL("../../site/mi-zona.html", import.meta.url), "utf8");
+  assert.match(html, /<button type="button" class="btn" id="mz-locate">.*Usar mi ubicación<\/button>\s*<span class="t12 muted">Su ubicación no sale de su teléfono\.<\/span>/s);
+});
