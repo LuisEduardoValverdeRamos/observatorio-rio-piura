@@ -195,8 +195,6 @@ def test_another_machine_already_pushed_data_is_not_an_error(tmp_path):
     assert run(b, "git", "ls-remote", str(remote), "main").split()[0] == run(b, "git", "rev-parse", "HEAD").strip()
 
 
-# ---------- El flujo y la tarea de respaldo ----------
-
 # ---------- D100: laptop a los 50, GitHub a los 20, laptop a los 50 ----------
 
 def _minimum(text: str) -> float:
@@ -245,6 +243,8 @@ def test_d100_after_the_laptop_github_takes_over_and_the_laptop_stays_quiet():
     # Y con 20 sin --force, también: run.py no consultaba con caudales de 29 minutos (MIN_FETCH_INTERVAL de 30).
     assert simulate(20, False, laptop_min)[:4] == ["20:50 laptop escribe", "21:20 github no", "21:50 laptop escribe", "22:20 github no"]
 
+
+# ---------- El flujo y la tarea de respaldo ----------
 
 def test_the_workflow_runs_hourly_alone_with_the_relay_and_publishes():
     wf = yaml.safe_load((ROOT / ".github" / "workflows" / "actualizar.yml").read_text(encoding="utf-8"))

@@ -153,7 +153,7 @@ observatorio-piura/
 │   ├── bulletin/              # boletín de texto e imagen
 │   ├── run.py                 # orquestador: fetch → transform → write
 │   ├── actualizar_local.ps1   # la corrida de respaldo en el laptop (tarea programada de Windows, minuto 50; D99)
-│   ├── frescura.py            # ¿hay que actualizar? (30 min GitHub, 45 min el laptop; D99)
+│   ├── frescura.py            # ¿hay que actualizar? (20 min GitHub, 45 min el laptop; D99, D100)
 │   ├── subir_datos.sh         # commit y push de data/ desde «Actualizar datos» (D99)
 │   ├── actualizar_local.sh    # lo mismo para Linux con cron (preparado, sin activar)
 │   └── requirements.txt
