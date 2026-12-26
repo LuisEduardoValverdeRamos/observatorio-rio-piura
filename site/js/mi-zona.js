@@ -3,8 +3,8 @@
 // «Mi zona» (D62 y D64): mi-zona.html. Sin lugar, el tablero: el filtro por nombre y por zona o provincia (D94: el
 // grupo Bajo Piura, #grupo=bajo-piura), el mapa de los distritos con el color del aviso de lluvias de hoy y la lista de
 // los lugares de pipeline/config/places.json con tres etiquetas (río, lluvia hoy y quebradas). Con #lugar={id}, la
-// ficha, que cambia con hashchange: el veredicto, el
-// semáforo (río, aviso de lluvias y quebradas), cuatro gráficos (el río en 72 horas, el aviso de los próximos días, la
+// ficha, que cambia con hashchange: el veredicto (D96: tres oraciones como máximo), el aviso del Bajo Piura en los lugares
+// de su grupo, el semáforo (río, aviso de lluvias y quebradas), cuatro gráficos (el río en 72 horas, el aviso de los próximos días, la
 // lluvia del último día en su zona y la de los últimos 7 días), qué pasó allí, un mapa chico y el boletín corto para
 // WhatsApp. Usa las reglas y el formato de comun.js. La vista de cada lugar va en la página (#mz-cfg, build_site.py);
 // la geometría de los distritos (geo/distritos.json) y la lluvia de los últimos días (data/rain_days.json) se piden
@@ -132,8 +132,18 @@ function placeRelation(p, ref) {
     if (CHIRA_ABOVE.has(p.id)) return `${p.name} queda aguas arriba de esta estación: el agua pasa por ${p.name} antes de que la mida ${ref.name}, en Amotape.`;
     return `${p.name} queda junto a ${ref.name} (Amotape) o aguas abajo.`;
   }
-  if (plain(ref.place) === plain(p.district)) return `La estación está en ${p.district}.`;
+  if (stationInDistrict(p, ref)) return `La estación está en ${p.district}.`;
   return `${ref.name} es la estación de referencia de ${p.name}.`;
+}
+
+// D96: si la estación está en el distrito del lugar. Con el mapa de distritos cargado, por su punto (inDistrict, comun.js:
+// Hacienda Barrios, «Río Bigote (Morropón)», está en San Juan de Bigote); sin él, por el nombre del lugar de la estación
+// sin el paréntesis («Salitral (Morropón)», «Suyo (Ayabaca)»). Antes se comparaba el lugar entero con el distrito, y en
+// esos tres decía «X es la estación de referencia de Y».
+function stationInDistrict(p, ref) {
+  const f = mz.geo && p.ubigeo ? (mz.geo.features || []).find((x) => x.properties.ubigeo === p.ubigeo) : null;
+  if (f && typeof ref.lat === "number" && typeof ref.lon === "number") return inDistrict([ref.lat, ref.lon], f.geometry);
+  return plain(String(ref.place || "").replace(/\s*\([^)]*\)$/, "")) === plain(p.district);
 }
 
 const byCode = (data) => Object.fromEntries((data ? data.stations : []).map((s) => [s.code, s]));
@@ -305,16 +315,25 @@ function placeRavines(p, data) {
 // Piura, la nota fija; nunca «ninguna» como tranquilidad. Con la consulta caída, lo dice. Con el aviso vencido y sin
 // consulta posterior, que venció, qué marcaba en el distrito y que el siguiente no se consultó (D76).
 function ravineText(p, data) {
+  const { lead, why, held } = ravineParts(p, data);
+  return [lead, why, held].filter(Boolean).join(" ");
+}
+
+// D96 (a pedido de Luis, 26-dic-2026): ravineText en dos partes, para la fila de quebradas de la ficha: lead, a la vista,
+// why, la nota fija de la ciudad y el Bajo Piura (ravineFlatText), que va plegada en «Por qué el aviso casi nunca marca
+// el Bajo Piura», y held, si la última consulta no se pudo leer (D89), a la vista; "" si no los lleva. Con la consulta
+// caída, sin nota: lead es «No pudimos leer…».
+function ravineParts(p, data) {
   const { st, zones, last } = placeRavines(p, data);
-  if (st.kind === "failed") return `${ravineStateText(st)}.`;
-  if (st.kind === "lapsed") return ravineLapsedText(st, last, p.district);
-  const held = st.kind === "zones" && st.failed ? ` ${ravineHeldText(st)}: es el último que se tiene.` : "";
+  if (st.kind === "failed") return { lead: `${ravineStateText(st)}.`, why: "", held: "" };
+  if (st.kind === "lapsed") return { lead: ravineLapsedText(st, last, p.district), why: "", held: "" };
+  const held = st.kind === "zones" && st.failed ? `${ravineHeldText(st)}: es el último que se tiene.` : "";
   // Revisión de D82: sin aviso vigente no se dice «el aviso no marca zonas», que da a entender que hay uno (la etiqueta
   // dice «SIN AVISO POR AHORA», como la portada).
-  const flat = p.rain_zone === "ciudad-bajo-piura" ? ` ${ravineFlatText(p)}` : "";
-  if (st.kind === "none") return `No hay aviso de activación de quebradas vigente (consultado ${atTime(st.at)}).${flat}`;
-  if (!zones.length) return `El aviso de SENAMHI no marca zonas en ${p.district}.${flat}${held}`;
-  return `SENAMHI marca ${zonesText(zones.length)} en ${p.district} ${ravineWhen(st.rw)}.${placeRavineCcpp(p, data)}${held}`;
+  const why = p.rain_zone === "ciudad-bajo-piura" ? ravineFlatText(p) : "";
+  if (st.kind === "none") return { lead: `No hay aviso de activación de quebradas vigente (consultado ${atTime(st.at)}).`, why, held: "" };
+  if (!zones.length) return { lead: `El aviso de SENAMHI no marca zonas en ${p.district}.`, why, held };
+  return { lead: `SENAMHI marca ${zonesText(zones.length)} en ${p.district} ${ravineWhen(st.rw)}.${placeRavineCcpp(p, data)}`, why: "", held };
 }
 
 // D75: « SENAMHI señala 14 centros poblados del distrito: …» (con espacio delante), si data/quebradas.json es del aviso
@@ -349,8 +368,11 @@ function ravineChip(q) {
 
 // ---------- Tablero ----------
 
-// Provincias de los lugares, en orden alfabético.
-const provinces = () => [...new Set((MZ.places || []).map((p) => p.province))].sort((a, b) => a.localeCompare(b, "es"));
+// D96 (a pedido de Luis, 26-dic-2026): las ocho provincias de Piura (PROVINCES, comun.js), aunque alguna no tenga lugares
+// todavía, y las de places.json que no estén ahí, en orden alfabético. Antes, solo las de los lugares (cinco).
+const provinces = () => [...new Set([...PROVINCES, ...(MZ.places || []).map((p) => p.province)])].sort((a, b) => a.localeCompare(b, "es"));
+// Si places.json ya tiene los 65 distritos de Piura (PIURA_DISTRICTS, comun.js): sin eso, la lista vacía dice adónde ir.
+const allDistricts = () => (MZ.places || []).filter((p) => p.kind === "distrito").length >= PIURA_DISTRICTS;
 
 // Si el lugar es del grupo y de la provincia elegidos (sin lo escrito).
 const passes = (p, filter) => (!filter.group || inGroup(p, filter.group)) && (!filter.prov || p.province === filter.prov);
@@ -397,7 +419,8 @@ function drawBoard(data) {
     board.text.trim() ? ` con «${board.text.trim()}»` : ""].join("");
   const count = places.length
     ? `${places.length === total ? `Los ${total} lugares` : `${places.length} de ${total} lugares`}${what}. Primero, los de aviso de lluvias más alto hoy.`
-    : `Ningún lugar${what}. Pruebe con el nombre de su distrito. Mi zona tiene ${coverageText()}; los demás distritos están en Lluvia y en Quebradas.`;
+    : `Ningún lugar${what}.${board.text.trim() ? " Pruebe con el nombre de su distrito." : ""}`
+      + `${allDistricts() ? "" : ` Mi zona tiene ${coverageText()}; los demás distritos están en Lluvia y en Quebradas.`}`;
   const list = places.map((p) => boardRowHtml(p, data, by)).join("");
   // Se reescribe solo si cambió: el redibujo de cada 10 minutos no debe sacar el foco de una fila ni repetir el aviso
   // para lectores de pantalla.
@@ -417,7 +440,7 @@ function frameOf(pts, pad) {
 }
 
 // El mapa de los 65 distritos con el color del aviso de lluvias de hoy y un punto en cada lugar que pasa el filtro; con
-// una provincia elegida, se acerca a ella; con un grupo (D94), a los distritos de sus lugares. Los distritos con vista llevan a ella. Es una ayuda visual: la lista dice lo
+// una provincia elegida, se acerca a ella; con un grupo (D94), a los distritos de sus lugares. Los distritos con vista llevan a ella (D96: los demás, a Lluvia). Es una ayuda visual: la lista dice lo
 // mismo en texto, así que el dibujo no entra en el orden del teclado ni lo leen los lectores de pantalla.
 function drawDistrictMap(data) {
   const fig = $("mz-dmap");
@@ -440,9 +463,11 @@ function drawDistrictMap(data) {
     const p = placeOf[f.properties.ubigeo];
     const today = data ? districtToday(data, dist, f) : { kind: "none", text: "cargando el aviso." };
     const cls = `mz-dd${today.kind === "level" ? ` l${today.level}` : today.kind === "unknown" ? " unk" : ""}${inProv(f) ? "" : " dim"}`;
-    const tip = `${f.properties.name}: ${today.text}${p ? "" : " Todavía no tiene vista en «Mi zona»."}`;
+    const tip = `${f.properties.name}: ${today.text}${p ? "" : " Todavía no tiene vista en «Mi zona»: lleva a su distrito en Lluvia."}`;
     const shape = `<path class="${cls}" d="${mzPath(f.geometry)}"><title>${esc(tip.replace(/[\u00a0\u202f]/g, " "))}</title></path>`;
-    return p ? `<a href="#lugar=${esc(p.id)}" tabindex="-1">${shape}</a>` : shape;
+    // D96: todos los distritos se pueden elegir; uno que todavía no está en places.json lleva a su distrito en Lluvia
+    // (lluvia.html#distrito={ubigeo}), que tiene los 65.
+    return `<a href="${p ? `#lugar=${esc(p.id)}` : `lluvia.html#distrito=${esc(f.properties.ubigeo)}`}" tabindex="-1">${shape}</a>`;
   }).join("");
   // Cada punto lleva a su lugar (un centro poblado no tiene distrito propio en el mapa), con un área de toque mayor.
   const shown = new Set(boardPlaces(data).map((p) => p.id));
@@ -462,18 +487,68 @@ function drawDistrictMap(data) {
 
 // ---------- Ficha: semáforo ----------
 
-// La fila del río: el dato de su estación de referencia y qué es para el lugar, las estaciones de aguas arriba que
-// pasan un umbral y el aviso hidrológico de SENAMHI de la estación (warningNote). HTML.
+// D96 (a pedido de Luis, 26-dic-2026): la fila del río, un dato por línea con su etiqueta, como las notas de la portada
+// (D88): «Ahora:» el dato de su estación de referencia (D84: si SENAMHI la retiró o hay dato del PECHP, offlineNote) y su
+// aviso hidrológico de SENAMHI (warningNote); «Aguas arriba:» cada estación de aguas arriba (una retirada, con el motivo:
+// antes iba aparte, en el recuadro de estaciones sin dato); «Llegada:» la ventana de llegada a la ciudad, solo con
+// Puente Eguiguren de referencia, y «Estación:» qué es la estación para el lugar (placeRelation). Debajo, plegada, la base
+// de la llegada (riverBasisHtml). Antes, todo en un párrafo, con la base en el veredicto. Sin estación de referencia o
+// sin su dato, una oración. HTML.
 function riverRowHtml(p, data, by) {
-  if (!p.river_station) return esc(`El observatorio no tiene una estación de río de referencia para ${p.name}.`);
+  if (!p.river_station) return `<p class="mz-stext">${esc(`El observatorio no tiene una estación de río de referencia para ${p.name}.`)}</p>`;
   const ref = by[p.river_station];
-  if (!ref) return esc("Esta actualización no trae el dato de su estación de referencia.");
-  const now = isLive(ref, data) ? `${val(ref.value, ref.unit)}${ref.trend && ref.trend.label ? `, ${ref.trend.label}` : ""}${nextThresholdNote(ref, data)}` : capitalize(oldShare(ref));
-  const ups = (p.upstream || []).map((c) => by[c]).filter((s) => s && LEVEL_RANK[toneOf(s, data)] > 0);
-  const up = ups.length ? ` Aguas arriba: ${listJoin(ups.map((s) => `${s.name}, ${stateWords(s, data)}`))}.` : "";
-  // D84: si SENAMHI dejó de publicar la estación o hay dato del PECHP (offlineNote).
-  const note = [offlineNote(ref, data), warningNote(ref, data)].filter(Boolean).join(" ");
-  return `${esc(`${now}. ${placeRelation(p, ref)}${up}`)}${note ? ` ${note}` : ""}`;
+  if (!ref) return `<p class="mz-stext">${esc("Esta actualización no trae el dato de su estación de referencia.")}</p>`;
+  const now = isLive(ref, data) ? `${val(ref.value, ref.unit)}${ref.trend && ref.trend.label ? `, ${ref.trend.label}` : ""}${nextThresholdNote(ref, data)}.` : `${oldShare(ref)}.`;
+  const nowHtml = [esc(now), esc(offlineNote(ref, data)), warningNote(ref, data)].filter(Boolean).join(" ");
+  const lines = [["Ahora:", nowHtml], ["Aguas arriba:", esc(upstreamLine(p, data, by))], ["Llegada:", esc(arrivalLine(p, data, by))],
+    ["Estación:", esc(placeRelation(p, ref))]].filter(([, html]) => html);
+  return `<ul class="mz-notes" role="list">${lines.map(([label, html]) => `<li><span class="mz-lab">${label}</span> ${html}</li>`).join("")}</ul>`
+    + riverBasisHtml(p, data, by);
+}
+
+// Tras «Aguas arriba:», una oración por estación: «Puente Ñácara, amarillo, 742 m³/s, subiendo.»; sin dato al día, el
+// último y su hora; retirada por SENAMHI (D84, D92), «Tambogrande, sin dato: SENAMHI la retiró de su monitoreo de caudal
+// el 23 dic.» (offlineParts, con el dato del PECHP si lo hay). Primero las que tienen dato al día. "" sin estaciones de
+// aguas arriba. Texto plano.
+function upstreamLine(p, data, by) {
+  const ups = (p.upstream || []).map((c) => by[c]).filter(Boolean);
+  const live = (s) => isLive(s, data);
+  return [...ups.filter(live), ...ups.filter((s) => !live(s))].map((s) => {
+    if (live(s)) return `${s.name}, ${stateWords(s, data)}, ${val(s.value, s.unit)}${s.trend && s.trend.label ? `, ${s.trend.label}` : ""}.`;
+    if (isGone(s, data)) return `${s.name}, sin dato: ${offlineParts(s, data)}.`;
+    if (s.value === null || !s.time_local) return `${s.name}, sin dato en 72 horas.`;
+    return `${s.name}, ${stateWords(s, data)} (último dato, ${dayHour(s.time_local)}: ${val(s.value, s.unit)}).`;
+  }).join(" ");
+}
+
+// Estaciones de aguas arriba de la ciudad con hora de llegada (arrival, comun.js), solo con Puente Eguiguren de referencia.
+const movingUp = (p, data, by) => (p.river_station === CITY ? (p.upstream || []).map((c) => by[c]).filter((s) => s && arrival(s, data).moving) : []);
+
+// Tras «Llegada:», con Puente Eguiguren de referencia: «a la ciudad, entre hoy a las 18:00 y mañana a las 20:00
+// (estimación del observatorio)», con las ventanas de arrival (las mismas de bajoSummary); sin ventana, si en las
+// últimas 36 horas pasó una crecida por una estación de aguas arriba (passedPeak), que esa agua puede estar en camino.
+// "" en los demás casos. Texto plano.
+function arrivalLine(p, data, by) {
+  if (p.river_station !== CITY) return "";
+  const moving = movingUp(p, data, by).map((s) => arrival(s, data));
+  if (moving.length) {
+    return `a la ciudad, ${windowWords(Math.min(...moving.map((a) => a.from)), Math.max(...moving.map((a) => a.to)))} `
+      + `(estimación del observatorio${moving.some((a) => a.old) ? " con el último dato" : ""}).`;
+  }
+  const passed = (p.upstream || []).map((c) => by[c]).filter((s) => s && isLive(s, data) && passedPeak(s) !== null);
+  if (!passed.length) return "";
+  return `${passed.map((s) => `por ${s.name} pasó una crecida hace ${passedPeak(s)}${NBSP}h (máximo de ${val(s.peak_72h.value, s.unit)})`).join("; ")}: `
+    + "esa agua puede estar en camino a la ciudad (estimación del observatorio).";
+}
+
+// D96: la base de la hora de llegada (basis en transit.yml), como en la portada (arrivalBasisHtml, principal.js, D88):
+// plegada en «Cómo se estima la llegada», solo con ventana de llegada. Antes iba en el veredicto, entre paréntesis. HTML
+// o "".
+function riverBasisHtml(p, data, by) {
+  const parts = movingUp(p, data, by).map((s) => [s.name, ((s.downstream || []).find((l) => isCity(l) && l.basis) || {}).basis]).filter(([, b]) => b);
+  if (!parts.length) return "";
+  return `<details class="fold mz-fold mz-basis"><summary><span>Cómo se estima la llegada</span></summary>`
+    + parts.map(([name, b]) => `<p>Desde ${esc(name)}: ${esc(b)}.</p>`).join("") + `</details>`;
 }
 
 // La fila del aviso de lluvias: hoy y, si los hay, los días que vienen (placeRainClause), y los avisos de los días que
@@ -497,17 +572,25 @@ function laterMissing(p, data) {
 function semaphoreHtml(p, data, by) {
   const ref = by[p.river_station];
   // D82: con el botón «i» del glosario (el caudal, el nivel de un aviso, la activación de quebradas), como en la portada. El
-  // título va en un <div>: un <details> dentro de un <p> lo cierra y el botón caía en otra línea.
-  const row = (title, chipHtml, text, link, gloss) => `<div class="mz-srow"><div>${chipHtml}</div><div><div class="mz-stitle">${title}${gloss ? info(gloss) : ""}</div>`
-    + `<p class="mz-stext">${text}${link ? ` ${link}` : ""}</p></div></div>`;
+  // título va en un <div>: un <details> dentro de un <p> lo cierra y el botón caía en otra línea. D96: body es el HTML de
+  // la fila, con su enlace (en la del río, la lista, la base plegada y el enlace debajo).
+  const row = (title, chipHtml, body, gloss) => `<div class="mz-srow"><div>${chipHtml}</div><div><div class="mz-stitle">${title}${gloss ? info(gloss) : ""}</div>`
+    + `${body}</div></div>`;
+  const para = (text, link) => `<p class="mz-stext">${text}${link ? ` ${link}` : ""}</p>`;
   // D80: cada fila lleva a lo mismo en la página que lo detalla: la estación en Gráficos por río, el distrito en Lluvia y
   // en Quebradas. Antes, a las páginas generales (Avisos decía el nivel del país, no el del distrito).
   const district = p.ubigeo ? `#distrito=${esc(p.ubigeo)}` : "";
   const of = esc(p.district || p.name);
-  return row(ref ? `El río ${esc(ref.river)} · ${esc(ref.name)}` : "El río", riverChip(p, data, by), riverRowHtml(p, data, by),
-    ref ? `<a href="rios.html?estacion=${esc(ref.code)}#e-${esc(ref.code)}">Ver la estación</a>` : "", ref ? (ref.unit === "m" ? "m" : "m3/s") : "")
-    + row("Aviso de lluvias", rainChip(placeRainToday(p, data)), esc(rainRowText(p, data)), `<a href="lluvia.html${district}">Ver ${of} en Lluvia</a>`, "aviso")
-    + row("Quebradas", ravineChip(placeRavines(p, data)), esc(ravineText(p, data)), `<a href="quebradas.html${district}">Ver ${of} en Quebradas</a>`, "quebrada");
+  const river = row(ref ? `El río ${esc(ref.river)} · ${esc(ref.name)}` : "El río", riverChip(p, data, by),
+    riverRowHtml(p, data, by) + (ref ? `<p class="mz-stext mz-slink"><a href="rios.html?estacion=${esc(ref.code)}#e-${esc(ref.code)}">Ver la estación</a></p>` : ""),
+    ref ? (ref.unit === "m" ? "m" : "m3/s") : "");
+  // D96: la fila de quebradas, con la nota fija de la ciudad y el Bajo Piura plegada (ravineParts).
+  const q = ravineParts(p, data);
+  const why = q.why ? `<details class="fold mz-fold"><summary><span>Por qué el aviso casi nunca marca el Bajo Piura</span></summary><p>${esc(q.why)}</p></details>` : "";
+  const rest = row("Aviso de lluvias", rainChip(placeRainToday(p, data)), para(esc(rainRowText(p, data)), `<a href="lluvia.html${district}">Ver ${of} en Lluvia</a>`), "aviso")
+    + row("Quebradas", ravineChip(placeRavines(p, data)), para(esc([q.lead, q.held].filter(Boolean).join(" ")), `<a href="quebradas.html${district}">Ver ${of} en Quebradas</a>`) + why, "quebrada");
+  // D96: sin estación de río de referencia, la fila del río va al final (el veredicto sale de la lluvia y las quebradas).
+  return p.river_station ? river + rest : rest + river;
 }
 
 // D81: lo que recomiendan SENAMHI e INDECI para el lugar (actionsFor, comun.js): con su estación de río o una de aguas
@@ -748,8 +831,10 @@ function yesterdayHtml(p, data) {
 
 // La lluvia de cada uno de los últimos 7 días en la primera estación diaria del lugar con dato en al menos 4 de ellos
 // (data/rain_days.json: el pipeline guarda la lluvia diaria de cada día; y la de rain_day de latest.json). Días
-// seguidos hasta el último; un día sin dato va con «–». HTML.
+// seguidos hasta el último; un día sin dato va con «–». HTML. D96: sin estaciones de lluvia diaria (Pariñas), lo dice,
+// como «Lluvia en su zona» (antes, «no tienen datos de suficientes días»).
 function weekHtml(p, archive, data) {
+  if (!dailyStations(p).length) return `<p class="muted">El observatorio no tiene estaciones de lluvia diaria para ${esc(p.name)}.</p>`;
   if (archive === null) return `<p class="muted">Cargando…</p>`;
   const days = archive && Array.isArray(archive.days) ? archive.days : [];
   if (!days.length) return `<p class="muted">No se pudo cargar la lluvia de los últimos días.</p>`;
@@ -828,23 +913,163 @@ function historyHtml(p) {
 
 // ---------- Veredicto y boletín corto ----------
 
-// Veredicto por tipo de lugar (HTML). La ciudad y el Bajo Piura (estación de referencia Puente Eguiguren): el de Bajo
-// Piura (bajoVerdict), con el aviso de lluvias de su distrito; si el río en la ciudad está en color o subiendo, antes va
-// su estado (bajoVerdict habla de lo que viene de aguas arriba). Los demás: el estado de su estación de referencia y el
-// aviso de lluvias de su distrito, en negrita. Sin estación de referencia (Paita), lo dice; si la estación no vino en
-// los datos, también. Lo que no se sabe del aviso de lluvias va en una oración aparte.
+// D96 (a pedido de Luis, 26-dic-2026): el veredicto, en tres oraciones cortas como máximo y sin las cifras que ya están en
+// las filas (caudal, porcentaje, umbral): el estado del río en su estación de referencia (riverVerdict); lo que viene de
+// aguas arriba, con la ventana de llegada a la ciudad si la hay (upstreamVerdict), y el aviso de lluvias del lugar
+// (rainVerdict). Sin estación de referencia (Paita), sale de la lluvia y las quebradas (ravineVerdict). Si la estación
+// no vino en los datos, lo dice. Antes: el caudal, el porcentaje del umbral, el veredicto del Bajo Piura (bajoVerdict, que
+// queda en comun.js sin uso) con la base de la llegada entre paréntesis y el aviso con su fracción del distrito. HTML.
 function placeVerdict(p, data) {
   const by = byCode(data);
   const ref = by[p.river_station];
-  const { sure, doubt } = placeRainClause(p, data);
-  const tail = doubt ? ` ${esc(doubt)}` : "";
-  const now = (s) => `El río ${esc(s.river)} en ${esc(s.name)}: <strong>${esc(stateWords(s, data))}</strong>`
-    + `${isLive(s, data) ? `, ${val(s.value, s.unit)}${s.trend && s.trend.label ? `, ${s.trend.label}` : ""}${nextThresholdNote(s, data)}` : ""}.`;
-  if (p.river_station === CITY) return `${ref && !cityCalm(ref, data) ? `${now(ref)} ` : ""}${bajoVerdict(data, esc(sure))}${tail}`;
-  const rain = sure ? ` <strong>${esc(capitalize(sure))}.</strong>` : "";
-  if (!p.river_station) return `El observatorio no tiene una estación de río de referencia para ${esc(p.name)}.${rain}${tail}`;
-  if (!ref) return `Esta actualización no trae el dato de la estación de río de referencia de ${esc(p.name)}.${rain}${tail}`;
-  return `${now(ref)}${rain}${tail}`;
+  const rain = rainVerdict(p, data);
+  if (!p.river_station) return [rain || esc(`Hoy no hay aviso de lluvias de SENAMHI para ${rainWhere(p)}.`), esc(ravineVerdict(p, data))].filter(Boolean).join(" ");
+  if (!ref) return [esc(`Esta actualización no trae el dato de la estación de río de referencia de ${p.name}.`), rain].filter(Boolean).join(" ");
+  return [riverVerdict(ref, data), esc(upstreamVerdict(p, data, by)), rain].filter(Boolean).join(" ");
+}
+
+// Días en palabras para el veredicto: «hoy», «mañana» o, con week, el día de la semana si cae en los próximos seis días
+// («el lunes»); si no, la fecha («el 3 ene»). iso: «2026-12-28».
+const WEEKDAY_LONG = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+function dayWord(iso, week = false) {
+  const diff = Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${todayLima()}T12:00:00Z`)) / DAY_MS);
+  if (diff === 0) return "hoy";
+  if (diff === 1) return "mañana";
+  if (week && diff > 1 && diff < 7) return `el ${WEEKDAY_LONG[new Date(`${iso}T12:00:00Z`).getUTCDay()]}`;
+  return `el ${dateLabel(iso)}`;
+}
+
+// La ventana de llegada con «hoy» y «mañana»: «entre hoy a las 18:00 y mañana a las 20:00», «hoy entre las 18:00 y las
+// 23:00» o «entre el 28 dic a las 02:00 y el 29 dic a las 10:00» (windowText, comun.js, dice siempre la fecha). from y
+// to, en milisegundos.
+function windowWords(from, to) {
+  const [a, b] = [limaDay(from), limaDay(to)];
+  if (a === b) return `${dayWord(a)} entre las ${hour(from)} y las ${hour(to)}`;
+  return `entre ${dayWord(a)} a las ${hour(from)} y ${dayWord(b)} a las ${hour(to)}`;
+}
+
+// La tendencia en el veredicto, tras el estado: «sube», «baja»; «estable», nada.
+const TREND_VERDICT = { subiendo: "sube", bajando: "baja", "subió y ahora baja": "subió y ahora baja", "bajó y ahora sube": "bajó y ahora sube" };
+
+// Primera oración: el río en la estación de referencia, sin el caudal ni el umbral: «El río Piura está normal en la
+// ciudad, pero sube.», «El río Chira está en rojo en Puente Simón Rodríguez y sube.». Sin dato al día, el estado de su
+// último dato y su hora; si SENAMHI retiró la estación (D84, D92), con el motivo (goneText): «La estación Tambogrande no
+// tiene dato en 72 horas: SENAMHI la retiró de su monitoreo de caudal el 23 dic.». HTML.
+function riverVerdict(s, data) {
+  const where = s.code === CITY ? "en la ciudad" : `en ${s.name}`;
+  const color = (st) => (st === "normal" ? "normal" : `en ${st}`);
+  if (isLive(s, data)) {
+    const label = (s.trend || {}).label;
+    const verb = TREND_VERDICT[label] || "";
+    if (!hasThresholds(s) || !STATUS[s.status]) return esc(`El río ${s.river} ${where} no tiene umbrales de SENAMHI${verb ? `; ${verb}` : ""}.`);
+    const join = !verb ? "" : s.status === "normal" && TREND_UP_NOW.includes(label) ? `, pero ${verb}` : / ahora /.test(verb) ? `; ${verb}` : ` y ${verb}`;
+    return `El río ${esc(s.river)} está <strong>${color(s.status)}</strong> ${esc(where)}${esc(join)}.`;
+  }
+  const gone = goneText(s, data);
+  const who = gone ? `La estación ${s.name}` : `El río ${s.river} ${where}`;
+  if (s.value === null || !s.time_local) return esc(gone ? `${who} no tiene dato en 72 horas: ${gone}.` : `No hay dato del río ${s.river} ${where} en 72 horas.`);
+  if (isOldAlert(s, data) || wasNormal(s)) {
+    return `${esc(who)} estaba <strong>${color(s.status)}</strong> en su último dato, ${esc(atTime(s.time_local))}${gone ? esc(`: ${gone}`) : ""}.`;
+  }
+  return esc(`${who} no tiene dato reciente: el último es ${atTime(s.time_local).replace(/^a las/, "de las").replace(/^el /, "del ")}${gone ? `; ${gone}` : ""}.`);
+}
+
+// Segunda oración: lo que viene de aguas arriba, sin cifras de caudal. Con Puente Eguiguren de referencia y una ventana de
+// llegada (arrival, comun.js): «Aguas arriba, Puente Ñácara está en amarillo: esa agua llegaría a la ciudad entre hoy a
+// las 18:00 y mañana a las 20:00.» (la base de la estimación, plegada en la fila del río). Sin ventana: las estaciones en
+// color o que suben (con Eguiguren, la subida chica que no da hora de llegada, «lejos del amarillo», y la crecida que
+// pasó, passedPeak) o, si ninguna, cuáles no suben y de cuáles no hay dato. "" sin estaciones de aguas arriba (Morropón,
+// Las Lomas). Texto plano.
+function upstreamVerdict(p, data, by) {
+  const ups = (p.upstream || []).map((c) => by[c]).filter(Boolean);
+  if (!ups.length) return "";
+  const city = p.river_station === CITY;
+  const live = (s) => isLive(s, data);
+  const high = (s) => toneOf(s, data) !== "none" && s.status !== "normal";
+  const since = (s) => ` (último dato ${atTime(s.time_local)})`;
+  const colorText = (s) => (live(s) ? `${s.name} está en ${s.status}` : `${s.name} estaba en ${s.status}${since(s)}`);
+  const names = (list) => listJoin(list.map((s) => s.name));
+  const moving = movingUp(p, data, by);
+  if (moving.length) {
+    const win = moving.map((s) => arrival(s, data));
+    const what = moving.map((s) => (high(s) ? colorText(s) : live(s) ? `${s.name} sube` : `${s.name} subía${since(s)}`));
+    return `Aguas arriba, ${listJoin(what)}: esa agua llegaría a la ciudad ${windowWords(Math.min(...win.map((a) => a.from)), Math.max(...win.map((a) => a.to)))}.`;
+  }
+  const parts = [], passed = [], quiet = [], none = [];
+  for (const s of ups) {
+    const label = live(s) ? (s.trend || {}).label : null;
+    if (high(s)) parts.push(`${colorText(s)}${TREND_UP_NOW.includes(label) ? " y sube" : ""}`);
+    else if (city && TREND_RISES.includes(label)) parts.push(`${s.name} ${TREND_VERDICT[label]}${bigEnough(s) ? "" : ", lejos del amarillo de SENAMHI"}`);
+    else if (!city && TREND_UP_NOW.includes(label)) parts.push(`${s.name} sube`);
+    else if (city && live(s) && passedPeak(s) !== null) passed.push(s);
+    else if (live(s)) quiet.push(s);
+    else none.push(s);
+  }
+  // La crecida que pasó, una vez para todas: «por Tambogrande pasó una crecida hace 24 h y por Puente Ñácara, hace 36 h:
+  // esa agua puede estar en camino a la ciudad».
+  const way = passed.length ? `${passed.map((s, i) => `por ${s.name}${i ? "," : " pasó una crecida"} hace ${passedPeak(s)}${NBSP}h`).join(" y ")}: `
+    + "esa agua puede estar en camino a la ciudad" : "";
+  if (parts.length || way) return `Aguas arriba, ${[parts.length ? listJoin(parts) : "", way].filter(Boolean).join("; ")}.`;
+  const verb = (list) => (list.length === 1 ? "no sube" : "no suben");
+  if (quiet.length && none.length) return `Aguas arriba, ${names(quiet)} ${verb(quiet)}; de ${names(none)} no hay dato reciente.`;
+  if (none.length) return `Aguas arriba, no hay dato reciente de ${names(none)}.`;
+  return `Aguas arriba, ${names(quiet)} ${verb(quiet)}.`;
+}
+
+// Tercera oración: el aviso de lluvias del lugar, el nivel de hoy y, si cambia, cuándo, sin la fracción del distrito
+// (va en la fila): «Rige un aviso de lluvias de nivel 2; el lunes sube a nivel 3.», «Hoy rige un aviso de lluvias de
+// nivel 4.», «Rige un aviso de lluvias de nivel 3 hasta mañana.»; sin aviso hoy, «El lunes empieza un aviso de lluvias de
+// nivel 3.»; en un centro poblado fuera del aviso, si cubre su distrito. Hoy no se sabe: la oración de rainDoubt. ""
+// si no hay nada que decir. HTML.
+function rainVerdict(p, data) {
+  const r = placeRain(p, data);
+  const t = placeRainToday(p, data);
+  if (!r || t.kind === "unknown") return esc(rainDoubt(p, data));
+  const today = todayLima();
+  const later = r.days.filter((d) => d.date > today);
+  if (t.kind === "level") {
+    const more = t.more && t.more.length ? " (puede ser mayor: falta un mapa por distrito)" : "";
+    return `<strong>${esc(`${levelRun(r.today, later, t.level, more)}.`)}</strong>`;
+  }
+  const next = later.find((d) => d.level >= 2);
+  if (t.kind === "district") {
+    const what = `Hoy el aviso de lluvias de nivel ${t.level} incluye ${districtPart(p, t)}, pero no el punto de ${p.name}`;
+    return esc(`${what}${next ? `; ${dayWord(next.date, true)}, nivel ${next.level} en ${p.name}` : ""}.`);
+  }
+  return next ? `<strong>${esc(`${capitalize(dayWord(next.date, true))} empieza un aviso de lluvias de nivel ${next.level}.`)}</strong>` : "";
+}
+
+// El nivel de hoy (level) y su primer cambio en los días seguidos que vienen (later): sube, baja o termina; si termina o
+// baja y después hay un día con un nivel mayor que el de hoy, también. more: lo que va tras el nivel de hoy. Texto plano,
+// sin punto final.
+function levelRun(first, later, level, more) {
+  const what = `un aviso de lluvias de nivel ${level}${more}`;
+  let prev = first, change = null;
+  for (const d of later) {
+    if (d.date !== nextDay(prev.date) || d.level !== level) {
+      if (d.date === nextDay(prev.date) && d.level >= 2) change = d;
+      break;
+    }
+    prev = d;
+  }
+  if (change && change.level > level) return `Rige ${what}; ${dayWord(change.date, true)} sube a nivel ${change.level}`;
+  const after = later.filter((d) => d.date > (change || prev).date && d.level > level);
+  const top = after.length ? after.reduce((a, d) => (d.level > a.level ? d : a)) : null;
+  if (change) return `Rige ${what}; ${dayWord(change.date, true)} baja a nivel ${change.level}${top ? ` y ${dayWord(top.date, true)} sube a nivel ${top.level}` : ""}`;
+  const run = prev.date === first.date ? `Hoy rige ${what}` : `Rige ${what} hasta ${dayWord(prev.date, true)}`;
+  return `${run}${top ? `; ${dayWord(top.date, true)} empieza otro de nivel ${top.level}` : ""}`;
+}
+
+// Sin estación de río, la segunda oración: el aviso de activación de quebradas en el distrito, sin la nota fija ni los
+// centros poblados (van en la fila). Con la consulta caída (D89), «No pudimos leer…»; con el aviso vencido sin consulta
+// posterior (D76), que venció. Texto plano.
+function ravineVerdict(p, data) {
+  const { st, zones, last } = placeRavines(p, data);
+  if (st.kind === "failed") return `${ravineStateText(st)}.`;
+  if (st.kind === "lapsed") return `${ravineLapsedText(st, last, p.district).split(". ")[0]}.`;
+  if (st.kind === "none") return "No hay aviso de activación de quebradas vigente.";
+  if (!zones.length) return `El aviso de activación de quebradas de SENAMHI no marca zonas en ${p.district}.`;
+  return `SENAMHI marca ${zonesText(zones.length)} de activación de quebradas en ${p.district} ${ravineWhen(st.rw)}.`;
 }
 
 // D76 (auditoría C8): con dato al día, cuánto le falta al umbral siguiente de SENAMHI: «, al 80 % del umbral amarillo
@@ -1239,8 +1464,8 @@ function drawRiverChart(p, data) {
   $("mz-rio").innerHTML = riverChartHtml(p, data, byCode(data), $("mz-rio").clientWidth);
 }
 
-// D77 (auditoría, menores): cuántos lugares tiene Mi zona y adónde ir con los demás distritos. «38 lugares de Piura: 32
-// distritos y 6 centros poblados».
+// D77 (auditoría, menores): cuántos lugares tiene Mi zona. «38 lugares de Piura: 32 distritos y 6 centros poblados». D96:
+// solo en la lista vacía, mientras places.json no tenga los 65 distritos (allDistricts).
 function coverageText() {
   const places = MZ.places || [];
   const towns = places.filter((p) => p.kind !== "distrito").length;
@@ -1248,9 +1473,8 @@ function coverageText() {
     .filter(([n]) => n).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
   return `${places.length} lugares de Piura: ${listJoin(parts)}`;
 }
-const MZ_OTHERS = "Los demás distritos están en <a href=\"lluvia.html\">Lluvia</a> (el aviso de lluvias y la lluvia de ayer) y en <a href=\"quebradas.html\">Quebradas</a>.";
 
-// Sin lugar o con un id que no existe: el tablero y un mensaje.
+// Sin lugar o con un id que no existe: el tablero y, debajo del título, una oración (D96).
 function drawFind(id) {
   // D94: el grupo sale de la dirección (el botón la cambia con replaceState); al entrar a un grupo, sin provincia.
   const group = groupOfHash();
@@ -1261,16 +1485,16 @@ function drawFind(id) {
   document.title = "Mi zona · Observatorio Río Piura";
   $("mz-crumb").textContent = "Mi zona";
   $("mz-name").textContent = "Mi zona";
-  for (const el of ["mz-sub", "mz-verdict", "mz-sema", "mz-todo", "mz-actions", "mz-body"]) $(el).hidden = true;
+  for (const el of ["mz-sub", "mz-verdict", "mz-timing", "mz-sema", "mz-todo", "mz-actions", "mz-body"]) if ($(el)) $(el).hidden = true;
   $("mz-find").hidden = false;
   // Un lugar guardado que ya no existe (otro id) deja de guardarse: si no, Lluvia, Quebradas e Impactos lo seguirían buscando.
   try {
     const saved = JSON.parse(localStorage.getItem(MY_ZONE_KEY) || "null");
     if (id && saved && saved.lugar === id) localStorage.removeItem(MY_ZONE_KEY);
   } catch (_) { /* sin almacenamiento */ }
-  $("mz-find-msg").innerHTML = id
-    ? `No encontramos «${esc(id)}» entre los ${esc(coverageText())}. Elija su distrito o centro poblado en el mapa o en la lista. ${MZ_OTHERS}`
-    : `Cómo están el río, la lluvia y las quebradas en ${esc(coverageText())}. Elija el suyo en el mapa (los distritos con punto) o en la lista; arriba puede filtrar por nombre, por zona o por provincia. ${MZ_OTHERS}`;
+  // D96 (a pedido de Luis, 26-dic-2026): una sola oración, antes del buscador (antes, un párrafo debajo, con cuántos lugares
+  // hay, cómo filtrar y adónde ir con los demás distritos).
+  $("mz-lead").textContent = `${id ? `No encontramos «${id}». ` : ""}Elija su distrito o centro poblado y vea cómo están ahí el río, la lluvia y las quebradas.`;
   drawBoard(state.data);
 }
 
@@ -1287,7 +1511,7 @@ function rememberZone(p) {
 // enlace dentro de la página: el foco va al título.
 function mzDraw(focus) {
   const { id, place: p } = placeOfHash();
-  mzStaleScope(p);
+  mzStaleScope(p, state.data);
   if (state.data) renderStaleStations(state.data);
   if (!p) {
     drawFind(id);
@@ -1313,6 +1537,8 @@ function mzDraw(focus) {
     if (!mz.daysAsked) mzLoadDays();
     if (!mz.ravinesAsked) mzLoadRavines();
     $("mz-7d").innerHTML = weekHtml(p, mz.days, state.data);
+    // D96: sin estación de río de referencia (Paita, Pariñas…), sin la tarjeta del río: la fila del río ya lo dice.
+    if ($("mz-rio-card")) $("mz-rio-card").hidden = !p.river_station;
     const data = state.data;
     if (data) {
       const by = byCode(data);
@@ -1354,12 +1580,16 @@ function mzDraw(focus) {
 }
 
 // D76 (auditoría C): el aviso de estaciones sin dato, debajo del veredicto, solo con la estación del lugar y las de aguas
-// arriba. D80: en el tablero (sin lugar), ninguna: cada lugar de la lista ya dice la hora de su estación.
-function mzStaleScope(p) {
+// arriba. D80: en el tablero (sin lugar), ninguna: cada lugar de la lista ya dice la hora de su estación. D96 (a pedido de
+// Luis, 26-dic-2026): sin las que SENAMHI retiró (isGone, D84: Tambogrande), que la fila del río ya dice con su motivo
+// («Ahora:» o «Aguas arriba:»); en las demás páginas, el aviso no cambia.
+function mzStaleScope(p, data = null) {
   const box = $("stale-st");
   if (!box) return;
-  // Un lugar sin estación o el tablero: ninguna («-» no es el código de ninguna).
-  box.dataset.stations = (p && [p.river_station, ...(p.upstream || [])].filter(Boolean).join(" ")) || "-";
+  const by = data ? byCode(data) : {};
+  const codes = p ? [p.river_station, ...(p.upstream || [])].filter((c) => c && !(by[c] && isGone(by[c], data))) : [];
+  // Un lugar sin estación, el tablero o solo estaciones retiradas: ninguna («-» no es el código de ninguna).
+  box.dataset.stations = codes.join(" ") || "-";
 }
 
 // Sin datos ni copia guardada: la línea de la hora queda vacía y el recuadro de arriba lo dice (como app.js).

@@ -56,24 +56,27 @@ const crudo = (c, expr, id, data) => c.with({ P: place(id), DATA: data }, expr);
 const llamar = (c, expr, id, data) => sin(crudo(c, expr, id, data));
 const clausula = (c, id, data) => JSON.parse(crudo(c, "JSON.stringify(placeRainClause(P, DATA))", id, data).replace(/[\u00a0\u202f]/g, " "));
 
-test("veredicto: la ciudad y el Bajo Piura usan el de Bajo Piura, con el aviso de su distrito en negrita", () => {
+// D96: el veredicto en tres oraciones como máximo, sin el caudal, el porcentaje ni el umbral: el río en su estación de
+// referencia, lo que viene de aguas arriba y el aviso de lluvias (el nivel de hoy y, si cambia, cuándo). Las demás
+// reglas están en tests/js/mi-zona-d96.test.mjs.
+test("veredicto (D96): la ciudad y el Bajo Piura, el río en la ciudad, aguas arriba y el aviso de su distrito", () => {
   const c = pagina();
-  const v = llamar(c, "placeVerdict(P, DATA)", "catacaos", datos());
-  assert.ok(v.startsWith("Hacia el Bajo Piura: por Puente Ñácara pasó una crecida hace 36 h"), v);
-  assert.ok(v.endsWith(" <strong>Además, hoy rige un aviso de lluvias de nivel 3 (fuerte).</strong>"), v);
+  assert.equal(llamar(c, "placeVerdict(P, DATA)", "catacaos", datos()),
+    "El río Piura está <strong>normal</strong> en la ciudad. Aguas arriba, por Tambogrande pasó una crecida hace 24 h y por Puente "
+    + "Ñácara, hace 36 h: esa agua puede estar en camino a la ciudad. <strong>Rige un aviso de lluvias de nivel 3; mañana baja a nivel 2.</strong>");
   // El distrito de Piura no está en el aviso: el veredicto no dice nada de lluvias.
   assert.ok(!llamar(c, "placeVerdict(P, DATA)", "piura", datos()).includes("lluvias"));
 });
 
-test("veredicto: los demás, el estado de su estación y el aviso de su distrito, con la fracción", () => {
+test("veredicto (D96): los demás, el estado de su estación, aguas arriba y el aviso de su distrito, sin la fracción", () => {
   const c = pagina();
   assert.equal(llamar(c, "placeVerdict(P, DATA)", "chulucanas", datos()),
-    "El río Piura en Puente Ñácara: <strong>normal</strong>, 200 m³/s, bajando. "
-    + "<strong>Rige un aviso de lluvias de nivel 4 (extremo) en la mayor parte del distrito hasta el 29 nov.</strong>");
+    "El río Piura está <strong>normal</strong> en Puente Ñácara y baja. Aguas arriba, San Pedro, Hacienda Barrios y Salitral no suben. "
+    + "<strong>Rige un aviso de lluvias de nivel 4 hasta mañana.</strong>");
   assert.equal(llamar(c, "placeVerdict(P, DATA)", "sullana", datos()),
-    "El río Chira en Pte. Simón Rodríguez: <strong>rojo</strong>, 1 770 m³/s, bajando.");
-  // Paita no tiene estación de río de referencia (places.json): lo dice, sin inventar una.
-  assert.equal(llamar(c, "placeVerdict(P, DATA)", "paita", datos()), "El observatorio no tiene una estación de río de referencia para Paita.");
+    "El río Chira está <strong>en rojo</strong> en Pte. Simón Rodríguez y baja. Aguas arriba, La Ardilla y El Ciruelo no suben.");
+  // Paita no tiene estación de río de referencia (places.json): el veredicto sale de la lluvia y las quebradas.
+  assert.equal(llamar(c, "placeVerdict(P, DATA)", "paita", datos()), "Hoy no hay aviso de lluvias de SENAMHI para Paita. No pudimos consultar el aviso de quebradas.");
 });
 
 test("aviso de lluvias: hoy solo, hasta un día, o solo los días que vienen", () => {
@@ -230,15 +233,15 @@ test("lluvia de ayer: las estaciones convencionales llegan con el nombre pegado 
   assert.ok(ayer.html.includes('San Miguel<small>a 8,4 km</small></span><span class="mz-btrack"><span class="mz-bfill rc0" style="width: 8.1%"></span></span><span class="mz-bval">1,0 mm'), ayer.html);
 });
 
-test("veredicto de la ciudad: si el río en la ciudad está en color, va primero", () => {
+test("veredicto de la ciudad (D96): el río en la ciudad va siempre primero, en color o normal, sin el caudal ni el umbral", () => {
   const c = pagina();
   const data = datos();
   // Con el umbral siguiente que calcularía el pipeline para 1 000 m³/s (naranja desde 1 290).
   Object.assign(data.stations.find((s) => s.code === "210503"), { status: "amarillo", value: 1000, next_threshold: "orange", pct_next: 77.5 });
   const v = llamar(c, "placeVerdict(P, DATA)", "piura", data);
-  assert.ok(v.startsWith("El río Piura en Puente Eguiguren: <strong>amarillo</strong>, 1 000 m³/s, estable, al 78 % del umbral naranja (1 290 m³/s). Hacia el Bajo Piura:"), v);
-  // Con el río normal, no se agrega.
-  assert.ok(llamar(c, "placeVerdict(P, DATA)", "piura", datos()).startsWith("Hacia el Bajo Piura:"));
+  assert.ok(v.startsWith("El río Piura está <strong>en amarillo</strong> en la ciudad. Aguas arriba,"), v);
+  assert.ok(!/m³\/s|%|umbral/.test(v), v);
+  assert.ok(llamar(c, "placeVerdict(P, DATA)", "piura", datos()).startsWith("El río Piura está <strong>normal</strong> en la ciudad. Aguas arriba,"));
 });
 
 test("veredicto: un nivel mayor en los días que vienen también se dice", () => {
@@ -359,8 +362,13 @@ test("semáforo: el río con su relación con el lugar, el aviso de lluvias y la
   assert.deepEqual([...conInfo.matchAll(/glosario\.html#([\w-]+)/g)].map((m) => m[1]), ["m3s", "nivel-de-aviso", "quebrada"]);
   const html = conInfo.replace(/<details class="info">.*?<\/details>/g, "");
   assert.equal(html.match(/<div class="mz-srow">/g).length, 3);
-  // D80: cada fila lleva a lo mismo en la página que lo detalla (la estación, el distrito en Lluvia y en Quebradas).
-  assert.ok(html.includes('<div class="mz-stitle">El río Piura · Puente Ñácara</div><p class="mz-stext">200 m³/s, bajando. La estación está en Chulucanas. <a href="rios.html?estacion=47E0415A#e-47E0415A">Ver la estación</a></p>'), html);
+  // D80: cada fila lleva a lo mismo en la página que lo detalla (la estación, el distrito en Lluvia y en Quebradas). D96:
+  // la del río, un dato por línea con su etiqueta, y el enlace debajo.
+  assert.ok(html.includes('<div class="mz-stitle">El río Piura · Puente Ñácara</div><ul class="mz-notes" role="list">'
+    + '<li><span class="mz-lab">Ahora:</span> 200 m³/s, bajando.</li>'
+    + '<li><span class="mz-lab">Aguas arriba:</span> San Pedro, normal, 7 m³/s, estable. Hacienda Barrios, normal, 10 m³/s, estable. Salitral, normal, 1,30 m, estable.</li>'
+    + '<li><span class="mz-lab">Estación:</span> La estación está en Chulucanas.</li></ul>'
+    + '<p class="mz-stext mz-slink"><a href="rios.html?estacion=47E0415A#e-47E0415A">Ver la estación</a></p>'), html);
   assert.ok(html.includes('<div class="mz-stitle">Aviso de lluvias</div><p class="mz-stext">Rige un aviso de lluvias de nivel 4 (extremo) en la mayor parte del distrito hasta el 29 nov. <a href="lluvia.html#distrito=200401">Ver Chulucanas en Lluvia</a></p>'), html);
   assert.ok(html.includes('<a href="quebradas.html#distrito=200401">Ver Chulucanas en Quebradas</a>'), html);
   // Un centro poblado lleva a su distrito.

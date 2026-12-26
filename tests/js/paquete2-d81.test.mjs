@@ -139,10 +139,11 @@ test("Mi zona: lo que recomiendan para el lugar (su estación, las de aguas arri
     [{ why: "Aviso de lluvias de SENAMHI de nivel 3 (fuerte) en Catacaos.", ids: ["lluvias-3", "lluvias"] }]);
   // Amotape: su estación en rojo.
   assert.deepEqual(groups("amotape", datos()).map((g) => g.why), ["El río Chira está en rojo en Pte. Simón Rodríguez."]);
-  // En la ficha, el semáforo y el recuadro van antes de los botones; en la lista, el buscador antes del texto.
+  // En la ficha, el semáforo y el recuadro van antes de los botones; en la lista, D96: la oración antes del buscador (en
+  // D81, el texto iba después del buscador; ahora es una sola oración, debajo del título).
   const page = leer("mi-zona.html");
   assert.ok(page.indexOf('id="mz-sema"') < page.indexOf('id="mz-todo"') && page.indexOf('id="mz-todo"') < page.indexOf('id="mz-actions"'));
-  assert.ok(page.indexOf('id="mz-form"') < page.indexOf('id="mz-find-msg"'));
+  assert.ok(page.indexOf('id="mz-lead"') < page.indexOf('id="mz-form"') && !page.includes('id="mz-find-msg"'));
   // El lugar se guarda con su nombre (D81; desde D85, sin uso en los enlaces).
   assert.match(leer("js/mi-zona.js"), /JSON\.stringify\(\{ lugar: p\.id, nombre: p\.name,/);
 });

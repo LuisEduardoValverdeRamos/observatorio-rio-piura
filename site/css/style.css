@@ -1096,7 +1096,9 @@ h3.spaced, h2.spaced { margin-top: 48px; }
    cabecera común (D60), el semáforo, los cuatro gráficos y, debajo, qué pasó allí con el mapa chico y el mensaje de
    WhatsApp al costado (la columna más corta acompaña el desplazamiento, stickShorter). */
 .mz-sub { margin: -8px 0 0; font-size: 15px; line-height: 24px; color: var(--ink-2); }
-.mz-find-msg { margin: 0; max-width: 40em; }
+/* D96: la oración del tablero, a 16 px del título (la cabecera deja 32 px
+   abajo); antes, .mz-find-msg, un párrafo debajo del filtro. */
+.mz-lead { margin: -16px 0 0; max-width: 40em; }
 
 /* Tablero. */
 .mz-board { display: flex; flex-direction: column; gap: 16px; margin: 0 0 32px; }
@@ -1151,6 +1153,16 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .mz-srow { position: relative; }
 .mz-stitle { margin: 0; font-weight: 700; }
 .mz-stext { margin: 2px 0 0; max-width: 60em; color: var(--ink-2); }
+/* D96: la fila del río, un dato por línea con su etiqueta, como las notas de la portada (.hl-notes, D88); la base de la
+   llegada y la nota fija de quebradas, plegadas como .hl-basis. */
+.mz-notes { list-style: none; margin: 4px 0 0; padding: 0; max-width: 60em; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.mz-notes li { margin: 0; padding: 0; }
+.mz-notes li + li { margin-top: 4px; }
+.mz-notes .mz-lab { font-weight: 600; color: var(--ink); }
+.mz-slink { margin-top: 4px; }
+details.mz-fold { margin: 6px 0 0; max-width: 60em; font-size: 14px; line-height: 20px; }
+details.mz-fold > summary { padding: 2px 0; font-size: 14px; line-height: 20px; font-weight: 400; }
+.mz-fold p { margin: 4px 0 0; color: var(--ink-2); }
 
 /* Ficha: gráficos. */
 .mz-charts { display: grid; gap: 16px; margin: 0 0 16px; }
@@ -1247,8 +1259,9 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .mz-wa-msg { margin: 0; }
 details.mz-wa-fold { margin: 0; }
 .mz-wa-text { margin: 4px 0 0; padding: 12px; max-width: 40em; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 20px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; }
-/* D94: el aviso del Bajo Piura en la ficha de sus lugares, arriba de los gráficos; el resto del texto, plegado. */
-.bp .notice.mz-timing { margin: 0 0 16px; }
+/* D94: el aviso del Bajo Piura en la ficha de sus lugares; el resto del texto, plegado. D96: en la cabecera, debajo del
+   veredicto; el espacio lo da .page-head (antes, arriba de los gráficos, con 16 px abajo). */
+.bp .notice.mz-timing { margin: 0; }
 .mz-timing details.fold { margin: 4px 0 0; }
 .mz-timing summary { padding: 4px 0; }
 .mz-timing details p { margin: 4px 0 0; }
