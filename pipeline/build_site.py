@@ -98,6 +98,29 @@ def page_meta(out: Path, version: str) -> None:
         page.write_text(text, encoding="utf-8", newline="\n")
 
 
+def site_index(out: Path) -> None:
+    """sitemap.xml y robots.txt para los buscadores (D101, Google Search Console), con la dirección pública. Entran las
+    páginas cuya dirección canónica es la suya: quedan fuera 404.html, las que redirigen (poechos.html, bajo-piura.html,
+    con canonical a otra o «noindex») y las que llevan «noindex» (reportar.html mientras esté cerrada). Sin PUBLIC_URL no
+    hay direcciones absolutas y no se escribe ninguno de los dos."""
+    if not PUBLIC_URL:
+        return
+    base = PUBLIC_URL.rstrip("/") + "/"
+    urls = []
+    for page in sorted(out.glob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        url = base if page.name == "index.html" else base + page.name
+        if f'<link rel="canonical" href="{html.escape(url, quote=True)}">' in text and 'name="robots" content="noindex"' not in text:
+            urls.append(url)
+    # La portada primero.
+    urls.sort(key=lambda u: (u != base, u))
+    entries = "".join(f"  <url><loc>{html.escape(u)}</loc></url>\n" for u in urls)
+    (out / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{entries}</urlset>\n", encoding="utf-8", newline="\n")
+    (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}sitemap.xml\n", encoding="utf-8", newline="\n")
+
+
 # Direcciones relativas de una página: ni las que empiezan con esquema (https:, mailto:, tel:, data:), ni «/», ni «#».
 RELATIVE_URL = re.compile(r'\b(href|src)="(?![a-z][a-z0-9+.-]*:|/|#)([^"]*)"')
 
@@ -929,6 +952,7 @@ def build(out: Path) -> Path:
             page = page.replace(OG_MARKER, "")
         index.write_text(page, encoding="utf-8", newline="\n")
     page_meta(out, version)
+    site_index(out)
     not_found_page(out)
     (out / ".nojekyll").touch()
     return out

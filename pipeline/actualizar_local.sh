@@ -20,7 +20,7 @@ set -u
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo" || exit 1
-export OBSERVATORIO_PUBLIC_URL="${OBSERVATORIO_PUBLIC_URL:-https://luiseduardovalverderamos.github.io/observatorio-rio-piura/}"
+export OBSERVATORIO_PUBLIC_URL="${OBSERVATORIO_PUBLIC_URL:-https://observatoriopiura.org/}"
 export PYTHONIOENCODING=utf-8
 python="${OBSERVATORIO_PYTHON:-python3}"
 

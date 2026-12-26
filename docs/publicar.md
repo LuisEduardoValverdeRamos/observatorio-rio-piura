@@ -1,7 +1,60 @@
 # Cómo se actualiza y se publica el observatorio
 
-Estado al 26-dic-2026. Sitio: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/ (GitHub Pages, repositorio
-público `LuisEduardoValverdeRamos/observatorio-rio-piura`).
+Estado al 26-dic-2026. Sitio: https://observatoriopiura.org/ (GitHub Pages con dominio propio desde D101, repositorio
+público `LuisEduardoValverdeRamos/observatorio-rio-piura`). Las direcciones viejas
+(`https://luiseduardovalverderamos.github.io/observatorio-rio-piura/…`) redirigen al dominio propio con la misma ruta.
+
+## Dominio propio y métricas (D101)
+
+- **Dominio:** `observatoriopiura.org`, comprado en Cloudflare; el DNS está ahí, con el proxy apagado («DNS only») en
+  todos los registros: cuatro A y cuatro AAAA en la raíz (las direcciones de GitHub Pages), `www` como CNAME a
+  `luiseduardovalverderamos.github.io` (GitHub redirige `www` a la raíz) y el TXT
+  `_github-pages-challenge-LuisEduardoValverdeRamos` que verifica el dominio en la cuenta de GitHub (Settings → Pages →
+  Verified domains): nadie más puede usarlo en Pages. Con el proxy encendido, GitHub no puede emitir el certificado.
+- **En el repositorio:** Settings → Pages → Custom domain = `observatoriopiura.org`, con «Enforce HTTPS». La publicación
+  es por Actions (`fetch.yml`), así que no hace falta un archivo `CNAME`.
+- **Dirección pública:** la variable del repositorio `OBSERVATORIO_PUBLIC_URL` = `https://observatoriopiura.org/` (la leen
+  `actualizar.yml`, `fetch.yml` y `vigilancia.yml`); el equipo del autor la toma de `actualizar_local.ps1`, y
+  `vigilancia.yml` la tiene por defecto. De ella salen canonical, og:url, `sitemap.xml`, `robots.txt` y el enlace del
+  boletín y de la imagen. Para Google Search Console: propiedad de dominio `observatoriopiura.org` (se verifica con un
+  TXT en Cloudflare) y el sitemap `https://observatoriopiura.org/sitemap.xml`.
+- **Métricas:** GoatCounter, cuenta `observatoriopiura` (https://observatoriopiura.goatcounter.com). El fragmento está en
+  `site/_inc/head.html` (todas las páginas), con `count.v4.js` servido desde `site/vendor/goatcounter-4/` (bajado de
+  https://gc.zgo.at/count.v4.js; los archivos con versión no cambian). En GoatCounter, Settings → Data collection dice
+  qué se guarda (referer, navegador, pantalla, país, región, idioma, sesiones): lo que se apague ahí, se quita también de
+  Acerca. Mi zona cuenta cada ficha abierta como el evento
+  `mi-zona/<id del lugar>`, nunca coordenadas. Sin cookies. Para que no se cuenten las visitas del autor: abrir una vez
+  https://observatoriopiura.org/#toggle-goatcounter en cada navegador y teléfono (queda guardado en ese navegador; otra
+  vez, lo vuelve a activar). count.js tampoco cuenta en `localhost` ni en archivos locales.
+
+### Cambio al dominio propio, paso a paso, y cómo se revierte (D101)
+
+Antes: DNS creado en Cloudflare (sin proxy) y dominio verificado en la cuenta (pasos 1 y 2, 26-dic). Valor anterior de la
+variable: `OBSERVATORIO_PUBLIC_URL` = `https://luiseduardovalverderamos.github.io/observatorio-rio-piura/`.
+
+3. **Dominio propio en Pages.** `echo '{"cname":"observatoriopiura.org"}' | gh api -X PUT repos/LuisEduardoValverdeRamos/observatorio-rio-piura/pages --input -`.
+   Desde ese momento, las direcciones de github.io redirigen al dominio. Comprobar: Settings → Pages dice «DNS check
+   successful»; `http://observatoriopiura.org/` abre el sitio. **Revertir:** `echo '{"cname":null}' | gh api -X PUT
+   repos/LuisEduardoValverdeRamos/observatorio-rio-piura/pages --input -` (github.io deja de redirigir al instante).
+4. **Certificado y HTTPS obligatorio.** Esperar `https_certificate.state` = `approved` en `gh api repos/LuisEduardoValverdeRamos/observatorio-rio-piura/pages` (suele tardar
+   de minutos a una hora; a los 30 minutos sin certificado, parar y avisar). Luego `echo '{"https_enforced":true}' | gh
+   api -X PUT repos/LuisEduardoValverdeRamos/observatorio-rio-piura/pages --input -`. Comprobar: `https://observatoriopiura.org/` con candado y `http://` que pasa a
+   `https://`. **Revertir:** `https_enforced` en false, o el paso 3.
+5. **Comprobaciones, sin cambios.** `curl -I https://observatoriopiura.org/` da 200; `https://www.observatoriopiura.org/`
+   redirige a la raíz; `https://luiseduardovalverderamos.github.io/observatorio-rio-piura/mi-zona.html` da 301 a
+   `https://observatoriopiura.org/mi-zona.html`, y el enlace con `#lugar=catacaos`, abierto en un teléfono, muestra la
+   ficha de Catacaos. Desde la página en el dominio, SENAMHI responde (lista de estaciones, hidrograma, lluvia horaria).
+6. **Variable.** `gh variable set OBSERVATORIO_PUBLIC_URL --body https://observatoriopiura.org/`. Comprobar: Settings →
+   Secrets and variables → Actions → Variables. **Revertir:** el valor anterior (arriba).
+7. **Código de D101.** Unir la rama `dominio` a `main` y subir: «Publicar el sitio» arma canonical, og:url, sitemap y
+   robots con el dominio, y agrega GoatCounter. El mismo cambio pone el dominio por defecto en `actualizar_local.ps1`, `actualizar_local.sh` y `vigilancia.yml`. El laptop no tiene `OBSERVATORIO_PUBLIC_URL` fijada (ni de usuario ni de equipo; comprobado el 26-dic), así que usa la del script: la lee al empezar, antes de traer `main`, de modo que la primera corrida después del cambio todavía escribe la vieja (solo si le toca correr) y desde la siguiente, la nueva. Comprobar:
+   canonical de `https://observatoriopiura.org/mi-zona.html`, `/sitemap.xml`, `/robots.txt`, la sección «Qué se mide de
+   las visitas» en Acerca y una visita en el panel de GoatCounter. **Revertir:** `git revert -m 1 <merge>` y subir.
+8. **Boletín con el enlace nuevo.** `gh workflow run actualizar.yml --ref main` si los datos tienen 20 minutos o más (si
+   no, lo hace la corrida del minuto 20). Comprobar: el texto del botón de WhatsApp y `data/boletin.txt` con
+   `https://observatoriopiura.org/`. Después: abrir `https://observatoriopiura.org/#toggle-goatcounter` en cada
+   navegador del autor, y en Google Search Console, propiedad de dominio y sitemap. **Revertir:** no hace falta; con la
+   variable anterior, la corrida siguiente vuelve al enlace viejo.
 
 ## Datos: cada hora, desde GitHub, con el relevo de Cloudflare (D99)
 

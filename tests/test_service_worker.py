@@ -14,7 +14,7 @@ def test_el_armado_pone_la_version_en_sw_js(tmp_path):
     assert "__VERSION__" not in sw
     version = re.search(r'const VERSION = "([0-9a-f]{12})";', sw).group(1)
     assert version == site_version(ROOT / "site")
-    # Lo registra ui.js, que está en todas las páginas, con una ruta relativa (sirve en /observatorio-rio-piura/).
+    # Lo registra ui.js, que está en todas las páginas, con una ruta relativa (sirve en la raíz del dominio propio, D101, y serviría en una carpeta).
     assert 'navigator.serviceWorker.register("sw.js")' in (out / "js" / "ui.js").read_text(encoding="utf-8")
 
 

@@ -78,7 +78,7 @@ Todo se hace en PowerShell, en este equipo. Node.js ya está instalado (versión
     ```
     `IP_KEY` es lo que impide averiguar una IP a partir de su huella: no la comparta ni la guarde en el repositorio. Sin ella, el Worker no recibe reportes. Si la cambia, el conteo de la hora vuelve a cero; nada más.
 
-11. **Cree el widget de Turnstile** en el panel: Turnstile → Agregar widget. Nombre: «Observatorio reportes». Dominios: `luiseduardovalverderamos.github.io` (y el propio, cuando exista). Modo: administrado (*Managed*). Le da dos claves: la **clave del sitio** (pública) y la **clave secreta**.
+11. **Cree el widget de Turnstile** en el panel: Turnstile → Agregar widget. Nombre: «Observatorio reportes». Dominios: `observatoriopiura.org` y, mientras dure el cambio de D101, `luiseduardovalverderamos.github.io`. Modo: administrado (*Managed*). Le da dos claves: la **clave del sitio** (pública) y la **clave secreta**.
 
 12. **Guarde los cuatro secretos en Cloudflare.** Cada comando le pide pegar el valor; no se muestra en pantalla ni queda en ningún archivo.
     ```
@@ -103,7 +103,7 @@ Todo se hace en PowerShell, en este equipo. Node.js ya está instalado (versión
       curl.exe https://observatorio-reportes.SU-SUBDOMINIO.workers.dev/
       ```
       Debe decir «Turnstile: activo», «Clave de las huellas de conexión: activa» y «Borrado programado:» con la misma fecha de `reportes.yml`. Si dice «FALTA», el Worker no recibe reportes: vuelva al paso 12. Si la fecha no es la correcta, corrija `wrangler.toml` y despliegue de nuevo.
-    - Con el sitio publicado, abra `…/observatorio-rio-piura/reportar.html` (dice «Página de prueba») y envíe un reporte de prueba con foto. Anote el código.
+    - Con el sitio publicado, abra `https://observatoriopiura.org/reportar.html` (dice «Página de prueba») y envíe un reporte de prueba con foto. Anote el código.
     - Abra `https://observatorio-reportes.SU-SUBDOMINIO.workers.dev/admin`, escriba el `ADMIN_TOKEN` y publique el reporte.
     - Después de la siguiente corrida horaria, el reporte aparece en «Reportes revisados» y en `data/reportes/`.
     - Bórrelo en la pestaña «Borrar» con su código. En la corrida siguiente sale del sitio.
