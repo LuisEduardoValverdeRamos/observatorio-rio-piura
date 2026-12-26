@@ -42,15 +42,24 @@ jobs:
 
       - name: ¿Hay que actualizar? (latest.json de 30 minutos o más)
         id: frescura
+        # Código 3: datos recientes; cualquier otro (un error) cuenta como «actualizar».
         run: |
-          if python -m pipeline.frescura --minimo 30; then echo "correr=si" >> "$GITHUB_OUTPUT"; else echo "correr=no" >> "$GITHUB_OUTPUT"; fi
+          set +e
+          python -m pipeline.frescura --minimo 30
+          code=$?
+          if [ "$code" -eq 3 ]; then echo "correr=no" >> "$GITHUB_OUTPUT"; else echo "correr=si" >> "$GITHUB_OUTPUT"; fi
 
       - name: Pipeline, con la API de SENAMHI por el relevo
         if: steps.frescura.outputs.correr == 'si'
+        # OBSERVATORIO_PUBLIC_URL: la dirección del sitio en el boletín, la imagen y latest.json (variable del repositorio,
+        # como en el equipo del autor). La base: RELEVO_URL sin «/» final, más /api.
         env:
-          SENAMHI_API_BASE: ${{ secrets.RELEVO_URL }}/api
+          RELEVO_URL: ${{ secrets.RELEVO_URL }}
           RELEVO_CLAVE: ${{ secrets.RELEVO_CLAVE }}
-        run: python -m pipeline.run
+          OBSERVATORIO_PUBLIC_URL: ${{ vars.OBSERVATORIO_PUBLIC_URL }}
+        run: |
+          export SENAMHI_API_BASE="${RELEVO_URL%/}/api"
+          python -m pipeline.run
 
       - name: Commit y push de data/
         id: subir

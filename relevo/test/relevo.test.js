@@ -83,6 +83,11 @@ test("cada ruta del pipeline tiene su regla, y nada fuera de los cuatro prefijos
   for (const r of RUTAS) assert.match(r.source, /^\^\\\/api\\\/(hydrology|station|risks|meteorology)\\\//);
 });
 
+test("el tope de espera es menor que el del cliente del pipeline (60 s), pero no tan corto", async () => {
+  const { TOPE_MS } = await import("../src/index.js");
+  assert.ok(TOPE_MS >= 45000 && TOPE_MS < 60000, String(TOPE_MS));
+});
+
 test("wrangler.toml: el nombre del definitivo y los registros apagados", () => {
   const toml = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
   assert.match(toml, /^name = "relevo-senamhi"$/m);

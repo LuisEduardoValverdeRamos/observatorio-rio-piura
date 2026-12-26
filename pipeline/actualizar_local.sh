@@ -79,6 +79,13 @@ for ((attempt = 1; attempt <= attempts; attempt++)); do
   fi
   if git_operation; then
     run_logged git rebase --abort
+    # D99 (revisión): un commit de datos de este equipo que no se subió (GitHub subió los suyos antes): se deja el de main.
+    local_files=$(git diff --name-only '@{u}...HEAD')
+    if [ -n "$local_files" ] && ! printf '%s\n' "$local_files" | grep -qv '^data/'; then
+      run_logged git reset --keep '@{u}'
+      log_line WARNING "git pull --rebase chocaba con un commit de datos de este equipo que no se subió: se deja el de main."
+      break
+    fi
     log_line ERROR "git pull --rebase choca con cambios locales: se deshace el rebase y no se corre el pipeline."
     exit 1
   fi
@@ -93,8 +100,9 @@ done
 
 # D99: de respaldo. Con latest.json de 45 minutos o menos (lo actualizó GitHub), no se corre el pipeline.
 run_logged "$python" -m pipeline.frescura --minimo 45
-if [ $? -eq 1 ]; then
+if [ $? -eq 3 ]; then
   log_line INFO "Fin: los datos están al día (los actualizó GitHub); este equipo no corre el pipeline."
+  run_logged "$python" -m pipeline.latido
   exit 0
 fi
 

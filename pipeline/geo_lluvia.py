@@ -18,7 +18,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from pipeline.client import Client
-from pipeline.settings import SENAMHI_API
+from pipeline.settings import SENAMHI_API, SENAMHI_API_PUBLIC
 from pipeline.sources.senamhi_api import _data
 
 OUT = Path(__file__).resolve().parent / "config" / "rain_geo.json"
@@ -56,7 +56,7 @@ def main() -> int:
     # Las estaciones de la temporada («daily», de pipeline/temporada_lluvia.py) se conservan.
     old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
     doc = {
-        "source": f"SENAMHI, catálogo de estaciones activas ({SENAMHI_API}/station/stations/actives)",
+        "source": f"SENAMHI, catálogo de estaciones activas ({SENAMHI_API_PUBLIC}/station/stations/actives)",
         **({"daily": old["daily"]} if old.get("daily") else {}),
         "stations": dict(sorted(stations.items())),
     }

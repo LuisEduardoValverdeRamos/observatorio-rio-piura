@@ -91,6 +91,14 @@ for ($attempt = 1; $attempt -le $pullAttempts; $attempt++) {
     }
     if (Test-GitOperation) {
         Invoke-Logged "git rebase --abort" | Out-Null
+        # D99 (revisión): si lo que choca es un commit de datos que este equipo no pudo subir (GitHub subió los suyos
+        # antes), se queda con los de main: sin esto, el respaldo chocaría cada hora para siempre.
+        $local = @(git diff --name-only "@{u}...HEAD")
+        if ($local.Count -gt 0 -and -not ($local | Where-Object { $_ -notlike "data/*" })) {
+            Invoke-Logged "git reset --keep `"@{u}`"" | Out-Null
+            Write-Log "WARNING" "git pull --rebase chocaba con un commit de datos de este equipo que no se subió: se deja el de main."
+            break
+        }
         Write-Log "ERROR" "git pull --rebase choca con cambios locales: se deshace el rebase y no se corre el pipeline."
         exit 1
     }
@@ -103,10 +111,13 @@ for ($attempt = 1; $attempt -le $pullAttempts; $attempt++) {
     }
 }
 
-# D99: de respaldo. Con latest.json de 45 minutos o menos (lo actualizó GitHub), no se corre el pipeline.
+# D99: de respaldo. Con los datos de 45 minutos o menos (los actualizó GitHub, con caudales), no se corre el pipeline.
+# Código 3: datos recientes; cualquier otro (un error) cuenta como «actualizar».
 $code = Invoke-Logged "python -m pipeline.frescura --minimo 45"
-if ($code -eq 1) {
+if ($code -eq 3) {
     Write-Log "INFO" "Fin: los datos están al día (los actualizó GitHub); este equipo no corre el pipeline."
+    # Latido (D78): también aquí, si la última consulta de caudales tiene menos de 2 horas.
+    Invoke-Logged "python -m pipeline.latido" | Out-Null
     $lock.Dispose()
     exit 0
 }

@@ -9,13 +9,17 @@ La API de SENAMHI (`servicios.senamhi.gob.pe`) no responde a los servidores de G
 responde a Cloudflare. El GeoServer de SENAMHI (`idesep.senamhi.gob.pe`) y el PECHP sí responden a GitHub.
 
 - `.github/workflows/actualizar.yml` («Actualizar datos»), cada hora en el minuto 20 (el cron de GitHub puede atrasarse
-  unos minutos) y a mano (workflow_dispatch). Un solo trabajo a la vez y 10 minutos de tope. En cada corrida:
-  1. lee `data/latest.json` de `main`: si tiene menos de 30 minutos, no hace nada (`python -m pipeline.frescura --minimo
-     30`): ya actualizó alguien;
-  2. corre `python -m pipeline.run` con `SENAMHI_API_BASE` = el secreto `RELEVO_URL` más `/api` y `RELEVO_CLAVE`: la API
-     de SENAMHI se pide al relevo; lo demás, directo;
+  media hora o más, o saltarse una corrida en horas de mucha carga: para eso está el respaldo) y a mano (workflow_dispatch). Un solo trabajo a la vez y 10 minutos de tope. En cada corrida:
+  1. lee `data/latest.json` de `main`: si se escribió hace menos de 30 minutos y la última consulta de caudales que
+     respondió también es de hace menos de 30, no hace nada (`python -m pipeline.frescura --minimo 30`): ya actualizó
+     alguien;
+  2. corre `python -m pipeline.run` con `SENAMHI_API_BASE` = el secreto `RELEVO_URL` más `/api`, `RELEVO_CLAVE` y
+     `OBSERVATORIO_PUBLIC_URL` (la variable del repositorio: la dirección del sitio en el boletín y la imagen): la API de
+     SENAMHI se pide al relevo; lo demás, directo. Una base mal escrita no se usa (se iría directo y fallaría). Los
+     reportes ciudadanos (D50, ocultos) no se traen desde aquí: no se pasan sus variables;
   3. `pipeline/subir_datos.sh`: commit solo de `data/` (sin `data/schema.md`) con «Actualizar datos AAAA-MM-DDTHH:MMZ» y
-     push; sin cambios, no hay commit; si otro equipo subió antes, trae su commit y reintenta;
+     push; sin cambios, no hay commit; si entró antes un commit de código, lo trae y reintenta; si el otro equipo subió
+     datos de la misma hora, valen los suyos: no sube y termina bien;
   4. si subió algo, llama a «Publicar el sitio» (`gh workflow run fetch.yml`): un push hecho con el token de Actions no
      dispara otros flujos.
 - El relevo es el Worker `relevo-senamhi` de Cloudflare (`relevo/`, instrucciones en `relevo/README.md`): solo GET, con
@@ -30,15 +34,21 @@ responde a Cloudflare. El GeoServer de SENAMHI (`idesep.senamhi.gob.pe`) y el PE
 ## Respaldo: el laptop del autor
 
 `pipeline/actualizar_local.ps1` corre con la tarea programada de Windows «ObservatorioRioPiura», cada hora en el minuto
-50 (cómo programarla y quitarla, en los comentarios del script), y solo corre el pipeline si `data/latest.json` tiene más
-de 45 minutos (`python -m pipeline.frescura --minimo 45`): si GitHub actualizó a los 20, a los 50 no hace nada. Consulta
-a SENAMHI directo, sin relevo. En cada corrida:
+50 (cómo programarla y quitarla, en los comentarios del script), y solo corre el pipeline si los datos tienen más de 45
+minutos (`python -m pipeline.frescura --minimo 45`): `latest.json` o la última consulta de caudales que respondió. Si
+GitHub actualizó bien a los 20, a los 50 no hace nada; si GitHub no corrió, o corrió pero el relevo falló (sin caudales
+nuevos), entra. Consulta a SENAMHI directo, sin relevo. Para mover una tarea ya creada del minuto 20 al 50, en
+PowerShell: `$t = Get-ScheduledTask -TaskName ObservatorioRioPiura; $t.Triggers[0].StartBoundary =
+(Get-Date -Minute 50 -Second 0).ToString("s"); Set-ScheduledTask -InputObject $t` (la línea `Register-ScheduledTask` del
+script falla si la tarea ya existe). En cada corrida:
   1. comprueba que el repositorio esté en `main` y sin un rebase, merge o cherry-pick a medias;
   2. trae lo remoto con `git pull --rebase --autostash` (hasta 3 intentos, 30 s entre uno y otro, si la red no está
      lista al despertar el equipo; si choca, deshace el rebase y no sigue);
   3. si los datos tienen más de 45 minutos, corre `python pipeline/run.py`, que consulta las fuentes y escribe `data/`;
   4. hace commit solo de `data/` (sin `data/schema.md`) con el mismo mensaje y lo sube; su push sí dispara la
-     publicación. Un commit que no se pudo subir se sube en la corrida siguiente.
+     publicación. Si al traer `main` choca un commit de datos de este equipo que no se pudo subir (GitHub subió los
+     suyos antes), se queda con los de `main` y sigue. Si la corrida no corre el pipeline (datos recientes), igual manda
+     el latido.
 - Una corrida a la vez (archivo de bloqueo `data/cache/actualizar_local.lock`). Registro: `data/cache/actualizar_local.log`.
 - Si ni GitHub ni el laptop actualizan, el sitio sigue mostrando los últimos datos con su hora, y a las 3 horas sale el
   recuadro «Datos desactualizados». La vigilancia (abajo) avisa por correo a las 2 horas.

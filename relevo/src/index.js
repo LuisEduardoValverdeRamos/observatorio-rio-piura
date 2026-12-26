@@ -6,7 +6,9 @@
 // código y el mismo cuerpo. No guarda ni registra nada (los registros de Cloudflare van apagados en wrangler.toml).
 
 export const ORIGEN = "https://servicios.senamhi.gob.pe";
-export const TOPE_MS = 25000;
+// 50 s: el cliente del pipeline espera hasta 60 s; con 25, una respuesta lenta de SENAMHI daba 504 y contaba para el
+// corte por servidor caído (revisión de D99).
+export const TOPE_MS = 50000;
 
 // Las rutas de la API de SENAMHI que usa el pipeline. Una nueva en el pipeline necesita su línea aquí (y una prueba).
 export const RUTAS = [

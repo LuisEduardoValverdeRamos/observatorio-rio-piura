@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from datetime import timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -55,6 +56,9 @@ MIN_FETCH_INTERVAL = timedelta(minutes=30)
 # SENAMHI, la que se escribe en los datos y en los mensajes (client.public_text): la del relevo no se publica.
 SENAMHI_API_PUBLIC = "https://servicios.senamhi.gob.pe/api"
 SENAMHI_API = (os.environ.get("SENAMHI_API_BASE") or "").strip().rstrip("/") or SENAMHI_API_PUBLIC
+# Una base que no es «https://servidor/…» (el secreto vacío da «/api») no se usa: directo (revisión de D99).
+if not re.match(r"^https://[^/\s]+/\S*$", SENAMHI_API + "/"):
+    SENAMHI_API = SENAMHI_API_PUBLIC
 SENAMHI_WFS = "https://idesep.senamhi.gob.pe/geoserver/g_dbphisis/ows"
 # Aviso de activación de quebradas (D59): otro espacio de trabajo del mismo GeoServer.
 SENAMHI_RAVINES_WFS = "https://idesep.senamhi.gob.pe/geoserver/g_acti_quebrada/ows"

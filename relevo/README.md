@@ -9,7 +9,7 @@ actualiza el sitio, en `docs/publicar.md`. No es el Worker de reportes (`worker/
 - Solo las rutas de la API que usa el pipeline (`RUTAS` en `src/index.js`, sacadas de `pipeline/sources/senamhi_api.py` y
   `pipeline/geo_lluvia.py`): `/api/hydrology/…`, `/api/station/…`, `/api/risks/…` y `/api/meteorology/…`. Otra ruta: 404.
   Si el pipeline usa una ruta nueva, hay que agregarla aquí (una prueba lo comprueba).
-- Reenvía el User-Agent del pipeline y espera a SENAMHI hasta 25 s (504 si no responde; 502 si no se puede llegar).
+- Reenvía el User-Agent del pipeline y espera a SENAMHI hasta 50 s (504 si no responde; 502 si no se puede llegar).
 - No guarda ni registra respuestas: los registros de Cloudflare (Workers Logs) van apagados en `wrangler.toml`.
 
 ## Desplegar o cambiar la clave

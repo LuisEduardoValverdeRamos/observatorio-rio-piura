@@ -5,6 +5,7 @@ from __future__ import annotations
 import atexit
 import logging
 import os
+import re
 import tempfile
 import time
 from pathlib import Path
@@ -33,7 +34,10 @@ def public_text(text: str, base: str = SENAMHI_API) -> str:
     if not text or base == SENAMHI_API_PUBLIC:
         return text
     host, public_host = urlsplit(base).netloc, urlsplit(SENAMHI_API_PUBLIC).netloc
-    return str(text).replace(base, SENAMHI_API_PUBLIC).replace(host, public_host)
+    text = str(text).replace(base, SENAMHI_API_PUBLIC)
+    # urllib3 escribe el servidor en minúsculas: se cambia sin distinguir mayúsculas. Sin servidor, nada (un reemplazo
+    # vacío metería el de SENAMHI entre cada letra).
+    return re.sub(re.escape(host), public_host, text, flags=re.IGNORECASE) if host else text
 
 
 def relay_headers(url: str, base: str = SENAMHI_API) -> dict[str, str]:

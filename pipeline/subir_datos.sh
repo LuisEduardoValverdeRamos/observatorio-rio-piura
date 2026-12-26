@@ -29,9 +29,10 @@ for intento in 1 2 3; do
   echo "El push no entró (intento $intento): se trae main y se reintenta."
   if ! git pull --rebase --quiet origin main; then
     git rebase --abort || true
-    echo "Choca con lo que subió otro equipo: no se sube; la próxima hora vuelve a intentar."
+    # Otro equipo (el del autor, de respaldo) subió datos de la misma hora: valen los suyos; no es un error.
+    echo "Otro equipo ya subió datos de esta hora: no se sube; la próxima hora vuelve a intentar."
     echo "subido=no" >> "$out"
-    exit 1
+    exit 0
   fi
   sleep 10
 done
