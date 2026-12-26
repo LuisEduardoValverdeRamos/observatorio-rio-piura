@@ -179,9 +179,12 @@ def test_river_page_gives_the_sample_and_the_sea(site):
     assert "(estimación)" not in page and "estimación del observatorio" in page.lower()
     # El río sigue al mar por Virrilá, como el mapa del Bajo Piura, y lleva el tramo desde Tambogrande.
     assert "Estuario de Virrilá" in page and "solo en crecidas grandes" not in page and "De Tambogrande a la ciudad" in page
-    # Poechos 2023: la cifra con fuente leída (INDECI, Informe 2186) y la cita de 2017 de D49.
-    assert "2\u00a0945\u00a0m³/s" in page and "3\u00a0200" not in page and "N.%C2%BA-2186" in page and "2028" not in page
-    assert "201708091706381.pdf" in page and "Pte. Simón" not in page
+    # Poechos 2023: la cifra con fuente leída (INDECI, Informe 2186) y la cita de 2017 de D49. D93: Poechos se mudó a la
+    # página del Chira; en rio.html quedan dos líneas.
+    chira = read(site, "rio-chira.html")
+    assert "2\u00a0945\u00a0m³/s" in chira and "3\u00a0200" not in chira and "N.%C2%BA-2186" in chira and "2028" not in chira
+    assert "2\u00a0945" not in page and "N.%C2%BA-2186" not in page
+    assert "201708091706381.pdf" in page and "Pte. Simón" not in page and "Pte. Simón" not in chira
 
 
 def test_river_page_is_the_river(site):
@@ -214,8 +217,9 @@ def test_river_page_is_the_river(site):
     # ¿Cuánto aguanta el río? va dentro de la ciudad; la tarjeta de Poechos guarda su esquema, plegado.
     ciudad = river[river.index('id="ciudad"'):river.index('id="sin-estaciones"')]
     assert 'id="capacidad"' in ciudad and "probable desborde del río" in ciudad
+    # D93: la tarjeta de Poechos queda en dos líneas; su esquema está en rio-chira.html#poechos.
     poechos = river[river.index('id="poechos"'):river.index('id="ciudad"')]
-    assert re.search(r'<details class="rio-more">.*?aria-label="Esquema del río Chira', poechos, re.S)
+    assert "rio-more" not in poechos and 'href="rio-chira.html#poechos"' in poechos
     assert "canal Daniel Escobar, 70\u00a0m³/s · entra en Curumuy" in river
     # Las altitudes del riel, aproximadas y con su fuente en la nota del final y en las fuentes.
     alts = [re.sub(r"<[^>]+>", "", a) for a in re.findall(r'<p class="rio-alt">(.*?)</p>', river)]

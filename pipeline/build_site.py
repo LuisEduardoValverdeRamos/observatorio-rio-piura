@@ -902,7 +902,7 @@ def build(out: Path) -> Path:
     write_places(out)
     write_report_page(out)
     write_impacts(out)
-    for name in ("rio.html", "glosario.html", "acerca.html"):
+    for name in ("rio.html", "rio-chira.html", "glosario.html", "acerca.html"):
         page = out / name
         page.write_text(hard_spaces_html(page.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
     write_service_worker(out)

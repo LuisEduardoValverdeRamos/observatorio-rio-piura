@@ -2024,6 +2024,48 @@ details.raw code { display: block; font-size: 12px; line-height: 16px; overflow-
 .rio-tail, .rio-page > .sources-wide { margin-top: 48px; }
 .rio-tail ul, .rio-page > .sources-wide ul { padding-left: 24px; }
 .rio-tail li, .rio-page > .sources-wide li { margin: 0 0 8px; }
+
+/* D93: una página por río. El selector de arriba: dos enlaces que se ven como botones, el del río de la página en el
+   color de la marca (aria-current), de 44 px de alto para el dedo. */
+.rio-pick { display: inline-flex; margin: 8px 0 0; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
+.rio-pick a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; background: var(--surface); color: var(--ink); font-weight: 600; text-decoration: none; }
+.rio-pick a + a { border-left: 1px solid var(--line-2); }
+.rio-pick a:hover { background: var(--surface-2); color: var(--ink); }
+.rio-pick a[aria-current="page"] { background: var(--brand); color: var(--brand-ink); }
+.rio-pick + h1 { margin-top: 16px; }
+/* Poechos en el río Piura: dos líneas junto al canal (el resto está en el Chira). */
+.rio-card-short { padding: 8px 20px 16px; }
+/* Un afluente con estación (Macará, Alamor, Chipillico): un tramo corto llega a la espina y su nodo, más chico, va al
+   costado; el texto, un poco más adentro. */
+.rio-trib { padding-left: calc(var(--rio-in) + 30px); }
+.rio-trib::before { content: ""; position: absolute; top: 13px; left: var(--rio-x); width: calc(var(--rio-in) - var(--rio-x)); border-top: 3px solid var(--chart); }
+.rio-trib .rio-node { left: calc(var(--rio-in) - 2px); top: 4px; width: 20px; height: 20px; border-width: 3px; }
+/* En el Chira hay etapas seguidas, sin tramo de tiempos entre ellas: 16 px más de aire alrededor de los afluentes y de
+   Poechos. */
+.rio-trib, .rio-trib + .rio-stage, .rio-dam { margin-top: 16px; }
+/* Poechos sobre la espina: un rectángulo, como en el esquema. */
+.rio-node-dam { left: calc(var(--rio-x) - 18px); top: 2px; width: 36px; height: 24px; border-radius: 4px; background: var(--map-lake); border: 3px solid var(--chart); }
+/* Datos del día que no son de una estación (llenado, informe del PECHP), y los umbrales de Simón Rodríguez. */
+.rio .rio-dato, .rio .rio-th { color: var(--ink-2); }
+/* La escala del Chira: los cinco hechos de impactos.json entre los umbrales, de mayor a menor. Cada hecho lleva a su
+   fila en «Qué pasó en cada zona»; los umbrales, con el borde de su color y el nombre escrito (D51). */
+.rio-scale { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.page main.rio-page .rio-scale li { max-width: none; margin: 0; border-bottom: 1px solid var(--line); }
+.rio-scale-row { display: grid; grid-template-columns: 72px 72px minmax(0, 1fr); gap: 0 12px; align-items: baseline; padding: 8px 4px; color: var(--ink); text-decoration: none; }
+a.rio-scale-row:hover { background: var(--surface-2); color: var(--ink); }
+a.rio-scale-row:hover .s { text-decoration: underline; }
+.rio-scale .q { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rio-scale .y { font-weight: 700; }
+.rio-scale small { display: block; font-size: 12px; line-height: 14px; font-weight: 400; color: var(--muted); }
+.rio-scale-th { border-left: 4px solid var(--line-2); background: var(--surface-2); }
+.rio-scale-th[data-level="amarillo"] { border-left-color: var(--s-amarillo); }
+.rio-scale-th[data-level="naranja"] { border-left-color: var(--s-naranja); }
+.rio-scale-th[data-level="rojo"] { border-left-color: var(--s-rojo); }
+.rio-scale-th .rio-scale-row { color: var(--ink-2); font-size: 15px; line-height: 22px; padding-left: 0; }
+/* El nombre del umbral ocupa las dos columnas de la derecha: «Umbral naranja» no cabe en la del año. */
+.rio-scale-th .t { grid-column: 2 / -1; }
+.rio-scale-th b { font-weight: 600; }
+.page main.rio-page .rio-scale-note { margin-top: 8px; font-size: 15px; line-height: 22px; color: var(--muted); }
 @media (max-width: 700px) {
   .rio-page { --rio-alt: 0px; --rio-sp: 36px; }
   .rio-alt { display: none; }
@@ -2032,6 +2074,12 @@ details.raw code { display: block; font-size: 12px; line-height: 16px; overflow-
   .rio-branch { padding-left: calc(var(--rio-in) + 12px); }
   .rio-branch-l::before { width: calc(var(--rio-sp) / 2 + 6px); }
   .rio-wave { left: calc(var(--rio-x) - 16px); width: 160px; }
+  /* D93: en la escala, el caudal y el año en una línea; lo que pasó, debajo del año. */
+  .rio-scale-row { grid-template-columns: 60px minmax(0, 1fr); }
+  .rio-scale .s, .rio-scale-th .t { grid-column: 2; }
+  .rio-scale .q { grid-row: span 2; }
+  /* La represa es más ancha que la espina angosta del celular: el texto, 6 px más adentro. */
+  .rio-dam { padding-left: calc(var(--rio-in) + 6px); }
 }
 
 /* Reportar (reportar.html, D50). Colores neutros: el amarillo, el naranja y el rojo quedan para SENAMHI,

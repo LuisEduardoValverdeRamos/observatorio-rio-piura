@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Cómo funciona el río · Observatorio Río Piura</title>
-<meta name="description" content="Por qué la lluvia en la sierra hace crecer el río Piura, cuánto tardó el agua en llegar a la ciudad en las crecidas de 2026 y por qué Poechos está en el río Chira.">
+<title>Cómo funciona el río Piura · Observatorio Río Piura</title>
+<meta name="description" content="Por qué la lluvia en la sierra hace crecer el río Piura, cuánto tardó el agua en llegar a la ciudad en las crecidas de 2026 y por qué Poechos no está en este río.">
 <!--@include head.html-->
 </head>
 <body class="page inner">
@@ -13,9 +13,12 @@
 </div>
 <!-- La página es el río (D69): una espina vertical continua, de la lluvia al mar, con cada etapa colgada de ella. A la
      izquierda, el riel de altitudes (en el celular no va); entre los nodos, los tiempos de tránsito. js/rio.js pinta
-     cada estación con su estado de latest.json; sin datos, los nodos quedan neutros. -->
+     cada estación con su estado de latest.json; sin datos, los nodos quedan neutros.
+     D93 (a pedido de Luis, 26-dic-2026): una página por río, con el mismo molde; el Chira está en rio-chira.html. Arriba,
+     el selector entre las dos (enlaces; la página actual, con aria-current). -->
 <main class="wrap rio-page prose-page" id="contenido">
-  <h1>Cómo funciona el río</h1>
+  <nav class="rio-pick" aria-label="Elegir el río"><a href="rio.html" aria-current="page">Río Piura</a><a href="rio-chira.html">Río Chira</a></nav>
+  <h1>Cómo funciona el río Piura</h1>
   <p class="lead">El río Piura crece con la lluvia que cae en la sierra. Esa agua baja por el río y pasa por Chulucanas, Tambogrande y la ciudad de Piura antes de llegar al Bajo Piura. Por eso este sitio mira la lluvia en la sierra y las estaciones de aguas arriba.</p>
 
   <nav class="rio-anchors" aria-labelledby="h-mirar">
@@ -46,6 +49,7 @@
       <h2 id="h-nacara">Puente Ñácara</h2>
       <p class="rio-sub">Chulucanas</p>
       <p class="rio-now" hidden></p>
+      <p class="rio-note" hidden></p>
       <p class="rio-watch"><strong>Qué mirar:</strong> Puente Ñácara y Tambogrande muestran el agua que ya va en camino a la ciudad. Están en <a href="rios.html">Gráficos por río</a>.</p>
     </section>
 
@@ -64,6 +68,9 @@
       <h2 id="h-tambogrande">Tambogrande</h2>
       <p class="rio-sub">Cuenca media</p>
       <p class="rio-now" hidden></p>
+      <!-- D93: si SENAMHI dejó de publicar la estación (D84, Tambogrande desde el 23-dic), rio.js escribe aquí el texto de
+           comun.js (offlineNote), el mismo de la ficha y de Mi zona. -->
+      <p class="rio-note" hidden></p>
     </section>
 
     <div class="rio-leg">
@@ -76,50 +83,12 @@
 
     <div class="rio-branch">
       <p class="rio-branch-l"><span aria-hidden="true">← </span>canal Daniel Escobar, 70 m³/s · entra en Curumuy</p>
-      <section class="rio-card" id="poechos" aria-labelledby="h-poechos">
-        <h2 id="h-poechos">Poechos está en otro río</h2>
-        <p><strong>El llenado de Poechos y sus descargas sirven para seguir al Chira, no para anticipar una crecida en el Bajo Piura.</strong></p>
-        <p>La represa de Poechos no está en el río Piura. Está en el río Chira, a unos 40 km al noreste de Sullana, y regula el agua que el Chira trae desde Ecuador. Opera desde 1976 (ANA).</p>
-        <p>Cuando Poechos descarga mucha agua, esa agua va al río Chira, hacia Sullana y el Bajo Chira. El 16 y 17 de abril de 2023, Poechos descargó 2 945 m³/s por su aliviadero y el Chira se desbordó en distritos de Sullana y Paita (INDECI).</p>
-        <p>Al río Piura solo llega el canal Daniel Escobar, que lleva agua de Poechos para el riego del Medio y Bajo Piura y la entrega en Curumuy, antes de la ciudad. Su caudal de diseño es de 70 m³/s: poco frente a una crecida del río Piura, que en 2017 superó los 3 000 m³/s. Más abajo, la presa Los Ejidos desvía esa agua al canal Biaggio Arbulú para regar el Bajo Piura (ANA).</p>
-        <p>El reservorio San Lorenzo también está en la cuenca del Chira, en el río Chipillico, y riega el valle de San Lorenzo.</p>
-        <details class="rio-more">
-          <summary>Esquema de Poechos y el río Chira<svg class="i s" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>
-          <figure class="basin">
-            <svg viewBox="2 -7 366 348" role="img" aria-label="Esquema del río Chira: el río viene de Ecuador, pasa por La Ardilla y entra a la represa Poechos. Las descargas de Poechos siguen por el Chira hacia la presa Sullana y Amotape. El canal Daniel Escobar lleva agua de riego de Poechos al río Piura, en Curumuy.">
-              <path class="b-river" d="M90 14 V312"/>
-              <text class="b-name" x="106" y="24">Río Chira</text>
-              <text class="b-note" x="106" y="39">viene de Ecuador</text>
-
-              <circle class="b-node" cx="90" cy="72" r="7"/>
-              <text class="b-name" x="106" y="76">La Ardilla</text>
-              <text class="b-note" x="106" y="91">entrada a Poechos</text>
-
-              <rect class="b-dam" x="58" y="112" width="64" height="30" rx="4"/>
-              <text class="b-name" x="134" y="124">Represa Poechos</text>
-              <text class="b-note" x="134" y="139">regula el Chira</text>
-
-              <path class="b-canal" d="M104 142 V162 H326"/>
-              <polygon class="b-arrow" points="336,162 326,157 326,167"/>
-              <text class="b-name" x="134" y="182">Canal Daniel Escobar</text>
-              <text class="b-note" x="134" y="197">al río Piura en Curumuy · riego</text>
-
-              <text class="b-note" x="78" y="190" text-anchor="end">descargas</text>
-              <text class="b-note" x="78" y="204" text-anchor="end">al Chira</text>
-
-              <circle class="b-node" cx="90" cy="232" r="7"/>
-              <text class="b-name" x="106" y="236">Presa Sullana</text>
-              <text class="b-note" x="106" y="251">Sullana</text>
-              <circle class="b-node" cx="90" cy="280" r="7"/>
-              <text class="b-name" x="106" y="284">Puente Simón Rodríguez</text>
-              <text class="b-note" x="106" y="299">Amotape</text>
-
-              <path class="b-sea" d="M20 320 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0"/>
-            </svg>
-            <figcaption>Esquema, no a escala. Las descargas de Poechos siguen por el río Chira. Al río Piura solo llega el canal de riego.</figcaption>
-          </figure>
-        </details>
-      </section>
+      <!-- D93: el texto y el esquema de Poechos se mudaron a su etapa del Chira (rio-chira.html#poechos). Aquí quedan
+           dos líneas, junto al canal, para que nadie busque a Poechos en el río Piura. -->
+      <div class="rio-card rio-card-short" id="poechos">
+        <p><strong>Poechos no está en este río: está en el Chira.</strong></p>
+        <p>Al Piura solo le llega el canal Daniel Escobar, de riego (70 m³/s de diseño). <a href="rio-chira.html#poechos">Ver río Chira</a></p>
+      </div>
     </div>
 
     <section class="rio-stage rio-station" id="ciudad" data-station="210503" aria-labelledby="h-ciudad">
@@ -128,10 +97,11 @@
       <h2 id="h-ciudad">Ciudad de Piura</h2>
       <p class="rio-sub">Puente Eguiguren · Sánchez Cerro</p>
       <p class="rio-now" hidden></p>
+      <p class="rio-note" hidden></p>
       <p class="rio-watch"><strong>Qué mirar:</strong> Puente Eguiguren es la última estación del río. Lo que pasa por ahí sigue hacia el Bajo Piura.</p>
       <div class="rio-inset" id="capacidad">
         <h3>¿Cuánto aguanta el río?</h3>
-        <p>No hay una cifra oficial de la capacidad del cauce. SENAMHI fija tres umbrales para cada estación y en sus avisos describe el rojo como «probable desborde del río». En la ciudad de Piura, el encauzamiento se diseñó para 4 000 m³/s después de 1983 (<a href="https://sigrid.cenepred.gob.pe/sigridv3/documento/972/descargar" rel="noopener">ANA</a>); en 2023, la <a href="https://www.udep.edu.pe/hoy/2023/03/jorge-reyes-la-capacidad-aproximada-actual-del-rio-piura-es-de-2000-m3-s/" rel="noopener">UDEP</a> estimó que le caben unos 2 000 m³/s. Para el Chira no hay cifra publicada.</p>
+        <p>No hay una cifra oficial de la capacidad del cauce. SENAMHI fija tres umbrales para cada estación y en sus avisos describe el rojo como «probable desborde del río». En la ciudad de Piura, el encauzamiento se diseñó para 4 000 m³/s después de 1983 (<a href="https://sigrid.cenepred.gob.pe/sigridv3/documento/972/descargar" rel="noopener">ANA</a>); en 2023, la <a href="https://www.udep.edu.pe/hoy/2023/03/jorge-reyes-la-capacidad-aproximada-actual-del-rio-piura-es-de-2000-m3-s/" rel="noopener">UDEP</a> estimó que le caben unos 2 000 m³/s. Para el Chira no hay cifra publicada (<a href="rio-chira.html#capacidad">ver río Chira</a>).</p>
       </div>
     </section>
 
@@ -139,7 +109,7 @@
       <h2 id="h-gap"><span class="rio-big">124 km</span> sin estaciones</h2>
       <p class="rio-sub">De la ciudad al mar, por el Bajo Piura: Catacaos · Cura&nbsp;Mori · El&nbsp;Tallán · La&nbsp;Arena · La&nbsp;Unión</p>
       <p>El Bajo Piura no tiene estaciones, y no hay cifra de cuánto tarda el agua de la ciudad en llegar. En 2017, según <a href="https://portal.indeci.gob.pe/wp-content/uploads/2019/01/201708091706381.pdf" rel="noopener">INDECI</a>, el río se desbordó hacia las 06:00 del 27 de marzo en la ciudad, en Catacaos y en Cucungará (Cura Mori).</p>
-      <p>Por eso, para el Bajo Piura, la señal está aguas arriba, no en la ciudad. Está en <a href="bajo-piura.html">Bajo Piura</a>.</p>
+      <p>Por eso, para el Bajo Piura, la señal está aguas arriba, no en la ciudad. Está en <a href="mi-zona.html#grupo=bajo-piura">Bajo Piura</a>.</p>
     </section>
 
     <section class="rio-stage rio-lake" id="laguna" aria-labelledby="h-laguna">
@@ -181,14 +151,12 @@
   <section class="sources-wide">
     <h2>Fuentes</h2>
     <ul class="small">
-      <li>Autoridad Nacional del Agua (2012). <a href="https://hdl.handle.net/20.500.12543/1962" rel="noopener"><cite>Diagnóstico de la gestión de los recursos hídricos de la cuenca Chira-Piura</cite></a>. Temporada del río, Poechos, canal Daniel Escobar, Curumuy, Los Ejidos y San Lorenzo.</li>
+      <li>Autoridad Nacional del Agua (2012). <a href="https://hdl.handle.net/20.500.12543/1962" rel="noopener"><cite>Diagnóstico de la gestión de los recursos hídricos de la cuenca Chira-Piura</cite></a>. Temporada del río y canal Daniel Escobar.</li>
       <li>Autoridad Nacional del Agua (2014). <a href="https://hdl.handle.net/20.500.12543/2254" rel="noopener"><cite>Tratamiento del cauce del río Piura para el control de inundaciones</cite></a>. Naciente, longitud y afluentes; altitud de la naciente, 3 250 m (§2.4, p. 26).</li>
       <li>Autoridad Nacional del Agua, Dirección de Estudios de Proyectos Hidráulicos Multisectoriales (s. f.). <a href="https://sigrid.cenepred.gob.pe/sigridv3/documento/972/descargar" rel="noopener"><cite>Estudio de identificación de puntos críticos del río Piura</cite></a> (documento 972 del SIGRID), p. 73. Diseño del encauzamiento de la ciudad.</li>
       <li>Proyecto Especial Chira-Piura (2017). <a href="https://cdn.www.gob.pe/uploads/document/file/3274125/Informes%20T%C3%A9cnicos%20hidro%20N%C2%B0%2000003-2017.pdf" rel="noopener"><cite>Informe hidrometeorológico, marzo 2017</cite></a>.</li>
       <li>PNUD 98/018 y CTAR Piura. <a href="https://siar.regionpiura.gob.pe/documentos/normativa/204.pdf" rel="noopener"><cite>Estudio para el tratamiento integral del río Piura</cite></a>, Apéndice D, §3.1. Altitud de Puente Sánchez Cerro, 23,3 m.</li>
       <li>INDECI (2017). <a href="https://portal.indeci.gob.pe/wp-content/uploads/2019/01/201708091706381.pdf" rel="noopener"><cite>Boletín Estadístico Virtual de la Gestión Reactiva N.° 07</cite></a>, julio de 2017, p. 29. Hora del desborde de 2017.</li>
-      <li>INDECI (2023). <a href="https://portal.indeci.gob.pe/wp-content/uploads/2023/07/INFORME-DE-EMERGENCIA-N.%C2%BA-2186-27JUL2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-164-DEE.pdf" rel="noopener"><cite>Informe de emergencia N.° 2186</cite></a>, 27 de julio de 2023, p. 1. Descarga de Poechos del 16 y 17 de abril de 2023 y desborde del Chira.</li>
-      <li>INGEMMET (2017). <a href="https://sigrid.cenepred.gob.pe/sigridv3/documento/3969/descargar" rel="noopener"><cite>Peligros geológicos y geo-hidrológicos detonados por El Niño Costero 2017 en la región Piura</cite></a>. Caudales de 2017.</li>
       <li>Montero Torres, M. A. (2019). <a href="https://repositorio.unp.edu.pe/handle/UNP/1832" rel="noopener"><cite>Estudio del tránsito de avenidas del río Piura por el método de Muskingum: tramo Tambogrande – Piura</cite></a>. Tesis, Universidad Nacional de Piura. Tabla 3.3-9, con fuente en el PECHP: tiempo de Tambogrande a la ciudad según el caudal.</li>
       <li>SENAMHI (2019). <a href="https://www.senamhi.gob.pe/?p=aviso-hidrologico-detalle&amp;a=2019&amp;b=089&amp;c=026&amp;d=SENA" rel="noopener">Aviso hidrológico N.° 089</a>, 25 de febrero de 2019. Pronóstico para esa crecida, de Ñácara a la ciudad.</li>
       <li>SENAMHI. <a href="https://servicios.senamhi.gob.pe/api/station/stations/actives" rel="noopener">Catálogo de estaciones</a>, consultado el 17 de diciembre de 2026. Altitud de Puente Ñácara (91 m) y de Tambogrande (60 m).</li>

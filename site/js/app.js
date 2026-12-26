@@ -957,7 +957,7 @@ function poechosLines(data) {
     ? `Descarga de Poechos al río Chira: ${val(out.at_07h, out.unit)} el ${dateLabel(r.date)} a las 07:00, según el <a href="${safeUrl(r.url)}" rel="noopener">informe del PECHP</a>.`
     : "Sin dato de la descarga de Poechos en el último informe del PECHP.";
   return `<div class="res-lines" id="poechos"><p>${fill}</p><p>${flow}</p>
-    <p>Poechos está en el río Chira. Sus descargas van hacia Sullana y Amotape, no al Bajo Piura. <a href="rio.html#poechos">Ver&nbsp;por&nbsp;qué</a></p></div>`;
+    <p>Poechos está en el río Chira. Sus descargas van hacia Sullana y Amotape, no al Bajo Piura. <a href="rio-chira.html#poechos">Ver&nbsp;por&nbsp;qué</a></p></div>`;
 }
 
 // El estado de un río en su pestaña, en una línea: el peor estado (ícono y palabra) y dónde sube.
