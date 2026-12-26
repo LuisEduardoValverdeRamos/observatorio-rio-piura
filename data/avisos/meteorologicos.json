@@ -73,5 +73,38 @@
     "viewparams": "qry:533_2_2026"
    }
   ]
+ },
+ {
+  "id": 29483,
+  "number": 540,
+  "title": "PRECIPITACIONES EN LA COSTA NORTE Y SIERRA",
+  "description": "El SENAMHI informa que, desde el domingo 27 hasta el martes 29 de diciembre, continuarán registrándose precipitaciones de moderada a fuerte intensidad en la sierra. Estas precipitaciones estarán acompañadas de descargas eléctricas y ráfagas de viento con velocidades cercanas a los 45 km/h. Asimismo, se prevé la ocurrencia de granizo en localidades ubicadas por encima de los 2800 m s. n. m. y nevadas sobre los 3800 m s. n. m. en la sierra centro y sur. En la costa norte, se esperan lluvias de moderada a extrema intensidad, principalmente en los departamentos de Tumbes y Piura.",
+  "level": "Extrema",
+  "level_code": 4,
+  "start": "domingo, 27 de diciembre de 2026 a las 00:00 horas",
+  "end": "martes, 29 de diciembre de 2026 a las 23:59 horas",
+  "published": "25/12/2026 18:48 horas",
+  "points": [
+   "Departamento de Piura"
+  ],
+  "status": "Próximo",
+  "source": "SENAMHI",
+  "maps": [
+   {
+    "number": 1,
+    "date": "2026-12-27",
+    "viewparams": "qry:540_1_2026"
+   },
+   {
+    "number": 2,
+    "date": "2026-12-28",
+    "viewparams": "qry:540_2_2026"
+   },
+   {
+    "number": 3,
+    "date": "2026-12-29",
+    "viewparams": "qry:540_3_2026"
+   }
+  ]
  }
 ]
