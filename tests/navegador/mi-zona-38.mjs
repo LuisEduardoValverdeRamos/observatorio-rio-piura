@@ -1,9 +1,11 @@
-// D79: Mi zona en un navegador de verdad (Chrome sin ventana), en los 38 lugares, a 390 y a 1366 px de ancho: sin errores de
+// D79: Mi zona en un navegador de verdad (Chrome sin ventana), en todos los lugares (38 hasta D95; 71 desde entonces: los 65
+// distritos y 6 centros poblados), a 390 y a 1366 px de ancho: sin errores de
 // JavaScript; en el mapa chico, ningún nombre se pisa con otro ni se sale del dibujo y la letra no baja de 11,5 px; en los
 // centros poblados, ningún distrito resaltado; «Ver el mensaje», «Copiar texto» y el enlace de WhatsApp dan el mismo texto.
 // D82: en el gráfico del río, ningún texto se pisa con otro ni se sale del dibujo y la letra no baja de 12 px.
 // D94: el aviso del Bajo Piura (#mz-timing) se ve solo en la ficha de los lugares de su grupo (el enlace
-// bajo-piura.html#pueblo=… y el filtro están en tests/navegador/bajo-piura-94.mjs). No corre con `node --test` (necesita
+// bajo-piura.html#pueblo=… y el filtro están en tests/navegador/bajo-piura-94.mjs).
+// D95: el tablero, sin filtro, lista los 71 lugares, uno por fila. No corre con `node --test` (necesita
 // Chrome y el sitio servido):
 //
 //   python -m pipeline.build_site --out <carpeta>
@@ -20,6 +22,8 @@ const BASE = (process.argv[2] || "http://127.0.0.1:8791/").replace(/\/?$/, "/");
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const PLACES = JSON.parse(readFileSync(new URL("../../pipeline/config/places.json", import.meta.url), "utf8")).places;
 const WIDTHS = [[390, 844, true], [1366, 768, false]];
+// D95: los 65 distritos de INEI y los 6 centros poblados del Bajo Piura.
+const PLACE_COUNT = 71;
 const MIN_PX = 11.5;
 const MIN_CHART_PX = 12;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -101,9 +105,17 @@ const fail = (msg) => { fails.push(msg); };
 let minPx = Infinity, minChartPx = Infinity, checked = 0;
 try {
   await json("/json/version");
+  if (PLACES.length !== PLACE_COUNT) fail(`places.json tiene ${PLACES.length} lugares y no ${PLACE_COUNT}`);
   for (const [w, h, mobile] of WIDTHS) {
     const pg = await page();
     await pg.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile });
+    // D95: el tablero sin filtro, con una fila por lugar.
+    pg.errors.length = 0;
+    await pg.send("Page.navigate", { url: `${BASE}mi-zona.html` });
+    await sleep(2500);
+    const rows = await pg.run(`[...document.querySelectorAll("#mz-list > li")].length`);
+    if (rows !== PLACE_COUNT) fail(`tablero a ${w} px: ${rows} filas en la lista y no ${PLACE_COUNT}`);
+    if (pg.errors.length) fail(`tablero a ${w} px: errores de JavaScript: ${pg.errors.join(" | ")}`);
     for (const p of PLACES) {
       pg.errors.length = 0;
       await pg.send("Page.navigate", { url: `${BASE}mi-zona.html#lugar=${p.id}` });
@@ -148,7 +160,7 @@ try {
   await sleep(500);
   try { rmSync(profile, { recursive: true, force: true }); } catch (_) { /* Chrome puede tardar en soltar la carpeta */ }
 }
-console.log(`${checked} vistas (38 lugares a 390 y a 1366 px); letra más chica del mapa: ${minPx.toFixed(1)} px; del gráfico del río: ${minChartPx.toFixed(1)} px.`);
+console.log(`${checked} vistas (${PLACES.length} lugares a 390 y a 1366 px); letra más chica del mapa: ${minPx.toFixed(1)} px; del gráfico del río: ${minChartPx.toFixed(1)} px.`);
 if (fails.length) {
   console.log(`${fails.length} fallas:\n${fails.map((f) => `- ${f}`).join("\n")}`);
   process.exit(1);

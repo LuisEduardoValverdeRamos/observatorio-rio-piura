@@ -55,7 +55,7 @@ test("Mi zona: la lista de lugares no pide quebradas.json; la ficha de un lugar 
 test("Mi zona dice cuántos lugares tiene y adónde ir con los demás distritos", () => {
   const c = miZona([]);
   const towns = PLACES.filter((p) => p.kind !== "distrito").length;
-  assert.equal(PLACES.length, 38);
-  assert.equal(c.run("coverageText()"), `38 lugares de Piura: ${38 - towns} distritos y ${towns} centros poblados`);
+  assert.equal(PLACES.length, 71);
+  assert.equal(c.run("coverageText()"), `71 lugares de Piura: ${71 - towns} distritos y ${towns} centros poblados`);
   assert.match(c.run("MZ_OTHERS"), /Los demás distritos están en <a href="lluvia.html">Lluvia<\/a>.*<a href="quebradas.html">Quebradas<\/a>\.$/);
 });
