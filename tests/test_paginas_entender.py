@@ -72,7 +72,7 @@ def test_inner_pages_share_route_and_title_inside_main(site):
         assert "<h1" in main and text.count("<h1") == 1, name
         # La ruta usa el mismo nombre que el menú o el pie.
         nav = re.findall(rf'<a href="{re.escape(name)}"(?: aria-current="page")?>([^<]+)</a>', text)
-        if name != "reportar.html":  # Reportar va en el menú solo cuando está abierta (D50).
+        if name not in ("reportar.html", "bajo-piura.html"):  # Reportar, solo abierta (D50); Bajo Piura, ni en menú ni en pie (D91).
             assert crumb.group(2) in nav, (name, crumb.group(2), nav)
     estado = read(site, "estado.html")
     assert "<title>Fuentes y actualización ·" in estado and "<h1>Fuentes y actualización</h1>" in estado
