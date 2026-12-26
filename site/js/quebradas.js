@@ -106,7 +106,7 @@ function qcWhenHtml(st, data) {
   const iso = (ms) => new Date(ms).toISOString();
   if (st.kind === "zones") {
     const [from, to] = ravineSpan(st.rw);
-    const failed = st.failed ? `<strong>${esc(ravineStateText({ kind: "failed", since: st.since }))}: se muestra el último aviso que trajimos, que sigue vigente.</strong> ` : "";
+    const failed = st.failed ? `<strong>${esc(ravineHeldText(st, " de quebradas"))}: se muestra el último aviso que trajimos, que sigue vigente.</strong> ` : "";
     const held = data.ravine_warnings_unconfirmed && data.ravine_warnings_confirmed_utc
       ? ` La consulta ${esc(ofTime(checkedAt(data, "senamhi_wfs_quebradas")))} no trajo zonas; se muestran las de la consulta ${esc(ofTime(data.ravine_warnings_confirmed_utc))} hasta confirmarlo.` : "";
     return `${failed}Aviso de corto plazo: rige 24 horas, del ${dayHour(iso(from))} al ${dayHour(iso(to))}. Consultado ${atTime(st.rw.fetched_at_utc)}.${held}`;
@@ -479,7 +479,8 @@ function drawQc() {
   // Lo que la persona abrió sigue abierto tras redibujar (cada 10 minutos, startData): provincias y la lista completa.
   const openProv = new Set([...document.querySelectorAll(".qc-prov[open] > summary > b")].map((b) => b.textContent));
   const moreOpen = !!($("qc-more") && $("qc-more").open);
-  $("qc-lead").textContent = qcLeadText(ctx);
+  // D89: sin aviso que mostrar porque no se pudo leer (o consultar), la etiqueta SIN DATO (SIN CONSULTA) delante.
+  $("qc-lead").innerHTML = (ctx.st.kind === "failed" ? `${chip(ravineFailedStatus(ctx.st))} ` : "") + esc(qcLeadText(ctx));
   const when = qcWhenHtml(ctx.st, data);
   $("qc-when").innerHTML = when;
   $("qc-when").hidden = !when;

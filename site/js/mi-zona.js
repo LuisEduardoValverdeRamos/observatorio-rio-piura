@@ -289,7 +289,7 @@ function ravineText(p, data) {
   const { st, zones, last } = placeRavines(p, data);
   if (st.kind === "failed") return `${ravineStateText(st)}.`;
   if (st.kind === "lapsed") return ravineLapsedText(st, last, p.district);
-  const held = st.kind === "zones" && st.failed ? ` No pudimos consultar el aviso${st.since ? ` ${sinceTime(st.since)}` : ""}: es el último que se tiene.` : "";
+  const held = st.kind === "zones" && st.failed ? ` ${ravineHeldText(st)}: es el último que se tiene.` : "";
   // Revisión de D82: sin aviso vigente no se dice «el aviso no marca zonas», que da a entender que hay uno (la etiqueta
   // dice «SIN AVISO POR AHORA», como la portada).
   const flat = p.rain_zone === "ciudad-bajo-piura" ? ` ${ravineFlatText(p)}` : "";
@@ -321,7 +321,7 @@ function rainChip(today) {
 }
 
 function ravineChip(q) {
-  if (q.st.kind === "failed") return chip(RAVINE_FAILED);
+  if (q.st.kind === "failed") return chip(ravineFailedStatus(q.st));
   if (q.st.kind === "lapsed") return chip(RAVINE_LAPSED);
   // Revisión de D82: «FUERA DEL AVISO» solo si hay un aviso vigente que no marca el lugar; sin aviso, como la portada.
   if (q.st.kind === "none") return chip(RAIN_NONE);

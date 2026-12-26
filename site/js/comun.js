@@ -1379,6 +1379,8 @@ const RAIN_NONE = { label: "SIN AVISO POR AHORA", cls: "s-x", icon: "circle-chec
 const RAIN_UNKNOWN = { label: "NO SE SABE", cls: "s-u", icon: "circle-dashed" };
 const RAVINE_NONE = { label: "FUERA DEL AVISO", cls: "s-x", icon: "circle-check" };
 const RAVINE_FAILED = { label: "SIN CONSULTA", cls: "s-u", icon: "circle-dashed" };
+// D89: SENAMHI respondió, pero el aviso no se pudo leer (ravine_warnings_unread): no es «sin aviso».
+const RAVINE_UNREAD = NO_DATA;
 const RAVINE_LAPSED = { label: "AVISO VENCIDO", cls: "s-u", icon: "history" };
 
 // «2026-12-15», la fecha de hoy en Lima.
@@ -1476,8 +1478,13 @@ function ravineState(data) {
   const rw = data.ravine_warnings;
   const failed = !src || !src.ok;
   const since = (src && src.last_success_utc) || null;
+  // D89: la última respuesta no se pudo leer (unread: por qué; tried: la hora de esa consulta). Sin un aviso vigente
+  // guardado, es kind failed con unread, antes que «vencido»: hay un aviso nuevo que no se leyó.
+  const unread = data.ravine_warnings_unread || null;
+  const tried = unread ? (src && src.last_attempt_utc) || data.generated_at_utc : null;
   const current = ravineCurrent(data);
-  if (current) return { kind: "zones", rw: current, failed, since };
+  if (current) return { kind: "zones", rw: current, failed, since, unread, tried };
+  if (unread) return { kind: "failed", since, unread, tried };
   const at = since || (rw && rw.fetched_at_utc) || null;
   if (rw && rw.date && at && Date.now() >= ravineSpan(rw)[1] && Date.parse(at) < ravineSpan(rw)[1]) return { kind: "lapsed", rw, at, failed };
   if (failed) return { kind: "failed", since };
@@ -1491,11 +1498,26 @@ function sinceTime(iso) {
 }
 
 // La línea del estado sin zonas o sin consulta (ravineState): «Sin aviso de activación de quebradas vigente ·
-// consultado a las 16:20» o «No pudimos consultar el aviso de quebradas desde las 14:20». Texto plano; "" con zonas.
+// consultado a las 16:20» o «No pudimos consultar el aviso de quebradas desde las 14:20»; D89, sin poder leerlo: «No
+// pudimos leer el aviso de quebradas de SENAMHI de la consulta de las 06:20: no quiere decir que no haya aviso». Texto
+// plano; "" con zonas.
 function ravineStateText(st) {
   if (st.kind === "none") return `Sin aviso de activación de quebradas vigente · consultado ${atTime(st.at)}`;
+  if (st.kind === "failed" && st.unread) return `No pudimos leer el aviso de quebradas de SENAMHI de la consulta ${ofTime(st.tried)}: no quiere decir que no haya aviso`;
   if (st.kind === "failed") return `No pudimos consultar el aviso de quebradas${st.since ? ` ${sinceTime(st.since)}` : ""}`;
   return "";
+}
+
+// La etiqueta sin aviso que mostrar (ravineState kind failed): SIN DATO si no se pudo leer (D89), SIN CONSULTA si no
+// respondió.
+function ravineFailedStatus(st) {
+  return st.unread ? RAVINE_UNREAD : RAVINE_FAILED;
+}
+
+// Con un aviso vigente guardado y la última consulta caída o sin leer: «No pudimos consultar el aviso desde las 14:20» o
+// «No pudimos leer el aviso de la consulta de las 06:20». Texto plano. what: « de quebradas» en quebradas.html.
+function ravineHeldText(st, what = "") {
+  return st.unread ? `No pudimos leer el aviso${what} de la consulta ${ofTime(st.tried)}` : `No pudimos consultar el aviso${what}${st.since ? ` ${sinceTime(st.since)}` : ""}`;
 }
 
 // D76 (auditoría A1-A2): el aviso vencido sin consulta posterior (ravineState, kind lapsed). Dice que venció, qué marcaba

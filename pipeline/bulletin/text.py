@@ -950,11 +950,15 @@ def ravine_line(latest: Latest, now: datetime) -> str:
     de nivel 3 en 14 distritos». Nombra la ciudad y el Bajo Piura solo si hay zonas allí: el aviso casi nunca las marca
     en terreno plano y «ninguna» se leería como que allí no hay peligro."""
     rw = latest.ravine_warnings
+    # D89: una respuesta que no se pudo leer no es «sin aviso»: se dice (con el aviso anterior, si sigue vigente).
+    unread = latest.ravine_warnings_unread
+    unread_line = ("Quebradas: no se pudo leer el aviso de SENAMHI de la última consulta (no quiere decir que no haya "
+                   "aviso); véalo en senamhi.gob.pe") if unread else ""
     if rw is None or not rw.date:
-        return ""
+        return unread_line
     start, end = ravine_span(rw.date)
     if now >= end:
-        return ""
+        return unread_line
     parts = []
     for level in (4, 3):
         zones = [z for z in rw.zones if z.level == level]
@@ -963,11 +967,13 @@ def ravine_line(latest: Latest, now: datetime) -> str:
             noun = ("zona" if len(zones) == 1 else "zonas") if not parts else ""
             parts.append(" ".join(x for x in (str(len(zones)), noun, f"de nivel {level}", _ravine_districts(zones)) if x))
     if not parts:
-        return ""
+        return unread_line
     when = f"desde {_ravine_at(start, now)} hasta {_ravine_at(end, now)}" if now < start else f"hasta {_ravine_at(end, now)}"
     near = sorted({z.district for z in rw.zones if z.city_or_lower})
     near_text = f"; en la ciudad y el Bajo Piura: {_list_join(near)}" if near else ""
     held = " (sin confirmar en la última consulta)" if latest.ravine_warnings_unconfirmed else ""
+    if unread:
+        held = " (el aviso de la última consulta no se pudo leer)"
     return f"Quebradas (aviso de SENAMHI {when}): {' y '.join(parts)}{near_text}{held}"
 
 

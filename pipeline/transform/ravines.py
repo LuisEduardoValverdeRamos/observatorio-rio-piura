@@ -55,6 +55,25 @@ def load_names() -> tuple[dict[str, str], set[str]]:
     return names, {plain(d) for d in zone.get("districts") or []}
 
 
+def level_texts() -> dict[tuple[str, str], int]:
+    """D89: {(descripción, recomendación): nivel} con los textos por nivel de quebradas.yml, con los espacios
+    normalizados. El 25-dic-2026 SENAMHI quitó el campo «nivel» de view_av_activ_qdra; cada zona trae todavía la
+    descripción y la recomendación de su nivel (la descripción de los niveles 2 y 3 es la misma: la recomendación los
+    distingue)."""
+    own = yaml.safe_load((CONFIG_DIR / "quebradas.yml").read_text(encoding="utf-8")) or {}
+    return {(" ".join(str(lv.get("description") or "").split()), " ".join(str(lv.get("recommendation") or "").split())): int(lv["level"])
+            for lv in own.get("levels") or []}
+
+
+def zone_level(p: dict, texts: dict[tuple[str, str], int]) -> int | None:
+    """Nivel de una zona: el de su campo «nivel» («Nivel 3») si lo trae; si no, el de su texto, comparando descripción y
+    recomendación, con los espacios normalizados, con los de cada nivel (level_texts). None si no se reconoce."""
+    level = LEVEL.search(str(p.get("nivel") or ""))
+    if level:
+        return int(level.group())
+    return texts.get((" ".join(str(p.get("descripcion") or "").split()), " ".join(str(p.get("recomendacion") or "").split())))
+
+
 def place_name(text: str | None, names: dict[str, str]) -> str:
     """«LA BREA» → «La Brea»; con la forma de names si la tiene («TAMBO GRANDE» → «Tambogrande»)."""
     key = plain(text)
@@ -162,21 +181,27 @@ def shape(geometry: dict | None) -> list[list[list[float]]]:
     return rings
 
 
-def parse(features: list[dict], fetched_at: datetime, source: str) -> tuple[RavineWarnings, int]:
-    """El aviso del día más reciente que trae la capa y cuántas zonas de otros días se dejaron de lado. Una zona
-    sin nivel o sin geometría se descarta."""
+def parse(features: list[dict], fetched_at: datetime, source: str) -> tuple[RavineWarnings, int, int]:
+    """El aviso del día más reciente que trae la capa, cuántas zonas de otros días se dejaron de lado y cuántas zonas
+    con geometría quedaron sin nivel reconocible (zone_level; D89: run.py no publica un aviso con zonas sin leer). Una
+    zona sin geometría se descarta."""
     names, near = load_names()
+    texts = level_texts()
     rows = []
+    unknown = 0
     for f in features:
         p = f.get("properties") or {}
-        level = LEVEL.search(str(p.get("nivel") or ""))
+        level = zone_level(p, texts)
         pts = [pt for pt in _points((f.get("geometry") or {}).get("coordinates")) if len(pt) >= 2]
-        if not level or not pts:
+        if not pts:
+            continue
+        if level is None:
+            unknown += 1
             continue
         lons, lats = [float(pt[0]) for pt in pts], [float(pt[1]) for pt in pts]
         center = ((min(lons) + max(lons)) / 2, (min(lats) + max(lats)) / 2)
         geometry = f.get("geometry")
-        rows.append((str(p.get("fecha") or "")[:10] or None, int(level.group()), p, center, outline(geometry), shape(geometry)))
+        rows.append((str(p.get("fecha") or "")[:10] or None, level, p, center, outline(geometry), shape(geometry)))
     date = max((r[0] for r in rows if r[0]), default=None)
     kept = [r for r in rows if r[0] == date]
     zones = [
@@ -206,4 +231,4 @@ def parse(features: list[dict], fetched_at: datetime, source: str) -> tuple[Ravi
         source=source,
         fetched_at_utc=fetched_at,
     )
-    return warnings, len(rows) - len(kept)
+    return warnings, len(rows) - len(kept), unknown

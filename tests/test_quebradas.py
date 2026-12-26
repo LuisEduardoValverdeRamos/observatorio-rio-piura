@@ -54,7 +54,7 @@ def tracker(tmp_path, monkeypatch):
 
 def latest_from(result: tuple, generated: datetime) -> dict:
     """Lo que la corrida deja en latest.json para la siguiente."""
-    rw, unconfirmed, confirmed = result
+    rw, unconfirmed, confirmed, *_ = result
     return {
         "generated_at_utc": generated.isoformat(),
         "ravine_warnings": rw.model_dump(mode="json") if rw else None,
@@ -66,7 +66,7 @@ def latest_from(result: tuple, generated: datetime) -> dict:
 # ---------- De la capa a RavineWarnings ----------
 
 def test_parse_real_zones_names_levels_and_centers():
-    rw, other = ravines.parse(features(), NOW, SOURCE)
+    rw, other, _ = ravines.parse(features(), NOW, SOURCE)
     assert rw.date == "2026-12-13" and other == 0
     assert [z.level for z in rw.zones] == [4, 4, 3, 3, 2, 2, 2, 2, 2]
     assert {z.district for z in rw.zones} == {"Marcavelica", "La Brea", "Suyo", "Tambogrande", "Frías", "El Carmen de la Frontera", "Pariñas", "Sóndor"}
@@ -83,7 +83,7 @@ def test_parse_real_zones_names_levels_and_centers():
 
 def test_parse_draws_the_outline_only_of_large_zones():
     """D60: las zonas de más de 3 km de lado llevan su contorno simplificado; las chicas, solo el centro."""
-    rw, _ = ravines.parse(features(), NOW, SOURCE)
+    rw, _, _ = ravines.parse(features(), NOW, SOURCE)
     big = {z.district: z.outline for z in rw.zones if z.outline}
     # En la copia del 13-dic, 4 de las 9 zonas pasan de 3 km: La Brea (13 km), Suyo (19), Frías (9) y Sóndor (8).
     assert set(big) == {"La Brea", "Suyo", "Frías", "Sóndor"}
@@ -124,23 +124,24 @@ def test_outline_of_a_synthetic_polygon():
 
 
 def test_parse_marks_city_and_lower_piura_districts():
-    rw, _ = ravines.parse([zone("CATACAOS", 3), zone("VEINTISEIS DE OCTUBRE"), zone("SECHURA", province="SECHURA"), zone("LAS LOMAS")], NOW, SOURCE)
+    rw, _, _ = ravines.parse([zone("CATACAOS", 3), zone("VEINTISEIS DE OCTUBRE"), zone("SECHURA", province="SECHURA"), zone("LAS LOMAS")], NOW, SOURCE)
     near = {z.district: z.city_or_lower for z in rw.zones}
     assert near == {"Catacaos": True, "Veintiséis de Octubre": True, "Sechura": True, "Las Lomas": False}
     assert rw.texts[0].description == "Texto del nivel."
 
 
-def test_parse_keeps_the_latest_day_and_drops_zones_without_level_or_geometry():
+def test_parse_keeps_the_latest_day_drops_zones_without_geometry_and_counts_those_without_level():
     broken = zone("SUYO")
     broken["geometry"] = None
     no_level = zone("PAIMAS")
     no_level["properties"]["nivel"] = "sin nivel"
-    rw, other = ravines.parse([zone("LANCONES", date="2026-12-12Z"), zone("SULLANA", date="2026-12-13Z"), broken, no_level], NOW, SOURCE)
-    assert rw.date == "2026-12-13" and [z.district for z in rw.zones] == ["Sullana"] and other == 1
+    rw, other, unknown = ravines.parse([zone("LANCONES", date="2026-12-12Z"), zone("SULLANA", date="2026-12-13Z"), broken, no_level], NOW, SOURCE)
+    # D89: la zona sin nivel reconocible ya no se descarta en silencio: se cuenta (run.py no publica ese aviso).
+    assert rw.date == "2026-12-13" and [z.district for z in rw.zones] == ["Sullana"] and other == 1 and unknown == 1
 
 
 def test_parse_empty_answer():
-    rw, other = ravines.parse([], NOW, SOURCE)
+    rw, other, _ = ravines.parse([], NOW, SOURCE)
     assert rw.date is None and rw.zones == [] and rw.texts == [] and other == 0
 
 
@@ -155,7 +156,7 @@ def test_place_names_follow_the_site():
 # ---------- Consulta, respuesta vacía y archivo ----------
 
 def test_fetch_archives_the_warning_and_records_the_source(tracker, tmp_path):
-    rw, unconfirmed, confirmed = run.fetch_ravine_warnings(wfs(*features()), NOW, tracker, {})
+    rw, unconfirmed, confirmed, unread = run.fetch_ravine_warnings(wfs(*features()), NOW, tracker, {})
     assert len(rw.zones) == 9 and unconfirmed is False and confirmed == NOW
     status = tracker.items[run.RAVINES_SOURCE]
     assert status.ok and status.detail == "9 zonas del aviso del 13 dic (nivel 4: 2, nivel 3: 2, nivel 2: 5)"
@@ -193,7 +194,7 @@ def test_failed_query_keeps_the_hour_of_the_last_success(tmp_path, monkeypatch):
                                                "last_success_utc": before.isoformat()}]}), encoding="utf-8")
     tracker = run.SourceTracker(NOW)
     client = FakeClient({"g_acti_quebrada": FetchError("tiempo de espera agotado")})
-    rw, _, _ = run.fetch_ravine_warnings(client, NOW, tracker, {})
+    rw, _, _, _ = run.fetch_ravine_warnings(client, NOW, tracker, {})
     src = tracker.items[run.RAVINES_SOURCE]
     assert rw is None and not src.ok and src.last_attempt_utc == NOW and src.last_success_utc == before
     # Una respuesta sin zonas sí es un éxito: «sin aviso vigente», a la hora de esta consulta.
@@ -203,7 +204,7 @@ def test_failed_query_keeps_the_hour_of_the_last_success(tmp_path, monkeypatch):
 
 
 def test_offline_run_and_old_latest_without_the_field(tracker):
-    assert run.fetch_ravine_warnings(None, NOW, tracker, {}) == (None, False, None)
+    assert run.fetch_ravine_warnings(None, NOW, tracker, {}) == (None, False, None, None)
     assert run.kept_ravines({"ravine_warnings": {"date": "2026-12-13"}}) is None  # no cumple el esquema
 
 
@@ -211,7 +212,7 @@ def test_offline_run_and_old_latest_without_the_field(tracker):
 
 def bulletin_latest(feats: list[dict], unconfirmed: bool = False) -> Latest:
     data = json.loads((FIXTURES / "latest_2026-12-13.json").read_text(encoding="utf-8"))
-    rw, _ = ravines.parse(feats, NOW, SOURCE)
+    rw, _, _ = ravines.parse(feats, NOW, SOURCE)
     data.update(ravine_warnings=rw.model_dump(mode="json"), ravine_warnings_unconfirmed=unconfirmed)
     return Latest.model_validate(data)
 
@@ -253,7 +254,7 @@ def test_bulletin_puts_the_line_in_the_rain_block():
 
 def test_config_levels_and_history():
     doc = yaml.safe_load((CONFIG_DIR / "quebradas.yml").read_text(encoding="utf-8"))
-    rw, _ = ravines.parse(features(), NOW, SOURCE)
+    rw, _, _ = ravines.parse(features(), NOW, SOURCE)
     # Los textos de respaldo son los de SENAMHI del 13 dic, letra por letra.
     for lv in doc["levels"]:
         real = next(t for t in rw.texts if t.level == lv["level"])
@@ -345,7 +346,7 @@ def test_menu_and_footer_link_the_page(site):
 def test_latest_json_round_trip_keeps_the_warning():
     data = json.loads((FIXTURES / "latest_2026-12-13.json").read_text(encoding="utf-8"))
     assert Latest.model_validate(data).ravine_warnings is None  # un latest.json anterior a D59
-    rw, _ = ravines.parse(features(), NOW, SOURCE)
+    rw, _, _ = ravines.parse(features(), NOW, SOURCE)
     again = Latest.model_validate({**copy.deepcopy(data), "ravine_warnings": rw.model_dump(mode="json")})
     # Sin la figura de cada zona (shape), que va solo al archivo del día.
     assert again.ravine_warnings.zones == [z.model_copy(update={"shape": None}) for z in rw.zones]

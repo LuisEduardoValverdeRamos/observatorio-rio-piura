@@ -997,7 +997,7 @@ function frontRowsHtml(data) {
   const rainChip = r && r.counts.length ? chip(ravineStatus(r.counts[0][0])) : chip(r ? RAIN_UNKNOWN : RAIN_NONE);
   const st = ravineState(data);
   const qChip = st.kind === "zones" ? chip(ravineStatus(Math.max(...st.rw.zones.map((z) => z.level))))
-    : chip(st.kind === "lapsed" ? RAVINE_LAPSED : st.kind === "failed" ? RAVINE_FAILED : RAIN_NONE);
+    : chip(st.kind === "lapsed" ? RAVINE_LAPSED : st.kind === "failed" ? ravineFailedStatus(st) : RAIN_NONE);
   return rivers
     + `<div class="hl-srow"><p class="hl-shead"><span>Lluvias <span class="hl-where">aviso de SENAMHI</span></span><span class="hl-chips">${rainChip}</span></p>`
     + `${notesHtml(rainLines(data))}<p class="hl-links"><a href="lluvia.html">Ver su distrito</a></p></div>`

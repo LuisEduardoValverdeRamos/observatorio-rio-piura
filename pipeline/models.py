@@ -622,6 +622,9 @@ class Latest(BaseModel):
     ravine_warnings: RavineWarnings | None = None
     ravine_warnings_unconfirmed: bool = False
     ravine_warnings_confirmed_utc: datetime | None = None
+    # D89: por qué no se pudo leer la última respuesta del aviso de quebradas («708 zonas sin nivel reconocible»), o None.
+    # No es «sin aviso»: el sitio, el boletín y WhatsApp dicen que no se pudo leer.
+    ravine_warnings_unread: str | None = None
     # Nivel de los avisos de lluvias por distrito y lugar, de hoy en adelante (D61). None: nunca se calculó.
     rain_warning_areas: list[RainWarningDay] | None = None
     sources: list[SourceStatus]
