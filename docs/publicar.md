@@ -27,6 +27,35 @@ público `LuisEduardoValverdeRamos/observatorio-rio-piura`). Las direcciones vie
   https://observatoriopiura.org/#toggle-goatcounter en cada navegador y teléfono (queda guardado en ese navegador; otra
   vez, lo vuelve a activar). count.js tampoco cuenta en `localhost` ni en archivos locales.
 
+### Cambio al dominio propio, paso a paso, y cómo se revierte (D101)
+
+Antes: DNS creado en Cloudflare (sin proxy) y dominio verificado en la cuenta (pasos 1 y 2, 26-dic). Valor anterior de la
+variable: `OBSERVATORIO_PUBLIC_URL` = `https://luiseduardovalverderamos.github.io/observatorio-rio-piura/`.
+
+3. **Dominio propio en Pages.** `echo '{"cname":"observatoriopiura.org"}' | gh api -X PUT repos/LuisEduardoValverdeRamos/observatorio-rio-piura/pages --input -`.
+   Desde ese momento, las direcciones de github.io redirigen al dominio. Comprobar: Settings → Pages dice «DNS check
+   successful»; `http://observatoriopiura.org/` abre el sitio. **Revertir:** `echo '{"cname":null}' | gh api -X PUT
+   repos/LuisEduardoValverdeRamos/observatorio-rio-piura/pages --input -` (github.io deja de redirigir al instante).
+4. **Certificado y HTTPS obligatorio.** Esperar `https_certificate.state` = `approved` en `gh api repos/LuisEduardoValverdeRamos/observatorio-rio-piura/pages` (suele tardar
+   de minutos a una hora; a los 30 minutos sin certificado, parar y avisar). Luego `echo '{"https_enforced":true}' | gh
+   api -X PUT repos/LuisEduardoValverdeRamos/observatorio-rio-piura/pages --input -`. Comprobar: `https://observatoriopiura.org/` con candado y `http://` que pasa a
+   `https://`. **Revertir:** `https_enforced` en false, o el paso 3.
+5. **Comprobaciones, sin cambios.** `curl -I https://observatoriopiura.org/` da 200; `https://www.observatoriopiura.org/`
+   redirige a la raíz; `https://luiseduardovalverderamos.github.io/observatorio-rio-piura/mi-zona.html` da 301 a
+   `https://observatoriopiura.org/mi-zona.html`, y el enlace con `#lugar=catacaos`, abierto en un teléfono, muestra la
+   ficha de Catacaos. Desde la página en el dominio, SENAMHI responde (lista de estaciones, hidrograma, lluvia horaria).
+6. **Variable.** `gh variable set OBSERVATORIO_PUBLIC_URL --body https://observatoriopiura.org/`. Comprobar: Settings →
+   Secrets and variables → Actions → Variables. **Revertir:** el valor anterior (arriba).
+7. **Código de D101.** Unir la rama `dominio` a `main` y subir: «Publicar el sitio» arma canonical, og:url, sitemap y
+   robots con el dominio, y agrega GoatCounter. El laptop toma la dirección nueva en su próxima corrida. Comprobar:
+   canonical de `https://observatoriopiura.org/mi-zona.html`, `/sitemap.xml`, `/robots.txt`, la sección «Qué se mide de
+   las visitas» en Acerca y una visita en el panel de GoatCounter. **Revertir:** `git revert -m 1 <merge>` y subir.
+8. **Boletín con el enlace nuevo.** `gh workflow run actualizar.yml --ref main` si los datos tienen 20 minutos o más (si
+   no, lo hace la corrida del minuto 20). Comprobar: el texto del botón de WhatsApp y `data/boletin.txt` con
+   `https://observatoriopiura.org/`. Después: abrir `https://observatoriopiura.org/#toggle-goatcounter` en cada
+   navegador del autor, y en Google Search Console, propiedad de dominio y sitemap. **Revertir:** no hace falta; con la
+   variable anterior, la corrida siguiente vuelve al enlace viejo.
+
 ## Datos: cada hora, desde GitHub, con el relevo de Cloudflare (D99)
 
 **Quién lanza los flujos (D102).** Los horarios de GitHub Actions casi no corren en este repositorio. Por eso un Worker de
