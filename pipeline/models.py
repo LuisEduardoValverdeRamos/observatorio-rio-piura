@@ -131,7 +131,6 @@ class Place(BaseModel):
     rain_stations: list[PlaceRainStation] = []
     ravines: list[PlaceRavine] = []
     impacts_anchor: str | None = None
-    bajo_piura_card: bool = False
     lat: float = Field(ge=-6.4, le=-4.0)
     lon: float = Field(ge=-81.4, le=-79.1)
     sources: dict[str, str]

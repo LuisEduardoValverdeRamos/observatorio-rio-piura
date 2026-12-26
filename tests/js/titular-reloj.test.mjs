@@ -100,7 +100,8 @@ test("A4 c: Eguiguren en color y subiendo; sin dato al día no se dice que sube"
 test("A4 a: la tendencia compuesta, con su palabra, su ícono y los dos cambios", () => {
   const c = cargar({ ahora: RELOJES["13:10 del mismo día"] });
   const s = { unit: "m3/s", trend: { delta_6h: 60, delta_3h: -40, label: "subió y ahora baja" } };
-  assert.equal(sin(c.with({ s }, "trendText(s)")), "Subió y ahora baja · +60 m³/s en 6 h, −40 m³/s en 3 h");
+  // D94: sin trendText (era de la tarjeta de la página Bajo Piura): la palabra y el cambio de 3 h que la explica.
+  assert.equal(sin(c.with({ s }, "TREND_WORD[s.trend.label] + trendRecent(s)")), "Subió y ahora baja, −40 m³/s en 3 h");
   assert.equal(c.run('TREND_ICON["subió y ahora baja"] + " " + TREND_ICON["bajó y ahora sube"]'), "trending-down trending-up");
   // La regla de trendLabel con su piso (18 m³/s para 360 m³/s).
   const label = (d6, d3) => c.with({ d6, d3 }, "trendLabel(d6, d3, 18)");

@@ -65,10 +65,7 @@ test("revisión: sin repetir el PECHP del dato trabado y con 72 horas sin dato",
   const notes = c.with({ data: trabado, s: tg(trabado) }, "dataNotesHtml(s, data)");
   assert.equal((notes.match(/PECHP/g) || []).length, 1);
   assert.match(notes, /SENAMHI la retiró de su monitoreo de caudal el 23 dic\./);
-  // Sin dato en 72 horas (value null): la tarjeta lleva la nota.
-  const vacio = datos();
-  Object.assign(tg(vacio), { value: null, time_local: null, quality: "missing" });
-  assert.match(c.with({ data: vacio, s: tg(vacio) }, "stationCard(s, data, '')"), /Sin dato de Tambogrande en las últimas 72 horas.*<p class="bp-small">SENAMHI la retiró de su monitoreo de caudal el 23 dic\..*PECHP/);
+  // D94: la tarjeta de la página Bajo Piura (stationCard), que también la llevaba sin dato en 72 horas, se fue con la página.
 });
 
 test("el titular dice el motivo y el dato del PECHP", () => {
@@ -77,14 +74,13 @@ test("el titular dice el motivo y el dato del PECHP", () => {
   assert.equal(bajo, `Hacia el Bajo Piura: sin dato reciente de Tambogrande (SENAMHI la retiró de su monitoreo de caudal el 23 dic; el PECHP midió 264${N}m³/s a las 07:00).`);
 });
 
-test("la línea de estaciones sin dato, la ficha, la tarjeta y Fuentes", () => {
+test("la línea de estaciones sin dato, la ficha y Fuentes (D94: sin las tarjetas de la página Bajo Piura)", () => {
   const c = cargar({ ahora: AHORA });
   const d = datos();
   assert.match(c.with({ data: d, list: [tg(d)] }, "staleListHtml(list, 12)"), /Sin dato nuevo de Tambogrande \(SENAMHI la retiró de su monitoreo de caudal el 23 dic; último: 22 dic, 14:00\)\./);
   const notes = c.with({ data: d, s: tg(d) }, "dataNotesHtml(s, data)");
   assert.match(notes, /class="note datanote".*SENAMHI la retiró de su monitoreo de caudal el 23 dic\./);
-  assert.match(c.with({ data: d, s: tg(d) }, "stationCard(s, data, '')"), /<p class="bp-small">SENAMHI la retiró de su monitoreo de caudal el 23 dic\..*PECHP/);
-  assert.match(c.with({ data: d, list: [tg(d)] }, "upstreamNotesHtml(list, data)"), /<strong>Tambogrande:<\/strong> SENAMHI la retiró de su monitoreo de caudal el 23 dic\./);
+  // D94: stationCard y upstreamNotesHtml se fueron con la página Bajo Piura.
   const e = cargar({ archivos: ["js/comun.js", "js/estado.js"], ahora: AHORA });
   assert.match(e.with({ data: d }, "stationRows(data)"), /<span class="cell-note">SENAMHI la retiró de su monitoreo de caudal el 23 dic<\/span>/);
 });

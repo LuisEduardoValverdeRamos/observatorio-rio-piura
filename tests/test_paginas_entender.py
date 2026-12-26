@@ -12,7 +12,7 @@ import pytest
 from pipeline import build_site
 
 FIXTURES = Path(__file__).parent / "fixtures"
-INNER = ["avisos.html", "bajo-piura.html", "lluvia.html", "rios.html", "que-hacer.html", "rio.html", "impactos.html",
+INNER = ["avisos.html", "lluvia.html", "rios.html", "que-hacer.html", "rio.html", "impactos.html",
          "glosario.html", "estado.html", "acerca.html", "reportar.html"]
 URL = "https://ejemplo.org/observatorio/"
 
@@ -35,8 +35,8 @@ def test_every_page_has_its_link_preview_and_canonical(site):
     assert f'<link rel="canonical" href="{URL}">' in index
     for page in sorted(site.glob("*.html")):
         text = page.read_text(encoding="utf-8")
-        if page.name == "poechos.html":
-            # Redirige a Gráficos por río: conserva su canonical y no lleva otro.
+        if page.name in ("poechos.html", "bajo-piura.html"):
+            # Redirigen a Gráficos por río y a Mi zona (D94): conservan su canonical y no llevan otro.
             assert text.count('rel="canonical"') == 1
             continue
         if page.name == "404.html":

@@ -135,7 +135,8 @@ def test_site_build_expands_shared_parts(tmp_path):
     for name in pages:
         page = (out / name).read_text(encoding="utf-8")
         assert "<!--@include" not in page
-        if name == "poechos.html":
+        # Redirecciones para los enlaces viejos (D94: también bajo-piura.html), sin barra ni pie.
+        if name in ("poechos.html", "bajo-piura.html"):
             continue
         assert "<footer>" in page and 'class="service-nav"' in page
         # Poechos es una tarjeta de Gráficos por río: ninguna página enlaza a la página vieja.
@@ -158,7 +159,8 @@ def test_site_build_expands_shared_parts(tmp_path):
     assert 'data-share="wa" href="data/boletin.txt"' not in index
     ids = re.findall(r'\sid="([^"]+)"', index)
     assert len(ids) == len(set(ids)), sorted({i for i in ids if ids.count(i) > 1})
-    assert 'class="basin-map bajo-map"' in (out / "bajo-piura.html").read_text(encoding="utf-8")
+    # D94: bajo-piura.html lleva al grupo Bajo Piura de Mi zona.
+    assert '<noscript><meta http-equiv="refresh" content="0; url=mi-zona.html#grupo=bajo-piura"></noscript>' in (out / "bajo-piura.html").read_text(encoding="utf-8")
     assert not (out / "_inc").exists()
 
 
@@ -188,7 +190,7 @@ def test_every_page_has_the_guide_and_its_button(tmp_path):
 
     out = build(tmp_path / "sitio")
     for page in out.glob("*.html"):
-        if page.name == "poechos.html":
+        if page.name in ("poechos.html", "bajo-piura.html"):
             continue
         text = page.read_text(encoding="utf-8")
         # Guía de uso (tres pantallas) y su botón «?» en la barra de todas las páginas.

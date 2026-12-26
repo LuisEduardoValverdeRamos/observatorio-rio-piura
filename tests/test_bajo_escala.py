@@ -1,87 +1,35 @@
-"""Bajo Piura, ajustes del 15-dic-2026: el esquema recortado al oeste (analysis/mapa/build_map.py), la proporción de la
-caja en style.css igual a la del dibujo, la página más ancha desde 1440 px y el enlace al autor en las fichas de los
-pueblos sin registro (build_site.py, del pie)."""
+"""Bajo Piura, ajustes del 15-dic-2026: lo que queda después de D94, cuando la página y su esquema (mapa-bajo.svg, de
+analysis/mapa/build_map.py) se fueron a Mi zona: el contenedor común de las páginas desde 1440 px y el enlace al autor
+(build_site.py, del pie), que ahora va en Mi zona («Qué pasó aquí» sin registro)."""
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import re
-import sys
 
 import pytest
 
 from pipeline.settings import ROOT
 
-SVG = ROOT / "site" / "_inc" / "mapa-bajo.svg"
 CSS = ROOT / "site" / "css" / "style.css"
 FOOTER = ROOT / "site" / "_inc" / "footer.html"
 
 
-def build_map():
-    spec = importlib.util.spec_from_file_location("build_map", ROOT / "analysis" / "mapa" / "build_map.py")
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = mod  # dataclasses lo busca ahí
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def view_box() -> list[float]:
-    return [float(v) for v in re.search(r'class="basin-map bajo-map" viewBox="([^"]+)"', SVG.read_text(encoding="utf-8")).group(1).split()]
-
-
-def mapcol_vars(phone: bool = False) -> dict[str, float]:
-    """--vbx, --vbw y --vbh de .bp-mapcol en style.css (o los del celular, hasta 600 px)."""
+def test_wide_screens_get_the_common_container_and_no_lower_piura_rules():
     css = CSS.read_text(encoding="utf-8")
-    pat = r"@media \(max-width: 600px\) \{ \.bp-mapcol \{([^}]*)\} \}" if phone else r"\n\.bp-mapcol \{([^}]*)\}"
-    return {k: float(v) for k, v in re.findall(r"--(vb[xwh]):\s*([\d.]+)", re.search(pat, css).group(1))}
-
-
-def test_the_map_is_cropped_to_the_west_and_the_svg_is_up_to_date():
-    m = build_map()
-    x0, x1 = m.BAJO_CROP
-    assert view_box() == [x0, -m.BAJO_TOP, x1 - x0, round(m.BAJO.height + m.BAJO_TOP)]
-    # Recorte al oeste: la bahía queda como franja (antes, x desde 0) y al este no se corta «Puente Eguiguren» (x = 370).
-    assert 0 < x0 <= 30 and 380 <= x1 <= m.BAJO.width
-    # El archivo versionado es el que arma build_map.py hoy (sin red: con geometria.json).
-    g = json.loads(m.GEOM.read_text(encoding="utf-8"))
-    assert m.build_bajo(g) == SVG.read_text(encoding="utf-8")
-
-
-def test_box_proportion_in_css_matches_the_drawing_and_phones_see_it_whole():
-    x, y, w, h = view_box()
-    assert mapcol_vars() == {"vbx": x, "vbw": w, "vbh": h}
-    # Hasta 600 px el dibujo se ve entero: el mar del SVG cubre ese marco (app.js, fitView, cambia el viewBox).
-    phone = mapcol_vars(phone=True)
-    sea = re.search(r'<rect class="m-sea" x="([\d.]+)" y="[-\d.]+" width="([\d.]+)"', SVG.read_text(encoding="utf-8"))
-    assert phone == {"vbx": float(sea.group(1)), "vbw": float(sea.group(2))}
-
-
-def test_labels_drawn_by_build_map_stay_inside_the_crop():
-    svg = SVG.read_text(encoding="utf-8")
-    x0, _, w, _ = view_box()
-    # La bahía, al medio de su franja; la escala de 10 km, a la derecha y dentro.
-    bay = [float(v) for v in re.findall(r'<text class="m-water" x="([\d.]+)" y="[\d.]+" text-anchor="middle">(?:Bahía de|Sechura)</text>', svg)]
-    assert len(bay) == 2 and all(x0 + 40 <= x <= 95 for x in bay)
-    scale = re.search(r'<path class="m-scale" d="M([\d.]+) [\d.]+V[\d.]+H([\d.]+)V', svg)
-    assert x0 < float(scale.group(1)) and float(scale.group(2)) <= x0 + w - 16
-    # El conector de las tarjetas empieza en su borde derecho (style.css: 2 % y 132 unidades desde el borde).
-    link = re.search(r'<path class="m-link" d="M([\d.]+) ', svg)
-    assert abs(float(link.group(1)) - (x0 + 0.02 * w + 132)) < 2
-
-
-def test_wide_screens_get_the_common_container_and_a_wider_rail():
-    css = CSS.read_text(encoding="utf-8")
-    # El contenedor de todas las páginas (D60): 1 200 px y 1 360 desde una ventana de 1 440. Bajo Piura ya no tiene una
-    # fórmula propia (la de D58 crecía solo lo que el mapa necesitaba).
+    # El contenedor de todas las páginas (D60): 1 200 px y 1 360 desde una ventana de 1 440.
     assert ".page .wrap { max-width: 1200px; }" in css
     assert "@media (min-width: 1440px) { .page .wrap { max-width: 1360px; } }" in css
     assert "bp-wrap" not in css
-    assert not any("bp-wrap" in p.read_text(encoding="utf-8") for p in (ROOT / "site").glob("*.html"))
-    wide = re.search(r"@media \(min-width: 1440px\) \{\n(.*?)\n\}", css, re.S).group(1)
-    assert ".bp-grid { grid-template-columns: 400px minmax(0, 1fr); }" in wide
-    # El mapa, del mismo alto que con menos de 1440 px: cabe entero en la primera pantalla.
-    assert "85vh" not in wide and ".bajo-map .m-name { font-size: 12.65px; }" in wide
+    # D94: sin las reglas de la página Bajo Piura y de su esquema.
+    for gone in (".bp-grid", ".bp-rail", ".bp-mapcol", ".bajo-map", ".m-town-g", ".bp-chip", ".bp-tip", "--vbw"):
+        assert gone not in css, gone
+    assert not (ROOT / "site" / "_inc" / "mapa-bajo.svg").exists()
+
+
+def test_the_map_script_no_longer_builds_the_lower_piura_drawing():
+    src = (ROOT / "analysis" / "mapa" / "build_map.py").read_text(encoding="utf-8")
+    assert "def build_bajo(" not in src and "OUT_BAJO" not in src and "osm3.json\")" not in src
 
 
 @pytest.fixture(scope="module")
@@ -91,16 +39,15 @@ def site(tmp_path_factory):
     return build(tmp_path_factory.mktemp("escala") / "sitio")
 
 
-def test_towns_without_a_record_link_to_the_author_like_the_footer(site):
+def test_places_without_a_record_link_to_the_author_like_the_footer(site):
     from pipeline.build_site import author_url
 
     footer = FOOTER.read_text(encoding="utf-8")
     href = re.search(r'<a [^>]*href="([^"]+)"[^>]*>Escribir al autor</a>', footer).group(1)
     assert author_url() == href and href.startswith("https://")
-    page = (site / "bajo-piura.html").read_text(encoding="utf-8")
-    raw = re.search(r'<script type="application/json" id="bajo-pueblos">(.*?)</script>', page, re.S).group(1)
-    data = json.loads(raw)
-    assert data["write"] == href and data["ask"] == "Escriba al autor"
-    assert data["none"].endswith("¿Sabe qué pasó aquí en esas crecidas?")
-    # Ninguna dirección de correo en las fichas.
-    assert "@" not in raw and "mailto" not in raw
+    page = (site / "mi-zona.html").read_text(encoding="utf-8")
+    raw = re.search(r'<script type="application/json" id="mz-cfg">(.*?)</script>', page, re.S).group(1)
+    assert json.loads(raw)["write"] == href
+    # Ninguna dirección de correo en los hechos.
+    facts = json.dumps(json.loads(raw)["facts"], ensure_ascii=False)
+    assert "@" not in facts and "mailto" not in facts

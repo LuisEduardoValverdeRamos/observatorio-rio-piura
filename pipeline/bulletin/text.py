@@ -41,8 +41,8 @@ UPSTREAM = ("47E0415A", "47E0522C")
 NEAR_PCT = 90
 PHONES = ("115", "116", "105", "106")
 WEEKDAYS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
-# D80: niveles de los avisos de lluvias por distrito, distritos de Piura y los 11 del Bajo Piura (RAIN_LEVEL,
-# PIURA_DISTRICTS y BAJO_DISTRICTS en site/js/comun.js).
+# D80: niveles de los avisos de lluvias por distrito, distritos de Piura y los 11 del Bajo Piura (RAIN_LEVEL y
+# PIURA_DISTRICTS en site/js/comun.js; BAJO_DISTRICTS estuvo allí hasta D94, con la página Bajo Piura).
 RAIN_LEVEL = {2: "moderado", 3: "fuerte", 4: "extremo"}
 PIURA_DISTRICTS = 65
 BAJO_DISTRICTS = {
@@ -792,7 +792,7 @@ def piura_rain_sentence(latest: Latest, now: datetime, tail: bool = True) -> str
 def bajo_levels(r: dict) -> list[str]:
     """«nivel 2 (moderado) en Catacaos y La Arena», uno por nivel, después de «en el Bajo Piura:»; con más de cuatro
     distritos, cuántos («en 6 de sus 11 distritos»); un distrito en que el nivel cubre menos de la mitad lo dice
-    («Sechura (una parte pequeña)»). bajoLevels en comun.js, con short."""
+    («Sechura (una parte pequeña)»). Fue bajoLevels de comun.js, con short, hasta D94 (página Bajo Piura)."""
     order = list(BAJO_DISTRICTS)
     n = len(order)
 

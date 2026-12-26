@@ -1,19 +1,16 @@
-# Fichas de los pueblos del esquema del Bajo Piura (site/bajo-piura.html): qué pasó en cada uno en 2017 y 2023.
+# Qué pasó en 2017 y 2023 en lugares del Bajo Piura, para «Qué pasó aquí» en la ficha de Mi zona (mi-zona.js, historyHtml;
+# en un centro poblado, también los de su distrito). Hasta D94 (26-dic-2026) eran las fichas de los pueblos del esquema de
+# la página Bajo Piura, que se fue a Mi zona.
 #
 # Solo hechos que ya están en data/impactos.json (zona bajo-piura), con la misma fuente: cada hecho lleva el año, el texto de
 # la ficha, el nombre corto de la fuente que se muestra (source), la etiqueta y el enlace de esa fuente tal como están
 # en data/impactos.json (label, url) y los trozos del texto de esa fila de data/impactos.json que lo sostienen (evidence).
 # tests/test_bajo_pueblos.py comprueba que cada hecho tenga en data/impactos.json una fila del mismo año, con esa fuente y con
-# esos trozos. build_site.py inserta este archivo en bajo-piura.html como JSON (sin otra descarga).
+# esos trozos. build_site.py lo pone en mi-zona.html (mz-cfg, facts), sin evidence ni label.
 #
-# name: el nombre del pueblo como va en el mapa (data-name de site/_inc/mapa-bajo.svg, de analysis/mapa/build_map.py).
-# Los pueblos del mapa que no están aquí dicen el texto de none y, después, ask como enlace a la misma página que
-# «Escribir al autor» del pie (build_site.py la toma de site/_inc/footer.html: aquí no va ninguna dirección).
+# name: el nombre del lugar en pipeline/config/places.json (Mi zona busca los hechos por nombre).
 # La filtración de 2023 fue en el sector Rinconada de Catacaos (Correo, 15-mar-2023, verificado el 15-dic-2026), no en
 # Rinconada Llicuar: va en Catacaos.
-
-none: Sin registro de 2017 ni 2023 en el archivo del observatorio. ¿Sabe qué pasó aquí en esas crecidas?
-ask: Escriba al autor
 
 towns:
   - name: Catacaos
