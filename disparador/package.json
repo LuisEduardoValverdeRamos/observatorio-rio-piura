@@ -1,0 +1,9 @@
+{
+  "name": "disparador-observatorio",
+  "private": true,
+  "description": "Temporizador del Observatorio Río Piura que lanza «Actualizar datos» y «Vigilar el sitio» en GitHub Actions (D102). Sin dependencias en tiempo de ejecución.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

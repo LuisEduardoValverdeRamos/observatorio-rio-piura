@@ -29,6 +29,11 @@ público `LuisEduardoValverdeRamos/observatorio-rio-piura`). Las direcciones vie
 
 ## Datos: cada hora, desde GitHub, con el relevo de Cloudflare (D99)
 
+**Quién lanza los flujos (D102).** Los horarios de GitHub Actions casi no corren en este repositorio. Por eso un Worker de
+Cloudflare, `disparador-observatorio` (`disparador/`, ver su README), lanza cada hora «Actualizar datos» (minuto 20) y
+«Vigilar el sitio» (minuto 50) con `workflow_dispatch`, con un token de permisos finos que vence al año (fecha en D102).
+Los horarios de GitHub siguen puestos, de respaldo.
+
 La API de SENAMHI (`servicios.senamhi.gob.pe`) no responde a los servidores de GitHub (30-nov y 26-dic-2026, D43); sí
 responde a Cloudflare. El GeoServer de SENAMHI (`idesep.senamhi.gob.pe`) y el PECHP sí responden a GitHub.
 
@@ -102,9 +107,9 @@ script falla si la tarea ya existe). En cada corrida:
   publicación buena cambió algo fuera de `data/`, antes corre los tests (pytest y node); los commits horarios de datos
   se publican sin esperarlos. Si los tests fallan, el siguiente commit de datos los vuelve a correr: mientras el código
   esté roto, no se publican datos nuevos (D78). No tiene cron: no consulta fuentes.
-- `.github/workflows/tests.yml` («Tests»): pytest (Python 3.12 y 3.14), los tests del sitio en node y los de los dos Workers (reportes y relevo),
+- `.github/workflows/tests.yml` («Tests»): pytest (Python 3.12 y 3.14), los tests del sitio en node y los de los tres Workers (reportes, relevo y disparador),
   en cada push que cambia algo fuera de `data/`.
-- `.github/workflows/vigilancia.yml` («Vigilar el sitio»): cada hora en el minuto 50 lee el `latest.json` publicado y
+- `.github/workflows/vigilancia.yml` («Vigilar el sitio»): cada hora en el minuto 50 (lo lanza el disparador de Cloudflare, D102; el horario de GitHub queda de respaldo) lee el `latest.json` publicado y
   falla, y GitHub avisa por correo, si la última actualización o la última consulta de caudales que respondió tiene
   2 horas o más (`pipeline/vigilancia.py`, D63). Un correo por corte. Si no puede leer `latest.json`, lo vuelve a
   intentar a los 3 minutos y, si tampoco puede, falla; como mucho, un correo por día mientras siga así (D77).
