@@ -1,0 +1,17 @@
+# Disparador de los flujos de GitHub (D102). Ver README.md. El token va como secreto (wrangler secret put GITHUB_TOKEN),
+# nunca aquí.
+name = "disparador-observatorio"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+# Sin dirección pública: solo corre con sus temporizadores.
+workers_dev = false
+preview_urls = false
+
+[triggers]
+# Hora UTC; el minuto es el mismo en Lima. 20: «Actualizar datos»; 50: «Vigilar el sitio» (FLUJOS en src/index.js).
+crons = ["20 * * * *", "50 * * * *"]
+
+# Registros encendidos: una corrida fallida (por ejemplo, el token vencido: 401) se ve con su error en el panel. El error
+# lleva el código de estado y el flujo, nunca el token.
+[observability]
+enabled = true
