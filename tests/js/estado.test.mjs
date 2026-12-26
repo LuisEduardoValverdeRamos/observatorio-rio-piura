@@ -83,3 +83,39 @@ test("la lluvia del día sale con su última consulta aunque no se haya consulta
   data.rain_day = { date: "2026-11-27", stations: [] };
   assert.match(c.with({ data }, "sourceRows(data)"), /lluvia del día[\s\S]*Último informe: 27 nov/);
 });
+
+// D91: el total arriba, las noches sin datos (de 00:00 a 05:00, hora de Perú) y la lista de tramos plegada.
+test("D91: cuenta las noches que un hueco cubre enteras, de 00:00 a 05:00 hora de Perú", () => {
+  const c = cargar({ archivos: ARCHIVOS, ahora: "2026-12-12T14:00:00Z" });
+  const noches = (runs) => c.with({ runs }, "nightsWithoutData(runGaps(runs, Date.now()), Date.now())");
+  // 21:20 a 06:50 de Perú (02:20 a 11:50 UTC): cubre la noche. 01:20 a 06:50: no la cubre entera.
+  assert.equal(noches(corridas(["2026-12-11T02:20:00Z", "2026-12-11T11:50:00Z", "2026-12-12T06:20:00Z", "2026-12-12T11:50:00Z", "2026-12-12T13:50:00Z"])), 1);
+  // Un hueco de dos días cuenta sus dos noches; uno que sigue llega hasta ahora (12 dic 09:00 de Perú: la noche del 12 cuenta).
+  assert.equal(noches(corridas(["2026-12-09T22:00:00Z", "2026-12-11T13:00:00Z"])), 3);
+  // Corridas cada hora: ninguna noche.
+  const cada = Array.from({ length: 24 * 8 }, (_, i) => new Date(Date.parse("2026-12-04T14:20:00Z") + i * 3600e3).toISOString());
+  assert.equal(noches(corridas(cada)), 0);
+});
+
+test("D91: la oración de las noches sale solo si hay noches sin datos; los tramos van en un <details>", () => {
+  const c = cargar({ archivos: ARCHIVOS, ahora: "2026-12-12T14:00:00Z" });
+  const el = { innerHTML: "" };
+  c.global.document = { getElementById: () => el };
+  const pintar = (runs) => { c.with({ runs }, "renderRuns(runs, {})"); return el.innerHTML; };
+  // Todas las noches sin datos: corridas de 07:20 a 20:20 de Perú, del 4 al 12 dic.
+  const dia = [];
+  for (let d = 4; d <= 12; d++) for (let h = 12; h <= 25; h++) dia.push(new Date(Date.UTC(2026, 11, d, h, 20)).toISOString());
+  const html = pintar(corridas(dia.filter((t) => Date.parse(t) <= Date.parse("2026-12-12T14:00:00Z"))));
+  assert.match(html, /^<p>En los últimos 7 días, el sitio estuvo sin actualizar 3\u00a0d\u00edas y 5\u00a0h en total, en 7 tramos de más de 2 horas\. De noche el sitio casi no se actualiza: en los últimos 7 días, 7 noches sin datos\.<\/p>/);
+  assert.match(html, /<details class="fold gap-fold"><summary><span>Ver los 7 tramos<\/span><\/summary><ul class="gap-list">(<li>Sin actualizar [^<]+<\/li>){7}<\/ul><\/details>$/);
+  // Un hueco de tarde: sin oración de noches, y «Ver el tramo».
+  const cada = Array.from({ length: 24 * 8 }, (_, i) => Date.parse("2026-12-04T14:20:00Z") + i * 3600e3)
+    .filter((t) => t < Date.parse("2026-12-11T19:00:00Z") || t > Date.parse("2026-12-11T23:00:00Z")).map((t) => new Date(t).toISOString());
+  const tarde = pintar(corridas(cada));
+  assert.doesNotMatch(tarde, /noche/);
+  assert.match(tarde, /en un tramo de más de 2 horas\.<\/p><details class="fold gap-fold"><summary><span>Ver el tramo<\/span>/);
+  // Una sola noche: se dice, sin hablar de patrón.
+  const una = cada.filter((t) => Date.parse(t) < Date.parse("2026-12-10T03:00:00Z") || Date.parse(t) > Date.parse("2026-12-10T11:00:00Z"));
+  assert.match(pintar(corridas(una)), /\. Una noche quedó sin datos, de 00:00 a 05:00\.<\/p>/);
+  assert.doesNotMatch(pintar(corridas(una)), /casi no se actualiza/);
+});

@@ -75,6 +75,25 @@ function runGaps(runs, now, hours = GAP_HOURS, days = GAP_DAYS) {
   return gaps.reverse();
 }
 
+// D91 (a pedido de Luis, 26-dic-2026): la noche es de 00:00 a 05:00, hora de Perú (UTC−5 todo el año: de 05:00 a
+// 10:00 UTC). Una noche cuenta como «sin datos» si un hueco la cubre entera.
+const PERU_OFFSET_MS = 5 * HOUR_MS;
+const NIGHT_HOURS = 5;
+
+// Noches sin datos en los últimos 7 días: las que caen enteras dentro de un hueco de runGaps. Un hueco de dos días
+// cuenta sus dos noches; un hueco que sigue (to: null) llega hasta ahora. now: milisegundos.
+function nightsWithoutData(gaps, now, days = GAP_DAYS) {
+  const since = now - days * DAY_MS;
+  // Primera medianoche de Perú desde `since`.
+  let night = Math.ceil((since - PERU_OFFSET_MS) / DAY_MS) * DAY_MS + PERU_OFFSET_MS;
+  let n = 0;
+  for (; night + NIGHT_HOURS * HOUR_MS <= now; night += DAY_MS) {
+    const end = night + NIGHT_HOURS * HOUR_MS;
+    if (gaps.some((g) => g.from <= night && (g.to ?? now) >= end)) n += 1;
+  }
+  return n;
+}
+
 // «Sin actualizar del 8 dic 22:20 al 9 dic 16:57 (18 h): no hubo corridas.» En el mismo día: «el 6 dic, de 16:20 a 20:56».
 function gapText(g, now) {
   const why = g.failedRuns ? `SENAMHI no respondió en ${g.failedRuns === 1 ? "la consulta" : `${g.failedRuns} consultas`} del medio` : "no hubo consultas";
@@ -187,9 +206,18 @@ function renderRuns(runs, data) {
   const from = Math.max(first, now - GAP_DAYS * DAY_MS);
   const total = gaps.reduce((sum, g) => sum + ((g.to ?? now) - Math.max(g.from, from)), 0);
   const scope = first > now - GAP_DAYS * DAY_MS ? `Desde el ${dayAt(first)}, cuando empieza el registro,` : `En los últimos ${GAP_DAYS} días,`;
-  $("gaps").innerHTML = gaps.length
-    ? `<p>${scope} el sitio estuvo sin actualizar ${span(total)} en total, en ${gaps.length === 1 ? "un tramo" : `${gaps.length} tramos`} de más de ${GAP_HOURS} horas:</p><ul class="gap-list">${gaps.map((g) => `<li>${gapText(g, now)}</li>`).join("")}</ul>`
-    : `<p>${scope} no hubo tramos de más de ${GAP_HOURS} horas sin actualizar.</p>`;
+  if (!gaps.length) {
+    $("gaps").innerHTML = `<p>${scope} no hubo tramos de más de ${GAP_HOURS} horas sin actualizar.</p>`;
+    return;
+  }
+  // D91: arriba, el total y, si lo hay, el patrón de las noches (con una sola noche no se habla de patrón); la lista
+  // de tramos queda plegada.
+  const nights = nightsWithoutData(gaps, now);
+  const lower = scope.charAt(0).toLowerCase() + scope.slice(1);
+  const night = nights > 1 ? ` De noche el sitio casi no se actualiza: ${lower} ${nights} noches sin datos.`
+    : nights === 1 ? " Una noche quedó sin datos, de 00:00 a 05:00." : "";
+  $("gaps").innerHTML = `<p>${scope} el sitio estuvo sin actualizar ${span(total)} en total, en ${gaps.length === 1 ? "un tramo" : `${gaps.length} tramos`} de más de ${GAP_HOURS} horas.${night}</p>`
+    + `<details class="fold gap-fold"><summary><span>${gaps.length === 1 ? "Ver el tramo" : `Ver los ${gaps.length} tramos`}</span></summary><ul class="gap-list">${gaps.map((g) => `<li>${gapText(g, now)}</li>`).join("")}</ul></details>`;
 }
 
 // El registro se pide de nuevo solo cuando hay datos nuevos; con el reloj, solo se vuelve a escribir.
