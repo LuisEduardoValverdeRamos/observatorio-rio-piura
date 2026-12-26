@@ -1,11 +1,11 @@
 """¿Hay que actualizar? (D99) La regla de «un solo equipo escribe a la vez»: el flujo «Actualizar datos» de GitHub
-(minuto 20) no corre si los datos tienen menos de 30 minutos; el equipo del autor, de respaldo (minuto 50), solo corre si
+(minuto 20) no corre si los datos tienen menos de 20 minutos (30 hasta D100); el equipo del autor, de respaldo (minuto 50), solo corre si
 tienen más de 45. Los datos cuentan como recientes si data/latest.json se escribió hace menos de ese tiempo y la última
 consulta de caudales a SENAMHI que respondió (fuente senamhi_api_hydrogram en latest.json) también es de hace menos: si el
 relevo falla, GitHub sigue escribiendo latest.json cada hora, pero sin caudales nuevos, y el respaldo tiene que entrar
 (revisión de D99).
 
-    python -m pipeline.frescura --minimo 30    # código 0: actualizar; 3: no (datos recientes)
+    python -m pipeline.frescura --minimo 20    # código 0: actualizar; 3: no (datos recientes)
     python -m pipeline.frescura --minimo 45
 
 Cualquier otro código (un error) cuenta como «actualizar» para quien lo llama: ante la duda, se corre. Sin latest.json,

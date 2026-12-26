@@ -4,7 +4,7 @@ name: Actualizar datos
 # GitHub (comprobado el 30-nov y el 26-dic-2026): se le pide por el relevo de Cloudflare (relevo/, secretos RELEVO_URL y
 # RELEVO_CLAVE); el GeoServer de SENAMHI y el PECHP, directo. El equipo del autor queda de respaldo (minuto 50, solo si
 # latest.json tiene más de 45 minutos: pipeline/actualizar_local.ps1). Un solo equipo escribe a la vez: si latest.json
-# en main tiene menos de 30 minutos, aquí no se hace nada (pipeline/frescura.py). El push con el token de Actions no
+# en main tiene menos de 20 minutos, aquí no se hace nada (pipeline/frescura.py). El push con el token de Actions no
 # dispara otros flujos: la publicación (fetch.yml) se llama al final con workflow_dispatch. Ver docs/publicar.md.
 on:
   schedule:
@@ -40,12 +40,13 @@ jobs:
 
       - run: pip install -r pipeline/requirements.txt
 
-      - name: ¿Hay que actualizar? (latest.json de 30 minutos o más)
+      - name: ¿Hay que actualizar? (datos de 20 minutos o más)
         id: frescura
-        # Código 3: datos recientes; cualquier otro (un error) cuenta como «actualizar».
+        # Código 3: datos recientes; cualquier otro (un error) cuenta como «actualizar». 20 y no 30 (D100): si el laptop
+        # actualizó a los 50, a los 20 los datos tienen entre 28 y 30 minutos; con 30, GitHub se saltaba hora tras hora.
         run: |
           set +e
-          python -m pipeline.frescura --minimo 30
+          python -m pipeline.frescura --minimo 20
           code=$?
           if [ "$code" -eq 3 ]; then echo "correr=no" >> "$GITHUB_OUTPUT"; else echo "correr=si" >> "$GITHUB_OUTPUT"; fi
 
@@ -59,7 +60,9 @@ jobs:
           OBSERVATORIO_PUBLIC_URL: ${{ vars.OBSERVATORIO_PUBLIC_URL }}
         run: |
           export SENAMHI_API_BASE="${RELEVO_URL%/}/api"
-          python -m pipeline.run
+          # --force: la frescura ya decidió; sin él, run.py no consulta si la última consulta que respondió es de hace
+          # menos de 30 minutos (MIN_FETCH_INTERVAL) y la corrida tras el laptop no escribiría nada (D100).
+          python -m pipeline.run --force
 
       - name: Commit y push de data/
         id: subir

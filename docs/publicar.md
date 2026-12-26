@@ -10,10 +10,12 @@ responde a Cloudflare. El GeoServer de SENAMHI (`idesep.senamhi.gob.pe`) y el PE
 
 - `.github/workflows/actualizar.yml` («Actualizar datos»), cada hora en el minuto 20 (el cron de GitHub puede atrasarse
   media hora o más, o saltarse una corrida en horas de mucha carga: para eso está el respaldo) y a mano (workflow_dispatch). Un solo trabajo a la vez y 10 minutos de tope. En cada corrida:
-  1. lee `data/latest.json` de `main`: si se escribió hace menos de 30 minutos y la última consulta de caudales que
-     respondió también es de hace menos de 30, no hace nada (`python -m pipeline.frescura --minimo 30`): ya actualizó
-     alguien;
-  2. corre `python -m pipeline.run` con `SENAMHI_API_BASE` = el secreto `RELEVO_URL` más `/api`, `RELEVO_CLAVE` y
+  1. lee `data/latest.json` de `main`: si se escribió hace menos de 20 minutos y la última consulta de caudales que
+     respondió también es de hace menos de 20, no hace nada (`python -m pipeline.frescura --minimo 20`): ya actualizó
+     alguien. Es 20 y no 30 (D100): si el laptop actualizó a los 50, a los 20 los datos tienen entre 28 y 30 minutos, y
+     GitHub tiene que retomar;
+  2. corre `python -m pipeline.run --force` (la frescura ya decidió; sin `--force`, `run.py` no consulta con caudales de
+     menos de 30 minutos) con `SENAMHI_API_BASE` = el secreto `RELEVO_URL` más `/api`, `RELEVO_CLAVE` y
      `OBSERVATORIO_PUBLIC_URL` (la variable del repositorio: la dirección del sitio en el boletín y la imagen): la API de
      SENAMHI se pide al relevo; lo demás, directo. Una base mal escrita no se usa (se iría directo y fallaría). Los
      reportes ciudadanos (D50, ocultos) no se traen desde aquí: no se pasan sus variables;
