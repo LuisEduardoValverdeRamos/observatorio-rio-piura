@@ -18,6 +18,8 @@ data/reportes/fotos/
 
 # Worker de reportes: estado local de wrangler y dependencias, si alguien las instala.
 worker/.wrangler/
+# Relevo hacia SENAMHI (D99): lo mismo.
+relevo/.wrangler/
 worker/node_modules/
 worker/.dev.vars
 

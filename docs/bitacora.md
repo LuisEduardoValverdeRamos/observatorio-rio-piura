@@ -524,3 +524,7 @@ Después de publicar D95 a D97, en un cambio aparte: D98, rama `mz-lluvia`. Mi z
 ## 2026-12-26 — D98 publicado
 
 Con el «sí» de Luis se publicó D98 a las 13:23 (`d74017f`, unido después de la corrida de datos de las 13:20; la bitácora chocó al final con la entrada de la publicación de D95 a D97 y quedaron las dos); «Tests» y «Publicar el sitio», bien. En vivo, mi-zona.js trae placeHourly y comun.js ya no trae bajoVerdict; `mi-zona-96.mjs`, `ubicacion-97.mjs` y Mi zona en 142 vistas, sin fallas.
+
+## 2026-12-26 — Los datos, desde GitHub con el relevo (D99)
+
+Después de las dos pruebas del día (desde GitHub, la API de SENAMHI no responde; por un Worker de Cloudflare, sí), Luis pidió llevarlo a producción: D99, rama `relevo`. Worker definitivo `relevo-senamhi` con clave nueva (el de prueba, borrado); «Actualizar datos» cada hora en el minuto 20 con la API por el relevo, commit solo de data/ y la publicación llamada desde el mismo flujo; el laptop, de respaldo en el minuto 50 si los datos tienen más de 45 minutos. Prueba desde Actions con el definitivo: 17 de 17 fuentes, con los avisos de lluvia por lugar y la lluvia diaria consultada.

@@ -45,7 +45,7 @@ from pipeline import files, fmt, runs
 from pipeline.bulletin.image import render_png
 from pipeline.bulletin.story import render_story
 from pipeline.bulletin.text import _senamhi_date, is_rain_warning, ravine_span, render_bulletin
-from pipeline.client import Client, FetchError
+from pipeline.client import Client, FetchError, public_text
 from pipeline.models import (
     UNITS,
     DailyContext,
@@ -158,13 +158,14 @@ class SourceTracker:
         """responded: la fuente contestó bien aunque se la marque como falla (series sin lecturas nuevas). Su
         hora queda como última respuesta correcta, para no volver a consultarla antes de MIN_FETCH_INTERVAL."""
         last_ok = self.now if ok or responded else self.prev.get(source, {}).get("last_success_utc")
+        # D99: status.json se publica; la dirección del relevo no (public_text, también en el cliente).
         self.items[source] = SourceStatus(
             source=source,
             ok=ok,
             last_attempt_utc=self.now,
             last_success_utc=last_ok,
-            error=error,
-            detail=detail,
+            error=public_text(error) if error else error,
+            detail=public_text(detail) if detail else detail,
         )
 
     def all(self) -> list[SourceStatus]:

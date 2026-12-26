@@ -107,7 +107,7 @@ Tres capas desacopladas, unidas solo por archivos:
                                                               --lee--> [boletín de texto / imagen]
 ```
 
-- **Pipeline** (`pipeline/`): scripts que consultan fuentes, normalizan a un esquema común, validan, calculan derivados (estado, tendencia, ETA) y escriben archivos. Corre cada hora en el laptop de Luis (`pipeline/actualizar_local.ps1`, tarea programada de Windows en el minuto 20), porque SENAMHI no responde a los servidores de GitHub (D43); GitHub Actions solo publica. Debe correr igual en un VPS o un equipo Linux con cron (`pipeline/actualizar_local.sh`, preparado y sin activar). Ver «Cómo se actualiza hoy el sitio», abajo. Lenguaje por defecto: **Python 3.12** (requests/httpx, pandas, pydantic) por ligereza en CI y portabilidad. Análisis exploratorio y gráficos para informes: **R (tidyverse)**. Si Luis decide todo en R, el pipeline usa httr2 + jsonlite + dplyr y `r-lib/actions/setup-r` en CI.
+- **Pipeline** (`pipeline/`): scripts que consultan fuentes, normalizan a un esquema común, validan, calculan derivados (estado, tendencia, ETA) y escriben archivos. Corre cada hora en GitHub Actions (`.github/workflows/actualizar.yml`, minuto 20), con la API de SENAMHI pedida por un relevo en Cloudflare (`relevo/`, D99) porque SENAMHI no responde a los servidores de GitHub (D43); el laptop de Luis queda de respaldo (`pipeline/actualizar_local.ps1`, minuto 50, solo si los datos tienen más de 45 minutos). Debe correr igual en un VPS o un equipo Linux con cron (`pipeline/actualizar_local.sh`, preparado y sin activar). Ver «Cómo se actualiza hoy el sitio», abajo. Lenguaje por defecto: **Python 3.12** (requests/httpx, pandas, pydantic) por ligereza en CI y portabilidad. Análisis exploratorio y gráficos para informes: **R (tidyverse)**. Si Luis decide todo en R, el pipeline usa httr2 + jsonlite + dplyr y `r-lib/actions/setup-r` en CI.
 - **Sitio** (`site/`): HTML + CSS + JavaScript vanilla, sin build step obligatorio (si se necesita generador, Eleventy o Astro; nunca un SPA pesado). Gráficos con una librería liviana (uPlot o Chart.js). Lee `data/latest.json` y los históricos. Debe funcionar servido desde cualquier hosting estático.
 - **Distribución** (`pipeline/bulletin/`): genera `data/boletin.txt` (WhatsApp) y `data/boletin.png` a partir de `latest.json`. Envío manual al inicio; automatizable después.
 
@@ -117,9 +117,10 @@ Tres capas desacopladas, unidas solo por archivos:
 
 **Cómo se actualiza hoy el sitio** (detalle en `docs/publicar.md`):
 
-1. **Datos, cada hora.** La tarea «ObservatorioRioPiura» del laptop corre `pipeline/actualizar_local.ps1` en el minuto 20: `git pull --rebase`, `python pipeline/run.py` (escribe `data/`), commit solo de `data/` («Actualizar datos …Z») y push. Si el laptop está apagado, no hay datos nuevos y el sitio lo dice («Datos desactualizados» a las 3 horas).
-2. **Publicación, en cada push a `main`.** `fetch.yml` («Publicar el sitio») arma el sitio con `pipeline/build_site.py` y lo publica en Pages; corre los tests antes solo si cambió algo fuera de `data/`. `tests.yml` corre los tests en cada push de código. `vigilancia.yml` mira cada hora (minuto 50) el `latest.json` publicado y avisa por correo si tiene 2 horas o más.
-3. **Código.** En una rama con su carpeta (`git worktree add C:\60_wt\<nombre> -b <nombre> main`); con el OK de Luis, `git merge --no-ff` en `main`, tests y push.
+1. **Datos, cada hora, desde GitHub (D99).** `actualizar.yml` («Actualizar datos») corre en el minuto 20: si `data/latest.json` en `main` tiene menos de 30 minutos no hace nada (`pipeline/frescura.py`); si no, corre `python -m pipeline.run` con la API de SENAMHI por el relevo (`SENAMHI_API_BASE` y `RELEVO_CLAVE`, de los secretos `RELEVO_URL` y `RELEVO_CLAVE`), hace commit solo de `data/` («Actualizar datos …Z», `pipeline/subir_datos.sh`), lo sube y llama a la publicación. La dirección y la clave del relevo no van en el código ni en los datos.
+2. **Respaldo, el laptop.** La tarea «ObservatorioRioPiura» corre `pipeline/actualizar_local.ps1` en el minuto 50 y solo si `latest.json` tiene más de 45 minutos: `git pull --rebase`, `python pipeline/run.py` con SENAMHI directo, commit de `data/` y push. Si ni GitHub ni el laptop corren, el sitio lo dice («Datos desactualizados» a las 3 horas).
+3. **Publicación.** `fetch.yml` («Publicar el sitio») arma el sitio con `pipeline/build_site.py` y lo publica en Pages en cada push a `main` y cuando lo llama «Actualizar datos» (su push, con el token de Actions, no dispara otros flujos); corre los tests antes solo si cambió algo fuera de `data/`. `tests.yml` corre los tests en cada push de código. `vigilancia.yml` mira cada hora (minuto 50) el `latest.json` publicado y avisa por correo si tiene 2 horas o más.
+4. **Código.** En una rama con su carpeta (`git worktree add C:\60_wt\<nombre> -b <nombre> main`); con el OK de Luis, `git merge --no-ff` en `main`, tests y push.
 
 **Hosting:** GitHub Pages ahora (repo público: Actions sin límite de minutos, Pages con 100 GB/mes de ancho de banda y repo recomendado <1 GB). Migración prevista a Cloudflare Pages / Netlify / Vercel (dominio propio, CDN, formularios) o a un VPS (cron más confiable que el de Actions, que puede retrasarse minutos u omitir corridas en horas pico). Nada en el código puede depender de la URL de GitHub.
 
@@ -151,7 +152,9 @@ observatorio-piura/
 │   ├── transform/             # normalización, validación, derivados (estado, tendencia, ETA)
 │   ├── bulletin/              # boletín de texto e imagen
 │   ├── run.py                 # orquestador: fetch → transform → write
-│   ├── actualizar_local.ps1   # la corrida horaria en el laptop (tarea programada de Windows)
+│   ├── actualizar_local.ps1   # la corrida de respaldo en el laptop (tarea programada de Windows, minuto 50; D99)
+│   ├── frescura.py            # ¿hay que actualizar? (30 min GitHub, 45 min el laptop; D99)
+│   ├── subir_datos.sh         # commit y push de data/ desde «Actualizar datos» (D99)
 │   ├── actualizar_local.sh    # lo mismo para Linux con cron (preparado, sin activar)
 │   └── requirements.txt
 ├── data/
@@ -246,7 +249,7 @@ Fuente: SENAMHI/PECHP. Datos sujetos a revisión. Más: {url}
 - Antes de agregar una dependencia, justificar por qué no basta la librería estándar.
 - Antes de cerrar una tarea: correr tests, armar el sitio (`python -m pipeline.build_site --out <carpeta>`), abrirlo localmente (`python -m http.server` en esa carpeta) y verificar en ancho de 360 a 390 px.
 - Windows: rutas con `pathlib`, scripts ejecutables con `py -3.12`, `.gitattributes` con `* text=auto eol=lf`.
-- Commits en español, imperativo, una idea por commit. Lo que escribe la corrida horaria en `data/` lo sube solo la tarea del laptop (`actualizar_local.ps1`); los cambios de código van en su rama y entran a `main` con `git merge --no-ff` (`docs/publicar.md`).
+- Commits en español, imperativo, una idea por commit. Lo que escribe la corrida horaria en `data/` lo sube solo «Actualizar datos» o, de respaldo, la tarea del laptop (`actualizar_local.ps1`); los cambios de código van en su rama y entran a `main` con `git merge --no-ff` (`docs/publicar.md`).
 - Si una fuente cambia o falla, no parchar a ciegas: documentar qué cambió en `docs/fuentes-datos-rio-piura.md` y adaptar.
 - No inventar impactos históricos, tiempos de tránsito ni recomendaciones de evacuación. Si no hay fuente, se escribe "sin dato verificado" y se abre un pendiente.
 

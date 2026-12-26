@@ -1,8 +1,11 @@
 # Corre el pipeline en este equipo y sube data/ al repositorio; el push dispara la publicación en Pages.
-# Es la vía en uso desde el 30-nov-2026: SENAMHI no responde desde GitHub Actions (docs/publicar.md, D43).
-# Programarlo cada hora en el minuto 20 (una sola vez, en PowerShell):
+# D99: es el respaldo. Desde el 26-dic-2026 los datos los actualiza GitHub cada hora en el minuto 20
+# (.github/workflows/actualizar.yml, con la API de SENAMHI por el relevo de Cloudflare); este equipo corre en el minuto 50
+# y solo si data/latest.json tiene más de 45 minutos (pipeline/frescura.py). Aquí se consulta a SENAMHI directo, sin
+# relevo. De 30-nov a 26-dic fue la vía principal: SENAMHI no responde desde GitHub Actions (docs/publicar.md, D43).
+# Programarlo cada hora en el minuto 50 (una sola vez, en PowerShell):
 #   $a = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File C:\60_Observatorio_Rio_Piura\pipeline\actualizar_local.ps1"
-#   $t = New-ScheduledTaskTrigger -Once -At (Get-Date -Minute 20 -Second 0) -RepetitionInterval (New-TimeSpan -Hours 1)
+#   $t = New-ScheduledTaskTrigger -Once -At (Get-Date -Minute 50 -Second 0) -RepetitionInterval (New-TimeSpan -Hours 1)
 #   $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -WakeToRun -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 20)
 #   Register-ScheduledTask -TaskName "ObservatorioRioPiura" -Action $a -Trigger $t -Settings $s
 # Para quitarlo: Unregister-ScheduledTask -TaskName "ObservatorioRioPiura"
@@ -88,6 +91,14 @@ for ($attempt = 1; $attempt -le $pullAttempts; $attempt++) {
     }
     if (Test-GitOperation) {
         Invoke-Logged "git rebase --abort" | Out-Null
+        # D99 (revisión): si lo que choca es un commit de datos que este equipo no pudo subir (GitHub subió los suyos
+        # antes), se queda con los de main: sin esto, el respaldo chocaría cada hora para siempre.
+        $local = @(git diff --name-only "@{u}...HEAD")
+        if ($local.Count -gt 0 -and -not ($local | Where-Object { $_ -notlike "data/*" })) {
+            Invoke-Logged "git reset --keep `"@{u}`"" | Out-Null
+            Write-Log "WARNING" "git pull --rebase chocaba con un commit de datos de este equipo que no se subió: se deja el de main."
+            break
+        }
         Write-Log "ERROR" "git pull --rebase choca con cambios locales: se deshace el rebase y no se corre el pipeline."
         exit 1
     }
@@ -98,6 +109,17 @@ for ($attempt = 1; $attempt -le $pullAttempts; $attempt++) {
         Write-Log "ERROR" "git pull da error $code en el intento $attempt de $pullAttempts (sin red o sin acceso a GitHub): no se corre el pipeline."
         exit 1
     }
+}
+
+# D99: de respaldo. Con los datos de 45 minutos o menos (los actualizó GitHub, con caudales), no se corre el pipeline.
+# Código 3: datos recientes; cualquier otro (un error) cuenta como «actualizar».
+$code = Invoke-Logged "python -m pipeline.frescura --minimo 45"
+if ($code -eq 3) {
+    Write-Log "INFO" "Fin: los datos están al día (los actualizó GitHub); este equipo no corre el pipeline."
+    # Latido (D78): también aquí, si la última consulta de caudales tiene menos de 2 horas.
+    Invoke-Logged "python -m pipeline.latido" | Out-Null
+    $lock.Dispose()
+    exit 0
 }
 
 $code = Invoke-Logged "python pipeline\run.py"

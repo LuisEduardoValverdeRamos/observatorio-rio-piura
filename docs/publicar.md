@@ -1,54 +1,82 @@
 # Cómo se actualiza y se publica el observatorio
 
-Estado al 20-dic-2026. Sitio: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/ (GitHub Pages, repositorio
+Estado al 26-dic-2026. Sitio: https://luiseduardovalverderamos.github.io/observatorio-rio-piura/ (GitHub Pages, repositorio
 público `LuisEduardoValverdeRamos/observatorio-rio-piura`).
 
-## Datos: cada hora, desde un equipo en el Perú
+## Datos: cada hora, desde GitHub, con el relevo de Cloudflare (D99)
 
-SENAMHI no responde a los servidores de GitHub (comprobado el 30-nov-2026, D43). Por eso GitHub Actions no consulta las
-fuentes: las consulta el laptop de Luis.
+La API de SENAMHI (`servicios.senamhi.gob.pe`) no responde a los servidores de GitHub (30-nov y 26-dic-2026, D43); sí
+responde a Cloudflare. El GeoServer de SENAMHI (`idesep.senamhi.gob.pe`) y el PECHP sí responden a GitHub.
 
-- `pipeline/actualizar_local.ps1` corre con la tarea programada de Windows «ObservatorioRioPiura», cada hora en el minuto
-  20 (cómo programarla y quitarla, en los comentarios del script). En cada corrida:
+- `.github/workflows/actualizar.yml` («Actualizar datos»), cada hora en el minuto 20 (el cron de GitHub puede atrasarse
+  media hora o más, o saltarse una corrida en horas de mucha carga: para eso está el respaldo) y a mano (workflow_dispatch). Un solo trabajo a la vez y 10 minutos de tope. En cada corrida:
+  1. lee `data/latest.json` de `main`: si se escribió hace menos de 30 minutos y la última consulta de caudales que
+     respondió también es de hace menos de 30, no hace nada (`python -m pipeline.frescura --minimo 30`): ya actualizó
+     alguien;
+  2. corre `python -m pipeline.run` con `SENAMHI_API_BASE` = el secreto `RELEVO_URL` más `/api`, `RELEVO_CLAVE` y
+     `OBSERVATORIO_PUBLIC_URL` (la variable del repositorio: la dirección del sitio en el boletín y la imagen): la API de
+     SENAMHI se pide al relevo; lo demás, directo. Una base mal escrita no se usa (se iría directo y fallaría). Los
+     reportes ciudadanos (D50, ocultos) no se traen desde aquí: no se pasan sus variables;
+  3. `pipeline/subir_datos.sh`: commit solo de `data/` (sin `data/schema.md`) con «Actualizar datos AAAA-MM-DDTHH:MMZ» y
+     push; sin cambios, no hay commit; si entró antes un commit de código, lo trae y reintenta; si el otro equipo subió
+     datos de la misma hora, valen los suyos: no sube y termina bien;
+  4. si subió algo, llama a «Publicar el sitio» (`gh workflow run fetch.yml`): un push hecho con el token de Actions no
+     dispara otros flujos.
+- El relevo es el Worker `relevo-senamhi` de Cloudflare (`relevo/`, instrucciones en `relevo/README.md`): solo GET, con
+  la clave en la cabecera `X-Relevo-Clave`, solo las rutas de la API que usa el pipeline; reenvía el User-Agent del
+  pipeline y devuelve el mismo código y el mismo cuerpo. No guarda ni registra nada.
+- La dirección del relevo y su clave son secretos del repositorio (`RELEVO_URL`, `RELEVO_CLAVE`); no van en el código ni en
+  los datos: el pipeline manda la clave solo al relevo y escribe en `data/status.json` la dirección de SENAMHI, no la del
+  relevo (`pipeline/client.py`, `public_text`).
+- Para cambiar la clave: `npx wrangler secret put RELEVO_CLAVE` en `relevo/` y `gh secret set RELEVO_CLAVE` con el mismo
+  valor.
+
+## Respaldo: el laptop del autor
+
+`pipeline/actualizar_local.ps1` corre con la tarea programada de Windows «ObservatorioRioPiura», cada hora en el minuto
+50 (cómo programarla y quitarla, en los comentarios del script), y solo corre el pipeline si los datos tienen más de 45
+minutos (`python -m pipeline.frescura --minimo 45`): `latest.json` o la última consulta de caudales que respondió. Si
+GitHub actualizó bien a los 20, a los 50 no hace nada; si GitHub no corrió, o corrió pero el relevo falló (sin caudales
+nuevos), entra. Consulta a SENAMHI directo, sin relevo. Para mover una tarea ya creada del minuto 20 al 50, en
+PowerShell: `$t = Get-ScheduledTask -TaskName ObservatorioRioPiura; $t.Triggers[0].StartBoundary =
+(Get-Date -Minute 50 -Second 0).ToString("s"); Set-ScheduledTask -InputObject $t` (la línea `Register-ScheduledTask` del
+script falla si la tarea ya existe). En cada corrida:
   1. comprueba que el repositorio esté en `main` y sin un rebase, merge o cherry-pick a medias;
   2. trae lo remoto con `git pull --rebase --autostash` (hasta 3 intentos, 30 s entre uno y otro, si la red no está
      lista al despertar el equipo; si choca, deshace el rebase y no sigue);
-  3. corre `python pipeline/run.py`, que consulta las fuentes y escribe `data/` (`latest.json`, `boletin.txt`,
-     `quebradas.json`, el histórico, los avisos archivados…);
-  4. hace commit solo de `data/` (sin `data/schema.md`) con el mensaje «Actualizar datos AAAA-MM-DDTHH:MMZ» y lo sube.
-     Un commit que no se pudo subir se sube en la corrida siguiente.
+  3. si los datos tienen más de 45 minutos, corre `python pipeline/run.py`, que consulta las fuentes y escribe `data/`;
+  4. hace commit solo de `data/` (sin `data/schema.md`) con el mismo mensaje y lo sube; su push sí dispara la
+     publicación. Si al traer `main` choca un commit de datos de este equipo que no se pudo subir (GitHub subió los
+     suyos antes), se queda con los de `main` y sigue. Si la corrida no corre el pipeline (datos recientes), igual manda
+     el latido.
 - Una corrida a la vez (archivo de bloqueo `data/cache/actualizar_local.lock`). Registro: `data/cache/actualizar_local.log`.
-- Si el laptop está apagado o sin red, no hay datos nuevos: el sitio sigue mostrando los últimos con su hora, y a las
-  3 horas sale el recuadro «Datos desactualizados». La vigilancia (abajo) avisa por correo.
+- Si ni GitHub ni el laptop actualizan, el sitio sigue mostrando los últimos datos con su hora, y a las 3 horas sale el
+  recuadro «Datos desactualizados». La vigilancia (abajo) avisa por correo a las 2 horas.
 - Energía del laptop (21-dic-2026, D78): con el cargador puesto ya no se suspende por inactividad
   (`powercfg /change standby-timeout-ac 0`; antes, a las 5 horas) y la tarea puede despertarlo (`WakeToRun`; Windows
   lo permite solo con el cargador puesto). Con la tapa cerrada el laptop se duerme igual, y la tarea lo despierta cada
   hora si está enchufado. Para deshacerlo: `powercfg /change standby-timeout-ac 300` y, en PowerShell,
   `$t = Get-ScheduledTask -TaskName ObservatorioRioPiura; $t.Settings.WakeToRun = $false; Set-ScheduledTask -InputObject $t`.
-- Latido para Healthchecks.io (D78, `pipeline/latido.py`): al terminar bien cada corrida, el script avisa a
-  Healthchecks si la última consulta de caudales a SENAMHI tiene menos de 2 horas. Si el aviso no llega a tiempo
-  (equipo apagado, dormido o sin red; SENAMHI que no responde; una VPN activa), Healthchecks escribe a las personas del
-  proyecto por el medio que se elija allá. A diferencia de la vigilancia de GitHub, no depende de que GitHub corra su
-  cron. Para activarlo (una vez):
+- Latido para Healthchecks.io (D78, `pipeline/latido.py`): al terminar bien cada corrida del laptop, el script avisa a
+  Healthchecks si la última consulta de caudales a SENAMHI tiene menos de 2 horas. Para activarlo (una vez):
   1. Crear una cuenta gratuita en https://healthchecks.io y un «check» llamado «Observatorio Río Piura», con
      «Period» de 1 hora y «Grace Time» de 1 hora.
   2. En «Integrations», agregar los medios (Telegram, ntfy, correo) e invitar a la segunda persona al proyecto
      («Team»).
   3. Copiar la dirección del check (https://hc-ping.com/…) en `data/cache/healthchecks.url` de este equipo, en una sola
-     línea (git no lo sube: es privada; quien la tenga puede mandar avisos falsos). También vale la variable de entorno
-     `OBSERVATORIO_HC_URL`.
+     línea (git no lo sube: es privada). También vale la variable de entorno `OBSERVATORIO_HC_URL`.
   4. Probar con `python -m pipeline.latido`: debe decir «latido: enviado», y el check pasa a verde.
   Sin esa dirección, el script no hace nada.
 - Para un equipo Linux con cron está preparado `pipeline/actualizar_local.sh`, sin activar (abajo).
 
 ## Publicación: GitHub Actions, en cada push a `main`
 
-- `.github/workflows/fetch.yml` («Publicar el sitio»): con cada push a `main` arma el sitio
+- `.github/workflows/fetch.yml` («Publicar el sitio»): con cada push a `main` y cuando lo llama «Actualizar datos» arma el sitio
   (`python pipeline/build_site.py --out _site`), dibuja `data/boletin.png` y lo publica en Pages. Si desde la última
   publicación buena cambió algo fuera de `data/`, antes corre los tests (pytest y node); los commits horarios de datos
   se publican sin esperarlos. Si los tests fallan, el siguiente commit de datos los vuelve a correr: mientras el código
   esté roto, no se publican datos nuevos (D78). No tiene cron: no consulta fuentes.
-- `.github/workflows/tests.yml` («Tests»): pytest (Python 3.12 y 3.14), los tests del sitio en node y los del Worker,
+- `.github/workflows/tests.yml` («Tests»): pytest (Python 3.12 y 3.14), los tests del sitio en node y los de los dos Workers (reportes y relevo),
   en cada push que cambia algo fuera de `data/`.
 - `.github/workflows/vigilancia.yml` («Vigilar el sitio»): cada hora en el minuto 50 lee el `latest.json` publicado y
   falla, y GitHub avisa por correo, si la última actualización o la última consulta de caudales que respondió tiene
@@ -66,9 +94,9 @@ fuentes: las consulta el laptop de Luis.
 4. Con el OK de Luis: `git merge --no-ff <rama>` en `main`, tests otra vez y `git push`. El push dispara «Tests» y
    «Publicar el sitio»; cuando terminan, se revisa en línea.
 
-La tarea horaria hace `git pull --rebase` antes de cada corrida, así que un push de código no choca con los commits de
-datos. Si el push coincide con el de la tarea (minuto 20) y GitHub lo rechaza, basta con `git pull --rebase` y volver a
-subir.
+«Actualizar datos» (minuto 20) y la tarea del laptop (minuto 50) traen `main` antes de subir, así que un push de código
+no choca con los commits de datos. Si un push de código coincide con uno de datos y GitHub lo rechaza, basta con
+`git pull --rebase` y volver a subir.
 
 ## Linux con cron (preparado, sin activar)
 
@@ -78,8 +106,9 @@ activarlo:
 1. Clonar el repositorio, instalar `pipeline/requirements.txt` y dejar git con permiso para subir (llave SSH o
    credencial guardada). Hace falta `flock` (paquete util-linux).
 2. Dar permiso de ejecución: `chmod +x pipeline/actualizar_local.sh`.
-3. `crontab -e` y agregar `20 * * * * /ruta/al/repositorio/pipeline/actualizar_local.sh`.
-4. Quitar la tarea de Windows (`Unregister-ScheduledTask -TaskName "ObservatorioRioPiura"`): dos equipos escribiendo
+3. `crontab -e` y agregar `50 * * * * /ruta/al/repositorio/pipeline/actualizar_local.sh` (de respaldo, como el laptop:
+   solo corre si `latest.json` tiene más de 45 minutos).
+4. Quitar la tarea de Windows (`Unregister-ScheduledTask -TaskName "ObservatorioRioPiura"`): dos respaldos escribiendo
    `data/` a la vez chocan.
 
 El registro queda en `data/cache/actualizar_local.log`; el código de salida es 0 si terminó bien o no había nada que

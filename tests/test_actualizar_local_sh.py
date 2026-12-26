@@ -87,6 +87,21 @@ def test_corre_el_pipeline_y_sube_solo_data_sin_el_esquema(repo: Path):
     assert log.rstrip().endswith("Fin: sin cambios que subir.\nlatido: prueba")
 
 
+def test_d99_con_datos_recientes_no_corre_el_pipeline_y_manda_el_latido(repo: Path):
+    # Un pipeline.frescura falso que dice «datos recientes» (código 3): GitHub ya actualizó.
+    (repo / "pipeline" / "frescura.py").write_text('import sys\nprint("frescura: prueba")\nsys.exit(3)\n', encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-q", "-m", "frescura")
+    _git(repo, "push", "-q")
+    before = _git(repo.parent / "remoto.git", "rev-parse", "HEAD")
+    result = _run(repo)
+    assert result.returncode == 0, result.stderr
+    assert _git(repo.parent / "remoto.git", "rev-parse", "HEAD") == before
+    log = (repo / "data" / "cache" / "actualizar_local.log").read_text(encoding="utf-8")
+    assert "este equipo no corre el pipeline" in log and log.rstrip().endswith("latido: prueba")
+    assert not (repo / "data" / "latest.json").exists()
+
+
 def test_fuera_de_main_no_consulta_ni_sube(repo: Path):
     _git(repo, "switch", "-q", "-c", "otra")
     result = _run(repo)
