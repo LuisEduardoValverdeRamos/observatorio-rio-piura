@@ -528,3 +528,7 @@ Con el «sí» de Luis se publicó D98 a las 13:23 (`d74017f`, unido después de
 ## 2026-12-26 — Los datos, desde GitHub con el relevo (D99)
 
 Después de las dos pruebas del día (desde GitHub, la API de SENAMHI no responde; por un Worker de Cloudflare, sí), Luis pidió llevarlo a producción: D99, rama `relevo`. Worker definitivo `relevo-senamhi` con clave nueva (el de prueba, borrado); «Actualizar datos» cada hora en el minuto 20 con la API por el relevo, commit solo de data/ y la publicación llamada desde el mismo flujo; el laptop, de respaldo en el minuto 50 si los datos tienen más de 45 minutos. Prueba desde Actions con el definitivo: 17 de 17 fuentes, con los avisos de lluvia por lugar y la lluvia diaria consultada.
+
+## 2026-12-26 — D99 en marcha
+
+Se publicó D99 a las 15:16 (merge `8c37d3d`), después de pasar la tarea del laptop del minuto 20 al 50 (`Set-ScheduledTask`, con WakeToRun igual). Primera corrida real de «Actualizar datos», a mano, a las 15:17: latest.json tenía 57 minutos; el pipeline corrió por el relevo con 17 de 17 fuentes, subió «Actualizar datos 2026-12-26T20:18Z» (`3a728b1`) y llamó a «Publicar el sitio», que corrió por workflow_dispatch y publicó: en vivo, `generated_at_utc` 20:17:09Z, con la dirección del sitio en `project.public_url` y sin la del relevo en status.json, latest.json ni runs.json. Queda dejarlo correr 24 horas y contar cuántas actualizaciones hizo GitHub, cuántas el laptop y con qué retraso.
