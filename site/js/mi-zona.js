@@ -785,9 +785,11 @@ function warningStripHtml(p, data) {
 // same_as cuenta como la otra. keys: los códigos con que puede venir su dato (rainKey), el suyo y los de las que la
 // repiten: SENAMHI publica a veces el de una y a veces el de otra.
 // D98 (a pedido de Luis, 26-dic-2026): sin estación diaria propia, las de la zona («zona» en places.json) van hasta
-// MZ_ZONE_DAILY, de la más cercana a la más lejana: Canchaque llevaba las 17 de piura-alto, hasta a 95 km.
+// MZ_ZONE_DAILY: Canchaque llevaba 16 de piura-alto, hasta a 95 km. Primero las que tienen algún dato en los días de
+// data/rain_days.json (archive; revisión de D98: dos de las tres más cercanas a Canchaque casi nunca publican), cada grupo
+// de la más cercana a la más lejana; sin el archivo, solo por distancia.
 const MZ_ZONE_DAILY = 3;
-function dailyStations(p) {
+function dailyStations(p, archive = mz.days) {
   const out = [];
   for (const s of (p.rain_stations || []).filter((x) => x.network === "diaria")) {
     const key = rainKey(s.same_as || s.code);
@@ -796,7 +798,10 @@ function dailyStations(p) {
     else out.push({ ...s, key, keys: [...new Set([key, rainKey(s.code)])] });
   }
   const own = out.filter((s) => s.scope !== "zona");
-  const zone = out.filter((s) => s.scope === "zona").sort((a, b) => (a.km ?? 0) - (b.km ?? 0)).slice(0, MZ_ZONE_DAILY);
+  const days = archive && Array.isArray(archive.days) ? archive.days : [];
+  const seen = (s) => days.some((d) => s.keys.some((k) => typeof (d.stations || {})[k] === "number"));
+  const zone = out.filter((s) => s.scope === "zona")
+    .sort((a, b) => (days.length ? seen(b) - seen(a) : 0) || (a.km ?? 0) - (b.km ?? 0)).slice(0, MZ_ZONE_DAILY);
   return [...own, ...zone];
 }
 
@@ -806,6 +811,7 @@ function dailyStations(p) {
 // distrito): las estaciones del distrito o, sin ninguna, hasta MZ_HOURLY_NEAR de las más cercanas con dato reciente, con
 // los km desde la capital del distrito (la primera es la que nombra Lluvia). null si latest.json no trae
 // rain_hourly_districts (anterior a D86): entonces, la lista de places.json, como antes.
+// Con estaciones propias, todas sin dato reciente: la más cercana con dato, como Lluvia (revisión de D98).
 const MZ_HOURLY_NEAR = 3;
 function placeHourly(p, data) {
   const map = p.ubigeo ? (data.rain_hourly_districts || {})[p.ubigeo] : null;
@@ -813,8 +819,16 @@ function placeHourly(p, data) {
   const by = Object.fromEntries((Array.isArray(data.rain_now) ? data.rain_now : []).map((r) => [r.code, r]));
   const live = (r) => typeof r.last_hour_mm === "number" && !!r.time_local && !isStale(r.time_local, data);
   const own = (map.own || []).map((c) => by[c]).filter(Boolean);
-  const near = own.length ? [] : (map.near || []).map(([c, km]) => ({ station: by[c], km })).filter((x) => x.station && live(x.station)).slice(0, MZ_HOURLY_NEAR);
+  const max = !own.length ? MZ_HOURLY_NEAR : own.some(live) ? 0 : 1;
+  const near = (map.near || []).map(([c, km]) => ({ station: by[c], km })).filter((x) => x.station && live(x.station)).slice(0, max);
   return { own, near };
+}
+
+// Una estación de cada hora con su lugar si no se llama como él: «Piura (Castilla)», «Canchaque (San Miguel de El
+// Faique)» (rain_now trae place en las de la ciudad y district en todas; revisión de D98, como stationWhere de Lluvia).
+function hourName(r) {
+  const where = r.place || r.district;
+  return where && plain(where) !== plain(r.name) ? `${r.name} (${titleCase(where)})` : r.name;
 }
 
 // La lluvia de la última hora en una estación de rain_now: «Última hora: 0,0 mm en Piura (Castilla), dato de las 10:00. En
@@ -832,12 +846,15 @@ function hourStationText(r, data, name = r.name) {
 
 function lastHourText(p, data) {
   const h = placeHourly(p, data);
-  if (h && h.own.length) return h.own.map((r) => hourStationText(r, data)).join(" ");
   if (h) {
     const where = p.kind === "distrito" ? p.name : p.district;
-    if (!h.near.length) return `${where} no tiene estación que mida la lluvia cada hora, y las más cercanas no tienen dato reciente.`;
     const from = p.kind === "distrito" ? "de la capital" : "de la capital del distrito";
-    const items = h.near.map(({ station: r, km }) => `${r.name}${r.place && r.place !== r.name ? ` (${r.place})` : ""}, a ${num(km, 1)}${NBSP}km ${from}: ${num(r.last_hour_mm, 1)}${NBSP}mm (dato ${ofTime(r.time_local)})`);
+    const items = h.near.map(({ station: r, km }) => `${hourName(r)}, a ${num(km, 1)}${NBSP}km ${from}: ${num(r.last_hour_mm, 1)}${NBSP}mm (dato ${ofTime(r.time_local)})`);
+    if (h.own.length) {
+      const own = h.own.map((r) => hourStationText(r, data)).join(" ");
+      return items.length ? `${own} La más cercana con dato reciente, en la última hora: ${items[0]}.` : own;
+    }
+    if (!h.near.length) return `${where} no tiene estación que mida la lluvia cada hora, y las más cercanas no tienen dato reciente.`;
     return `${where} no tiene estación que mida la lluvia cada hora. ${h.near.length === 1 ? "La más cercana con dato reciente" : "Las más cercanas con dato reciente"}, en la última hora: ${items.join("; ")}.`;
   }
   // Sin rain_hourly_districts (latest.json anterior a D86): las estaciones horarias de places.json.
@@ -963,8 +980,8 @@ function historyHtml(p) {
 // las filas (caudal, porcentaje, umbral): el estado del río en su estación de referencia (riverVerdict); lo que viene de
 // aguas arriba, con la ventana de llegada a la ciudad si la hay (upstreamVerdict), y el aviso de lluvias del lugar
 // (rainVerdict). Sin estación de referencia (Paita), sale de la lluvia y las quebradas (ravineVerdict). Si la estación
-// no vino en los datos, lo dice. Antes: el caudal, el porcentaje del umbral, el veredicto del Bajo Piura (bajoVerdict, que
-// queda en comun.js sin uso) con la base de la llegada entre paréntesis y el aviso con su fracción del distrito. HTML.
+// no vino en los datos, lo dice. Antes: el caudal, el porcentaje del umbral, el veredicto del Bajo Piura (bajoVerdict, borrado
+// de comun.js en D98) con la base de la llegada entre paréntesis y el aviso con su fracción del distrito. HTML.
 function placeVerdict(p, data) {
   const by = byCode(data);
   const ref = by[p.river_station];

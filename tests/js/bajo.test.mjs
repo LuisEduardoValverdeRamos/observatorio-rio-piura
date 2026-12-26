@@ -76,7 +76,7 @@ test("veredicto: con aguas arriba tranquilo y sin aviso de lluvias, el río en l
   assert.equal(veredicto(datos()), CALMA);
 });
 
-test("veredicto: tranquilo, con el aviso de lluvias del lugar al final; sin él, nada de lluvias", () => {
+test("veredicto: tranquilo, con el aviso de lluvias del lugar al final (sin él, nada de lluvias: el caso de arriba)", () => {
   assert.equal(veredicto(datos({ avisos: [aviso()], niveles: NIVELES })), `${CALMA} Hoy rige un aviso de lluvias de nivel 3.`);
 });
 
@@ -85,6 +85,8 @@ test("veredicto: con una crecida en camino, quién viene y la ventana de llegada
   assert.equal(veredicto(data), "El río Piura está normal en la ciudad y baja. Aguas arriba, Tambogrande está en amarillo: esa agua llegaría a la "
     + "ciudad entre hoy a las 17:00 y mañana a las 04:00. Hoy rige un aviso de lluvias de nivel 3.");
   assert.doesNotMatch(veredicto(data), /crecidas de 2026/);
+  // Desde la mitad del amarillo (D82), una subida sin color sí da hora de llegada.
+  assert.match(veredicto(datos({ nacara: { value: 400, trend: "subiendo", delta6: 60 } })), /Aguas arriba, Puente Ñácara sube: esa agua llegaría a la ciudad entre /);
   // D82: una subida chica (bajo la mitad del amarillo) no da hora de llegada.
   assert.equal(veredicto(datos({ nacara: { trend: "subiendo", delta6: 60 } })),
     "El río Piura está normal en la ciudad y baja. Aguas arriba, Puente Ñácara sube, lejos del amarillo de SENAMHI.");
@@ -106,9 +108,11 @@ test("veredicto: con dato viejo aguas arriba o en la ciudad, lo dice; nunca «no
     "El río Piura está normal en la ciudad, pero sube. Aguas arriba, Tambogrande y Puente Ñácara no suben.");
   assert.equal(veredicto(datos({ ciudad: { hace: 5 } })),
     "El río Piura en la ciudad estaba normal en su último dato, a las 06:00. Aguas arriba, Tambogrande y Puente Ñácara no suben.");
-  for (const d of [datos({ nacara: { hace: 5 }, tambo: { hace: 5 } }), datos({ ciudad: { value: 1402, status: "naranja", hace: 7 } })]) {
-    assert.doesNotMatch(veredicto(d), /no viene una crecida/);
-  }
+  // Con una sola estación de aguas arriba sin dato reciente, de esa no se dice que no sube (antes, bajoVerdict cuidaba no
+  // decir «no viene una crecida» con dato viejo).
+  const uno = veredicto(datos({ nacara: { hace: 5 } }));
+  assert.match(uno, /de Puente Ñácara no hay dato reciente/);
+  assert.doesNotMatch(uno, /Puente Ñácara no sube|y Puente Ñácara no suben/);
 });
 
 test("bajoVerdict y cityCalm ya no están en comun.js (D98)", () => {
