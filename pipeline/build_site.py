@@ -268,21 +268,21 @@ def author_url() -> str:
     return m.group(1) if m else ""
 
 
-def write_lower_piura_towns(out: Path) -> None:
-    """Las fichas de los pueblos del esquema del Bajo Piura (bajo_pueblos.yml: hechos de 2017 y 2023 de data/impactos.json,
-    con su fuente) van dentro de bajo-piura.html: la página no pide otro archivo. Solo lo que muestra la ficha. Los
-    pueblos sin hecho llevan el enlace de «Escribir al autor» del pie (write) con el texto de ask."""
-    doc = yaml.safe_load((CONFIG_DIR / "bajo_pueblos.yml").read_text(encoding="utf-8")) or {}
-    towns = [
-        {"name": t["name"], "facts": [{k: f[k] for k in ("year", "text", "source", "url")} for f in t.get("facts") or []]}
-        for t in doc.get("towns") or []
-    ]
-    info = {"none": doc.get("none", ""), "ask": doc.get("ask", ""), "write": author_url(), "towns": towns}
-    data = json.dumps(info, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+# D94: el grupo «Bajo Piura» de Mi zona: los lugares de places.json con la zona bajo-piura de «Qué pasó en cada zona».
+# mi-zona.js usa la misma regla (MZ_GROUPS).
+LOWER_PIURA_ANCHOR = "impactos.html#bajo-piura"
+
+
+def write_lower_piura_redirect(out: Path) -> None:
+    """D94: bajo-piura.html es una redirección a Mi zona. Para los enlaces a un pueblo del esquema que tenía
+    (bajo-piura.html#pueblo=Narihualá), los lugares del grupo como {nombre sin tildes, en mayúsculas: id}: la página no
+    pide otro archivo."""
     page = out / "bajo-piura.html"
-    text = page.read_text(encoding="utf-8")
-    text = text.replace("<!--BAJO_PUEBLOS-->", f'<script type="application/json" id="bajo-pueblos">{data}</script>')
-    page.write_text(text, encoding="utf-8", newline="\n")
+    if not page.exists():
+        return
+    group = {plain_key(p["name"]): p["id"] for p in load_places() if p.get("impacts_anchor") == LOWER_PIURA_ANCHOR}
+    data = json.dumps(group, ensure_ascii=False, separators=(",", ":"))[1:-1].replace("<", "\\u003c")
+    page.write_text(page.read_text(encoding="utf-8").replace("{/*BP_LUGARES*/}", "{" + data + "}"), encoding="utf-8", newline="\n")
 
 
 def plain_key(text: str) -> str:
@@ -340,7 +340,7 @@ DISTRICTS_PATH = CONFIG_DIR / "distritos_piura.geojson"
 MZ_MARKER = "<!--MZ_CFG-->"
 # Lo que usa la vista de cada lugar en mi-zona.html (sin sources, inei, pechp ni reservoir) y de cada estación de lluvia.
 PLACE_VIEW = ("id", "name", "kind", "district", "province", "ubigeo", "aliases", "rain_zone", "river_station", "upstream",
-              "rain_stations", "ravines", "impacts_anchor", "bajo_piura_card", "lat", "lon")
+              "rain_stations", "ravines", "impacts_anchor", "lat", "lon")
 RAIN_STATION_VIEW = ("code", "name", "network", "scope", "km", "same_as")
 # Geometría de los distritos para el sitio: solo lo que usan los mapas de Mi zona.
 DISTRICT_PROPS = ("ubigeo", "name", "province")
@@ -390,25 +390,6 @@ def base_shapes() -> dict[str, object]:
     return {"land": path("mb-land"), "rivers": [*group("mb-river"), path("mb-band")], "tribs": group("mb-trib")}
 
 
-def bajo_map_towns(places: list[dict]) -> dict[str, str]:
-    """D79: el nombre con que va cada centro poblado de Mi zona en el mapa del Bajo Piura (data-name de
-    site/_inc/mapa-bajo.svg), para el enlace «Ver de cerca en el mapa del Bajo Piura». Un centro poblado que es la capital
-    de su distrito va con el nombre del distrito (Cucungará es «Cura Mori»)."""
-    svg = (ROOT / "site" / "_inc" / "mapa-bajo.svg").read_text(encoding="utf-8")
-    names = {plain_key(n): n for n in re.findall(r'data-name="([^"]+)"', svg)}
-    caps = json.loads((CONFIG_DIR / "capitales_piura.json").read_text(encoding="utf-8"))["capitals"]
-    out = {}
-    for p in places:
-        if p["kind"] == "distrito":
-            continue
-        cap = caps.get(p.get("ubigeo") or "", {})
-        if plain_key(p["name"]) in names:
-            out[p["id"]] = names[plain_key(p["name"])]
-        elif plain_key(cap.get("name", "")) == plain_key(p["name"]) and plain_key(p["district"]) in names:
-            out[p["id"]] = names[plain_key(p["district"])]
-    return out
-
-
 def place_capitals(places: list[dict]) -> dict[str, list]:
     """D79: la capital de cada distrito con un centro poblado en Mi zona ({ubigeo: [nombre, lat, lon]}, de
     capitales_piura.json): en el mapa chico de un centro poblado va como punto gris."""
@@ -442,7 +423,6 @@ def write_places(out: Path) -> None:
         "ravines_doc": REPO_URL.rstrip("/") + "/blob/main/docs/quebradas.md",
         "base": base_shapes(),
         "capitals": place_capitals(places),
-        "bajo_towns": bajo_map_towns(places),
     }
     page = out / "mi-zona.html"
     if page.exists():
@@ -646,9 +626,10 @@ def scale_svg(zone: dict, th: dict, station: str, mobile: bool) -> str:
 
 
 def zone_live_link(zone: dict, station: str) -> str:
-    """La página viva de la zona: Bajo Piura tiene la suya; las demás, la ficha de su estación en el mapa."""
+    """Lo de hoy en la zona: el Bajo Piura, su grupo en Mi zona (D94; antes, la página Bajo Piura); las demás, la ficha
+    de su estación en el mapa."""
     if zone["id"] == "bajo-piura":
-        return '<a href="bajo-piura.html">Bajo Piura ahora</a>'
+        return '<a href="mi-zona.html#grupo=bajo-piura">Bajo Piura ahora</a>'
     return f'<a href="./#estacion={html.escape(zone["estacion_referencia"])}">{html.escape(station)} ahora</a>'
 
 
@@ -897,7 +878,7 @@ def build(out: Path) -> Path:
     expand_includes(out)
     write_what_to_do(out)
     write_rain_geo(out)
-    write_lower_piura_towns(out)
+    write_lower_piura_redirect(out)
     write_ravines(out)
     write_places(out)
     write_report_page(out)

@@ -751,34 +751,21 @@ function cityCalm(city, data) {
   return !city || (!(toneOf(city, data) !== "none" && city.status !== "normal") && !(isLive(city, data) && city.trend && TREND_RISES.includes(city.trend.label)));
 }
 
-// Veredicto de la página Bajo Piura, en HTML. Si lo de aguas arriba no trae nada (upstreamQuiet: Ñácara y Tambogrande
-// al día, sin color, sin subir y sin una crecida reciente en camino) y el río en la ciudad tampoco está en color ni
-// subiendo, «Por ahora no viene una crecida por el río.», sin nombres de estaciones. Si no, la frase de bajoSummary
-// («Hacia el Bajo Piura: …», con su llegada y su base), la misma del titular de la portada. bajoSummary (la versión larga) no cambia: la
-// usan el titular y la paridad con el boletín (D57). Con un aviso de lluvias que hoy marca algún distrito del Bajo Piura
-// (bajoRainClause, D80; antes, cualquier aviso de nivel fuerte o más en el país), se agrega en negrita. rain (Mi zona,
-// D62): la frase del aviso de lluvias del distrito del lugar («rige un aviso de lluvias de nivel extremo hasta el 17 dic»,
-// HTML ya escapado, o "") en lugar de la de bajoRainClause. D88: bajoSummary tiene una versión corta (short) para la fila
-// del Piura en la portada; aquí va la larga, la de siempre.
-function bajoVerdict(data, rain) {
+// Veredicto de los lugares de Mi zona con Puente Eguiguren de referencia (la ciudad y el Bajo Piura; fue el de la página
+// Bajo Piura hasta D94), en HTML. Si lo de aguas arriba no trae nada (upstreamQuiet: Ñácara y Tambogrande al día, sin
+// color, sin subir y sin una crecida reciente en camino) y el río en la ciudad tampoco está en color ni subiendo, «Por
+// ahora no viene una crecida por el río.», sin nombres de estaciones. Si no, la frase de bajoSummary («Hacia el Bajo
+// Piura: …», con su llegada y su base), la misma del titular de la portada. bajoSummary (la versión larga) no cambia: la
+// usan el titular y la paridad con el boletín (D57). rain (D62): la frase del aviso de lluvias del distrito del lugar
+// («rige un aviso de lluvias de nivel extremo hasta el 17 dic», HTML ya escapado, o ""), en negrita. D94: sin rain, sin
+// frase (la del Bajo Piura entero, bajoRainClause, era de la página). D88: bajoSummary tiene una versión corta (short)
+// para la fila del Piura en la portada; aquí va la larga, la de siempre.
+function bajoVerdict(data, rain = "") {
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
-  if (rain === undefined) rain = bajoRainClause(data);
   if (upstreamQuiet(by, data) && cityCalm(by[CITY], data)) {
     return `Por ahora no viene una crecida por el río.${rain ? ` <strong>Pero ${rain}:</strong> la lluvia puede inundar calles y drenes aunque el río siga normal.` : ""}`;
   }
   return `Hacia el Bajo Piura: ${esc(bajoSummary(by, data))}${rain ? ` <strong>Además, ${rain}.</strong>` : ""}`;
-}
-
-// «Estable · +8 m³/s en 6 h»: la palabra de la tendencia y el cambio con su signo y su unidad en 6 horas (o en 3, si
-// falta el dato de hace 6), el mismo cambio con el que el pipeline eligió la palabra (D09). Solo la palabra si no
-// hay cambio; "" sin tendencia.
-function trendText(s) {
-  const t = s.trend || {};
-  if (!t.label) return "";
-  const word = TREND_WORD[t.label] || capitalize(t.label);
-  const has = (v) => v !== null && v !== undefined;
-  const ref = has(t.delta_6h) ? [t.delta_6h, 6] : has(t.delta_3h) ? [t.delta_3h, 3] : null;
-  return ref ? `${word} · ${signed(ref[0], s.unit)} en ${ref[1]}${NBSP}h${trendRecent(s)}` : word;
 }
 
 // Con la tendencia compuesta (D76), el cambio de 3 h que la explica: «, −15 m³/s en 3 h»; si no, "".
@@ -840,7 +827,9 @@ function thresholdText(s) {
   return "";
 }
 
-// ---------- Tarjetas de las estaciones: Bajo Piura (D58) y Mi zona (D62); estaban en app.js ----------
+// ---------- Aviso de SENAMHI de una estación (Mi zona, D62; estaba en app.js) ----------
+// D94: las tarjetas de la página Bajo Piura (alertBadge, upstreamCard, stationCard, cityCard, upstreamTime y
+// upstreamNotesHtml) se fueron con ella.
 
 // Aviso hidrológico de SENAMHI de la estación, con enlace a Avisos («Aviso SENAMHI N.° 1891: naranja») y, si
 // pasó un umbral sin un aviso que lo confirme, la nota de comun.js (overWithoutWarning, noWarningHtml). HTML o "".
@@ -852,99 +841,6 @@ function warningNote(s, data) {
   // Con la lista de avisos sin confirmar, el aviso se da con la consulta de la que viene (noWarningHtml ya lo dice).
   else if (w && heldSince(data, "hydro")) parts.push(esc(heldText(data, "hydro", true)));
   return parts.join(" ");
-}
-
-// Etiqueta del estado (ícono y palabra) para la píldora del mapa y las tarjetas de aguas arriba, solo en amarillo,
-// naranja o rojo; con el último dato viejo, punteada, como stationPill. "" con estado normal o sin estado.
-function alertBadge(s, data) {
-  if (!(LEVEL_RANK[toneOf(s, data)] > 0)) return "";
-  return chip(stateOf(s, data), ` bp-badge${isOldAlert(s, data) ? " chip-old" : ""}`);
-}
-
-// Tarjeta de una estación de aguas arriba (sobre el mapa en la computadora): nombre, «176 m³/s · normal · estable»
-// con el ícono de la tendencia y el borde del color de su estado. En amarillo, naranja o rojo, todo el borde de ese
-// color y la etiqueta del estado (alertBadge) en lugar de la palabra. withTime: la hora va en la tarjeta («dato de
-// las 10:00») porque no es la misma para las dos. Sin dato al día: «sin dato reciente, último 253 m³/s a las 10:00»
-// (D49: un último dato en color conserva el color y su etiqueta, con borde punteado).
-function upstreamCard(s, data, withTime) {
-  const tone = toneOf(s, data), old = isOldAlert(s, data), badge = alertBadge(s, data);
-  let line;
-  if (isLive(s, data)) {
-    const trend = s.trend && s.trend.label ? `<span class="bp-sep"> · </span><span class="trend">${s.trend.label}${icon(TREND_ICON[s.trend.label], "s")}</span>` : "";
-    line = `${val(s.value, s.unit)}${badge ? "" : ` · ${stateOf(s, data).label.toLowerCase()}`}${trend}`;
-  } else if (s.value !== null && s.time_local) {
-    // D80: si estaba normal, se dice.
-    line = wasNormal(s) ? `sin dato reciente; ${atTime(s.time_local)} estaba normal, ${val(s.value, s.unit)}`
-      : `sin dato reciente, último ${val(s.value, s.unit)} ${atTime(s.time_local)}`;
-  } else {
-    line = "sin dato en 72 horas";
-  }
-  // La hora va junto al nombre, como en el encabezado: una línea más por tarjeta tapaba pueblos del mapa.
-  const time = withTime && isLive(s, data) ? `<span class="bp-sep"> · </span><span class="bp-chip-t">dato ${ofTime(s.time_local)}</span>` : "";
-  return `<p class="bp-chip${badge ? " alert" : ""}${old ? " old" : ""}" data-tone="${tone}"><span><strong>${esc(s.name)}</strong>${time}</span>${badge}<span class="bp-chip-v">${line}</span></p>`;
-}
-
-// El río en una estación: caudal, estado, tendencia con su cambio, porcentaje del umbral siguiente y hora del dato y,
-// debajo, note (HTML: qué es la estación para la página). Sin dato al día, sin porcentaje ni tendencia: «Sin dato
-// reciente» con el último valor y su hora (D49). Es la tarjeta de la ciudad de Bajo Piura (cityCard, D58) y la del río
-// de cada lugar en Mi zona (D62). name: el nombre que se usa si la estación no viene en el dato. withWarning: false si el
-// aviso de SENAMHI de la estación va en otra parte (en Mi zona, en la tarjeta de avisos).
-function stationCard(st, data, note, name = st ? st.name : "", withWarning = true) {
-  const senamhi = `Consulte el <a href="${safeUrl((data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">Observatorio SENAMHI</a>.`;
-  const last = note ? `<p class="bp-small">${note}</p>` : "";
-  if (!st || st.value === null) {
-    const off = st ? offlineNote(st, data) : "";
-    return `<p class="bp-small">Sin dato de ${esc(name)} en las últimas 72 horas. ${senamhi}</p>${off ? `<p class="bp-small">${off}</p>` : ""}${last}`;
-  }
-  // El aviso de SENAMHI de la estación y la nota del dato que casi no cambia, como en la portada.
-  const notes = [offlineNote(st, data), flatNote(st), withWarning ? warningNote(st, data) : ""].filter(Boolean).map((n) => `<p class="bp-small">${n}</p>`).join("");
-  if (!isLive(st, data)) {
-    const ref = isOldAlert(st, data) ? thresholdText(st) : "";
-    return `<p class="bp-big">${stationPill(st, data)}</p>
-      <p class="bp-old">${lastData(st, data)} (${ago(st.time_local)}).${ref ? ` Estaba ${ref.startsWith("sobre") ? "" : "al "}${ref}.` : ""} ${senamhi}</p>${notes}${last}`;
-  }
-  const trend = trendText(st);
-  const th = st.thresholds || {};
-  let pct = null, ref = "";
-  if (st.status === "rojo" && th.red !== null && th.red !== undefined) {
-    pct = 100;
-    ref = `sobre el umbral rojo (${val(th.red, st.unit)})`;
-  } else if (st.next_threshold && typeof st.pct_next === "number") {
-    pct = pctOf(st.pct_next);
-    ref = `${num(pct)}${NBSP}% del umbral ${TH_NAME[st.next_threshold]} (${val(th[st.next_threshold], st.unit)})`;
-  }
-  const tone = toneOf(st, data);
-  return `<p class="bp-big"><span class="num">${num(st.value, decimals(st.unit))}</span> <span class="unit">${unitLabel(st.unit)}</span> ${stationPill(st, data)}</p>
-    ${trend ? `<p class="bp-trend">${icon(TREND_ICON[st.trend.label], "s")}${trend}</p>` : ""}
-    ${pct !== null ? `<div class="bp-bar" data-tone="${tone}" aria-hidden="true"><span style="width: ${pct}%"></span></div>` : ""}
-    <p class="bp-small">${ref ? `${ref} · ` : ""}<span class="nowrap">dato ${ofTime(st.time_local)}</span></p>${notes}${last}`;
-}
-
-// El río en la ciudad, en Bajo Piura: la última estación antes del Bajo Piura.
-function cityCard(city, data) {
-  return stationCard(city, data, "Es la última estación antes del Bajo Piura.", "Puente Eguiguren");
-}
-
-// Hora del dato de las estaciones de aguas arriba si es la misma para todas y todas están al día (va en el encabezado
-// «Viene de aguas arriba · dato de las 08:00»); si no, null y cada tarjeta lleva la suya.
-function upstreamTime(list, data) {
-  const times = new Set(list.map((s) => (isLive(s, data) ? new Date(s.time_local).getTime() : NaN)));
-  return list.length > 0 && list.every((s) => isLive(s, data)) && times.size === 1 ? list[0].time_local : null;
-}
-
-// Notas de las estaciones de aguas arriba (aviso de SENAMHI, dato que casi no cambia, último dato en color con el plazo
-// vencido) y, si alguna trae agua hacia la ciudad, la aclaración de la hora de llegada. HTML, o "".
-function upstreamNotesHtml(list, data) {
-  const notes = list.map((s) => {
-    // Un último dato en color cuyo plazo venció va en gris en su tarjeta; aquí, en qué color estaba (D49).
-    const expired = isExpiredAlert(s, data) ? `${lastData(s, data)}.` : "";
-    const text = [expired, offlineNote(s, data), flatNote(s), warningNote(s, data)].filter(Boolean).join(" ");
-    return text ? `<p><strong>${esc(s.name)}:</strong> ${text}</p>` : "";
-  }).join("");
-  const moving = list.map((s) => arrival(s, data)).filter((a) => a.moving);
-  const fromOld = moving.some((a) => a.old) ? " Para una estación sin dato reciente, se calcula desde la hora de su último dato." : "";
-  const estimate = moving.length ? `<p class="muted"><span class="estimate">Estimación</span>La hora de llegada la calcula el observatorio con las crecidas de 2026.${fromOld} No es un pronóstico oficial. Si llueve en la ciudad, el río puede subir antes.</p>` : "";
-  return notes + estimate;
 }
 
 // ---------- Grupos de estaciones ----------
@@ -1220,40 +1116,6 @@ function renderLive(data, fromCache) {
   tag.classList.remove("sk");
   tag.innerHTML = `<span class="pulse" aria-hidden="true"></span>${!old ? "EN VIVO" : fromCache ? "DATO GUARDADO" : "SIN DATO RECIENTE"}`;
   tag.title = `Última actualización: ${dayHour(data.generated_at_utc)}, hora de Perú`;
-}
-
-// El recuadro del aviso de lluvias de la página Bajo Piura (D80): el nivel de hoy en sus 11 distritos y en todo Piura, con
-// el color del nivel más alto en el Bajo Piura (sin color si no marca ninguno). Antes salía solo con un aviso de nivel 3 o
-// más en el país, con ese nivel. Los avisos próximos, al final, con su nivel en Piura. Devuelve HTML o "" si no hay
-// ninguno de hoy ni próximo.
-function rainNoticeHtml(data) {
-  const all = piuraRain(data);
-  const next = (data.weather_warnings || []).filter((w) => isRain(w.title) && warningPhase(w) === "proximo");
-  if (!all && !next.length) return "";
-  const bajo = piuraRain(data, Object.keys(BAJO_DISTRICTS));
-  let text = "";
-  if (all) {
-    // Un aviso sin mapa por distrito: siempre se dice que falta (con otro aviso que ya marca el Bajo Piura, el nivel puede
-    // ser mayor) y, aparte, los lugares en que la consulta por punto de SENAMHI lo da como vigente (points), si vienen.
-    const known = bajo && bajo.counts.length;
-    const points = warningPoints((data.weather_warnings || []).filter((w) => all.unknown.includes(w.number)));
-    const doubt = known ? ": el nivel puede ser mayor" : /bajo piura/i.test(points) ? "" : ": aún no se sabe si incluye el Bajo Piura";
-    const missing = all.unknown.length ? ` Falta el mapa por distrito del aviso ${warningNumbers(all.unknown)}${doubt}.` : "";
-    const here = known ? `En el Bajo Piura: ${listJoin(bajoLevels(bajo, true))}.` : all.unknown.length ? "" : "No incluye los distritos del Bajo Piura.";
-    const whole = all.total === PIURA_DISTRICTS && all.counts.length === 1 ? `${rainLevelText(all.counts[0][0])} en los ${PIURA_DISTRICTS} distritos`
-      : `${listJoin(all.counts.map(([l, n]) => `${rainLevelText(l)} en ${n}`))} de los ${PIURA_DISTRICTS} distritos`;
-    const rest = all.counts.length ? ` En todo Piura: ${whole}.` : "";
-    text = `<strong>Aviso de lluvias de SENAMHI para hoy.</strong> ${`${here}${missing}`.trim()}${points ? ` La consulta por punto de SENAMHI lo da como vigente en ${esc(points)}.` : ""}`
-      + `${rest}${all.until ? ` Rige hasta el ${dateLabel(all.until)}.` : ""}`;
-  }
-  if (next.length) {
-    const items = next.map((w) => `aviso ${warningPiuraText(w, data)}, del ${senamhiDate(w.start)} al ${senamhiDate(w.end)}`);
-    text += `${text ? " " : ""}<strong>${next.length === 1 ? "Próximo" : "Próximos"}:</strong> ${listJoin(items)}.`;
-  }
-  const held = heldText(data, "weather");
-  const tone = { 2: "amarillo", 3: "naranja", 4: "rojo" }[bajo && bajo.counts.length ? bajo.counts[0][0] : 0];
-  return `<div class="notice${tone ? ` rain-${tone}` : ""}">${icon("cloud-rain")}<p>${text}${held ? ` ${held}` : ""} `
-    + `El nivel cambia de un distrito a otro: <a href="lluvia.html">ver Lluvia</a>. <a href="avisos.html">Ver avisos</a></p></div>`;
 }
 
 // «jueves, 17 de diciembre de 2026 a las 23:59 horas» → «2026-12-17»; null si no se entiende.
@@ -1739,20 +1601,12 @@ function rainTodayUnknown(data) {
 
 // ---------- El aviso de lluvias en Piura (D80) ----------
 // El nivel de un aviso de lluvias de SENAMHI (level, level_code) es el más alto en todo el país: el aviso 529 del 22-dic
-// era «fuerte» (3) y en Piura marcaba nivel 2 en 50 distritos. La portada, Avisos, Bajo Piura y el boletín decían
+// era «fuerte» (3) y en Piura marcaba nivel 2 en 50 distritos. La portada, Avisos, Bajo Piura (hasta D94) y el boletín decían
 // «nivel fuerte» y Lluvia y Mi zona, «nivel 2». Ahora todos dicen el nivel de los distritos de Piura
 // (rain_warning_areas, D61).
 
 // Distritos del departamento de Piura (geo/distritos.json).
 const PIURA_DISTRICTS = 65;
-// Los 11 distritos río abajo de la ciudad: los cinco del Bajo Piura en la provincia de Piura y los seis de Sechura (la
-// zona ciudad-bajo-piura de rain_zones.yml sin los tres de la ciudad), por ubigeo.
-const BAJO_DISTRICTS = {
-  "200105": "Catacaos", "200107": "Cura Mori", "200108": "El Tallán", "200109": "La Arena", "200110": "La Unión",
-  "200801": "Sechura", "200802": "Bellavista de la Unión", "200803": "Bernal", "200804": "Cristo Nos Valga", "200805": "Vice",
-  "200806": "Rinconada Llicuar",
-};
-
 // El aviso de lluvias de hoy por distrito, en Piura o, con ubigeos, en esos distritos: { counts: [[nivel, distritos]] de
 // mayor a menor, total, byLevel: { nivel: [ubigeo] }, shares: { ubigeo: parte del distrito }, until («2026-12-23»: el fin
 // más tardío de los avisos de hoy que marcan Piura o de los que no se sabe; no el de uno que no marca ningún distrito),
@@ -1806,32 +1660,6 @@ function piuraRainSentence(data) {
   // Sin «otro aviso»: el que falta puede ser el mismo que dio los distritos, con el día conservado de la corrida anterior.
   const missing = r.unknown.length ? " Falta un mapa por distrito: el nivel puede ser mayor." : "";
   return `Aviso de lluvias de SENAMHI para hoy${what}${until}.${missing} ${tail}`;
-}
-
-// El aviso de lluvias de hoy en el Bajo Piura, para el veredicto de su página: «rige un aviso de lluvias de nivel 2
-// (moderado) en Catacaos y La Arena hasta el 23 dic». Con más de cuatro distritos en un nivel, cuántos. Con otro aviso
-// sin mapa por distrito, que el nivel puede ser mayor; solo con avisos sin mapa, que falta. "" si hoy no marca ninguno de
-// sus distritos.
-function bajoRainClause(data) {
-  const r = piuraRain(data, Object.keys(BAJO_DISTRICTS));
-  if (!r) return "";
-  if (!r.counts.length) return `rige un aviso de lluvias de SENAMHI${r.unknownUntil ? ` hasta el ${dateLabel(r.unknownUntil)}` : ""} que aún no trae su mapa por distrito`;
-  const doubt = r.unknown.length ? " (puede ser mayor: falta un mapa por distrito)" : "";
-  return `rige un aviso de lluvias ${bajoLevels(r).map((t) => `de ${t}`).join(" y ")}${doubt}${r.until ? ` hasta el ${dateLabel(r.until)}` : ""}`;
-}
-
-// «nivel 2 (moderado) en Catacaos y La Arena», uno por nivel; con más de cuatro distritos en un nivel, cuántos («en 6 de
-// los 11 distritos del Bajo Piura» o, con short, después de «En el Bajo Piura:», «en 6 de sus 11 distritos»). Un distrito
-// en que el nivel cubre menos de la mitad lo dice, como Lluvia y Mi zona: «Sechura (una parte pequeña)».
-function bajoLevels(r, short = false) {
-  const order = Object.keys(BAJO_DISTRICTS);
-  const n = order.length;
-  const part = (u) => (r.shares[u] < 0.2 ? " (una parte pequeña)" : r.shares[u] < 0.45 ? " (menos de la mitad)" : "");
-  return r.counts.map(([l, k]) => {
-    const names = [...r.byLevel[l]].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((u) => `${BAJO_DISTRICTS[u]}${part(u)}`);
-    const many = k === n ? (short ? `sus ${n} distritos` : `los ${n} distritos del Bajo Piura`) : short ? `${k} de sus ${n} distritos` : `${k} de los ${n} distritos del Bajo Piura`;
-    return `${rainLevelText(l)} en ${k > 4 ? many : listJoin(names)}`;
-  });
 }
 
 // Nivel más alto que da un aviso de lluvias a algún distrito de Piura de hoy en adelante (dayPiuraLevel de cada día). 0:

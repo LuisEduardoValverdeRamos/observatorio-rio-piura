@@ -50,8 +50,8 @@ test("con todo lo que puede decir una fila: hasta cuatro líneas y unos seis ren
   chira.flat_hours = 5;
   assert.match(rojo, /<li><span class="hl-lab">Aviso de SENAMHI:<\/span> N\.° 1964, probable desborde del río<\/li>/);
   assert.match(sp(rojo), /<li><span class="hl-lab">Dato de SENAMHI:<\/span> casi no cambia desde [^<]+ \(5 h, entre 1 400,0 y 1 401,0 m³\/s\)\. /);
-  // El enlace a Bajo Piura queda aunque su línea salga.
-  assert.match(piura, /<a href="bajo-piura\.html">Ver Bajo Piura<\/a>/);
+  // El enlace a Bajo Piura queda aunque su línea salga (D94: al grupo Bajo Piura de Mi zona).
+  assert.match(piura, /<a href="mi-zona\.html#grupo=bajo-piura">Ver Bajo Piura<\/a>/);
   // Sin aviso que lo confirme, «Sin aviso:» corto (la oración larga queda en la ficha), con la hora de la consulta.
   d.hydro_warnings = [];
   d.hydro_warnings_unconfirmed = false;

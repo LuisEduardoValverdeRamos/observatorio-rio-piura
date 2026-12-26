@@ -75,7 +75,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#ciudad",
-   "bajo_piura_card": false,
    "lat": -5.1971,
    "lon": -80.6267,
    "sources": {
@@ -157,7 +156,6 @@
     }
    ],
    "impacts_anchor": "impactos.html#ciudad",
-   "bajo_piura_card": false,
    "lat": -5.2015,
    "lon": -80.6228,
    "sources": {
@@ -256,7 +254,6 @@
     }
    ],
    "impacts_anchor": "impactos.html#ciudad",
-   "bajo_piura_card": false,
    "lat": -5.1793,
    "lon": -80.6782,
    "sources": {
@@ -328,7 +325,6 @@
     }
    ],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": true,
    "lat": -5.2655,
    "lon": -80.6761,
    "sources": {
@@ -342,7 +338,6 @@
     "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "ravines": "docs/quebradas.md (ver marca de cada hecho)",
     "impacts_anchor": "impacts.yml, zona «bajo-piura»; nombrado en el título de la zona y en las filas de 2002, 2017 y 2023",
-    "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
     "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Catacaos»"
    }
   },
@@ -422,7 +417,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": true,
    "lat": -5.3203,
    "lon": -80.6637,
    "sources": {
@@ -436,7 +430,6 @@
     "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
     "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "impacts_anchor": "impacts.yml, zona «bajo-piura»; nombrado en el título y en las filas de 1998, 2002 y 2017 (Cucungará)",
-    "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
     "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Cucungará»"
    }
   },
@@ -509,7 +502,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": true,
    "lat": -5.4092,
    "lon": -80.6814,
    "sources": {
@@ -523,7 +515,6 @@
     "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
     "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
     "impacts_anchor": "impacts.yml, zona «bajo-piura»; nombrado en el título y en las filas de 1998, 2002 y 2017",
-    "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
     "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Sinchao»"
    }
   },
@@ -607,7 +598,6 @@
     }
    ],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": false,
    "lat": -5.3466,
    "lon": -80.7109,
    "sources": {
@@ -697,7 +687,6 @@
     }
    ],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": false,
    "lat": -5.4044,
    "lon": -80.7439,
    "sources": {
@@ -764,7 +753,6 @@
    ],
    "ravines": [],
    "impacts_anchor": null,
-   "bajo_piura_card": false,
    "lat": -4.6499,
    "lon": -80.2393,
    "sources": {
@@ -819,7 +807,6 @@
     }
    ],
    "impacts_anchor": "impactos.html#tambogrande",
-   "bajo_piura_card": false,
    "lat": -4.9353,
    "lon": -80.3424,
    "sources": {
@@ -901,7 +888,6 @@
    ],
    "ravines": [],
    "impacts_anchor": null,
-   "bajo_piura_card": false,
    "lat": -5.0965,
    "lon": -80.1609,
    "sources": {
@@ -975,7 +961,6 @@
    ],
    "ravines": [],
    "impacts_anchor": null,
-   "bajo_piura_card": false,
    "lat": -5.1843,
    "lon": -79.9717,
    "sources": {
@@ -1059,7 +1044,6 @@
     }
    ],
    "impacts_anchor": "impactos.html#bajo-chira",
-   "bajo_piura_card": false,
    "lat": -4.8901,
    "lon": -80.6874,
    "sources": {
@@ -1136,7 +1120,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-chira",
-   "bajo_piura_card": false,
    "lat": -4.8901,
    "lon": -80.6802,
    "sources": {
@@ -1214,7 +1197,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-chira",
-   "bajo_piura_card": false,
    "lat": -4.846,
    "lon": -80.873,
    "sources": {
@@ -1273,7 +1255,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-chira",
-   "bajo_piura_card": false,
    "lat": -4.8817,
    "lon": -80.7036,
    "sources": {
@@ -1351,7 +1332,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-chira",
-   "bajo_piura_card": false,
    "lat": -4.9003,
    "lon": -80.8147,
    "sources": {
@@ -1428,7 +1408,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-chira",
-   "bajo_piura_card": false,
    "lat": -4.84,
    "lon": -80.649,
    "sources": {
@@ -1504,7 +1483,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-chira",
-   "bajo_piura_card": false,
    "lat": -4.8569,
    "lon": -80.6808,
    "sources": {
@@ -1580,7 +1558,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-chira",
-   "bajo_piura_card": false,
    "lat": -4.9102,
    "lon": -80.9613,
    "sources": {
@@ -1656,7 +1633,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-chira",
-   "bajo_piura_card": false,
    "lat": -4.8783,
    "lon": -80.9759,
    "sources": {
@@ -1707,7 +1683,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-chira",
-   "bajo_piura_card": false,
    "lat": -4.8815,
    "lon": -81.015,
    "sources": {
@@ -1785,7 +1760,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-chira",
-   "bajo_piura_card": false,
    "lat": -4.8835,
    "lon": -81.0264,
    "sources": {
@@ -1864,7 +1838,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-chira",
-   "bajo_piura_card": false,
    "lat": -4.8643,
    "lon": -81.073,
    "sources": {
@@ -1918,7 +1891,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-chira",
-   "bajo_piura_card": false,
    "lat": -4.9007,
    "lon": -81.0564,
    "sources": {
@@ -1956,7 +1928,6 @@
    "rain_stations": [],
    "ravines": [],
    "impacts_anchor": null,
-   "bajo_piura_card": false,
    "lat": -5.0852,
    "lon": -81.1137,
    "sources": {
@@ -2009,7 +1980,6 @@
     }
    ],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": false,
    "lat": -5.5575,
    "lon": -80.8223,
    "sources": {
@@ -2095,7 +2065,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": false,
    "lat": -5.4406,
    "lon": -80.7551,
    "sources": {
@@ -2145,7 +2114,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": false,
    "lat": -5.4629,
    "lon": -80.7424,
    "sources": {
@@ -2230,7 +2198,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": false,
    "lat": -5.4936,
    "lon": -80.7411,
    "sources": {
@@ -2320,7 +2287,6 @@
     }
    ],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": false,
    "lat": -5.4216,
    "lon": -80.7743,
    "sources": {
@@ -2407,7 +2373,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": false,
    "lat": -5.4575,
    "lon": -80.7616,
    "sources": {
@@ -2472,7 +2437,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": true,
    "lat": -5.3064,
    "lon": -80.6852,
    "sources": {
@@ -2485,7 +2449,6 @@
     "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "ravines": "sin hecho propio en docs/quebradas.md",
     "impacts_anchor": "impacts.yml, zona bajo-piura: fila de 2017 («en Pedregal Chico y Grande») y vacío «Pedregal Grande y La Legua en 2023»; bajo_pueblos.yml",
-    "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
     "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Pedregal Grande», el punto del mapa del sitio, por decisión de Luis del 15-dic-2026 (D61). INEI registra además «NUEVO PEDREGAL (PEDREGAL GRANDE)» (ig_centropoblado 2001050017), a unos 0,9 km al sureste: no se usa.",
     "ubigeo": "ubigeo de su distrito: INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200105"
    }
@@ -2538,7 +2501,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": false,
    "lat": -5.3002,
    "lon": -80.6927,
    "sources": {
@@ -2603,7 +2565,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": true,
    "lat": -5.2936,
    "lon": -80.6871,
    "sources": {
@@ -2616,7 +2577,6 @@
     "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "ravines": "sin hecho propio en docs/quebradas.md",
     "impacts_anchor": "impacts.yml, zona bajo-piura: fila de 2017 (brechas en Narihualá); bajo_pueblos.yml",
-    "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
     "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Narihualá»",
     "ubigeo": "ubigeo de su distrito: INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200105"
    }
@@ -2669,7 +2629,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": true,
    "lat": -5.2463,
    "lon": -80.6502,
    "sources": {
@@ -2682,7 +2641,6 @@
     "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "ravines": "sin hecho propio en docs/quebradas.md",
     "impacts_anchor": "impacts.yml, zona bajo-piura: fila de 2017 (dique de Simbilá); bajo_pueblos.yml",
-    "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
     "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Simbilá»",
     "ubigeo": "ubigeo de su distrito: INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200105"
    }
@@ -2735,7 +2693,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": false,
    "lat": -5.235,
    "lon": -80.6578,
    "sources": {
@@ -2826,7 +2783,6 @@
    ],
    "ravines": [],
    "impacts_anchor": "impactos.html#bajo-piura",
-   "bajo_piura_card": true,
    "lat": -5.3203,
    "lon": -80.6637,
    "sources": {
@@ -2839,7 +2795,6 @@
     "rain_stations": "las de su distrito en rain_geo.json; si no hay, las de la zona ciudad-bajo-piura por distancia (cálculo propio); D83: la automática de la ciudad más cercana, a 12 km o menos (catálogo /api/station/stations/actives de SENAMHI, 23-dic-2026; distancia, cálculo propio)",
     "ravines": "sin hecho propio en docs/quebradas.md",
     "impacts_anchor": "impacts.yml, zona bajo-piura: fila de 2017 («en Cucungará (Cura Mori)»); ficha de Cura Mori en bajo_pueblos.yml",
-    "bajo_piura_card": "pipeline/config/bajo_pueblos.yml (towns[].name)",
     "lat_lon": "analysis/mapa/geometria.json (OpenStreetMap, ODbL), «Cucungará»",
     "ubigeo": "ubigeo de su distrito: INEI, capa ig_centropoblado (WFS https://geoespacial.inei.gob.pe/geoserver/Interoperabilidad/ows), consultada el 15-dic-2026, campo ubigeo 200107"
    }

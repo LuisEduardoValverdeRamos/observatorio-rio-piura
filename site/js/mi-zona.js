@@ -1,8 +1,9 @@
 "use strict";
 
-// «Mi zona» (D62 y D64): mi-zona.html. Sin lugar, el tablero: el filtro por nombre y por provincia, el mapa de los
-// distritos con el color del aviso de lluvias de hoy y la lista de los lugares de pipeline/config/places.json con tres
-// etiquetas (río, lluvia hoy y quebradas). Con #lugar={id}, la ficha, que cambia con hashchange: el veredicto, el
+// «Mi zona» (D62 y D64): mi-zona.html. Sin lugar, el tablero: el filtro por nombre y por zona o provincia (D94: el
+// grupo Bajo Piura, #grupo=bajo-piura), el mapa de los distritos con el color del aviso de lluvias de hoy y la lista de
+// los lugares de pipeline/config/places.json con tres etiquetas (río, lluvia hoy y quebradas). Con #lugar={id}, la
+// ficha, que cambia con hashchange: el veredicto, el
 // semáforo (río, aviso de lluvias y quebradas), cuatro gráficos (el río en 72 horas, el aviso de los próximos días, la
 // lluvia del último día en su zona y la de los últimos 7 días), qué pasó allí, un mapa chico y el boletín corto para
 // WhatsApp. Usa las reglas y el formato de comun.js. La vista de cada lugar va en la página (#mz-cfg, build_site.py);
@@ -37,9 +38,17 @@ const ravineFlatText = (p) => [RAVINE_FLAT, knownRavines(p) ? RAVINE_KNOWN : "",
 const NO_STATION = { label: "SIN ESTACIÓN", cls: "s-u", icon: "circle-dashed" };
 const WEEKDAY = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 // geo: los distritos; days: data/rain_days.json (null mientras no llega, false si falló).
-const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false, ravines: null, ravinesAsked: false };
-// Filtro del tablero: provincia ("" = todas) y lo escrito.
-const board = { prov: "", text: "" };
+// timingFor: el lugar con el que se dibujó el aviso del Bajo Piura (D94).
+const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false, ravines: null, ravinesAsked: false, timingFor: null };
+// Filtro del tablero: grupo ("" = ninguno), provincia ("" = todas) y lo escrito. El grupo va en la dirección
+// (#grupo=bajo-piura); la provincia y lo escrito, no.
+const board = { group: "", prov: "", text: "" };
+// D94 (a pedido de Luis, 26-dic-2026): grupos del tablero, antes de las provincias. «Bajo Piura» reemplaza a la página
+// Bajo Piura: los lugares de places.json con la zona bajo-piura de «Qué pasó en cada zona» (11 distritos y 6 centros
+// poblados); build_site.py usa la misma regla para bajo-piura.html#pueblo=… (LOWER_PIURA_ANCHOR). Su ficha lleva el aviso
+// de que el río en la ciudad no adelanta al Bajo Piura (#mz-timing).
+const MZ_GROUPS = { "bajo-piura": { name: "Bajo Piura", has: (p) => p.impacts_anchor === "impactos.html#bajo-piura" } };
+const inGroup = (p, group) => !!MZ_GROUPS[group] && MZ_GROUPS[group].has(p);
 
 // ---------- Filtro por nombre (D62; fue el buscador de la barra hasta D64) ----------
 // Estas tres funciones no tocan la página (tests/js/buscar.test.mjs).
@@ -89,6 +98,16 @@ function placeOfHash() {
     try { id = decodeURIComponent(m[1]); } catch (_) { id = m[1]; }
   }
   return { id, place: (MZ.places || []).find((p) => p.id === id) || null };
+}
+
+// El grupo de #grupo={id} (D94), o "" si no hay o no existe.
+function groupOfHash() {
+  const m = location.hash.match(/(?:^#|&)grupo=([^&]*)/);
+  let id = "";
+  if (m) {
+    try { id = decodeURIComponent(m[1]); } catch (_) { id = m[1]; }
+  }
+  return MZ_GROUPS[id] ? id : "";
 }
 
 // «Distrito · provincia de Piura · Ciudad de Piura y Bajo Piura» (la zona de lluvia de rain_zones.yml).
@@ -333,6 +352,9 @@ function ravineChip(q) {
 // Provincias de los lugares, en orden alfabético.
 const provinces = () => [...new Set((MZ.places || []).map((p) => p.province))].sort((a, b) => a.localeCompare(b, "es"));
 
+// Si el lugar es del grupo y de la provincia elegidos (sin lo escrito).
+const passes = (p, filter) => (!filter.group || inGroup(p, filter.group)) && (!filter.prov || p.province === filter.prov);
+
 // Los lugares que pasan el filtro, primero los de aviso de lluvias más alto hoy («no se sabe» antes que «sin aviso»; a
 // igual nivel, el lugar dentro del aviso antes que el centro poblado con parte de su distrito dentro), después los de
 // peor estado del río y de quebradas, y por nombre.
@@ -345,17 +367,17 @@ function boardPlaces(data, filter = board) {
     const ref = by[p.river_station];
     return [t.level || (t.kind === "unknown" ? 1 : 0), t.kind === "level" ? 1 : 0, ref ? LEVEL_RANK[toneOf(ref, data)] || 0 : 0, placeRavines(p, data).max];
   };
-  return (MZ.places || []).filter((p) => (!filter.prov || p.province === filter.prov) && (!found || found.has(p.id)))
+  return (MZ.places || []).filter((p) => passes(p, filter) && (!found || found.has(p.id)))
     .map((p) => ({ p, r: rank(p) }))
     .sort((a, b) => b.r[0] - a.r[0] || b.r[1] - a.r[1] || b.r[2] - a.r[2] || b.r[3] - a.r[3] || a.p.name.localeCompare(b.p.name, "es"))
     .map((x) => x.p);
 }
 
-// El lugar que abre Enter en el filtro: el más parecido a lo escrito (searchPlaces) en la provincia elegida, no el
+// El lugar que abre Enter en el filtro: el más parecido a lo escrito (searchPlaces) en el grupo o la provincia elegidos, no el
 // primero de la lista, que va ordenada por el aviso: «La Unión» abre La Unión y no Bellavista de la Unión. null si no
 // hay ninguno.
 function bestMatch(filter = board) {
-  const best = searchPlaces((MZ.places || []).filter((p) => !filter.prov || p.province === filter.prov), filter.text, 1)[0];
+  const best = searchPlaces((MZ.places || []).filter((p) => passes(p, filter)), filter.text, 1)[0];
   return best ? best.place : null;
 }
 
@@ -371,7 +393,8 @@ function drawBoard(data) {
   const places = boardPlaces(data);
   const total = (MZ.places || []).length;
   const by = byCode(data);
-  const what = [board.prov ? ` de la provincia de ${board.prov}` : "", board.text.trim() ? ` con «${board.text.trim()}»` : ""].join("");
+  const what = [board.group ? ` del ${MZ_GROUPS[board.group].name}` : "", board.prov ? ` de la provincia de ${board.prov}` : "",
+    board.text.trim() ? ` con «${board.text.trim()}»` : ""].join("");
   const count = places.length
     ? `${places.length === total ? `Los ${total} lugares` : `${places.length} de ${total} lugares`}${what}. Primero, los de aviso de lluvias más alto hoy.`
     : `Ningún lugar${what}. Pruebe con el nombre de su distrito. Mi zona tiene ${coverageText()}; los demás distritos están en Lluvia y en Quebradas.`;
@@ -380,7 +403,8 @@ function drawBoard(data) {
   // para lectores de pantalla.
   if (board.count !== count) $("mz-count").textContent = board.count = count;
   if (board.list !== list) $("mz-list").innerHTML = board.list = list;
-  for (const b of document.querySelectorAll("[data-prov]")) b.setAttribute("aria-pressed", String(b.dataset.prov === board.prov));
+  for (const b of document.querySelectorAll("[data-group]")) b.setAttribute("aria-pressed", String(b.dataset.group === board.group));
+  for (const b of document.querySelectorAll("[data-prov]")) b.setAttribute("aria-pressed", String(!board.group && b.dataset.prov === board.prov));
   drawDistrictMap(data);
 }
 
@@ -393,7 +417,7 @@ function frameOf(pts, pad) {
 }
 
 // El mapa de los 65 distritos con el color del aviso de lluvias de hoy y un punto en cada lugar que pasa el filtro; con
-// una provincia elegida, se acerca a ella. Los distritos con vista llevan a ella. Es una ayuda visual: la lista dice lo
+// una provincia elegida, se acerca a ella; con un grupo (D94), a los distritos de sus lugares. Los distritos con vista llevan a ella. Es una ayuda visual: la lista dice lo
 // mismo en texto, así que el dibujo no entra en el orden del teclado ni lo leen los lectores de pantalla.
 function drawDistrictMap(data) {
   const fig = $("mz-dmap");
@@ -407,7 +431,8 @@ function drawDistrictMap(data) {
     return;
   }
   const feats = mz.geo.features || [];
-  const inProv = (f) => !board.prov || plain(f.properties.province) === plain(board.prov);
+  const groupUbigeos = board.group ? new Set((MZ.places || []).filter((p) => inGroup(p, board.group)).map((p) => p.ubigeo)) : null;
+  const inProv = (f) => (!groupUbigeos || groupUbigeos.has(f.properties.ubigeo)) && (!board.prov || plain(f.properties.province) === plain(board.prov));
   const [x0, y0, x1, y1] = frameOf(feats.filter(inProv).flatMap((f) => mzPoints(f.geometry)), 0.04);
   const placeOf = Object.fromEntries((MZ.places || []).filter((p) => p.kind === "distrito").map((p) => [p.ubigeo, p]));
   const n = (v) => v.toFixed(1);
@@ -1110,11 +1135,6 @@ function mzMap(p, data, by) {
     const river = ref && ref.basin ? `río ${ref.basin} y afluentes` : "ríos y afluentes";
     credit.textContent = `${cp ? `Queda en el distrito de ${p.district}. ` : ""}Línea azul: ${river}. Puntos de color: estaciones de río de SENAMHI, con su estado. El nombre en negrita es el lugar. Límites distritales referenciales de INEI (2023).`;
   }
-  const town = (MZ.bajo_towns || {})[p.id];
-  if ($("mz-bajo")) {
-    $("mz-bajo").hidden = !town;
-    if (town) $("mz-bajo").querySelector("a").href = `bajo-piura.html#pueblo=${encodeURIComponent(town)}`;
-  }
   if (!mz.geo) {
     fig.setAttribute("aria-label", `Mapa: ${p.name}.`);
     fig.innerHTML = `<p class="mz-map-msg">${mz.geoFailed ? "No se pudo cargar el mapa de distritos." : "Cargando el mapa de distritos…"}</p>`;
@@ -1230,6 +1250,12 @@ const MZ_OTHERS = "Los demás distritos están en <a href=\"lluvia.html\">Lluvia
 
 // Sin lugar o con un id que no existe: el tablero y un mensaje.
 function drawFind(id) {
+  // D94: el grupo sale de la dirección (el botón la cambia con replaceState); al entrar a un grupo, sin provincia.
+  const group = groupOfHash();
+  if (group !== board.group) {
+    board.group = group;
+    if (group) board.prov = "";
+  }
   document.title = "Mi zona · Observatorio Río Piura";
   $("mz-crumb").textContent = "Mi zona";
   $("mz-name").textContent = "Mi zona";
@@ -1242,7 +1268,7 @@ function drawFind(id) {
   } catch (_) { /* sin almacenamiento */ }
   $("mz-find-msg").innerHTML = id
     ? `No encontramos «${esc(id)}» entre los ${esc(coverageText())}. Elija su distrito o centro poblado en el mapa o en la lista. ${MZ_OTHERS}`
-    : `Cómo están el río, la lluvia y las quebradas en ${esc(coverageText())}. Elija el suyo en el mapa (los distritos con punto) o en la lista; arriba puede filtrar por nombre o por provincia. ${MZ_OTHERS}`;
+    : `Cómo están el río, la lluvia y las quebradas en ${esc(coverageText())}. Elija el suyo en el mapa (los distritos con punto) o en la lista; arriba puede filtrar por nombre, por zona o por provincia. ${MZ_OTHERS}`;
   drawBoard(state.data);
 }
 
@@ -1273,6 +1299,15 @@ function mzDraw(focus) {
     $("mz-find").hidden = true;
     $("mz-body").hidden = false;
     $("mz-paso").innerHTML = historyHtml(p);
+    // D94: el aviso de la página Bajo Piura, en la ficha de los lugares de su grupo; al cambiar de lugar, plegado otra vez
+    // (la ficha es una sola plantilla: si no, quedaba abierto en el lugar siguiente).
+    const timing = $("mz-timing");
+    if (timing) {
+      timing.hidden = !inGroup(p, "bajo-piura");
+      const fold = timing.querySelector && timing.querySelector("details");
+      if (fold && mz.timingFor !== p.id) fold.open = false;
+      mz.timingFor = p.id;
+    }
     if (!mz.daysAsked) mzLoadDays();
     if (!mz.ravinesAsked) mzLoadRavines();
     $("mz-7d").innerHTML = weekHtml(p, mz.days, state.data);
@@ -1334,12 +1369,18 @@ function mzFailed() {
   mzDraw(false);
 }
 
-// Botones de provincia, una sola vez: al redibujar solo cambia aria-pressed y el foco se queda en el botón.
-$("mz-provs").innerHTML = ["", ...provinces()].map((v) => `<button type="button" class="mz-prov" data-prov="${esc(v)}" aria-pressed="${v === board.prov}">${v ? esc(v) : "Todas"}</button>`).join("");
+// Botones de grupo y de provincia, una sola vez: al redibujar solo cambia aria-pressed y el foco se queda en el botón.
+// D94: primero los grupos («Bajo Piura»), después «Todas» y las provincias. Un grupo y una provincia no van juntos. El
+// grupo cambia la dirección sin hashchange (replaceState): el foco no salta al título y «Atrás», desde una ficha, vuelve
+// al grupo.
+$("mz-provs").innerHTML = Object.entries(MZ_GROUPS).map(([id, g]) => `<button type="button" class="mz-prov" data-group="${esc(id)}" aria-pressed="${id === board.group}">${esc(g.name)}</button>`).join("")
+  + ["", ...provinces()].map((v) => `<button type="button" class="mz-prov" data-prov="${esc(v)}" aria-pressed="${!board.group && v === board.prov}">${v ? esc(v) : "Todas"}</button>`).join("");
 $("mz-provs").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-prov]");
+  const b = e.target.closest("[data-group], [data-prov]");
   if (!b) return;
-  board.prov = b.dataset.prov;
+  board.group = b.dataset.group || "";
+  board.prov = b.dataset.prov || "";
+  try { history.replaceState(null, "", `${location.pathname}${location.search}${board.group ? `#grupo=${board.group}` : ""}`); } catch (_) { /* la dirección queda igual */ }
   drawBoard(state.data);
 });
 $("mz-q").addEventListener("input", () => {

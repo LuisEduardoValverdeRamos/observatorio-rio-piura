@@ -107,32 +107,17 @@ test("actualización vieja: desde cuándo, el último dato de la ciudad en pasad
   assert.doesNotMatch(text, /Datos desactualizados|Consulte el/);
 });
 
-test("Bajo Piura en el celular: el recuadro de estaciones va justo debajo del veredicto", () => {
-  const css = leer("css/style.css");
-  const movil = css.slice(css.indexOf("@media (max-width: 899px) {\n  .bp-grid"));
-  assert.match(movil, /\.bp-verdict, \.bp-rail > \.banner-st \{ order: 1; \}/);
-  // En el HTML va después del veredicto, así que con el mismo orden queda debajo; y es un div (lleva un desplegable).
-  const html = leer("bajo-piura.html");
-  assert.ok(html.indexOf('id="bajo-sum"') < html.indexOf('id="stale-st"'));
-  assert.match(html, /<div class="banner banner-st" id="stale-st"/);
-});
+// «Bajo Piura en el celular» (el orden del recuadro de estaciones en la página) se fue con la página (D94).
 
 // ---------- Revisión independiente de D80 ----------
 
-test("revisión: un aviso sin mapa junto a otro que marca el Bajo Piura deja la duda; «hasta cuándo», de los que marcan Piura", () => {
+test("revisión: un aviso sin mapa junto a otro que marca Piura deja la duda; «hasta cuándo», de los que marcan Piura", () => {
   const c = cargar({ ahora: AHORA });
   const a533 = { ...A529, id: 533, number: 533, level: "Extrema", level_code: 4, end: "sábado, 26 de diciembre de 2026 a las 23:59 horas", points: ["Bajo Piura (Catacaos)"] };
   const data = { ...DATOS, weather_warnings: [A529, a533],
     rain_warning_areas: [dia("2026-12-22", [{ number: 529, level: 3, piura_level: 2 }, { number: 533, level: 4 }], { 200105: 2 }, [533])] };
-  assert.ok(c.with({ data }, "rainNoticeHtml(data)").includes("En el Bajo Piura: nivel 2 (moderado) en Catacaos. Falta el mapa por distrito del aviso N.° 533: "
-    + "el nivel puede ser mayor. La consulta por punto de SENAMHI lo da como vigente en Bajo Piura (Catacaos)."));
-  // El color es el del nivel que se sabe; el texto dice que puede ser mayor.
-  assert.match(c.with({ data }, "rainNoticeHtml(data)"), /^<div class="notice rain-amarillo">/);
-  assert.equal(c.with({ data }, "bajoRainClause(data)"), "rige un aviso de lluvias de nivel 2 (moderado) en Catacaos (puede ser mayor: falta un mapa por distrito) hasta el 26 dic");
+  // D94: el recuadro de la página Bajo Piura (rainNoticeHtml, bajoRainClause) se fue con ella; queda la oración del titular.
   assert.match(c.with({ data }, "piuraRainSentence(data)"), /; rige hasta el 26 dic\. Falta un mapa por distrito: el nivel puede ser mayor\./);
-  // Sin mapa y con lugares de la consulta por punto fuera del Bajo Piura: no se sabe si lo incluye.
-  const fuera = { ...DATOS, rain_warning_areas: [] };
-  assert.match(c.with({ data: fuera }, "rainNoticeHtml(data)"), /Falta el mapa por distrito del aviso N\.° 529: aún no se sabe si incluye el Bajo Piura\. La consulta por punto/);
   // Un aviso que no marca Piura no alarga «hasta cuándo».
   const a534 = { ...a533, id: 534, number: 534 };
   const otro = { ...DATOS, weather_warnings: [A529, a534],
@@ -140,15 +125,7 @@ test("revisión: un aviso sin mapa junto a otro que marca el Bajo Piura deja la 
   assert.match(c.with({ data: otro }, "piuraRainSentence(data)"), /; rige hasta el 23 dic\. La lluvia/);
 });
 
-test("revisión: el Bajo Piura dice la parte del distrito si es chica, y «sus 11 distritos» después de «En el Bajo Piura»", () => {
-  const c = cargar({ ahora: AHORA });
-  const day = dia("2026-12-22", [{ number: 529, level: 3, piura_level: 2 }], {});
-  day.districts = { 200105: { level: 2, share: 0.61 }, 200107: { level: 2, share: 0.08 }, 200801: { level: 2, share: 0.3 } };
-  const data = { ...DATOS, rain_warning_areas: [day] };
-  assert.match(c.with({ data }, "rainNoticeHtml(data)"), /En el Bajo Piura: nivel 2 \(moderado\) en Catacaos, Cura Mori \(una parte pequeña\) y Sechura \(menos de la mitad\)\./);
-  const todos = dia("2026-12-22", [{ number: 529, level: 3, piura_level: 2 }], Object.fromEntries(Object.keys(c.run("BAJO_DISTRICTS")).map((u) => [u, 2])));
-  assert.match(c.with({ data: { ...DATOS, rain_warning_areas: [todos] } }, "rainNoticeHtml(data)"), /En el Bajo Piura: nivel 2 \(moderado\) en sus 11 distritos\./);
-});
+// «La parte del distrito» y «sus 11 distritos» eran del recuadro de la página Bajo Piura (bajoLevels): se fueron con ella (D94).
 
 test("revisión: la tarjeta de un aviso que no marca Piura o que reemplazó una actualización", () => {
   const c = conApp();

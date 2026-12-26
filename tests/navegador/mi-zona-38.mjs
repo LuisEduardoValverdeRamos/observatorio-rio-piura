@@ -2,7 +2,9 @@
 // JavaScript; en el mapa chico, ningún nombre se pisa con otro ni se sale del dibujo y la letra no baja de 11,5 px; en los
 // centros poblados, ningún distrito resaltado; «Ver el mensaje», «Copiar texto» y el enlace de WhatsApp dan el mismo texto.
 // D82: en el gráfico del río, ningún texto se pisa con otro ni se sale del dibujo y la letra no baja de 12 px.
-// Y bajo-piura.html#pueblo=… abre ese pueblo resaltado. No corre con `node --test` (necesita Chrome y el sitio servido):
+// D94: el aviso del Bajo Piura (#mz-timing) se ve solo en la ficha de los lugares de su grupo (el enlace
+// bajo-piura.html#pueblo=… y el filtro están en tests/navegador/bajo-piura-94.mjs). No corre con `node --test` (necesita
+// Chrome y el sitio servido):
 //
 //   python -m pipeline.build_site --out <carpeta>
 //   python -m http.server 8791 --bind 127.0.0.1 -d <carpeta>
@@ -89,8 +91,9 @@ const MEASURE = `(async () => {
   fold.open = true;
   await new Promise((r) => setTimeout(r, 50));
   const shown = document.getElementById("mz-wa-text").innerHTML.replace(/<\\/?strong>/g, "*").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  const timing = document.getElementById("mz-timing");
   return { box: { l: box.left, t: box.top, r: box.right, b: box.bottom }, labels, on, lastOn, copied, href, shown, foldClosed: !fold.hasAttribute("data-was-open"),
-    chartBox: cb && { l: cb.left, t: cb.top, r: cb.right, b: cb.bottom }, chartTexts };
+    chartBox: cb && { l: cb.left, t: cb.top, r: cb.right, b: cb.bottom }, chartTexts, timing: !!timing && !timing.hidden && timing.getBoundingClientRect().height > 0 };
 })()`;
 
 const fails = [];
@@ -133,29 +136,19 @@ try {
         }
       }
       if (p.id === "cucungara" && m.labels.some((l) => l.text === "Cura Mori")) fail(`${where}: rótulo «Cura Mori»`);
+      // D94: el aviso del Bajo Piura, solo en los lugares de su grupo.
+      if (m.timing !== (p.impacts_anchor === "impactos.html#bajo-piura")) fail(`${where}: el aviso del Bajo Piura ${m.timing ? "sale" : "no sale"}`);
       if (m.copied !== m.href || m.shown !== m.href) fail(`${where}: «Copiar texto», «Ver el mensaje» y WhatsApp no dan el mismo texto`);
       if (pg.errors.length) fail(`${where}: errores de JavaScript: ${pg.errors.join(" | ")}`);
     }
     await pg.close();
   }
-  // El enlace de Mi zona al mapa del Bajo Piura: el pueblo, resaltado y con su ficha abierta.
-  const pg = await page();
-  await pg.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-  for (const name of ["Pedregal Grande", "Pedregal Chico", "Narihualá", "Simbilá", "La Legua", "Cura Mori"]) {
-    pg.errors.length = 0;
-    await pg.send("Page.navigate", { url: `${BASE}bajo-piura.html#pueblo=${encodeURIComponent(name)}` });
-    await sleep(2500);
-    const on = await pg.run(`[...document.querySelectorAll(".m-town-g.on")].map((g) => g.dataset.name)`);
-    if (on.length !== 1 || on[0] !== name) fail(`bajo-piura.html#pueblo=${name}: resaltado ${JSON.stringify(on)}`);
-    if (pg.errors.length) fail(`bajo-piura.html#pueblo=${name}: errores de JavaScript: ${pg.errors.join(" | ")}`);
-  }
-  await pg.close();
 } finally {
   chrome.kill();
   await sleep(500);
   try { rmSync(profile, { recursive: true, force: true }); } catch (_) { /* Chrome puede tardar en soltar la carpeta */ }
 }
-console.log(`${checked} vistas (38 lugares a 390 y a 1366 px); letra más chica del mapa: ${minPx.toFixed(1)} px; del gráfico del río: ${minChartPx.toFixed(1)} px; bajo-piura.html#pueblo: 6 pueblos.`);
+console.log(`${checked} vistas (38 lugares a 390 y a 1366 px); letra más chica del mapa: ${minPx.toFixed(1)} px; del gráfico del río: ${minChartPx.toFixed(1)} px.`);
 if (fails.length) {
   console.log(`${fails.length} fallas:\n${fails.map((f) => `- ${f}`).join("\n")}`);
   process.exit(1);

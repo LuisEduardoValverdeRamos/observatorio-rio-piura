@@ -160,33 +160,11 @@ def site(tmp_path_factory):
 
 def test_pages_ask_for_latest_json_from_head(site):
     # Como la portada: latest.json se pide en <head>, antes que los scripts; startData usa esa respuesta.
-    for name in ["index.html", "bajo-piura.html", "lluvia.html", "avisos.html"]:
+    for name in ["index.html", "mi-zona.html", "lluvia.html", "avisos.html"]:
         head = (site / name).read_text(encoding="utf-8").split("</head>")[0]
         assert 'window.obsLatest = fetch("data/latest.json"' in head, name
 
 
-def test_lower_piura_page_has_summary_rain_notice_and_order(site):
-    page = (site / "bajo-piura.html").read_text(encoding="utf-8")
-    assert 'id="bajo-sum"' in page and '<div class="bp-rain" id="rain-notice"></div>' in page
-    # Riel (veredicto, ciudad, aviso, preguntas, enlaces) y, después, el mapa con lo que viene de aguas arriba antes del
-    # dibujo: en el celular, style.css los ordena sin cambiar el HTML.
-    order = ['id="bajo-sum"', 'id="bajo"', 'id="rain-notice"', 'class="bp-acc"', 'class="bp-links"', 'id="bajo-more"',
-             'class="bp-map"', 'id="bp-tip-m"', 'class="bp-credit"']
-    assert [page.index(x) for x in order] == sorted(page.index(x) for x in order)
-    # Sin leyenda de estados fija: el color del tramo de la ciudad se explica en el crédito y en la tarjeta.
-    assert 'class="map-key"' not in page and "Borde punteado" not in page
+# D94: la página Bajo Piura (veredicto, recuadro del aviso de lluvias, «¿Qué pasó con caudales parecidos?» y su orden) se
+# fue a Mi zona; lo que queda de ella (el aviso de 2017 y los tiempos) se prueba en tests/test_mi_zona_d94.py.
 
-
-def test_lower_piura_comparison_matches_impactos_json(site):
-    page = (site / "bajo-piura.html").read_text(encoding="utf-8")
-    text = re.search(r'<details id="bajo-compare">(.*?)</details>', page, re.S).group(1)
-    impacts = json.loads(IMPACTS_PATH.read_text(encoding="utf-8"))
-    rows = next(z for z in impacts["zonas"] if z["id"] == "bajo-piura")["filas"]
-    for year, flow in [("2023", 1664), ("2017", 1909)]:
-        row = next(r for r in rows if r["anio"] == year and r["caudal"] == flow)
-        # El caudal es de Sánchez Cerro, no de Eguiguren, y la página lo dice.
-        assert "Sánchez Cerro" in row["donde_se_midio"]
-        assert f"{flow // 1000}{NBSP}{flow % 1000:03d}{NBSP}m³/s" in text
-        assert any(s["url"] in text for s in row["fuentes"]), f"falta la fuente de {year}"
-    assert "Puente Sánchez Cerro" in text and "Puente Eguiguren" in text
-    assert 'href="impactos.html#bajo-piura"' in page

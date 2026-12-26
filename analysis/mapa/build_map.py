@@ -6,20 +6,21 @@
   variables de CSS (modo oscuro sin otro archivo); los trazos no cambian de grosor con el zoom.
 - site/geo/cuencas.json: la misma geometría en GeoJSON, para el mapa interactivo (MapLibre). Se pide
   solo junto con MapLibre, no en la carga inicial.
-- site/_inc/mapa-bajo.svg: el río Piura de la ciudad al mar (página Bajo Piura), el esquema que ordena la página:
-  el río con su corredor, el tramo de la ciudad (que el navegador pinta con el color de Puente Eguiguren), el punto
-  de la estación y los pueblos, cada uno en un <g data-name> que el navegador vuelve botón para abrir su ficha.
+
+D94 (26-dic-2026): el esquema del Bajo Piura (site/_inc/mapa-bajo.svg, de la página Bajo Piura) se fue con la página;
+con él, su marco, sus rótulos, sus aguas y pueblos de OSM (osm3.json, consulta q3.txt) y build_bajo. geometria.json
+conserva la clave «bajo» hasta que se rehaga con --osm.
 
 Uso, desde la raíz del proyecto:
     python analysis/mapa/build_map.py            # usa analysis/mapa/geometria.json
-    python analysis/mapa/build_map.py --osm      # rehace geometria.json desde osm.json, osm2.json y osm3.json
+    python analysis/mapa/build_map.py --osm      # rehace geometria.json desde osm.json y osm2.json
 
-osm.json, osm2.json y osm3.json son las respuestas de Overpass a las consultas q.txt, q2.txt y q3.txt
-(no se versionan: pesan 4 MB). geometria.json es su versión simplificada y sí se versiona.
+osm.json y osm2.json son las respuestas de Overpass a las consultas q.txt y q2.txt (no se versionan: pesan
+4 MB). geometria.json es su versión simplificada y sí se versiona.
 
 Los mapas son dibujos estáticos. Las estaciones y los rótulos los pone el navegador en HTML
-(site/js/principal.js y site/js/app.js), con la misma proyección: los atributos data-lon0, data-lat0,
-data-kx y data-ky del <svg> la describen.
+(site/js/principal.js), con la misma proyección: los atributos data-lon0, data-lat0, data-kx y data-ky del
+<svg> la describen.
 
 Datos de los mapas: © colaboradores de OpenStreetMap (ODbL).
 """
@@ -38,7 +39,6 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 OUT_BASE = ROOT / "site" / "_inc" / "mapa-base.html"
 OUT_GEO = ROOT / "site" / "geo" / "cuencas.json"
-OUT_BAJO = ROOT / "site" / "_inc" / "mapa-bajo.svg"
 GEOM = HERE / "geometria.json"
 STATIONS = ROOT / "pipeline" / "config" / "stations.yml"
 
@@ -70,20 +70,6 @@ class Frame:
 
 
 BASIN = Frame(-81.24, -79.42, -4.14, -5.93)
-# Bajo Piura: de la ciudad (Puente Eguiguren) a la laguna La Niña y el estuario de Virrilá.
-BAJO = Frame(-80.98, -80.47, -5.15, -5.89)
-# El lienzo del Bajo Piura sigue 50 unidades al norte del marco: ahí entra el río y van, en la computadora, las
-# tarjetas de aguas arriba (HTML, arriba a la izquierda), sin tapar pueblos.
-BAJO_TOP = 50
-# Parte del marco que se ve (x de 24 a 388): la Bahía de Sechura queda como franja de contexto (21 % del ancho donde
-# es más honda, x = 102; con el marco entero era el 25 %) y el corredor entre Sechura y el río, al centro. No se
-# recorta más al oeste porque, con los nombres 15 % más grandes de las pantallas de 1440 px o más (style.css),
-# «Bellavista de la Unión» empieza en x = 42 y debe quedar a 16 px del borde; al este, «Puente Eguiguren» termina en
-# x = 370. En el celular, con los nombres más grandes, el dibujo se ve entero (app.js, fitView).
-BAJO_CROP = (24, 388)
-# Borde derecho de las tarjetas de aguas arriba en el lienzo (style.css: 2 % del ancho y 132 unidades desde el borde
-# izquierdo) y altura de su conector punteado.
-CARDS_EDGE = (164, -24)
 CITY = (-5.18792, -80.625)  # Puente Eguiguren: aguas abajo no hay estaciones
 
 MAIN = {"piura": ["Río Piura"], "chira": ["Río Chira", "Chira", "Río Catamayo"]}
@@ -91,7 +77,6 @@ TRIBUTARIES = ["Río Huarmaca", "Río Bigote", "Río Corrales", "Río Yapatera",
 CANAL = "Canal de Derivación Daniel Escobar (Chira - Piura)"
 LAKES = ["Laguna La Niña", "Laguna Ramón", "Laguna Ñapique"]
 RESERVOIRS = ["Reservorio de Poechos", "Reservorio San Lorenzo"]
-BAJO_WATER = ["Laguna La Niña", "Laguna Ramón", "Laguna Ñapique", "Laguna Ñapique Chico", "Estuario de Virrilá"]
 
 # Pueblos rotulados en el mapa de la portada: (nombre en OSM, texto, dx, dy, ancla), con el
 # desplazamiento del rótulo en píxeles de pantalla. Amotape no va: ahí está el punto de Puente Simón
@@ -129,33 +114,6 @@ VIEW_SE = (-5.74, -79.60)
 # la franja rayada del Bajo Piura, que el navegador recalcula al acercar o alejar.
 DESK_SCALE = 2.44
 TOWN_BOX = {"Chalaco": (-5.2, -4.9), "Salitral": (-5.4, -5.3)}  # hay dos pueblos con ese nombre: se toma el de la sierra
-
-# Mapa del Bajo Piura: cada distrito se rotula en su capital (Cucungará es la capital de Cura Mori;
-# Sinchao, de El Tallán; Bellavista, de Bellavista de la Unión; Rinconada, de Rinconada Llicuar;
-# San Cristo, de Cristo Nos Valga). Los caseríos de Catacaos van en letra menor.
-# (nombre en OSM, texto, dx, dy, ancla, clase).
-BAJO_LABELS = [
-    ("Catacaos", "Catacaos", -11, 4, "end", "m-name"),
-    ("Cucungará", "Cura Mori", 7, 5, "start", "m-name"),
-    ("La Arena", "La Arena", -7, 4, "end", "m-name"),
-    ("Sinchao", "El Tallán", 0, 15, "middle", "m-name"),
-    ("La Unión", "La Unión", 0, -8, "middle", "m-name"),
-    ("Vice", "Vice", -7, 4, "end", "m-name"),
-    ("Bellavista", "Bellavista de la Unión", -7, 4, "end", "m-name"),
-    ("Rinconada", "Rinconada Llicuar", -7, 6, "end", "m-name"),
-    ("Bernal", "Bernal", 7, 5, "start", "m-name"),
-    ("San Cristo", "Cristo Nos Valga", -7, 5, "end", "m-name"),
-    ("Sechura", "Sechura", -7, 4, "end", "m-name"),
-    ("La Legua", "La Legua", -6, 2, "end", "m-place"),
-    ("Simbilá", "Simbilá", 6, 5, "start", "m-place"),
-    # El río pasa justo al oeste de Narihualá y Pedregal Grande: un rótulo va al este y el otro, más afuera.
-    ("Narihualá", "Narihualá", 7, 3, "start", "m-place"),
-    ("Pedregal Grande", "Pedregal Grande", -28, 8, "end", "m-place"),
-    # D79: Pedregal Chico (un centro poblado de Mi zona), al oeste de Pedregal Grande, con el rótulo a su izquierda.
-    ("Pedregal Chico", "Pedregal Chico", -7, -2, "end", "m-place"),
-]
-BAJO_PLACE_TYPES = ("city", "town", "village", "hamlet")
-
 
 def project(lat: float, lon: float, frame: Frame = BASIN) -> tuple[float, float]:
     return frame.project(lat, lon)
@@ -211,46 +169,10 @@ def inside(ring, frame: Frame, margin: float = 0.1) -> bool:
     return all(frame.south - margin < lat < frame.north + margin and frame.west - margin < lon < frame.east + margin for lat, lon in ring)
 
 
-def bajo_from_osm(ways: list[dict], relations: list[dict], nodes: list[dict]) -> dict:
-    """Lagunas, estuario y pueblos del mapa del Bajo Piura, simplificados en su proyección (unos 20 m).
-
-    Se omiten las aguas que no caben en el marco: OSM tiene, además de la laguna La Niña, un polígono
-    intermitente con el mismo nombre que llega hasta Lambayeque.
-    """
-
-    def slim(line):
-        return [unproject(x, y, BAJO) for x, y in simplify([BAJO.project(*p) for p in line], 0.15)]
-
-    geo = lambda pts: [(p["lat"], p["lon"]) for p in pts]
-    water = []
-    for w in ways:
-        tags = w.get("tags", {})
-        ring = geo(w["geometry"])
-        if tags.get("natural") == "water" and tags.get("name") in BAJO_WATER and inside(ring, BAJO):
-            water.append({"name": tags["name"], "intermittent": tags.get("intermittent") == "yes", "rings": [slim(ring)]})
-    for r in relations:
-        tags = r.get("tags", {})
-        if tags.get("natural") != "water" or tags.get("name") not in BAJO_WATER:
-            continue
-        outer = chain([geo(m["geometry"]) for m in r["members"] if m.get("geometry") and m.get("role") == "outer"])
-        inner = chain([geo(m["geometry"]) for m in r["members"] if m.get("geometry") and m.get("role") == "inner"])
-        if outer and all(inside(o, BAJO) for o in outer):
-            water.append({"name": tags["name"], "intermittent": tags.get("intermittent") == "yes", "rings": [slim(o) for o in outer + inner]})
-
-    wanted = {name for name, *_ in BAJO_LABELS}
-    places = {}
-    for n in nodes:
-        tags = n.get("tags", {})
-        if tags.get("name") in wanted and tags.get("place") in BAJO_PLACE_TYPES and inside([(n["lat"], n["lon"])], BAJO, 0):
-            places[tags["name"]] = [round(n["lat"], 4), round(n["lon"], 4)]
-    return {"water": sorted(water, key=lambda w: w["name"]), "places": dict(sorted(places.items()))}
-
-
 def from_osm() -> dict:
     elements = []
     for name in ("osm.json", "osm2.json"):
         elements += json.loads((HERE / name).read_text(encoding="utf-8"))["elements"]
-    extra = json.loads((HERE / "osm3.json").read_text(encoding="utf-8"))["elements"]
     seen, ways = set(), []
     for e in elements:
         if e["type"] == "way" and e["id"] not in seen:
@@ -308,18 +230,7 @@ def from_osm() -> dict:
         out[key] = [slim(line) for line in out[key]]
     out["rivers"] = {rid: [slim(line) for line in lines] for rid, lines in out["rivers"].items()}
     out["towns"] = {k: [round(v[0], 4), round(v[1], 4)] for k, v in out["towns"].items()}
-
-    bajo_ways = [w for w in ways if w.get("tags", {}).get("natural") == "water"]
-    relations = [e for e in elements + extra if e["type"] == "relation"]
-    nodes = [e for e in elements + extra if e["type"] == "node"]
-    out["bajo"] = bajo_from_osm(bajo_ways, relations, nodes)
     return out
-
-
-def path(line, tol=0.45, close=False, frame: Frame = BASIN) -> str:
-    pts = simplify([frame.project(*p) for p in line], tol)
-    d = "M" + " ".join(f"{x:.1f} {y:.1f}" for x, y in pts)
-    return d + ("Z" if close else "")
 
 
 def clip(line, frame: Frame = BASIN, margin: float = 0.15):
@@ -336,28 +247,10 @@ def clip(line, frame: Frame = BASIN, margin: float = 0.15):
     return [p for p in parts if len(p) > 1]
 
 
-def land(coast, frame: Frame = BASIN, top: float = -40) -> str:
-    """Polígono de tierra: la costa continental de norte a sur, cerrada por el borde este del marco. top: y del
-    borde de arriba del polígono, sobre el lienzo."""
-    lines = sorted((l for l in coast if l[0] != l[-1]), key=lambda l: -l[0][0])
-    main = []
-    for l in lines:
-        main += l
-    pts = simplify([frame.project(*p) for p in main], 0.3)
-    x0, y0 = pts[0]
-    x1, y1 = pts[-1]
-    ring = [(x0, top), *pts, (x1, frame.height + 40), (frame.width + 40, frame.height + 40), (frame.width + 40, top)]
-    return "M" + " ".join(f"{x:.1f} {y:.1f}" for x, y in ring) + "Z"
-
-
 def split_at_city(line):
     """Parte el río Piura en Puente Eguiguren: aguas abajo no hay estaciones."""
     idx = min(range(len(line)), key=lambda i: (line[i][0] - CITY[0]) ** 2 + (line[i][1] - CITY[1]) ** 2)
     return line[: idx + 1], line[idx:]
-
-
-def label(x, y, text, cls, anchor="start"):
-    return f'<text class="{cls}" x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}">{text}</text>'
 
 
 def land_far(coast, frame: Frame = BASIN) -> list[tuple[float, float]]:
@@ -465,94 +358,6 @@ def build_geojson(g: dict) -> str:
     return json.dumps(collection, ensure_ascii=False, separators=(",", ":"))
 
 
-def build_bajo(g: dict) -> str:
-    """Esquema del Bajo Piura: el río de la ciudad al mar, lagunas, estuario y pueblos.
-
-    El río va en tres capas: un corredor gris, el agua con una animación de flujo (CSS) y, encima, el tramo de la
-    ciudad hasta Puente Eguiguren, sólido. El color de ese tramo y del punto de la estación lo pone el navegador
-    con el estado de la estación (site/js/app.js); sin datos quedan en gris. Los pueblos van cada uno en un <g>
-    con data-name: el navegador los vuelve botones que abren su ficha (pipeline/config/bajo_pueblos.yml). La
-    etiqueta «124 km sin estación» y las tarjetas de aguas arriba son HTML sobre el dibujo (site/bajo-piura.html).
-    """
-    f = BAJO
-    piura = max(g["rivers"]["piura"], key=len)
-    river = clip(piura, f, 0.05)
-    b = g["bajo"]
-    at = lambda lat, lon: f.project(lat, lon)
-
-    def water(w):
-        d = "".join(path(r, 0.3, True, f) for r in w["rings"])
-        cls = "m-lake-temp" if w["intermittent"] else "m-lake-bajo"
-        return f'<path class="{cls}" d="{d}" fill-rule="evenodd"/>'
-
-    towns = []
-    for osm_name, text, dx, dy, anchor, cls in BAJO_LABELS:
-        if osm_name not in b["places"]:
-            continue
-        x, y = at(*b["places"][osm_name])
-        r = 2.4 if cls == "m-name" else 1.8
-        towns.append(f'<g class="m-town-g" data-name="{text}"><circle class="m-town" cx="{x:.1f}" cy="{y:.1f}" r="{r}"/>'
-                     + label(x + dx, y + dy, text, cls, anchor) + "</g>")
-
-    cx, cy = at(*CITY)
-    # Tramo de la ciudad: del borde de arriba del dibujo a Puente Eguiguren. Aguas abajo, 124 km sin estación.
-    reach = next((split_at_city(l)[0] for l in river if min((p[0] - CITY[0]) ** 2 + (p[1] - CITY[1]) ** 2 for p in l) < 1e-4), [])
-    lines = "".join(path(l, 0.4, False, f) for l in river)
-    # Conector de las tarjetas de aguas arriba a la entrada del río (en la computadora; CSS lo oculta en el celular).
-    ex, ey = f.project(*river[0][0]) if river else (cx, cy)
-    x0, x1 = BAJO_CROP
-    ex, ey = min(ex, x1), max(ey, -BAJO_TOP + 4)
-    (lx, ly) = CARDS_EDGE
-    link = f'<path class="m-link" d="M{lx} {ly} C {lx + 43} {ly}, {ex - 30:.1f} {ey:.1f}, {ex - 3:.1f} {ey:.1f}"/><circle class="m-link-dot" cx="{ex:.1f}" cy="{ey:.1f}" r="3"/>'
-    # Escala de 10 km en la esquina de abajo a la derecha, a 16 px del borde también en la pantalla más chica.
-    km10 = 10 / (111.32 * math.cos(math.radians((f.north + f.south) / 2))) * f.kx
-    sx, sy = x1 - 18 - km10, f.height - 16
-    title = "Mapa del Bajo Piura: el río Piura desde la ciudad hasta el mar."
-    desc = (
-        "El río Piura sale de la ciudad de Piura, donde está la estación Puente Eguiguren, y baja hacia el sur entre "
-        "Catacaos, Cura Mori, La Arena y El Tallán. Pasa junto a las lagunas Ramón y Ñapique, llega a la laguna La Niña "
-        "y sale al mar por el estuario de Virrilá, al sur de Sechura. De la ciudad al mar son 124 km de río sin estación "
-        "de medición; el tramo entre La Niña y Virrilá no está trazado en OpenStreetMap. "
-        "Al oeste del río están La Unión, Vice, Bellavista de la Unión, Rinconada Llicuar, Bernal, Cristo Nos Valga y Sechura."
-    )
-    height = f.height + BAJO_TOP
-    parts = [
-        f'<svg class="basin-map bajo-map" viewBox="{x0} {-BAJO_TOP} {x1 - x0} {height:.0f}" role="img" aria-labelledby="bajo-map-title bajo-map-desc" '
-        f'data-lon0="{f.west}" data-lat0="{f.north}" data-kx="{f.kx:.4f}" data-ky="{f.ky:.4f}">',
-        f'<title id="bajo-map-title">{title}</title>',
-        f'<desc id="bajo-map-desc">{desc}</desc>',
-        # El mar cubre el marco entero: en el celular se ve desde x = 0.
-        f'<rect class="m-sea" x="0" y="{-BAJO_TOP}" width="{f.width:.0f}" height="{height:.0f}"/>',
-        f'<path class="m-land" d="{land(g["coast"], f, -BAJO_TOP - 10)}"/>',
-        "<g>" + "".join(water(w) for w in b["water"]) + "</g>",
-        f'<path class="m-corr" d="{lines}"/>',
-        f'<path class="m-flow" d="{lines}"/>',
-        f'<path class="m-reach" id="bajo-reach" d="{path(reach, 0.4, False, f)}"/>' if reach else "",
-        link,
-        '<g class="m-towns">' + "".join(towns) + "</g>",
-        # Rótulos que no son botones: los lectores de pantalla leen la descripción de arriba.
-        '<g aria-hidden="true">',
-        label(*at(-5.505, -80.605), "Laguna Ramón", "m-water"),
-        label(*at(-5.568, -80.676), "Laguna Ñapique", "m-water", "end"),
-        label(*at(-5.700, -80.580), "Laguna", "m-water"),
-        label(*at(-5.715, -80.580), "La Niña", "m-water"),
-        label(*at(-5.842, -80.795), "Estuario de Virrilá", "m-water", "middle"),
-        # La bahía, al medio de la franja de mar que queda con el recorte (de x = 24 a la costa, x = 102).
-        label(*at(-5.66, -80.892), "Bahía de", "m-water", "middle"),
-        label(*at(-5.675, -80.892), "Sechura", "m-water", "middle"),
-        label(*at(-5.60, -80.672), "Río Piura", "m-rivername", "end"),
-        label(cx + 12, cy + 4, "Piura", "m-name m-city-name"),
-        label(cx + 12, cy + 18, "Puente Eguiguren", "m-note"),
-        f'<path class="m-scale" d="M{sx:.1f} {sy - 4:.1f}V{sy:.1f}H{sx + km10:.1f}V{sy - 4:.1f}"/>',
-        label(sx + km10 / 2, sy - 6, "10 km", "m-note", "middle"),
-        "</g>",
-        f'<g id="bajo-station"><circle class="m-st-halo" cx="{cx:.1f}" cy="{cy:.1f}" r="11"/>'
-        f'<circle class="m-st" cx="{cx:.1f}" cy="{cy:.1f}" r="6"/></g>',
-        "</svg>",
-    ]
-    return "\n".join(p for p in parts if p) + "\n"
-
-
 def main() -> int:
     if "--osm" in sys.argv:
         GEOM.write_text(json.dumps(from_osm(), ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
@@ -561,8 +366,7 @@ def main() -> int:
     OUT_GEO.parent.mkdir(exist_ok=True)
     OUT_BASE.write_text(build_base(g), encoding="utf-8", newline="\n")
     OUT_GEO.write_text(build_geojson(g), encoding="utf-8", newline="\n")
-    OUT_BAJO.write_text(build_bajo(g), encoding="utf-8", newline="\n")
-    for out in (OUT_BASE, OUT_GEO, OUT_BAJO):
+    for out in (OUT_BASE, OUT_GEO):
         print(out, f"{out.stat().st_size / 1024:.1f} KB")
     print(f"geometria.json {GEOM.stat().st_size / 1024:.0f} KB")
     return 0

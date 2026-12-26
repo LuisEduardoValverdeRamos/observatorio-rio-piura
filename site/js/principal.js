@@ -981,6 +981,7 @@ function rainLines(data) {
   ];
 }
 
+// D94: «Ver Bajo Piura» lleva al grupo Bajo Piura de Mi zona (la página Bajo Piura ya no está).
 function frontRowsHtml(data) {
   const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
   const city = by[CITY], amotape = by[AMOTAPE];
@@ -988,7 +989,7 @@ function frontRowsHtml(data) {
     + `<p class="hl-stext">${esc(text)} ${link}</p></div>`;
   const piura = riverRowHtml(city, "Río Piura", "en la ciudad", data,
     [["arriba", "Aguas arriba:", esc(noDot(upstreamNote(by, data)))], ["bajo", "Bajo Piura:", "no tiene estación; se guía por este dato"]],
-    `<a href="bajo-piura.html">Ver Bajo Piura</a>`, arrivalBasisHtml(by, data));
+    `<a href="mi-zona.html#grupo=bajo-piura">Ver Bajo Piura</a>`, arrivalBasisHtml(by, data));
   const chira = riverRowHtml(amotape, "Río Chira", "en Amotape", data, [["bajo", "Bajo Piura:", "el Chira no pasa por ahí"]]);
   const rank = (s) => (s ? LEVEL_RANK[toneOf(s, data)] ?? 0 : -1);
   const rivers = (rank(amotape) > rank(city) ? chira + piura : piura + chira)
@@ -1040,7 +1041,8 @@ function renderSummary(data) {
   const city = by[CITY], amotape = by[AMOTAPE];
   const groups = riverGroups(data).filter((g) => !g.context);
   const pick = (rid, skip) => groups.filter((g) => g.rid === rid).map((g) => ({ ...g, list: g.list.filter((s) => s.code !== skip) })).filter((g) => g.list.length);
-  const gap = `<div class="st gap"><span class="st-ic"><span class="hatch"></span></span><span><span class="st-name">Bajo Piura</span><span class="st-sub">124 km de río hasta el mar, sin estación de medición. <a href="bajo-piura.html">Ver Bajo Piura</a></span></span><span></span></div>`;
+  // D94: «Ver Bajo Piura» lleva al grupo Bajo Piura de Mi zona (antes, a la página Bajo Piura).
+  const gap = `<div class="st gap"><span class="st-ic"><span class="hatch"></span></span><span><span class="st-name">Bajo Piura</span><span class="st-sub">124 km de río hasta el mar, sin estación de medición. <a href="mi-zona.html#grupo=bajo-piura">Ver Bajo Piura</a></span></span><span></span></div>`;
   const fold = (key, label, gs) => {
     const list = gs.flatMap((g) => g.list);
     if (!list.length) return "";

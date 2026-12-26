@@ -64,10 +64,11 @@ test("sin avisos de ríos, el resumen lo dice; un aviso próximo se cuenta apart
 test("el aviso de lluvias dice en qué lugares consultados rige, sin repetirlos", () => {
   const data = datos();
   const c = cargar({ ahora: data.generated_at_utc });
-  const html = c.with({ data }, "rainNoticeHtml(data)");
-  // D80: sin el mapa por distrito (la copia de pruebas es anterior a D61), los lugares de la consulta por punto.
-  assert.match(html, /Falta el mapa por distrito del aviso N\.° 486\. La consulta por punto de SENAMHI lo da como vigente en Bajo Piura \(Catacaos\), cuenca media y alta del Piura \(Chulucanas\) y Bajo Chira \(Sullana\)\./);
-  // Sin points (un latest.json viejo), la línea queda como antes.
+  // D94: el recuadro de la página Bajo Piura (rainNoticeHtml) se fue con ella; la lista la arma warningPoints, que usa la
+  // tarjeta del aviso en avisos.html (weatherCard).
+  assert.equal(c.with({ data }, "warningPoints(data.weather_warnings)"),
+    "Bajo Piura (Catacaos), cuenca media y alta del Piura (Chulucanas) y Bajo Chira (Sullana)");
+  // Sin points (un latest.json viejo), ningún lugar.
   data.weather_warnings = data.weather_warnings.map(({ points, ...w }) => w);
-  assert.doesNotMatch(c.with({ data }, "rainNoticeHtml(data)"), /Incluye/);
+  assert.equal(c.with({ data }, "warningPoints(data.weather_warnings)"), "");
 });

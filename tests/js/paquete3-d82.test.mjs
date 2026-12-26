@@ -77,9 +77,10 @@ test("quebradas: donde se activaron antes, la nota no las descarta; Bajo Piura d
   const sinRegistro = PLACES.find((p) => p.rain_zone === "ciudad-bajo-piura" && !(p.ravines || []).length);
   if (sinRegistro) assert.doesNotMatch(flat(sinRegistro.id), /Aun así/);
   assert.doesNotMatch(leer("js/quebradas.js"), /Ahí inundan la lluvia, las cuencas ciegas y los drenes/);
-  const bajo = leer("bajo-piura.html");
-  assert.ok(bajo.indexOf('class="notice bp-timing"') < bajo.indexOf('class="bp-acc"'));
-  assert.match(bajo, /se desbordó a la misma hora, hacia las 06:00 del 27 de marzo, en la ciudad, en Catacaos y en Cucungará/);
+  // D94: lo que Bajo Piura decía a la vista va en la ficha de Mi zona de sus lugares: la frase a la vista y 2017, plegado.
+  const mz = leer("mi-zona.html");
+  assert.match(mz, /id="mz-timing" hidden>.*<p><strong>El río en la ciudad no adelanta al Bajo Piura\.<\/strong><\/p>\s*<details class="fold">/s);
+  assert.match(mz, /se desbordó a la misma hora, hacia las 06:00 del 27 de marzo, en la ciudad, en Catacaos y en Cucungará/);
 });
 
 test("compartir: la imagen del boletín como botón principal, si el teléfono puede compartir un archivo", () => {

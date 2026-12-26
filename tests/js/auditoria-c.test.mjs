@@ -63,14 +63,13 @@ test("C: Mi zona: la estación del lugar y las de aguas arriba; en el tablero, n
   assert.equal(box.dataset.stations, "-");
 });
 
-test("C: el aviso de estaciones va debajo del veredicto en la portada, Bajo Piura y Mi zona; Avisos ya no lo lleva (D80)", () => {
-  const debajo = { "index.html": 'id="contenido"', "bajo-piura.html": 'id="bajo-sum"', "mi-zona.html": 'id="mz-verdict"' };
+test("C: el aviso de estaciones va debajo del veredicto en la portada y Mi zona; Avisos ya no lo lleva (D80; D94: sin Bajo Piura)", () => {
+  const debajo = { "index.html": 'id="contenido"', "mi-zona.html": 'id="mz-verdict"' };
   for (const [page, verdict] of Object.entries(debajo)) {
     const html = leer(page);
     assert.ok(html.includes('id="stale-st"'), page);
     assert.ok(html.indexOf(verdict) < html.indexOf('id="stale-st"'), `${page}: debajo del veredicto`);
   }
-  assert.match(leer("bajo-piura.html"), /id="stale-st" role="status" data-stations="47E0415A 47E0522C 210503"/);
   // Avisos: arriba, solo la actualización vieja.
   assert.ok(!leer("avisos.html").includes('id="stale-st"'));
   assert.match(leer("avisos.html"), /id="stale" role="alert" data-scope="update"/);
@@ -117,18 +116,7 @@ test("C: un solo criterio para contar estaciones sin dato: el resumen de la port
 
 // ---------- C4 a C10 ----------
 
-test("C4: dos avisos de lluvias de distinto nivel: el recuadro no lleva un nivel solo (D80: sin mapa por distrito, ninguno)", () => {
-  const c = cargar({ ahora: "2026-12-20T18:10:00Z" });
-  const aviso = (number, level, code, end) => ({ number, title: "PRECIPITACIONES EN LA COSTA NORTE Y SIERRA", level, level_code: code, status: "Vigente",
-    start: "viernes, 18 de diciembre de 2026 a las 00:00 horas", end, points: ["Bajo Piura (Catacaos)"] });
-  const html = c.with({ data: { weather_warnings: [aviso(522, "Extrema", 4, "domingo, 20 de diciembre de 2026 a las 23:59 horas"), aviso(529, "Fuerte", 3, "martes, 22 de diciembre de 2026 a las 23:59 horas")] } }, "rainNoticeHtml(data)");
-  // Sin rain_warning_areas no se sabe el nivel de ningún distrito: se dice, con los lugares de la consulta por punto, y
-  // el nivel del país no aparece.
-  assert.match(html, /<strong>Aviso de lluvias de SENAMHI para hoy\.<\/strong> Falta el mapa por distrito del aviso N\.° 522 y 529\. La consulta por punto de SENAMHI lo da como vigente en Bajo Piura \(Catacaos\)\. Rige hasta el 22 dic\./);
-  assert.doesNotMatch(html, /extremo|fuerte/);
-  // Y que el nivel cambia por distrito, con el enlace a Lluvia.
-  assert.match(html, /El nivel cambia de un distrito a otro: <a href="lluvia\.html">ver Lluvia<\/a>/);
-});
+// C4 (el recuadro del aviso de lluvias de la página Bajo Piura, rainNoticeHtml) se fue con la página (D94).
 
 test("C5: la parte del distrito en palabras, nunca en porcentaje, y la aclaración de que es territorio", () => {
   const c = cargar();

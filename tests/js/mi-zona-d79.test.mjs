@@ -18,14 +18,13 @@ const place = (id) => PLACES.find((p) => p.id === id);
 const CPS = PLACES.filter((p) => p.kind !== "distrito");
 const AHORA = "2026-11-28T21:40:00Z";
 
-// Lo que build_site.py pone en mz-cfg (map_frame, base_shapes, place_capitals; bajo_towns, comprobado en pytest).
+// Lo que build_site.py pone en mz-cfg (map_frame, base_shapes, place_capitals; D94: sin bajo_towns).
 const [, lon0, lat0, kx, ky] = BASE_HTML.match(/data-lon0="([-\d.]+)" data-lat0="([-\d.]+)" data-kx="([-\d.]+)" data-ky="([-\d.]+)"/).map(Number);
 const group = (cls) => [...BASE_HTML.match(new RegExp(`<g class="${cls}">(.*?)</g>`, "s"))[1].matchAll(/<path d="([^"]+)"/g)].map((m) => m[1]);
 const CFG = {
   frame: { lon0, lat0, kx, ky }, places: PLACES, zones: {}, facts: {}, write: "", ravines_doc: "",
   base: { land: BASE_HTML.match(/<path class="mb-land" d="([^"]+)"/)[1], rivers: [...group("mb-river"), BASE_HTML.match(/<path class="mb-band" d="([^"]+)"/)[1]], tribs: group("mb-trib") },
   capitals: Object.fromEntries(Object.entries(CAPS).filter(([u]) => CPS.some((p) => p.ubigeo === u)).map(([u, c]) => [u, [c.name, c.lat, c.lon]])),
-  bajo_towns: { "pedregal-grande": "Pedregal Grande", "pedregal-chico": "Pedregal Chico", narihuala: "Narihualá", simbila: "Simbilá", "la-legua": "La Legua", cucungara: "Cura Mori" },
 };
 
 // Elementos de la página: objetos simples que guardan lo que se les escribe.
@@ -119,16 +118,14 @@ test("nombres: ninguno se pisa con otro ni sale del dibujo (con el ancho estimad
   }
 });
 
-test("pie del mapa y enlace al mapa del Bajo Piura", () => {
+test("pie del mapa; D94: sin el enlace al mapa del Bajo Piura", () => {
   const c = pagina();
   const pg = mapa(c, "pedregal-grande").els;
   assert.equal(pg["mz-credit"].textContent, "Queda en el distrito de Catacaos. Línea azul: río Piura y afluentes. Puntos de color: estaciones de río de SENAMHI, con su estado. El nombre en negrita es el lugar. Límites distritales referenciales de INEI (2023).");
-  assert.equal(pg["mz-bajo"].hidden, false);
-  assert.equal(pg["mz-bajo a"].href, "bajo-piura.html#pueblo=Pedregal%20Grande");
-  assert.equal(mapa(c, "cucungara").els["mz-bajo a"].href, "bajo-piura.html#pueblo=Cura%20Mori");
+  // D94: el mapa del Bajo Piura se fue con su página: el mapa chico ya no toca su enlace.
+  assert.ok(!("mz-bajo" in pg) && !("mz-bajo a" in mapa(c, "cucungara").els));
   const cat = mapa(c, "catacaos").els;
   assert.ok(cat["mz-credit"].textContent.startsWith("Línea azul: río Piura y afluentes."));
-  assert.equal(cat["mz-bajo"].hidden, true);
   // En el Chira, su río.
   assert.ok(mapa(c, "sullana").els["mz-credit"].textContent.startsWith("Línea azul: río Chira y afluentes."));
 });
