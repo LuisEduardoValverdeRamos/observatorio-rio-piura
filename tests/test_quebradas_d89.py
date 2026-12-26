@@ -14,6 +14,7 @@ import pytest
 
 from pipeline import run
 from pipeline.bulletin.text import ravine_line
+from pipeline.client import FetchError
 from pipeline.models import Latest
 from pipeline.transform import ravine_places, ravines
 from tests.test_quebradas import NOW, SOURCE, features, latest_from
@@ -31,14 +32,16 @@ def without_level(feats: list[dict]) -> list[dict]:
 class LayerClient:
     """Responde según la capa pedida (typeName). ccpp: filas de ccpp_filter."""
 
-    def __init__(self, zones: list[dict], ccpp: list[dict] | None = None) -> None:
-        self.zones, self.ccpp, self.asked = zones, ccpp or [], []
+    def __init__(self, zones: list[dict], ccpp: list[dict] | Exception | None = None) -> None:
+        self.zones, self.ccpp, self.asked = zones, ccpp if ccpp is not None else [], []
 
     def get_json(self, url, params=None):
         layer = params["typeName"].split(":")[1]
         self.asked.append(layer)
         if layer == "view_av_activ_qdra":
             return {"type": "FeatureCollection", "features": self.zones}
+        if layer == "ccpp_filter" and isinstance(self.ccpp, Exception):
+            raise self.ccpp
         if layer == "ccpp_filter":
             return {"type": "FeatureCollection", "features": [{"properties": p} for p in self.ccpp]}
         return {"type": "FeatureCollection", "features": []}
@@ -53,8 +56,8 @@ def tracker(tmp_path, monkeypatch):
 
 def test_the_13_dec_warning_without_level_gives_the_same_9_zones_and_levels():
     with_level, _, _ = ravines.parse(features(), NOW, SOURCE)
-    no_level, other, unknown = ravines.parse(without_level(features()), NOW, SOURCE)
-    assert unknown == 0 and other == 0 and len(no_level.zones) == 9
+    no_level, other, problems = ravines.parse(without_level(features()), NOW, SOURCE)
+    assert problems == [] and other == 0 and len(no_level.zones) == 9
     assert [(z.district, z.level, z.lat, z.lon) for z in no_level.zones] == [(z.district, z.level, z.lat, z.lon) for z in with_level.zones]
     assert no_level.texts == with_level.texts
     # Lo mismo en data/quebradas.json (ravine_places.zones_of).
@@ -100,16 +103,38 @@ def test_zones_with_none_recognized_never_give_no_warning(tracker):
     assert run.RAVINE_CHECK_SOURCE not in tracker.items
 
 
-def test_empty_zones_with_todays_places_is_an_error(tracker):
+def test_empty_zones_with_places_of_a_warning_in_force_is_an_error(tracker):
     today = {"arnombre": "PAZUL", "nivel": 3, "fecha": "2026-12-13Z", "tot_dep": 1, "tot_dep_niv3": 1}
     rw, _, _, unread = run.fetch_ravine_warnings(LayerClient([], [today]), NOW, tracker, {})
     src = tracker.items[run.RAVINES_SOURCE]
     assert rw is None and not src.ok
-    assert unread == "ccpp_filter trae 1 centros poblados de Piura del 13 dic y la capa de zonas, ninguna zona"
-    # Centros poblados de otro día: la capa vacía vale como «sin zonas».
+    assert unread == "ccpp_filter trae 1 centro poblado de Piura del aviso del 13 dic, que rige, y la capa de zonas, ninguna zona"
+    # Revisión de D89: pasada la medianoche (07:00 del 14 dic en Lima), el aviso del 13 rige hasta las 13:00: sigue siendo error.
+    morning = datetime(2026, 12, 14, 12, 0, tzinfo=UTC)
+    _, _, _, unread = run.fetch_ravine_warnings(LayerClient([], [today]), morning, tracker, {})
+    assert unread and "del aviso del 13 dic" in unread
+    # A las 20:00 de Lima (en UTC, ya el día siguiente), el aviso del día rige: error.
+    night = datetime(2026, 12, 14, 1, 0, tzinfo=UTC)
+    assert run.fetch_ravine_warnings(LayerClient([], [today]), night, tracker, {})[3]
+    # Centros poblados de un aviso que ya venció (el del 12, después de las 13:00 del 13): «sin zonas».
     yesterday = {**today, "fecha": "2026-12-12Z"}
     rw, _, _, unread = run.fetch_ravine_warnings(LayerClient([], [yesterday]), NOW, tracker, {})
     assert unread is None and tracker.items[run.RAVINES_SOURCE].ok and tracker.items[run.RAVINES_SOURCE].detail == "sin zonas con aviso en Piura"
+
+
+def test_zones_without_geometry_are_not_dropped_silently(tracker):
+    shapeless = copy.deepcopy(features())
+    for f in shapeless:
+        f["geometry"] = None
+    rw, _, _, unread = run.fetch_ravine_warnings(LayerClient(shapeless), NOW, tracker, {})
+    assert rw is None and unread == "9 zonas sin geometría" and not tracker.items[run.RAVINES_SOURCE].ok
+
+
+def test_the_cross_check_without_answer_is_recorded(tracker):
+    rw, _, _, unread = run.fetch_ravine_warnings(LayerClient([], FetchError("tiempo de espera agotado")), NOW, tracker, {})
+    assert unread is None and tracker.items[run.RAVINES_SOURCE].detail == "sin zonas con aviso en Piura"
+    ccpp = tracker.items[run.RAVINE_LAYER_SOURCE.format("ccpp")]
+    assert not ccpp.ok and "comprobación cruzada sin respuesta" in ccpp.error
 
 
 def test_a_readable_answer_clears_the_unread_mark(tracker):
@@ -126,3 +151,11 @@ def test_bulletin_says_it_could_not_be_read():
     assert line.startswith("Quebradas: no se pudo leer el aviso de SENAMHI") and "no quiere decir que no haya aviso" in line
     base["ravine_warnings_unread"] = None
     assert ravine_line(Latest.model_validate(base), NOW) == ""
+    # Con el aviso anterior vigente (zonas de nivel 4): sus zonas y que el último no se pudo leer.
+    rw, _, _ = ravines.parse(features(), NOW, SOURCE)
+    base["ravine_warnings"] = rw.model_dump(mode="json")
+    base["ravine_warnings_unread"] = "708 zonas sin nivel reconocible"
+    held = ravine_line(Latest.model_validate(base), NOW)
+    assert held.startswith("Quebradas (aviso de SENAMHI") and held.endswith("(el aviso de la última consulta no se pudo leer)")
+    # Vencido: la línea de que no se pudo leer.
+    assert ravine_line(Latest.model_validate(base), NOW + timedelta(days=2)).startswith("Quebradas: no se pudo leer el aviso")

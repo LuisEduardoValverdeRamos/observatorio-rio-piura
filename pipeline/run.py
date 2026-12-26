@@ -44,7 +44,7 @@ import yaml
 from pipeline import files, fmt, runs
 from pipeline.bulletin.image import render_png
 from pipeline.bulletin.story import render_story
-from pipeline.bulletin.text import _senamhi_date, is_rain_warning, render_bulletin
+from pipeline.bulletin.text import _senamhi_date, is_rain_warning, ravine_span, render_bulletin
 from pipeline.client import Client, FetchError
 from pipeline.models import (
     UNITS,
@@ -507,23 +507,35 @@ def kept_ravines(previous: dict) -> RavineWarnings | None:
     return next(iter(cached(RavineWarnings, [previous["ravine_warnings"]] if previous.get("ravine_warnings") else [])), None)
 
 
-def unread_ravines(client: Client, fresh: RavineWarnings, unknown: int, now: datetime) -> str | None:
-    """D89: por qué no se puede leer una respuesta del aviso de quebradas, o None si se puede. Con zonas sin nivel
-    reconocible (ravines.zone_level), «N zonas sin nivel reconocible». Sin zonas, la comprobación cruzada: si ccpp_filter
-    trae centros poblados de Piura con la fecha de hoy, la capa de zonas no se pudo leer, aunque venga vacía (si
-    ccpp_filter no responde, no hay con qué comparar y la respuesta vale)."""
-    if unknown:
-        return f"{unknown} {'zona' if unknown == 1 else 'zonas'} sin nivel reconocible"
+def unread_ravines(client: Client, fresh: RavineWarnings, problems: list[str], now: datetime, tracker: SourceTracker) -> str | None:
+    """D89: por qué no se puede leer una respuesta del aviso de quebradas, o None si se puede. Con zonas que no se
+    pudieron leer (ravines.parse), cuáles («708 zonas sin nivel reconocible»). Sin zonas, la comprobación cruzada: si
+    ccpp_filter trae centros poblados de Piura de un aviso que todavía rige (desde las 13:00 de su fecha y 24 horas:
+    pasada la medianoche, el de ayer; revisión de D89, antes solo los de la fecha de hoy), la capa de zonas no se pudo
+    leer, aunque venga vacía. Si ccpp_filter no responde, no hay con qué comparar: la respuesta vale y la falla queda en
+    su fuente."""
+    if problems:
+        return "; ".join(problems)
     if fresh.zones:
         return None
     try:
         rows = senamhi_wfs.ravine_layer(client, "ccpp")
-    except FetchError:
+    except FetchError as exc:
+        tracker.record(RAVINE_LAYER_SOURCE.format("ccpp"), False, f"comprobación cruzada sin respuesta: {exc}")
         return None
-    today = now.astimezone(LIMA).date().isoformat()
-    places = sum(1 for r in rows if str(r.get("fecha") or "")[:10] == today)
-    if places:
-        return f"ccpp_filter trae {places} centros poblados de Piura del {fmt.short_date(today)} y la capa de zonas, ninguna zona"
+    days = {}
+    for r in rows:
+        day = str(r.get("fecha") or "")[:10]
+        try:
+            if day and ravine_span(day)[1] > now:
+                days[day] = days.get(day, 0) + 1
+        except ValueError:
+            continue
+    if days:
+        day = max(days)
+        n = days[day]
+        return (f"ccpp_filter trae {n} {'centro poblado' if n == 1 else 'centros poblados'} de Piura del aviso del "
+                f"{fmt.short_date(day)}, que rige, y la capa de zonas, ninguna zona")
     return None
 
 
@@ -543,8 +555,8 @@ def fetch_ravine_warnings(
     except FetchError as exc:
         tracker.record(RAVINES_SOURCE, False, str(exc))
         return (kept, *previous_hold(previous, "ravine_warnings"), None)
-    fresh, other_days, unknown = ravines.parse(features, now, senamhi_wfs.SOURCE)
-    unread = unread_ravines(client, fresh, unknown, now)
+    fresh, other_days, problems = ravines.parse(features, now, senamhi_wfs.SOURCE)
+    unread = unread_ravines(client, fresh, problems, now, tracker)
     if unread:
         tracker.record(RAVINES_SOURCE, False, f"no se pudo leer el aviso: {unread}; se conserva el anterior")
         return (kept, *previous_hold(previous, "ravine_warnings"), unread)

@@ -985,6 +985,8 @@ function placeShareText(p, data) {
   const q = placeRavines(p, data);
   if (q.zones.length) lines.push(`• Quebradas: SENAMHI marca ${zonesText(q.zones.length)} en ${p.district} ${ravineWhen(q.st.rw)}.${placeRavineCcpp(p, data)}`);
   else if (q.st.kind === "lapsed") lines.push(`• Quebradas: ${ravineLapsedText(q.st, q.last, p.district).replace(/^E/, "e")}`);
+  // Revisión de D89: sin poder leer (o consultar) el aviso, se dice: callarlo se leería como «sin aviso».
+  else if (q.st.kind === "failed") lines.push(`• Quebradas: ${ravineStateText(q.st).replace(/^N/, "n")}.`);
   const base = ((data.project && data.project.public_url) || location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "")).replace(/\/?$/, "/");
   lines.push("", "☎️ 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU", "Datos de SENAMHI, provisionales. No es una fuente de alerta oficial.",
     `${base}mi-zona.html#lugar=${p.id}`);

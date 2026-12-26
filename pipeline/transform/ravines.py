@@ -181,22 +181,27 @@ def shape(geometry: dict | None) -> list[list[list[float]]]:
     return rings
 
 
-def parse(features: list[dict], fetched_at: datetime, source: str) -> tuple[RavineWarnings, int, int]:
-    """El aviso del día más reciente que trae la capa, cuántas zonas de otros días se dejaron de lado y cuántas zonas
-    con geometría quedaron sin nivel reconocible (zone_level; D89: run.py no publica un aviso con zonas sin leer). Una
-    zona sin geometría se descarta."""
+def parse(features: list[dict], fetched_at: datetime, source: str) -> tuple[RavineWarnings, int, list[str]]:
+    """El aviso del día más reciente que trae la capa, cuántas zonas de otros días se dejaron de lado y, en palabras, las
+    zonas que no se pudieron leer: sin nivel reconocible (zone_level), sin geometría o sin fecha («708 zonas sin nivel
+    reconocible»). D89: run.py no publica un aviso con zonas sin leer; antes, una zona sin nivel o sin geometría se
+    descartaba en silencio (el 25-dic-2026 SENAMHI quitó «nivel» y el sitio dijo «sin aviso» con 708 zonas)."""
     names, near = load_names()
     texts = level_texts()
     rows = []
-    unknown = 0
+    unknown = shapeless = undated = 0
     for f in features:
         p = f.get("properties") or {}
         level = zone_level(p, texts)
         pts = [pt for pt in _points((f.get("geometry") or {}).get("coordinates")) if len(pt) >= 2]
         if not pts:
+            shapeless += 1
             continue
         if level is None:
             unknown += 1
+            continue
+        if not str(p.get("fecha") or "")[:10]:
+            undated += 1
             continue
         lons, lats = [float(pt[0]) for pt in pts], [float(pt[1]) for pt in pts]
         center = ((min(lons) + max(lons)) / 2, (min(lats) + max(lats)) / 2)
@@ -231,4 +236,6 @@ def parse(features: list[dict], fetched_at: datetime, source: str) -> tuple[Ravi
         source=source,
         fetched_at_utc=fetched_at,
     )
-    return warnings, len(rows) - len(kept), unknown
+    zone = lambda n: f"{n} {'zona' if n == 1 else 'zonas'}"  # noqa: E731
+    problems = [f"{zone(n)} {what}" for n, what in ((unknown, "sin nivel reconocible"), (shapeless, "sin geometría"), (undated, "sin fecha")) if n]
+    return warnings, len(rows) - len(kept), problems
