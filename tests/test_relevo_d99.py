@@ -1,6 +1,6 @@
 """D99: la actualización cada hora desde GitHub con el relevo de Cloudflare hacia la API de SENAMHI. La base de la API se
 cambia por variable (SENAMHI_API_BASE) y la clave (RELEVO_CLAVE) va solo a las consultas al relevo; la dirección del
-relevo no sale en lo que se publica (data/status.json); la regla de los 30 minutos (GitHub) y los 45 (el equipo del
+relevo no sale en lo que se publica (data/status.json); la regla de los 20 minutos (GitHub; 30 hasta D100) y los 45 (el equipo del
 autor, de respaldo); el commit de data/ solo si algo cambió; y el flujo «Actualizar datos». Las rutas que el relevo
 acepta y rechaza se prueban en relevo/test/relevo.test.js."""
 
@@ -92,10 +92,10 @@ def with_flow(latest: dict, minutes: float | None) -> dict:
                                   {"source": "senamhi_api_hydrogram", "ok": stamp is not None, "last_success_utc": stamp}]}
 
 
-def test_github_runs_from_30_minutes_and_the_laptop_from_45():
-    # GitHub (minuto 20): con latest.json de menos de 30 minutos, no hace nada.
-    assert not frescura.should_update(latest_at(29.5), NOW, 30)
-    assert frescura.should_update(latest_at(30), NOW, 30) and frescura.should_update(latest_at(60), NOW, 30)
+def test_github_runs_from_20_minutes_and_the_laptop_from_45():
+    # GitHub (minuto 20): con latest.json de menos de 20 minutos (30 hasta D100), no hace nada.
+    assert not frescura.should_update(latest_at(19.5), NOW, 20)
+    assert frescura.should_update(latest_at(20), NOW, 20) and frescura.should_update(latest_at(28), NOW, 20)
     # El equipo del autor (minuto 50): solo con más de 45. Con GitHub al día (actualizó a los 20), a los 50 hay 30 min.
     assert not frescura.should_update(latest_at(30), NOW, 45)
     assert frescura.should_update(latest_at(75), NOW, 45)
@@ -195,6 +195,55 @@ def test_another_machine_already_pushed_data_is_not_an_error(tmp_path):
     assert run(b, "git", "ls-remote", str(remote), "main").split()[0] == run(b, "git", "rev-parse", "HEAD").strip()
 
 
+# ---------- D100: laptop a los 50, GitHub a los 20, laptop a los 50 ----------
+
+def _minimum(text: str) -> float:
+    import re
+    return float(re.search(r"pipeline\.frescura --minimo (\d+)", text).group(1))
+
+
+def simulate(github_min: float, github_force: bool, laptop_min: float, hours: int = 3) -> list[str]:
+    """Quién escribe en cada turno, empezando por el laptop a las 15:50 (hora de Perú; 20:50 UTC): el laptop a los 50,
+    GitHub a los 20. Una corrida que escribe deja los caudales al minuto siguiente y latest.json a los 2 minutos. GitHub
+    pasa por frescura y luego por run.py, que sin --force no consulta si los caudales tienen menos de MIN_FETCH_INTERVAL."""
+    from pipeline.run import minutes_since_last_fetch
+    from pipeline.settings import MIN_FETCH_INTERVAL
+
+    stamp = lambda t: t.isoformat().replace("+00:00", "Z")  # noqa: E731
+    start = datetime(2026, 12, 26, 20, 50, tzinfo=UTC)
+    latest = {"generated_at_utc": stamp(start - timedelta(hours=2))}  # datos viejos: el laptop entra
+    log = []
+    for i in range(hours * 2 + 1):
+        now = start + timedelta(minutes=30 * i)
+        who, minimum = ("laptop", laptop_min) if i % 2 == 0 else ("github", github_min)
+        writes = frescura.should_update(latest, now, minimum)
+        if writes and who == "github" and not github_force:
+            elapsed = minutes_since_last_fetch(latest, now)
+            writes = not (elapsed is not None and 0 <= elapsed < MIN_FETCH_INTERVAL.total_seconds() // 60)
+        if writes:
+            latest = {"generated_at_utc": stamp(now + timedelta(minutes=2)),
+                      "sources": [{"source": "senamhi_api_hydrogram", "ok": True, "last_success_utc": stamp(now + timedelta(minutes=1))}]}
+        log.append(f"{now:%H:%M} {who} {'escribe' if writes else 'no'}")
+    return log
+
+
+def test_d100_after_the_laptop_github_takes_over_and_the_laptop_stays_quiet():
+    workflow = (ROOT / ".github" / "workflows" / "actualizar.yml").read_text(encoding="utf-8")
+    laptop = (ROOT / "pipeline" / "actualizar_local.ps1").read_text(encoding="utf-8")
+    github_min, laptop_min = _minimum(workflow), _minimum(laptop)
+    force = "python -m pipeline.run --force" in workflow
+    assert (github_min, laptop_min, force) == (20, 45, True)
+    # Laptop a los 50 (datos viejos), GitHub a los 20 (28 minutos después de que el laptop escribió) y laptop a los 50:
+    # GitHub retoma y el laptop se queda quieto, hora tras hora.
+    assert simulate(github_min, force, laptop_min) == [
+        "20:50 laptop escribe", "21:20 github escribe", "21:50 laptop no", "22:20 github escribe",
+        "22:50 laptop no", "23:20 github escribe", "23:50 laptop no"]
+    # Con 30 minutos, GitHub se saltaba y el respaldo quedaba de titular.
+    assert simulate(30, True, laptop_min)[:4] == ["20:50 laptop escribe", "21:20 github no", "21:50 laptop escribe", "22:20 github no"]
+    # Y con 20 sin --force, también: run.py no consultaba con caudales de 29 minutos (MIN_FETCH_INTERVAL de 30).
+    assert simulate(20, False, laptop_min)[:4] == ["20:50 laptop escribe", "21:20 github no", "21:50 laptop escribe", "22:20 github no"]
+
+
 # ---------- El flujo y la tarea de respaldo ----------
 
 def test_the_workflow_runs_hourly_alone_with_the_relay_and_publishes():
@@ -205,14 +254,14 @@ def test_the_workflow_runs_hourly_alone_with_the_relay_and_publishes():
     job = wf["jobs"]["actualizar"]
     assert job["timeout-minutes"] == 10 and job["permissions"] == {"contents": "write", "actions": "write"}
     steps = {s.get("name", ""): s for s in job["steps"]}
-    assert "--minimo 30" in steps["¿Hay que actualizar? (latest.json de 30 minutos o más)"]["run"]
+    assert "--minimo 20" in steps["¿Hay que actualizar? (datos de 20 minutos o más)"]["run"]
     pipe = steps["Pipeline, con la API de SENAMHI por el relevo"]
     assert pipe["env"] == {"RELEVO_URL": "${{ secrets.RELEVO_URL }}", "RELEVO_CLAVE": "${{ secrets.RELEVO_CLAVE }}",
                            "OBSERVATORIO_PUBLIC_URL": "${{ vars.OBSERVATORIO_PUBLIC_URL }}"}
     # La base, sin «/» doble aunque el secreto termine en «/».
-    assert 'export SENAMHI_API_BASE="${RELEVO_URL%/}/api"' in pipe["run"] and "python -m pipeline.run" in pipe["run"]
+    assert 'export SENAMHI_API_BASE="${RELEVO_URL%/}/api"' in pipe["run"] and "python -m pipeline.run --force" in pipe["run"]
     # Código 3 (datos recientes) es lo único que hace no correr.
-    assert '"$code" -eq 3' in steps["¿Hay que actualizar? (latest.json de 30 minutos o más)"]["run"]
+    assert '"$code" -eq 3' in steps["¿Hay que actualizar? (datos de 20 minutos o más)"]["run"]
     assert "bash pipeline/subir_datos.sh" in steps["Commit y push de data/"]["run"]
     pub = steps["Publicar el sitio"]
     assert pub["if"] == "steps.subir.outputs.subido == 'si'" and "gh workflow run fetch.yml" in pub["run"]
