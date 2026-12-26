@@ -42,8 +42,9 @@
     <div class="qc-region">
       <section aria-labelledby="h-qc-map">
         <h2 id="h-qc-map">En qué distritos hay zonas</h2>
-        <p class="qc-sub">Cada distrito lleva el color de su zona de nivel más alto. Toque uno para verlo en detalle.</p>
+        <p class="qc-sub">Toque un distrito para verlo en detalle.</p>
         <div class="qc-mapbox" id="qc-map"></div>
+        <p class="qc-info" id="qc-info" aria-live="polite"></p>
         <ul class="qc-levels" id="qc-levels"></ul>
       </section>
       <section aria-labelledby="h-qc-top">
@@ -60,18 +61,7 @@
       <summary>¿Qué dice SENAMHI en cada nivel?</summary>
       <div id="qb-texts"><!--QB_LEVELS--></div>
     </details>
-    <details>
-      <summary>¿Cómo decide SENAMHI qué centros poblados señala?</summary>
-      <p>El cruce es de SENAMHI. Junto con las zonas de su aviso, publica capas con los centros poblados, las escuelas, los establecimientos de salud y los tramos de vía que caen dentro de ellas, cada uno con el nivel de su zona. El observatorio solo los ordena por distrito.</p>
-      <p>La capa no publica el criterio con que SENAMHI elige cada centro poblado. Por eso un distrito puede tener zonas y ningún centro poblado señalado.</p>
-      <p>Los habitantes y las viviendas son los que trae la capa de SENAMHI; el observatorio no los calcula ni los corrige. En cada actualización comprueba que todas las capas sean del día del aviso y que los centros poblados de cada nivel sean tantos como dicen los totales de SENAMHI; si no coinciden, muestra solo las zonas.</p>
-    </details>
-    <details>
-      <summary>¿Qué pasó antes en la ciudad y el Bajo Piura?</summary>
-      <!--QB_HISTORY-->
-      <p class="qc-small"><a href="impactos.html">Qué pasó en cada zona</a></p>
-    </details>
-    <p class="qc-src" id="qc-src">Zonas, centros poblados, escuelas, establecimientos de salud y vías: capas del aviso de activación de quebradas de SENAMHI. Habitantes y viviendas: los que trae la capa de SENAMHI. Capitales de distrito: centros poblados de INEI. Límites distritales referenciales de INEI (2023).</p>
+    <p class="qc-src" id="qc-src">Zonas, centros poblados, escuelas, establecimientos de salud y vías: capas del aviso de activación de quebradas de SENAMHI. El cruce con centros poblados es de SENAMHI; el observatorio lo ordena por distrito (<a href="acerca.html#quebradas">cómo</a>). Habitantes y viviendas: los que trae la capa de SENAMHI. Capitales de distrito: centros poblados de INEI. Límites distritales referenciales de INEI (2023).</p>
   </div>
 </main>
 <!--QB_CFG-->

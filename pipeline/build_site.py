@@ -291,19 +291,17 @@ def plain_key(text: str) -> str:
 
 
 def write_ravines(out: Path) -> None:
-    """Lo fijo de quebradas.html (D59), sin otra descarga: la cita de INDECI sobre cruzar quebradas (actions.yml),
-    los textos de SENAMHI de cada nivel y los hechos con fuente (quebradas.yml), y, para quebradas.js (D75), los
-    textos y la severidad de cada nivel, el lugar de Mi zona de cada distrito ({ubigeo: id}) y la capital de cada
-    distrito ({ubigeo: [nombre, código de centro poblado, rango, lat, lon]}, capitales_piura.json)."""
+    """Lo fijo de quebradas.html (D59), sin otra descarga: la línea de INDECI sobre cruzar el río y las quebradas (D90:
+    la de la portada, RIVER_ACTION en principal.js), los textos de SENAMHI de cada nivel (quebradas.yml), y, para
+    quebradas.js (D75), los textos y la severidad de cada nivel, el lugar de Mi zona de cada distrito ({ubigeo: id}) y
+    la capital de cada distrito ({ubigeo: [nombre, código de centro poblado, rango, lat, lon]}, capitales_piura.json)."""
     doc = yaml.safe_load((CONFIG_DIR / "quebradas.yml").read_text(encoding="utf-8")) or {}
-    actions = yaml.safe_load((CONFIG_DIR / "actions.yml").read_text(encoding="utf-8")) or []
     e = html.escape
     flat = lambda text: " ".join(str(text).split())  # noqa: E731
-    quote = next((a for a in actions if "quebradas" in a.get("quote", "")), None)
+    # D90: en una línea, como en la portada: la paráfrasis de la recomendación de INDECI (actions.yml, rio-crecido).
     safety = (
-        '<div class="notice qb-safe"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-triangle-alert"/></svg>'
-        f'<p><strong>«{e(flat(quote["quote"]))}»</strong> <a href="{e(quote["url"])}" rel="noopener">{e(quote["source"])}</a></p></div>'
-        if quote else ""
+        '<p class="hl-act qb-safe"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-triangle-alert"/></svg>'
+        '<span>No cruce el río ni las quebradas crecidas, a pie ni en vehículo (INDECI). <a href="que-hacer.html#rio-crecido">Qué hacer</a></span></p>'
     )
     levels = [{k: flat(lv[k]) if isinstance(lv[k], str) else lv[k] for k in ("level", "severity", "description", "recommendation", "action")} for lv in doc.get("levels") or []]
     sev = doc.get("severity_source") or {}
@@ -311,10 +309,6 @@ def write_ravines(out: Path) -> None:
         f'<div class="qb-text"><p class="b">Nivel {lv["level"]}: severidad {e(lv["severity"])}</p><p>«{e(lv["description"])}»</p>'
         f'<p><strong>Recomendación:</strong> «{e(lv["recommendation"])}»</p></div>'
         for lv in levels
-    )
-    history = "".join(
-        f'<p><strong>{h["year"]}.</strong> {e(flat(h["text"]).rstrip("."))} (<a href="{e(h["url"])}" rel="noopener">{e(h["source"])}</a>).</p>'
-        for h in doc.get("history") or []
     )
     places = {p["ubigeo"]: p["id"] for p in load_places() if p["kind"] == "distrito" and p.get("ubigeo")}
     caps = json.loads((CONFIG_DIR / "capitales_piura.json").read_text(encoding="utf-8"))["capitals"]
@@ -329,7 +323,6 @@ def write_ravines(out: Path) -> None:
     page = out / "quebradas.html"
     text = page.read_text(encoding="utf-8")
     text = (text.replace("<!--QB_SAFETY-->", safety).replace("<!--QB_LEVELS-->", levels_html)
-            .replace("<!--QB_HISTORY-->", history)
             .replace("<!--QB_CFG-->", f'<script type="application/json" id="qb-cfg">{data}</script>'))
     page.write_text(text, encoding="utf-8", newline="\n")
 

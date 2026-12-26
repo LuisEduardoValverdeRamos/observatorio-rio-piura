@@ -54,7 +54,7 @@ def tracker(tmp_path, monkeypatch):
 
 def latest_from(result: tuple, generated: datetime) -> dict:
     """Lo que la corrida deja en latest.json para la siguiente."""
-    rw, unconfirmed, confirmed = result
+    rw, unconfirmed, confirmed, *_ = result
     return {
         "generated_at_utc": generated.isoformat(),
         "ravine_warnings": rw.model_dump(mode="json") if rw else None,
@@ -66,7 +66,7 @@ def latest_from(result: tuple, generated: datetime) -> dict:
 # ---------- De la capa a RavineWarnings ----------
 
 def test_parse_real_zones_names_levels_and_centers():
-    rw, other = ravines.parse(features(), NOW, SOURCE)
+    rw, other, _ = ravines.parse(features(), NOW, SOURCE)
     assert rw.date == "2026-12-13" and other == 0
     assert [z.level for z in rw.zones] == [4, 4, 3, 3, 2, 2, 2, 2, 2]
     assert {z.district for z in rw.zones} == {"Marcavelica", "La Brea", "Suyo", "Tambogrande", "Frías", "El Carmen de la Frontera", "Pariñas", "Sóndor"}
@@ -83,7 +83,7 @@ def test_parse_real_zones_names_levels_and_centers():
 
 def test_parse_draws_the_outline_only_of_large_zones():
     """D60: las zonas de más de 3 km de lado llevan su contorno simplificado; las chicas, solo el centro."""
-    rw, _ = ravines.parse(features(), NOW, SOURCE)
+    rw, _, _ = ravines.parse(features(), NOW, SOURCE)
     big = {z.district: z.outline for z in rw.zones if z.outline}
     # En la copia del 13-dic, 4 de las 9 zonas pasan de 3 km: La Brea (13 km), Suyo (19), Frías (9) y Sóndor (8).
     assert set(big) == {"La Brea", "Suyo", "Frías", "Sóndor"}
@@ -124,23 +124,25 @@ def test_outline_of_a_synthetic_polygon():
 
 
 def test_parse_marks_city_and_lower_piura_districts():
-    rw, _ = ravines.parse([zone("CATACAOS", 3), zone("VEINTISEIS DE OCTUBRE"), zone("SECHURA", province="SECHURA"), zone("LAS LOMAS")], NOW, SOURCE)
+    rw, _, _ = ravines.parse([zone("CATACAOS", 3), zone("VEINTISEIS DE OCTUBRE"), zone("SECHURA", province="SECHURA"), zone("LAS LOMAS")], NOW, SOURCE)
     near = {z.district: z.city_or_lower for z in rw.zones}
     assert near == {"Catacaos": True, "Veintiséis de Octubre": True, "Sechura": True, "Las Lomas": False}
     assert rw.texts[0].description == "Texto del nivel."
 
 
-def test_parse_keeps_the_latest_day_and_drops_zones_without_level_or_geometry():
+def test_parse_keeps_the_latest_day_drops_zones_without_geometry_and_counts_those_without_level():
     broken = zone("SUYO")
     broken["geometry"] = None
     no_level = zone("PAIMAS")
     no_level["properties"]["nivel"] = "sin nivel"
-    rw, other = ravines.parse([zone("LANCONES", date="2026-12-12Z"), zone("SULLANA", date="2026-12-13Z"), broken, no_level], NOW, SOURCE)
+    rw, other, problems = ravines.parse([zone("LANCONES", date="2026-12-12Z"), zone("SULLANA", date="2026-12-13Z"), broken, no_level], NOW, SOURCE)
+    # D89: la zona sin nivel reconocible o sin geometría ya no se descarta en silencio: se dice (run.py no publica ese aviso).
     assert rw.date == "2026-12-13" and [z.district for z in rw.zones] == ["Sullana"] and other == 1
+    assert problems == ["1 zona sin nivel reconocible", "1 zona sin geometría"]
 
 
 def test_parse_empty_answer():
-    rw, other = ravines.parse([], NOW, SOURCE)
+    rw, other, _ = ravines.parse([], NOW, SOURCE)
     assert rw.date is None and rw.zones == [] and rw.texts == [] and other == 0
 
 
@@ -155,7 +157,7 @@ def test_place_names_follow_the_site():
 # ---------- Consulta, respuesta vacía y archivo ----------
 
 def test_fetch_archives_the_warning_and_records_the_source(tracker, tmp_path):
-    rw, unconfirmed, confirmed = run.fetch_ravine_warnings(wfs(*features()), NOW, tracker, {})
+    rw, unconfirmed, confirmed, unread = run.fetch_ravine_warnings(wfs(*features()), NOW, tracker, {})
     assert len(rw.zones) == 9 and unconfirmed is False and confirmed == NOW
     status = tracker.items[run.RAVINES_SOURCE]
     assert status.ok and status.detail == "9 zonas del aviso del 13 dic (nivel 4: 2, nivel 3: 2, nivel 2: 5)"
@@ -193,7 +195,7 @@ def test_failed_query_keeps_the_hour_of_the_last_success(tmp_path, monkeypatch):
                                                "last_success_utc": before.isoformat()}]}), encoding="utf-8")
     tracker = run.SourceTracker(NOW)
     client = FakeClient({"g_acti_quebrada": FetchError("tiempo de espera agotado")})
-    rw, _, _ = run.fetch_ravine_warnings(client, NOW, tracker, {})
+    rw, _, _, _ = run.fetch_ravine_warnings(client, NOW, tracker, {})
     src = tracker.items[run.RAVINES_SOURCE]
     assert rw is None and not src.ok and src.last_attempt_utc == NOW and src.last_success_utc == before
     # Una respuesta sin zonas sí es un éxito: «sin aviso vigente», a la hora de esta consulta.
@@ -203,7 +205,7 @@ def test_failed_query_keeps_the_hour_of_the_last_success(tmp_path, monkeypatch):
 
 
 def test_offline_run_and_old_latest_without_the_field(tracker):
-    assert run.fetch_ravine_warnings(None, NOW, tracker, {}) == (None, False, None)
+    assert run.fetch_ravine_warnings(None, NOW, tracker, {}) == (None, False, None, None)
     assert run.kept_ravines({"ravine_warnings": {"date": "2026-12-13"}}) is None  # no cumple el esquema
 
 
@@ -211,7 +213,7 @@ def test_offline_run_and_old_latest_without_the_field(tracker):
 
 def bulletin_latest(feats: list[dict], unconfirmed: bool = False) -> Latest:
     data = json.loads((FIXTURES / "latest_2026-12-13.json").read_text(encoding="utf-8"))
-    rw, _ = ravines.parse(feats, NOW, SOURCE)
+    rw, _, _ = ravines.parse(feats, NOW, SOURCE)
     data.update(ravine_warnings=rw.model_dump(mode="json"), ravine_warnings_unconfirmed=unconfirmed)
     return Latest.model_validate(data)
 
@@ -251,18 +253,16 @@ def test_bulletin_puts_the_line_in_the_rain_block():
 
 # ---------- Configuración y página ----------
 
-def test_config_levels_and_history():
+def test_config_levels():
     doc = yaml.safe_load((CONFIG_DIR / "quebradas.yml").read_text(encoding="utf-8"))
-    rw, _ = ravines.parse(features(), NOW, SOURCE)
+    rw, _, _ = ravines.parse(features(), NOW, SOURCE)
     # Los textos de respaldo son los de SENAMHI del 13 dic, letra por letra.
     for lv in doc["levels"]:
         real = next(t for t in rw.texts if t.level == lv["level"])
         assert " ".join(lv["description"].split()) == real.description
         assert " ".join(lv["recommendation"].split()) == real.recommendation
-    for h in doc["history"]:
-        assert re.fullmatch(r"\d{4}", str(h["year"])) and h["text"] and h["source"] and h["url"].startswith("https://")
-    # D75: la página ya no tiene un mapa con pueblos.
-    assert "towns" not in doc
+    # D75: la página ya no tiene un mapa con pueblos. D90: ni la historia (está en impactos.html).
+    assert "towns" not in doc and "history" not in doc
 
 
 @pytest.fixture(scope="module")
@@ -272,11 +272,16 @@ def site(tmp_path_factory):
     return build(tmp_path_factory.mktemp("quebradas") / "sitio")
 
 
-def test_page_is_built_with_the_quote_history_and_config(site):
+def test_page_is_built_with_the_indeci_line_and_config(site):
     page = (site / "quebradas.html").read_text(encoding="utf-8")
     assert "<!--QB_" not in page and "<!--@include" not in page
-    assert "Nunca se debe intentar cruzar ríos, quebradas" in page and "Nota de Prensa N.° 219-2026" in page
-    assert "<strong>2023.</strong>" in page and "Informe de Emergencia N.° 763" in page and "Informe A6787" in page
+    # D90: la línea de INDECI de la portada, sin comillas; sin la historia.
+    assert 'No cruce el río ni las quebradas crecidas, a pie ni en vehículo (INDECI). <a href="que-hacer.html#rio-crecido">Qué hacer</a>' in page
+    assert "<strong>2023.</strong>" not in page and "Informe A6787" not in page
+    # La misma línea que RIVER_ACTION de la portada (revisión de D90: está escrita en los dos lados).
+    js = (Path(__file__).parent.parent / "site" / "js" / "principal.js").read_text(encoding="utf-8")
+    action = re.search(r"const RIVER_ACTION = `([^`]+)`;", js).group(1)
+    assert action in page
     assert "Nivel 3: severidad fuerte" in page
     cfg = json.loads(re.search(r'<script type="application/json" id="qb-cfg">(.*?)</script>', page).group(1))
     assert set(cfg) == {"levels", "severity_source", "places", "capitals", "near"}
@@ -288,26 +293,28 @@ def test_page_is_built_with_the_quote_history_and_config(site):
 
 
 def test_page_order_follows_the_mockup(site):
-    """D75 (quebradas-mockup-v2): la frase, la vigencia, la cita literal de INDECI, el buscador con la ficha del
-    distrito, la nota de la ciudad, el mapa de distritos con su leyenda y, al lado, los más poblados y las provincias; al
-    final, las tres preguntas y la fuente. Sin el mapa grande, la lista por distrito, el mapa interactivo ni la lluvia
-    medida de antes. La paráfrasis «Nunca cruce un cauce…» no va entre comillas."""
+    """D75 (quebradas-mockup-v2): la frase, la vigencia, la línea de INDECI, el buscador con la ficha del distrito, la nota
+    de la ciudad, el mapa de distritos con su línea de abajo y su leyenda y, al lado, los más poblados y las provincias;
+    al final, «¿Qué dice SENAMHI en cada nivel?» y la fuente (D90: las otras dos preguntas, a acerca.html y a
+    impactos.html). Sin el mapa grande, la lista por distrito, el mapa interactivo ni la lluvia medida de antes."""
     page = (site / "quebradas.html").read_text(encoding="utf-8")
-    order = ['id="qc-lead"', 'id="qc-when"',
-             "«Nunca se debe intentar cruzar ríos, quebradas o zonas donde el agua haya incrementado su caudal, ya sea "
-             "caminando o en vehículo.»", 'id="qc-q"', 'id="qc-card"', 'id="qc-city"', 'id="qc-map"', 'id="qc-levels"',
-             'id="qc-top"', 'id="qc-provs"', "¿Qué dice SENAMHI en cada nivel?", "¿Cómo decide SENAMHI qué centros poblados señala?",
-             "¿Qué pasó antes en la ciudad y el Bajo Piura?", 'id="qc-src"']
+    order = ['id="qc-lead"', 'id="qc-when"', "No cruce el río ni las quebradas crecidas", 'id="qc-q"', 'id="qc-card"',
+             'id="qc-city"', 'id="qc-map"', 'id="qc-info"', 'id="qc-levels"', 'id="qc-top"', 'id="qc-provs"',
+             "¿Qué dice SENAMHI en cada nivel?", 'id="qc-src"']
     assert [page.index(x) for x in order] == sorted(page.index(x) for x in order)
     assert 'role="combobox"' in page and 'aria-controls="qc-opts"' in page
     for gone in ('id="qb-map"', 'id="qb-list-sec"', 'id="qb-ml"', 'id="qb-now"', 'id="rain-notice"', "¿Por qué no se dibuja cada quebrada?"):
         assert gone not in page, gone
     assert "Nunca cruce" not in page
-    # La nota nueva (D75): el cruce es de SENAMHI, la capa no publica el criterio y los habitantes son los de la capa.
-    note = re.search(r"¿Cómo decide SENAMHI qué centros poblados señala\?</summary>(.*?)</details>", page, re.S).group(1)
+    # La nota de D75 (el cruce es de SENAMHI, la capa no publica el criterio, los habitantes son los de la capa), desde
+    # D90 en acerca.html#quebradas; en la página, una oración junto a la fuente.
+    assert "¿Cómo decide SENAMHI" not in page and "¿Qué pasó antes en la ciudad" not in page
+    about = (site / "acerca.html").read_text(encoding="utf-8")
+    note = re.search(r'<h3 id="quebradas">(.*?)</section>', about, re.S).group(1)
     assert "El cruce es de SENAMHI" in note and "no publica el criterio" in note and "los que trae la capa de SENAMHI" in note
-    # Nunca «ninguna en la ciudad o el Bajo Piura» ni el ambiguo «todavía no hay dato» (D59, D60).
     js = (Path(__file__).parent.parent / "site" / "js" / "quebradas.js").read_text(encoding="utf-8")
+    assert "El cruce con centros poblados es de SENAMHI; el observatorio lo ordena por distrito" in js
+    # Nunca «ninguna en la ciudad o el Bajo Piura» ni el ambiguo «todavía no hay dato» (D59, D60).
     shown = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     code = "\n".join(line.split("//")[0] for line in js.splitlines())
     for text in (shown, code):
@@ -345,7 +352,7 @@ def test_menu_and_footer_link_the_page(site):
 def test_latest_json_round_trip_keeps_the_warning():
     data = json.loads((FIXTURES / "latest_2026-12-13.json").read_text(encoding="utf-8"))
     assert Latest.model_validate(data).ravine_warnings is None  # un latest.json anterior a D59
-    rw, _ = ravines.parse(features(), NOW, SOURCE)
+    rw, _, _ = ravines.parse(features(), NOW, SOURCE)
     again = Latest.model_validate({**copy.deepcopy(data), "ravine_warnings": rw.model_dump(mode="json")})
     # Sin la figura de cada zona (shape), que va solo al archivo del día.
     assert again.ravine_warnings.zones == [z.model_copy(update={"shape": None}) for z in rw.zones]

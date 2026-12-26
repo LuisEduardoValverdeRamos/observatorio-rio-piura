@@ -28,7 +28,7 @@ def square(lon: float, lat: float, d: float) -> list[list[float]]:
 
 
 def test_every_real_zone_gets_a_shape():
-    rw, _ = ravines.parse(features(), NOW, SOURCE)
+    rw, _, _ = ravines.parse(features(), NOW, SOURCE)
     for z in rw.zones:
         assert z.shape, z.district
         for ring in z.shape:
@@ -79,12 +79,12 @@ def test_a_tiny_zone_keeps_its_unsimplified_shape():
     # En parse, la zona chica conserva su figura.
     feature = {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [tiny]},
                "properties": {"nivel": "Nivel 2", "fecha": "2026-12-13Z", "nombprov": "PIURA", "nombdist": "CASTILLA"}}
-    rw, _ = ravines.parse([feature], NOW, SOURCE)
+    rw, _, _ = ravines.parse([feature], NOW, SOURCE)
     assert rw.zones[0].shape == ravines.shape(feature["geometry"]) and rw.zones[0].outline is None
 
 
 def test_the_archive_has_shapes_and_latest_json_does_not(tracker, tmp_path):
-    rw, unconfirmed, confirmed = run.fetch_ravine_warnings(wfs(*features()), NOW, tracker, {})
+    rw, unconfirmed, confirmed, unread = run.fetch_ravine_warnings(wfs(*features()), NOW, tracker, {})
     path = tmp_path / "avisos" / "quebradas" / "2026-12-13.json"
     archive = json.loads(path.read_text(encoding="utf-8"))
     assert [z["shape"] for z in archive["zones"]] == [z.shape for z in rw.zones]

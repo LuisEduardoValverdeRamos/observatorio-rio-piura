@@ -362,11 +362,11 @@ function mapHtml(districts, levels) {
     const r = levels[d.ubigeo] || {};
     const path = outerRings(d.geometry).map((ring) => `M${ring.map((p) => pr.xy(p).join(" ")).join("L")}Z`).join("");
     const what = r.level >= 2 ? `${lvlName(r.level)} ${shareWords(r)}` : "sin aviso";
-    // D86: sin <title> (el recuadro de showTip lo reemplaza); el texto queda en aria-label.
+    // D86: sin <title> (el recuadro de bindMapTip lo reemplaza); el texto queda en aria-label.
     return `<path class="lv-d ${r.level >= 2 ? `l${r.level}` : "none"}${d.ubigeo === lv.ubigeo ? " on" : ""}" data-ubigeo="${esc(d.ubigeo)}" data-what="${esc(what)}" aria-label="${esc(d.name)}: ${esc(what)}" d="${path}"></path>`;
   }).join("");
-  // D86: el contorno del distrito bajo el cursor, encima de los vecinos (showTip le copia el trazo).
-  return `<svg viewBox="-4 -4 568 ${pr.h + 8}" role="img" aria-label="Mapa de los distritos de Piura según el nivel del aviso de lluvias de hoy"><defs>${level4Pattern("lv-h4")}</defs>${paths}<path class="lv-hover" d="M0 0" pointer-events="none"></path></svg>`;
+  // D86: el contorno del distrito bajo el cursor, encima de los vecinos (bindMapTip le copia el trazo; D90, en comun.js).
+  return `<svg viewBox="-4 -4 568 ${pr.h + 8}" role="img" aria-label="Mapa de los distritos de Piura según el nivel del aviso de lluvias de hoy"><defs>${level4Pattern("lv-h4")}</defs>${paths}<path class="lv-hover map-hover" d="M0 0" pointer-events="none"></path></svg>`;
 }
 
 function legendHtml(districts, levels, numbers, data) {
@@ -599,23 +599,11 @@ function lvProvsSub(rd) {
   return `Qué espera SENAMHI hoy y cuánto llovió${when} en cada distrito. Toque una provincia.`;
 }
 
-// D86: el recuadro del mapa al pasar el cursor (solo con mouse): nombre, provincia y nivel; y el contorno del distrito,
-// encima de los vecinos. En el celular no sale: al tocar se elige el distrito (la línea de abajo y «Ver su ficha»).
-function showTip(ev) {
-  const tip = $("lv-tip"), hov = document.querySelector("#lv-map .lv-hover");
-  const el = ev.pointerType === "mouse" && ev.target.closest ? ev.target.closest("#lv-map path[data-ubigeo]") : null;
-  const d = el ? lv.byUbigeo[el.dataset.ubigeo] : null;
-  if (!d) {
-    tip.hidden = true;
-    if (hov) hov.setAttribute("d", "M0 0");
-    return;
-  }
-  if (hov && hov.getAttribute("d") !== el.getAttribute("d")) hov.setAttribute("d", el.getAttribute("d"));
-  tip.innerHTML = `<b>${esc(d.name)}</b><span>provincia de ${esc(d.province)}</span><span class="w">${esc(capitalize(el.dataset.what || ""))}</span>`;
-  tip.hidden = false;
-  const vw = document.documentElement.clientWidth;
-  tip.style.left = `${Math.max(scrollX + 8, Math.min(ev.pageX + 14, scrollX + vw - tip.offsetWidth - 8))}px`;
-  tip.style.top = `${ev.pageY + 16}px`;
+// D86: lo que dice el recuadro del mapa al pasar el cursor (bindMapTip, comun.js): nombre, provincia y nivel. HTML, o ""
+// fuera de un distrito.
+function lvTipHtml(el) {
+  const d = lv.byUbigeo[el.dataset.ubigeo];
+  return d ? `<b>${esc(d.name)}</b><span>provincia de ${esc(d.province)}</span><span class="w">${esc(capitalize(el.dataset.what || ""))}</span>` : "";
 }
 
 // El distrito del enlace (#distrito=UBIGEO) o, si no hay, el que guardó Mi zona.
@@ -654,12 +642,7 @@ if (typeof document !== "undefined" && $("lv-body")) {
     selectDistrict(el.dataset.ubigeo, true);
     if (!el.matches("path")) $("lv-find").scrollIntoView({ behavior: "smooth", block: "start" });
   });
-  const tip = document.createElement("div");
-  Object.assign(tip, { id: "lv-tip", className: "lv-tip", hidden: true });
-  tip.setAttribute("role", "tooltip");
-  document.body.appendChild(tip);
-  $("lv-map").addEventListener("pointermove", showTip);
-  $("lv-map").addEventListener("pointerleave", () => showTip({}));
+  bindMapTip($("lv-map"), lvTipHtml).id = "lv-tip";
   // Solo un enlace #distrito=…: otro hash (#lv-find, #lv-lista) no cambia el distrito (revisión de D86).
   addEventListener("hashchange", () => {
     const m = /^#distrito=(\d{6})$/.exec(location.hash);

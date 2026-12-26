@@ -68,13 +68,13 @@ function pagina() {
 // La página con los datos: ctx (qcContext) y d(nombre) (el distrito de GEO).
 const con = (c, latest = LATEST, doc = DOC) => c.with({ L: latest, F: doc }, `var ctx = qcContext(L, GEO, F); var d = (n) => ctx.districts.find((x) => x.name === n);`);
 
-test("la frase de arriba: centros poblados y habitantes, en total y en nivel 4, según SENAMHI", () => {
+test("la frase de arriba: dos oraciones, cuántos centros poblados y hasta cuándo, y cuántos en nivel 4 (D90)", () => {
   const c = pagina();
   con(c);
   const total = 13 + 10 + 14 + 1200 + Array.from({ length: 24 }, (_, i) => 100 - i).reduce((a, b) => a + b, 0);
   assert.equal(total, 3361);
   assert.equal(c.run("qcLeadText(ctx)"),
-    `SENAMHI señala 28 centros poblados de Piura donde pueden activarse quebradas hasta el 16 dic a las 13:00. Ahí viven unas 3${NB}400 personas, según SENAMHI. En zonas de nivel 4 hay 3 centros poblados, con 297 personas.`);
+    "SENAMHI señala 28 centros poblados de Piura donde pueden activarse quebradas hasta el 16 dic a las 13:00. En zonas de nivel 4 hay 3.");
   // Sin nivel 4.
   con(c, LATEST, { ...DOC, places: DOC.places.filter((x) => x.level < 4) });
   assert.match(c.run("qcLeadText(ctx)"), /Ninguno está en una zona de nivel 4\.$/);
@@ -119,7 +119,7 @@ test("la vigencia: con la fuente caída, el aviso guardado con la advertencia; u
   const c = pagina();
   const caida = { ...LATEST, sources: [{ source: "senamhi_wfs_quebradas", ok: false, last_success_utc: "2026-12-15T19:22:00Z" }] };
   assert.match(c.with({ data: caida }, "qcWhenHtml(ravineState(data), data)"),
-    /^<strong>No pudimos consultar el aviso de quebradas desde las 14:22: se muestra el último aviso que trajimos, que sigue vigente\.<\/strong> Aviso de corto plazo: rige 24 horas, del 15 dic, 13:00 al 16 dic, 13:00\./);
+    /^<strong>No pudimos consultar el aviso de quebradas desde las 14:22: se muestra el último aviso que trajimos, que sigue vigente\.<\/strong> Aviso de corto plazo, del 15 dic, 13:00 al 16 dic, 13:00 · consultado a las 14:22\./);
   assert.doesNotMatch(c.with({ data: LATEST }, "qcWhenHtml(ravineState(data), data)"), /No pudimos/);
   const vacio = { ...LATEST, ravine_warnings_unconfirmed: true, ravine_warnings_confirmed_utc: "2026-12-15T19:22:00Z" };
   assert.match(c.with({ data: vacio }, "qcWhenHtml(ravineState(data), data)"), /La consulta de las 15:22 no trajo zonas; se muestran las de la consulta de las 14:22 hasta confirmarlo\.$/);
@@ -193,10 +193,19 @@ test("la región: mapa por nivel más alto, leyenda en centros poblados y person
   assert.equal(paths.length, 5);
   assert.deepEqual(paths.at(-1), ["200605", "qc-r q4 on"]);
   assert.deepEqual(paths.find((p) => p[0] === "200401"), ["200401", "qc-r q0"]);
-  assert.match(svg, /<title>Chulucanas: SENAMHI no marca zonas<\/title>/);
+  // D90: sin <title>; el texto, en aria-label. Una marca por zona, las de nivel 4 al final, y sin clics.
+  assert.doesNotMatch(svg, /<title>/);
+  assert.match(svg, /aria-label="Chulucanas: SENAMHI no marca zonas"/);
+  const marks = [...svg.matchAll(/<(polygon|circle) class="qc-m l(\d)"/g)].map((m) => [m[1], Number(m[2])]);
+  assert.equal(marks.length, c.run("ctx.zones.length"));
+  assert.deepEqual(marks.map((m) => m[1]), [...marks.map((m) => m[1])].sort());
+  assert.ok(marks.every(([tag, l]) => (l === 4) === (tag === "polygon")));
+  assert.match(svg, /<g class="qc-marks" pointer-events="none" aria-hidden="true">/);
+  // Los rótulos, después de las marcas (encima).
+  assert.ok(svg.indexOf('<g class="qc-marks"') < svg.indexOf('<text class="qc-rl'));
   const levels = c.run("qcLevelsHtml(ctx)");
-  assert.match(levels, /<span class="qc-pill l4">Nivel 4, extrema<\/span> 3 centros poblados · 297 personas/);
-  assert.match(levels, /<small>En blanco: los 2 distritos donde SENAMHI no marca zonas\.<\/small>/);
+  assert.match(levels, /<svg class="qc-mk"[^>]*><polygon class="qc-m l4"[^>]*\/><\/svg><span class="qc-pill l4">Nivel 4, extrema<\/span> 2 zonas · 3 centros poblados · 297 personas/);
+  assert.match(levels, /<small>Cada marca es una zona del aviso de SENAMHI\. El tono del distrito es el de su zona más alta; en blanco, los 2 distritos donde no marca zonas\.<\/small>/);
   const top = c.run("qcTopHtml(ctx)");
   assert.equal((top.match(/<li>/g) || []).length, 8);
   assert.match(top, /^<ul class="qc-rank"><li><div><button type="button" class="qc-pick" data-ubigeo="200201" data-code="0001">Ayabaca<\/button><small>distrito de Ayabaca<\/small>/);
@@ -242,4 +251,26 @@ test("Mi zona y el mensaje (comun.js): cuántos centros poblados señala SENAMHI
   assert.equal(c.run(`ravinePlacesText(ravinePlacesIn(DOC, "200605"))`), "SENAMHI señala 3 centros poblados del distrito: Pajaro Bobo, Angelitos y Pazul.");
   assert.equal(c.run(`ravinePlacesText(ravinePlacesIn(DOC, "200201"))`), "SENAMHI señala 25 centros poblados del distrito: Caserío 2, Caserío 3, Caserío 4 y 22 más.");
   assert.equal(c.run(`ravinePlacesText([])`), "SENAMHI no señala centros poblados del distrito.");
+});
+
+test("D90: el recuadro al pasar el cursor, la línea de abajo del mapa y la recomendación del nivel en la ficha", () => {
+  const c = pagina();
+  con(c);
+  c.run("qc.region = [ctx, null]");
+  const tip = c.run(`qcTipHtml({ dataset: { ubigeo: "200605" } })`);
+  assert.match(tip, /^<b>Marcavelica<\/b><span>provincia de Sullana<\/span><span class="w">3 zonas, la más alta de nivel 4<\/span><span>3 centros poblados señalados<\/span>$/);
+  // Un distrito sin zonas: sin la línea de centros poblados.
+  assert.equal(c.run(`qcTipHtml({ dataset: { ubigeo: "200401" } })`), '<b>Chulucanas</b><span>provincia de Morropón</span><span class="w">SENAMHI no marca zonas</span>');
+  // Sin mapa dibujado, nada.
+  c.run("qc.region = null");
+  assert.equal(c.run(`qcTipHtml({ dataset: { ubigeo: "200605" } })`), "");
+  assert.equal(c.run(`qcInfoHtml(ctx, d("Marcavelica"))`), 'Marcavelica: 3 zonas, la más alta de nivel 4; 3 centros poblados señalados. <a class="qc-up" href="#qc-find">Ver su ficha</a>');
+  assert.equal(c.run("qcInfoHtml(ctx, null)"), "");
+  c.run(`QB.levels = [{ level: 4, action: "reprograme actividades en áreas expuestas a las quebradas y proteja su vivienda" }]`);
+  assert.equal(c.run("qcRecHtml(4)"), '<p class="qc-rec">SENAMHI recomienda en el nivel 4: reprograme actividades en áreas expuestas a las quebradas y proteja su vivienda.</p>');
+  assert.equal(c.run("qcRecHtml(3)"), "");
+  // Con el archivo de D75 de otro día, las marcas salen de las zonas de latest.json.
+  con(c, LATEST, { ...DOC, date: "2026-12-14" });
+  const svg = c.run(`qcRegionMap(ctx, null)`);
+  assert.equal((svg.match(/class="qc-m l\d"/g) || []).length, LATEST.ravine_warnings.zones.length);
 });

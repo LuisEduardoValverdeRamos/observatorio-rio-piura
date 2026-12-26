@@ -21,7 +21,7 @@ from collections import defaultdict
 from datetime import datetime
 
 from pipeline.settings import CONFIG_DIR
-from pipeline.transform.ravines import LEVEL, SMALL_WORDS, _rings, load_names, plain, simplify
+from pipeline.transform.ravines import SMALL_WORDS, _rings, level_texts, load_names, plain, simplify, zone_level
 
 # Una zona de menos de 1 km² se dibuja como punto; las demás, como área (pedido de Luis, 19-dic-2026).
 POINT_MAX_KM2 = 1.0
@@ -145,17 +145,19 @@ def sentence(text: object) -> str:
 
 
 def zones_of(features: list[dict], date: str | None, by_pair: dict, by_name: dict) -> list[dict]:
-    """Las zonas del día date: nivel, ubigeo, área y su polígono simplificado o, si es chica, solo su punto."""
+    """Las zonas del día date: nivel (zone_level: el campo «nivel» o, sin él, su texto; D89), ubigeo, área y su polígono
+    simplificado o, si es chica, solo su punto."""
+    texts = level_texts()
     out = []
     for f in features:
         p = f.get("properties") or {}
-        level = LEVEL.search(str(p.get("nivel") or ""))
+        level = zone_level(p, texts)
         geometry = f.get("geometry")
         at = _center(geometry)
-        if not level or not at or _date(p.get("fecha")) != date:
+        if level is None or not at or _date(p.get("fecha")) != date:
             continue
         km2 = area_km2(geometry)
-        zone = {"level": int(level.group()), "ubigeo": ubigeo_of(p.get("nombdist"), p.get("nombprov"), by_pair, by_name),
+        zone = {"level": level, "ubigeo": ubigeo_of(p.get("nombdist"), p.get("nombprov"), by_pair, by_name),
                 "km2": round(km2, 2), "at": at}
         rings = zone_rings(geometry) if km2 >= POINT_MAX_KM2 else []
         if rings:

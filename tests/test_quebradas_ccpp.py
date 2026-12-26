@@ -166,9 +166,12 @@ def test_the_file_is_not_rewritten_when_only_the_hour_changes(tracker):
 
 
 def test_no_zones_no_layer_queries(tracker):
-    client = LayerClient(answers(view_av_activ_qdra={"type": "FeatureCollection", "features": []}))
+    # D89: sin zonas solo se pide ccpp_filter, para la comprobación cruzada (sus filas son de otro día: «sin zonas»).
+    client = LayerClient(answers(view_av_activ_qdra={"type": "FeatureCollection", "features": []},
+                                 ccpp_filter=[ccpp("PAZUL", 2, 14, "0050", date="2026-12-18Z")]))
     run.fetch_ravine_warnings(client, NOW, tracker, {})
-    assert [layer for layer, _ in client.asked] == ["view_av_activ_qdra"]
+    assert [layer for layer, _ in client.asked] == ["view_av_activ_qdra", "ccpp_filter"]
+    assert tracker.items[run.RAVINES_SOURCE].detail == "sin zonas con aviso en Piura"
     assert tracker.items["senamhi_quebradas_comprobacion"].detail == "sin zonas en Piura: no hay capas que comprobar"
 
 

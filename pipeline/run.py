@@ -44,7 +44,7 @@ import yaml
 from pipeline import files, fmt, runs
 from pipeline.bulletin.image import render_png
 from pipeline.bulletin.story import render_story
-from pipeline.bulletin.text import _senamhi_date, is_rain_warning, render_bulletin
+from pipeline.bulletin.text import _senamhi_date, is_rain_warning, ravine_span, render_bulletin
 from pipeline.client import Client, FetchError
 from pipeline.models import (
     UNITS,
@@ -507,28 +507,66 @@ def kept_ravines(previous: dict) -> RavineWarnings | None:
     return next(iter(cached(RavineWarnings, [previous["ravine_warnings"]] if previous.get("ravine_warnings") else [])), None)
 
 
+def unread_ravines(client: Client, fresh: RavineWarnings, problems: list[str], now: datetime, tracker: SourceTracker) -> str | None:
+    """D89: por qué no se puede leer una respuesta del aviso de quebradas, o None si se puede. Con zonas que no se
+    pudieron leer (ravines.parse), cuáles («708 zonas sin nivel reconocible»). Sin zonas, la comprobación cruzada: si
+    ccpp_filter trae centros poblados de Piura de un aviso que todavía rige (desde las 13:00 de su fecha y 24 horas:
+    pasada la medianoche, el de ayer; revisión de D89, antes solo los de la fecha de hoy), la capa de zonas no se pudo
+    leer, aunque venga vacía. Si ccpp_filter no responde, no hay con qué comparar: la respuesta vale y la falla queda en
+    su fuente."""
+    if problems:
+        return "; ".join(problems)
+    if fresh.zones:
+        return None
+    try:
+        rows = senamhi_wfs.ravine_layer(client, "ccpp")
+    except FetchError as exc:
+        tracker.record(RAVINE_LAYER_SOURCE.format("ccpp"), False, f"comprobación cruzada sin respuesta: {exc}")
+        return None
+    days = {}
+    for r in rows:
+        day = str(r.get("fecha") or "")[:10]
+        try:
+            if day and ravine_span(day)[1] > now:
+                days[day] = days.get(day, 0) + 1
+        except ValueError:
+            continue
+    if days:
+        day = max(days)
+        n = days[day]
+        return (f"ccpp_filter trae {n} {'centro poblado' if n == 1 else 'centros poblados'} de Piura del aviso del "
+                f"{fmt.short_date(day)}, que rige, y la capa de zonas, ninguna zona")
+    return None
+
+
 def fetch_ravine_warnings(
     client: Client | None, now: datetime, tracker: SourceTracker, previous: dict
-) -> tuple[RavineWarnings | None, bool, datetime | None]:
-    """Aviso de activación de quebradas de SENAMHI en Piura (D59), si queda sin confirmar y la hora de la última
-    respuesta con zonas. Misma regla que los avisos (hold_warnings): una respuesta sin zonas no borra las
-    confirmadas hace menos de HOLD_WARNINGS. Archiva cada aviso con zonas en data/avisos/quebradas/{fecha}.json."""
+) -> tuple[RavineWarnings | None, bool, datetime | None, str | None]:
+    """Aviso de activación de quebradas de SENAMHI en Piura (D59), si queda sin confirmar, la hora de la última
+    respuesta con zonas y, si la respuesta no se pudo leer, por qué (D89). Misma regla que los avisos (hold_warnings):
+    una respuesta sin zonas no borra las confirmadas hace menos de HOLD_WARNINGS. Una que no se pudo leer
+    (unread_ravines) deja la fuente con error y el aviso anterior, con su regla de vigencia: nunca «sin zonas con aviso
+    en Piura». Archiva cada aviso con zonas en data/avisos/quebradas/{fecha}.json."""
     kept = kept_ravines(previous)
     if not client:
-        return (kept, *previous_hold(previous, "ravine_warnings"))
+        return (kept, *previous_hold(previous, "ravine_warnings"), previous.get("ravine_warnings_unread"))
     try:
         features = senamhi_wfs.ravine_warnings(client)
     except FetchError as exc:
         tracker.record(RAVINES_SOURCE, False, str(exc))
-        return (kept, *previous_hold(previous, "ravine_warnings"))
-    fresh, other_days = ravines.parse(features, now, senamhi_wfs.SOURCE)
+        return (kept, *previous_hold(previous, "ravine_warnings"), None)
+    fresh, other_days, problems = ravines.parse(features, now, senamhi_wfs.SOURCE)
+    unread = unread_ravines(client, fresh, problems, now, tracker)
+    if unread:
+        tracker.record(RAVINES_SOURCE, False, f"no se pudo leer el aviso: {unread}; se conserva el anterior")
+        return (kept, *previous_hold(previous, "ravine_warnings"), unread)
     zones, held, confirmed = hold_warnings(fresh.zones, kept.zones if kept else [], previous, "ravine_warnings", now)
     if held:
         tracker.record(RAVINES_SOURCE, True, detail=(
             f"respuesta sin zonas: se conservan sin confirmar las {len(zones)} zonas del aviso del "
             f"{fmt.short_date(kept.date) if kept.date else 'día anterior'}, de la consulta del {fmt.day_hour(confirmed)} (hora de Perú)"
         ))
-        return kept, True, confirmed
+        return kept, True, confirmed, None
     if fresh.zones:
         by_level = ", ".join(f"nivel {lvl}: {n}" for lvl in (4, 3, 2) if (n := sum(z.level == lvl for z in fresh.zones)))
         detail = f"{len(fresh.zones)} {'zona' if len(fresh.zones) == 1 else 'zonas'} del aviso del {fmt.short_date(fresh.date)} ({by_level})"
@@ -545,7 +583,7 @@ def fetch_ravine_warnings(
     except Exception as exc:  # noqa: BLE001 — el aviso por zonas no depende de esto
         log.exception("quebradas por centro poblado")
         tracker.record(RAVINE_CHECK_SOURCE, False, f"no se pudo armar data/quebradas.json: {exc}")
-    return fresh, False, confirmed
+    return fresh, False, confirmed, None
 
 
 def fetch_ravine_places(client: Client, features: list[dict], fresh: RavineWarnings, now: datetime, tracker: SourceTracker) -> None:
@@ -1226,8 +1264,8 @@ def main(argv: list[str] | None = None) -> int:
     # rain_hourly_districts queda null: el sitio no dice que ningún distrito tiene estación.
     rain_now = safely(tracker, "senamhi_api_lluvia", [], fetch_rain, client, cfg, now, tracker, previous_latest)
     rain_hourly_districts = rain_hourly.by_district(rain_now, rain_hourly.capitals()) if rain_now else None
-    ravines_kept = (kept_ravines(previous_latest), *previous_hold(previous_latest, "ravine_warnings"))
-    ravine, ravine_unconfirmed, ravine_confirmed = safely(
+    ravines_kept = (kept_ravines(previous_latest), *previous_hold(previous_latest, "ravine_warnings"), None)
+    ravine, ravine_unconfirmed, ravine_confirmed, ravine_unread = safely(
         tracker, RAVINES_SOURCE, ravines_kept, fetch_ravine_warnings, client, now, tracker, previous_latest
     )
     rain_areas = safely(
@@ -1266,6 +1304,7 @@ def main(argv: list[str] | None = None) -> int:
         ravine_warnings=ravine,
         ravine_warnings_unconfirmed=ravine_unconfirmed,
         ravine_warnings_confirmed_utc=ravine_confirmed,
+        ravine_warnings_unread=ravine_unread,
         rain_warning_areas=rain_areas,
         sources=tracker.all(),
         contacts=display_list("contacts.yml", previous_latest.get("contacts", [])),

@@ -43,11 +43,11 @@ function quebradas() {
 }
 const rotulos = (svg) => [...svg.matchAll(/<text class="qc-rl[^"]*"[^>]*>([^<]+)<\/text>/g)].map((m) => m[1]);
 
-test("Quebradas: el nivel 4 de la región, cuadriculado; los rótulos a 11 px de la pantalla con --k", () => {
+test("Quebradas: el nivel 4 de la región, sin cuadriculado desde D90; los rótulos a 11 px de la pantalla con --k", () => {
   const c = quebradas();
   const svg = c.run(`qcRegionMap(ctx, null, 1.5)`);
   assert.match(svg, /^<svg viewBox="-6 -6 572 \d+" style="--k:1\.500" role="img"/);
-  assert.match(svg, /<defs><pattern id="qc-h4r"/);
+  assert.doesNotMatch(svg, /<pattern/);
   assert.match(svg, /<path class="qc-r q4" data-ubigeo="200101"/);
   // Sin un ancho que medir (pruebas), el de un teléfono de 360 px: 572 / 312 unidades por píxel.
   assert.match(c.run(`qcRegionMap(ctx, null)`), /style="--k:1\.833"/);

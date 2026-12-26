@@ -18,7 +18,7 @@ const QC_ROWS = 20;
 // Ancho del dibujo del mapa de un distrito y del de la región, en unidades del SVG.
 const QC_DW = 260;
 const QC_RW = 560;
-const qc = { geo: null, geoFailed: false, doc: null, docDone: false, sel: null, open: -1, all: false, region: null };
+const qc = { geo: null, geoFailed: false, doc: null, docDone: false, sel: null, open: -1, all: false, region: null, info: null };
 
 // ---------- Datos ----------
 
@@ -88,16 +88,17 @@ function qcNoWarningText(st) {
   return "SENAMHI no tiene un aviso de activación de quebradas vigente para Piura.";
 }
 
-// La frase de arriba (D75): centros poblados y habitantes, en total y en nivel 4, «según SENAMHI». Sin archivo de D75,
-// la de zonas (ravineShort). Texto plano.
+// La frase de arriba (D75; D90, en dos oraciones): cuántos centros poblados y hasta cuándo, y cuántos en zonas de nivel 4.
+// Sin archivo de D75, la de zonas (ravineShort). Texto plano.
 function qcLeadText(ctx) {
   if (!ctx.rw) return qcNoWarningText(ctx.st);
   if (!ctx.doc) return ravineShort(ctx.data);
   const cps = ctx.doc.places;
   if (!cps.length) return `SENAMHI marca ${zonesText(ctx.zones.length)} de Piura donde pueden activarse quebradas ${ravineWhen(ctx.rw)} y no señala centros poblados.`;
   const top = cps.filter((c) => c.level === 4);
-  return `SENAMHI señala ${cpText(cps.length)} de Piura donde pueden activarse quebradas ${ravineWhen(ctx.rw)}. Ahí viven ${peopleText(popOf(cps))}, según SENAMHI.`
-    + (top.length ? ` En zonas de nivel 4 hay ${cpText(top.length)}, con ${peopleText(popOf(top))}.` : " Ninguno está en una zona de nivel 4.");
+  // D90: dos oraciones (cuántos y hasta cuándo; cuántos en nivel 4). Los habitantes, en la leyenda del mapa.
+  return `SENAMHI señala ${cpText(cps.length)} de Piura donde pueden activarse quebradas ${ravineWhen(ctx.rw)}.`
+    + (top.length ? ` En zonas de nivel 4 hay ${num(top.length)}.` : " Ninguno está en una zona de nivel 4.");
 }
 
 // La línea chica de debajo: la vigencia y la hora de la consulta; con la fuente caída, que se muestra el aviso guardado;
@@ -106,10 +107,11 @@ function qcWhenHtml(st, data) {
   const iso = (ms) => new Date(ms).toISOString();
   if (st.kind === "zones") {
     const [from, to] = ravineSpan(st.rw);
-    const failed = st.failed ? `<strong>${esc(ravineStateText({ kind: "failed", since: st.since }))}: se muestra el último aviso que trajimos, que sigue vigente.</strong> ` : "";
+    const failed = st.failed ? `<strong>${esc(ravineHeldText(st, " de quebradas"))}: se muestra el último aviso que trajimos, que sigue vigente.</strong> ` : "";
     const held = data.ravine_warnings_unconfirmed && data.ravine_warnings_confirmed_utc
       ? ` La consulta ${esc(ofTime(checkedAt(data, "senamhi_wfs_quebradas")))} no trajo zonas; se muestran las de la consulta ${esc(ofTime(data.ravine_warnings_confirmed_utc))} hasta confirmarlo.` : "";
-    return `${failed}Aviso de corto plazo: rige 24 horas, del ${dayHour(iso(from))} al ${dayHour(iso(to))}. Consultado ${atTime(st.rw.fetched_at_utc)}.${held}`;
+    // D90: la vigencia y la hora de la consulta en una línea.
+    return `${failed}Aviso de corto plazo, del ${dayHour(iso(from))} al ${dayHour(iso(to))} · consultado ${atTime(st.rw.fetched_at_utc)}.${held}`;
   }
   if (st.kind === "failed" || st.kind === "lapsed") return `Mientras tanto, vea el <a href="https://www.senamhi.gob.pe/?p=aviso-activacion-quebrada" rel="noopener">aviso oficial de SENAMHI</a>.`;
   return st.at ? `Consultado ${atTime(st.at)}.` : "";
@@ -238,6 +240,13 @@ function qcAlsoHtml(u, file) {
   return `<h3>También dentro de las zonas</h3><div class="qc-also">${cells.join("")}</div>${lists}`;
 }
 
+// D90: bajo el nivel, la recomendación de SENAMHI para el nivel más alto del distrito, en una línea (action de
+// quebradas.yml: la de SENAMHI, abreviada con sus palabras). "" si el nivel no la trae.
+function qcRecHtml(level) {
+  const t = (QB.levels || []).find((x) => x.level === level);
+  return t && t.action ? `<p class="qc-rec">SENAMHI recomienda en el nivel ${level}: ${esc(t.action)}.</p>` : "";
+}
+
 function qcCardHtml(d, ctx, selCode) {
   const ds = ctx.byDistrict[d.ubigeo] || null;
   const cps = ctx.doc ? ravinePlacesIn(ctx.doc, d.ubigeo) : null;
@@ -250,6 +259,7 @@ function qcCardHtml(d, ctx, selCode) {
   return `<div class="qc-detail"><div><div class="qc-dmap">${qcDistrictMap(d, ds, cps, cap, selCode)}</div>${key}</div><div>`
     + `<p class="qc-a">${esc(qcHeadText(d, ds, cps, cap, ctx))}</p>`
     + (ds ? `<p class="qc-b">${esc(qcZonesText(ds, ctx.rw))}</p>` : "")
+    + (ds ? qcRecHtml(ds.max) : "")
     + (cps && cps.length ? qcPlacesHtml(cps, selCode) : "")
     + (ds ? qcAlsoHtml(d.ubigeo, ctx.file) : "")
     + `${link}</div></div>`;
@@ -266,9 +276,28 @@ function qcMapK() {
   return QC_RVIEW / (px > 0 ? px : 312);
 }
 
-// Mapa de los 65 distritos con el color de su zona de nivel más alto; el elegido, con borde oscuro y encima. Rótulos: el
-// elegido y las capitales de provincia, a 11 px en la pantalla (13 el elegido) con cualquier ancho (D78, auditoría D6:
-// en el teléfono se veían a 6 px): upx son las unidades del dibujo por píxel (--k en style.css). Si dos rótulos se tapan,
+// D90: las marcas de las zonas, en píxeles de la pantalla: el triángulo del nivel 4 (radio del círculo que lo contiene) y
+// los círculos del 3 (grande) y del 2 (chico).
+const QC_MARK = { 4: 6.2, 3: 4.4, 2: 2.9 };
+
+// La marca de una zona en su punto (at: [lon, lat]): triángulo para el nivel 4, círculo grande para el 3 y chico para el
+// 2, con borde blanco (style.css). SVG.
+function qcMark(z, xy, upx) {
+  const [x, y] = xy(z.at).map(Number);
+  const r = QC_MARK[z.level] * upx;
+  if (z.level === 4) {
+    const pts = [[x, y - r], [x + r * 0.866, y + r * 0.5], [x - r * 0.866, y + r * 0.5]].map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ");
+    return `<polygon class="qc-m l4" points="${pts}"/>`;
+  }
+  return `<circle class="qc-m l${z.level}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/>`;
+}
+
+// Mapa de los 65 distritos; el elegido, con borde oscuro y encima. D90 (a pedido de Luis, 26-dic-2026): los distritos con
+// zonas, en un tono suave de su nivel más alto (sin cuadriculado), y encima una marca por zona del aviso en su punto
+// (qcMark; las de nivel 4, al final). Las marcas no reciben clics: el clic elige el distrito. Sin <title>: el texto
+// del distrito va en aria-label y en el recuadro al pasar el cursor (bindMapTip). Rótulos: el elegido y las capitales
+// de provincia, encima de las marcas, a 11 px en la pantalla (13 el elegido) con cualquier ancho (D78, auditoría D6: en
+// el teléfono se veían a 6 px): upx son las unidades del dibujo por píxel (--k en style.css). Si dos rótulos se tapan,
 // queda el primero: el elegido, Piura y las demás capitales de provincia, de norte a sur. SVG.
 function qcRegionMap(ctx, selU, upx = qcMapK()) {
   const ds = ctx.districts;
@@ -282,9 +311,9 @@ function qcRegionMap(ctx, selU, upx = qcMapK()) {
   const paths = order.map((d) => {
     const z = ctx.byDistrict[d.ubigeo];
     const path = outerRings(d.geometry).map((r) => `M${r.map((p) => xy(p).join(" ")).join("L")}Z`).join("");
-    const what = !ctx.rw ? "sin aviso vigente" : z ? `${zonesText(z.n)}, nivel más alto ${z.max}` : "SENAMHI no marca zonas";
-    return `<path class="qc-r q${z ? z.max : 0}${d.ubigeo === selU ? " on" : ""}" data-ubigeo="${esc(d.ubigeo)}" d="${path}"><title>${esc(d.name)}: ${esc(what)}</title></path>`;
+    return `<path class="qc-r q${z ? z.max : 0}${d.ubigeo === selU ? " on" : ""}" data-ubigeo="${esc(d.ubigeo)}" aria-label="${esc(d.name)}: ${esc(qcWhat(ctx, d.ubigeo))}" d="${path}"></path>`;
   }).join("");
+  const marks = [2, 3, 4].map((l) => (ctx.zones || []).filter((z) => z.level === l && Array.isArray(z.at) && z.at.every(Number.isFinite)).map((z) => qcMark(z, xy, upx)).join("")).join("");
   const caps = QB.capitals || {};
   const rank = (d) => (d.ubigeo === selU ? 0 : caps[d.ubigeo][2]);
   const named = ds.filter((d) => d.ubigeo === selU || (caps[d.ubigeo] && caps[d.ubigeo][2] <= 2))
@@ -300,20 +329,56 @@ function qcRegionMap(ctx, selU, upx = qcMapK()) {
     const z = ctx.byDistrict[d.ubigeo];
     return `<text class="qc-rl t${z ? z.max : 0}${d.ubigeo === selU ? " on" : ""}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${esc(d.name)}</text>`;
   }).join("");
-  return `<svg viewBox="-6 -6 ${QC_RVIEW} ${Math.round((y1 - y0) * s) + 12}" style="--k:${upx.toFixed(3)}" role="img" aria-label="Mapa de los distritos de Piura según el nivel más alto del aviso de quebradas"><defs>${level4Pattern("qc-h4r")}</defs>${paths}${labels}</svg>`;
+  return `<svg viewBox="-6 -6 ${QC_RVIEW} ${Math.round((y1 - y0) * s) + 12}" style="--k:${upx.toFixed(3)}" role="img" aria-label="Mapa de los distritos de Piura con las zonas del aviso de quebradas">`
+    + `${paths}<path class="map-hover" d="M0 0" pointer-events="none"></path><g class="qc-marks" pointer-events="none" aria-hidden="true">${marks}</g>${labels}</svg>`;
 }
 
-// Leyenda de la región en centros poblados y personas (D75); sin archivo comprobado, en distritos.
+// Lo que se dice de un distrito en el mapa (aria-label y la línea de abajo): «26 zonas, la más alta de nivel 4», «SENAMHI
+// no marca zonas» o «sin aviso vigente». Texto plano.
+function qcWhat(ctx, u) {
+  const z = ctx.byDistrict[u];
+  // Revisión de D89: sin poder leer o consultar el aviso, no «sin aviso».
+  if (!ctx.rw) return ctx.st && ctx.st.kind === "failed" ? "sin datos del aviso" : "sin aviso vigente";
+  return z ? `${zonesText(z.n)}, ${z.n === 1 ? "de" : "la más alta de"} nivel ${z.max}` : "SENAMHI no marca zonas";
+}
+
+// D90: el recuadro al pasar el cursor (bindMapTip): nombre, provincia, zonas y nivel más alto y, si los hay, los centros
+// poblados que señala SENAMHI. HTML, o "" sin mapa dibujado.
+function qcTipHtml(el) {
+  const ctx = qc.region && qc.region[0];
+  const d = ctx ? ctx.districts.find((x) => x.ubigeo === el.dataset.ubigeo) : null;
+  if (!d) return "";
+  const cps = ctx.doc ? ravinePlacesIn(ctx.doc, d.ubigeo).length : 0;
+  return `<b>${esc(d.name)}</b><span>provincia de ${esc(d.province)}</span><span class="w">${esc(capitalize(qcWhat(ctx, d.ubigeo)))}</span>`
+    + (cps ? `<span>${esc(cpText(cps))} ${cps === 1 ? "señalado" : "señalados"}</span>` : "");
+}
+
+// D90: en el celular, la línea de debajo del mapa con el distrito tocado y «Ver su ficha» (sube a la ficha); en la
+// computadora, sin el enlace (la ficha se ve arriba sin bajar tanto). HTML, o "" sin distrito.
+function qcInfoHtml(ctx, d) {
+  if (!d) return "";
+  const cps = ctx.rw && ctx.doc ? ravinePlacesIn(ctx.doc, d.ubigeo).length : 0;
+  return `${esc(d.name)}: ${esc(qcWhat(ctx, d.ubigeo))}${cps ? `; ${esc(cpText(cps))} ${cps === 1 ? "señalado" : "señalados"}` : ""}. <a class="qc-up" href="#qc-find">Ver su ficha</a>`;
+}
+
+// La marca de cada nivel para la leyenda (qcMark en 18 px). SVG.
+function qcMarkKey(level) {
+  const z = { level, at: [9, 9] };
+  return `<svg class="qc-mk" viewBox="0 0 18 18" aria-hidden="true">${qcMark(z, (p) => p.map((v) => v.toFixed(1)), 1)}</svg>`;
+}
+
+// Leyenda de la región (D75): cada nivel con su marca (D90), en centros poblados y personas; sin archivo comprobado, en
+// zonas. Debajo, qué es cada marca y el tono del distrito.
 function qcLevelsHtml(ctx) {
   if (!ctx.rw) return "";
   const n0 = ctx.districts.filter((d) => !ctx.byDistrict[d.ubigeo]).length;
   const items = [4, 3, 2].map((l) => {
-    const nd = Object.values(ctx.byDistrict).filter((z) => z.max === l).length;
+    const nz = ctx.zones.filter((z) => z.level === l).length;
     const cps = ctx.doc ? ctx.doc.places.filter((c) => c.level === l) : null;
-    if (cps ? !cps.length && !nd : !nd) return "";
-    return `<li><i class="qc-sw l${l}"></i>${qcPill(l)} ${cps ? `${cpText(cps.length)} · ${peopleText(popOf(cps))}` : `${nd} ${nd === 1 ? "distrito" : "distritos"}`}</li>`;
+    if (cps ? !cps.length && !nz : !nz) return "";
+    return `<li>${qcMarkKey(l)}${qcPill(l)} ${zonesText(nz)}${cps ? ` · ${cpText(cps.length)} · ${peopleText(popOf(cps))}` : ""}</li>`;
   }).join("");
-  return items + (n0 ? `<li><small>En blanco: ${n0 === 1 ? "el distrito" : `los ${n0} distritos`} donde SENAMHI no marca zonas.</small></li>` : "");
+  return items + `<li><small>Cada marca es una zona del aviso de SENAMHI. El tono del distrito es el de su zona más alta${n0 ? `; en blanco, ${n0 === 1 ? "el distrito" : `los ${n0} distritos`} donde no marca zonas` : ""}.</small></li>`;
 }
 
 function qcRankRow(c, names) {
@@ -323,7 +388,8 @@ function qcRankRow(c, names) {
 
 // «Los lugares más poblados dentro del aviso»: los 8 primeros y, plegados, todos (se arman al abrir).
 function qcTopHtml(ctx) {
-  if (!ctx.rw) return `<p class="qc-sub">Sin aviso vigente.</p>`;
+  // Revisión de D89: sin aviso que mostrar porque no se pudo leer o consultar, no se dice «sin aviso».
+  if (!ctx.rw) return `<p class="qc-sub">${ctx.st.kind === "failed" ? "Sin datos del aviso por ahora." : "Sin aviso vigente."}</p>`;
   if (!ctx.doc) return `<p class="qc-sub">Sin centros poblados por ahora: vea las zonas de cada provincia, abajo.</p>`;
   const cps = [...ctx.doc.places].sort((a, b) => (b.pop || 0) - (a.pop || 0) || b.level - a.level);
   if (!cps.length) return `<p class="qc-sub">SENAMHI no señala centros poblados en este aviso.</p>`;
@@ -372,7 +438,8 @@ function qcCityHtml(ctx) {
     first = zs.length ? `En la ciudad de Piura y el Bajo Piura SENAMHI marca ${zonesText(zs.length)}.` : "En la ciudad de Piura y el Bajo Piura SENAMHI no marca zonas.";
   }
   // D82: sin descartar las quebradas: en lluvias anteriores se activaron varias en la ciudad y el Bajo Piura (Mi zona).
-  return `<b>${esc(first)}</b> Este aviso es para huaicos. En lluvias anteriores también se activaron quebradas ahí (Mi zona las nombra por distrito, en «Qué pasó aquí»). Ahí inundan sobre todo la lluvia, las cuencas ciegas (zonas bajas donde se empoza el agua) y los drenes: para eso está el <a href="avisos.html">aviso de lluvias</a>.`;
+  // D90: lo de antes, en impactos.html (se quitó «¿Qué pasó antes en la ciudad y el Bajo Piura?» del pie).
+  return `<b>${esc(first)}</b> Este aviso es para huaicos. En lluvias anteriores también se activaron quebradas ahí (<a href="impactos.html">qué pasó en cada zona</a>). Ahí inundan sobre todo la lluvia, las cuencas ciegas (zonas bajas donde se empoza el agua) y los drenes: para eso está el <a href="avisos.html">aviso de lluvias</a>.`;
 }
 
 // ---------- Buscador ----------
@@ -479,7 +546,8 @@ function drawQc() {
   // Lo que la persona abrió sigue abierto tras redibujar (cada 10 minutos, startData): provincias y la lista completa.
   const openProv = new Set([...document.querySelectorAll(".qc-prov[open] > summary > b")].map((b) => b.textContent));
   const moreOpen = !!($("qc-more") && $("qc-more").open);
-  $("qc-lead").textContent = qcLeadText(ctx);
+  // D89: sin aviso que mostrar porque no se pudo leer (o consultar), la etiqueta SIN DATO (SIN CONSULTA) delante.
+  $("qc-lead").innerHTML = (ctx.st.kind === "failed" ? `${chip(ravineFailedStatus(ctx.st))} ` : "") + esc(qcLeadText(ctx));
   const when = qcWhenHtml(ctx.st, data);
   $("qc-when").innerHTML = when;
   $("qc-when").hidden = !when;
@@ -498,13 +566,17 @@ function drawQc() {
   $("qc-city").hidden = !city;
   qc.region = [ctx, d ? d.ubigeo : null];
   $("qc-map").innerHTML = qcRegionMap(ctx, d ? d.ubigeo : null);
+  // Revisión de D90: solo si cambia (es aria-live: cada redibujo la volvería a leer).
+  const info = qcInfoHtml(ctx, d);
+  if (qc.info !== info) { qc.info = info; $("qc-info").innerHTML = info; }
   $("qc-levels").innerHTML = qcLevelsHtml(ctx);
   $("qc-top").innerHTML = qcTopHtml(ctx);
   $("qc-provs").innerHTML = qcProvincesHtml(ctx, d ? d.ubigeo : null);
   document.querySelectorAll(".qc-prov").forEach((el) => { if (openProv.has(el.querySelector("summary > b").textContent)) el.open = true; });
   if (moreOpen && $("qc-more")) $("qc-more").open = true;
   const f = ctx.file;
-  $("qc-src").textContent = `Zonas, centros poblados, escuelas, establecimientos de salud y vías: capas del aviso de activación de quebradas de SENAMHI${f ? ` del ${dateLabel(f.date)}, consulta ${atTime(f.fetched_at_utc)}` : ""}. `
+  $("qc-src").innerHTML = `Zonas, centros poblados, escuelas, establecimientos de salud y vías: capas del aviso de activación de quebradas de SENAMHI${f ? ` del ${dateLabel(f.date)}, consulta ${atTime(f.fetched_at_utc)}` : ""}. `
+    + "El cruce con centros poblados es de SENAMHI; el observatorio lo ordena por distrito (<a href=\"acerca.html#quebradas\">cómo</a>). "
     + "Habitantes y viviendas: los que trae la capa de SENAMHI. Capitales de distrito: centros poblados de INEI. Límites distritales referenciales de INEI (2023).";
   $("qc-body").hidden = false;
 }
@@ -518,10 +590,28 @@ if (typeof document !== "undefined" && $("qc-body")) {
     .then((r) => (r && r.ok ? r.json() : null)).catch(() => null)
     .then((doc) => { qc.doc = doc; qc.docDone = true; drawQc(); });
   setupQcFind();
+  bindMapTip($("qc-map"), qcTipHtml);
   document.addEventListener("click", (ev) => {
+    // D90: «Ver su ficha» (celular) sube a la ficha; tocar el mapa elige el distrito sin bajar (la línea de abajo lo dice),
+    // como en lluvia.html; un nombre de las listas elige y sube.
+    const up = ev.target.closest("a.qc-up");
+    if (up) {
+      ev.preventDefault();
+      $("qc-find").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     const pick = ev.target.closest("#qc-map path[data-ubigeo], .qc-pick");
     if (pick) {
+      const onMap = pick.matches("path");
+      const before = $("qc-map").getBoundingClientRect().top;
       qcSelect(pick.dataset.ubigeo, pick.dataset.code || null, true);
+      // Revisión de D90: en el celular, la ficha que aparece arriba no saca el mapa de la pantalla (si el navegador no
+      // ancla el desplazamiento, se compensa); en la computadora la ficha queda lejos del mapa: se sube a ella.
+      if (onMap && !matchMedia("(min-width: 900px)").matches) {
+        const moved = $("qc-map").getBoundingClientRect().top - before;
+        if (Math.abs(moved) > 2) scrollBy(0, moved);
+        return;
+      }
       $("qc-find").scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
