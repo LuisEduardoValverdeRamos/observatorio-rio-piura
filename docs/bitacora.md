@@ -538,3 +538,8 @@ Se publicó D99 a las 15:16 (merge `8c37d3d`), después de pasar la tarea del la
 Ajuste de Luis a D99: el mínimo de GitHub baja de 30 a 20 minutos, y el flujo corre `run.py --force` (el mínimo propio de 30 minutos de `run.py`, D53, habría hecho saltar igual la corrida tras el laptop). Publicado a las 15:56 (merge `d605a8b`); «Tests» y «Publicar el sitio» bien. A las 15:50 el laptop vio datos de 33 minutos y no corrió, como corresponde, pero su registro escribió mal las tildes de la línea nueva: el script va sin BOM y PowerShell 5.1 lo lee como ANSI. Arreglo en la rama `log-ascii` (mensajes sin tildes y una prueba que lo exige), sin publicar.
 
 Arreglo del registro del laptop publicado a las 16:05 (`92cec65`): mensajes de D99 sin tildes en el código de `actualizar_local.ps1`, con una prueba que lo exige.
+
+## 2026-12-26 — Dominio verificado y temporizador de Cloudflare (D101 en espera, D102)
+
+Hallazgo: los horarios de GitHub casi no corren en este repositorio (vigilancia: 52 corridas programadas en 15,5 días; «Actualizar datos»: ninguna en su primera tarde). D102: Worker `disparador-observatorio` en Cloudflare, con temporizadores en los minutos 20 y 50 que lanzan «Actualizar datos» y «Vigilar el sitio»; token de permisos finos de Luis (vence el 26-dic-2027), puesto por él con `wrangler secret put`. Prueba real a las 22:32:17 UTC: actualizó (17 de 17) y publicó. Unido a main a las 17:40 (`2a8286b`).
+D101 (dominio observatoriopiura.org y GoatCounter, con sitemap y robots.txt) listo en la rama `dominio`. Hechos los pasos 1 y 2: DNS creado por Luis en Cloudflare y dominio verificado en la cuenta de GitHub. Los pasos 3 a 8 esperan su aviso: el río Piura está en amarillo en la ciudad desde las 16:00.
