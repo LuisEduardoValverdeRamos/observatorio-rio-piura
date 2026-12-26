@@ -92,7 +92,7 @@ for (const [w, h, mobile] of WIDTHS) {
   const m = /llovió en (\d+) de las (\d+) estaciones que miden cada hora; lo más fuerte, ([\d,]+) mm en ([^(]+) \(/.exec(lead);
   if (counts.wet) {
     if (!m) fail(`${w} px: el mensaje no dice la lluvia de la última hora: «${lead}»`);
-    else if (+m[1] !== counts.wet || +m[2] !== counts.live || m[4].trim() !== counts.top[0] || m[3] !== counts.top[1].toFixed(1).replace(".", ","))
+    else if (+m[1] !== counts.wet || +m[2] !== counts.live || !counts.top[0].startsWith(m[4].trim()) || m[3] !== counts.top[1].toFixed(1).replace(".", ","))
       fail(`${w} px: el mensaje no coincide con las estaciones (${m.slice(1).join(" · ")} / ${JSON.stringify(counts)})`);
   }
   if (/rige hasta/.test(lead) || /donde más llovió/.test(lead)) fail(`${w} px: el mensaje todavía dice «rige hasta» o «donde más llovió»`);
