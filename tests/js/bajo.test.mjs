@@ -1,10 +1,12 @@
-// El veredicto del Bajo Piura (bajoVerdict, comun.js): el de los lugares de Mi zona con Puente Eguiguren de referencia. Fue
-// el de la página Bajo Piura (rediseño del 15-dic-2026) hasta D94; con ella se fueron la tendencia con su cambio
-// (trendText), el recuadro del aviso de lluvias (rainNoticeHtml, bajoRainClause) y las tarjetas de la ciudad y de aguas
-// arriba (cityCard, upstreamCard), que se probaban aquí.
+// El veredicto de los lugares de Mi zona con Puente Eguiguren de referencia (la ciudad y el Bajo Piura), con Catacaos. Fue
+// bajoVerdict (comun.js), el de la página Bajo Piura hasta D94 y de Mi zona hasta D96; D98 lo borró y sus casos pasaron
+// aquí al veredicto nuevo de la ficha (placeVerdict, mi-zona.js, D96): el estado del río en la ciudad, lo que viene de
+// aguas arriba con su llegada y el aviso de lluvias, en tres oraciones como máximo y sin cifras.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { cargar } from "./cargar.mjs";
+import { navegador } from "./dom-juguete.mjs";
 
 const H = 3600e3;
 // Reloj de las pruebas: 15-dic-2026, 11:00 en Lima.
@@ -58,47 +60,58 @@ function datos({ nacara = {}, tambo = {}, ciudad = {}, avisos = [], niveles = nu
   };
 }
 
-const veredicto = (data, rain) => cargar({ ahora: AHORA }).with({ data, rain }, "bajoVerdict(data, rain)");
-// La frase del aviso de lluvias del lugar, como la arma Mi zona (placeRainClause, ya escapada).
-const LLUVIA = "rige un aviso de lluvias de nivel 3 (fuerte) hasta el 17 dic";
+const PLACES = JSON.parse(readFileSync(new URL("../../pipeline/config/places.json", import.meta.url), "utf8")).places;
+function veredicto(data) {
+  const c = cargar({ ahora: AHORA });
+  Object.assign(c.global, navegador());
+  c.run(readFileSync(new URL("../../site/js/mi-zona.js", import.meta.url), "utf8"));
+  c.with({ P: PLACES }, "MZ = { frame: null, places: P, zones: {}, facts: {}, write: '', ravines_doc: '' }");
+  return c.with({ data }, "plainText(placeVerdict(MZ.places.find((p) => p.id === 'catacaos'), data))").replace(/[\u00a0\u202f]/g, " ");
+}
+const CALMA = "El río Piura está normal en la ciudad y baja. Aguas arriba, Tambogrande y Puente Ñácara no suben.";
 
 // ---------- Veredicto ----------
 
-test("veredicto: con aguas arriba tranquilo y sin aviso de lluvias, una oración sin nombres de estaciones", () => {
-  assert.equal(veredicto(datos()), "Por ahora no viene una crecida por el río.");
+test("veredicto: con aguas arriba tranquilo y sin aviso de lluvias, el río en la ciudad y aguas arriba, sin crecida", () => {
+  assert.equal(veredicto(datos()), CALMA);
 });
 
-test("veredicto: tranquilo, con el aviso de lluvias del lugar en negrita; sin él, nada de lluvias (D94)", () => {
-  assert.equal(veredicto(datos({ avisos: [aviso()], niveles: NIVELES }), LLUVIA),
-    "Por ahora no viene una crecida por el río. <strong>Pero rige un aviso de lluvias de nivel 3 (fuerte) hasta el 17 dic:</strong> "
-    + "la lluvia puede inundar calles y drenes aunque el río siga normal.");
-  // D94: sin la frase del lugar, ninguna: la del Bajo Piura entero (bajoRainClause) era de la página.
-  assert.equal(veredicto(datos({ avisos: [aviso()], niveles: NIVELES })), "Por ahora no viene una crecida por el río.");
-  assert.equal(veredicto(datos({ avisos: [aviso()], niveles: NIVELES }), ""), "Por ahora no viene una crecida por el río.");
+test("veredicto: tranquilo, con el aviso de lluvias del lugar al final; sin él, nada de lluvias", () => {
+  assert.equal(veredicto(datos({ avisos: [aviso()], niveles: NIVELES })), `${CALMA} Hoy rige un aviso de lluvias de nivel 3.`);
 });
 
-test("veredicto: con una crecida en camino, la frase de bajoSummary con su llegada y su base, y el aviso aparte", () => {
+test("veredicto: con una crecida en camino, quién viene y la ventana de llegada con «hoy» y «mañana», sin la base (va plegada en la fila)", () => {
   const data = datos({ tambo: { value: 843, status: "amarillo", trend: "subiendo", delta6: 520 }, avisos: [aviso()], niveles: NIVELES });
-  assert.equal(veredicto(data, LLUVIA),
-    "Hacia el Bajo Piura: Tambogrande en amarillo. Esa agua llegaría a la ciudad entre el 15 dic a las 17:00 y el 16 dic a las 04:00 "
-    + "(estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). "
-    + "<strong>Además, rige un aviso de lluvias de nivel 3 (fuerte) hasta el 17 dic.</strong>");
-  // Subiendo sin color también es «no tranquilo».
-  // D82: desde la mitad del umbral amarillo; con una subida chica, sin hora de llegada.
-  assert.match(veredicto(datos({ nacara: { value: 400, trend: "subiendo", delta6: 60 } })), /^Hacia el Bajo Piura: el caudal sube en Puente Ñácara\. Esa agua llegaría/);
-  assert.equal(veredicto(datos({ nacara: { trend: "subiendo", delta6: 60 } })).split(". Además")[0], "Hacia el Bajo Piura: el caudal sube en Puente Ñácara, lejos del amarillo de SENAMHI.");
+  assert.equal(veredicto(data), "El río Piura está normal en la ciudad y baja. Aguas arriba, Tambogrande está en amarillo: esa agua llegaría a la "
+    + "ciudad entre hoy a las 17:00 y mañana a las 04:00. Hoy rige un aviso de lluvias de nivel 3.");
+  assert.doesNotMatch(veredicto(data), /crecidas de 2026/);
+  // D82: una subida chica (bajo la mitad del amarillo) no da hora de llegada.
+  assert.equal(veredicto(datos({ nacara: { trend: "subiendo", delta6: 60 } })),
+    "El río Piura está normal en la ciudad y baja. Aguas arriba, Puente Ñácara sube, lejos del amarillo de SENAMHI.");
 });
 
-test("veredicto: con dato viejo aguas arriba o en la ciudad, no dice que no viene una crecida", () => {
-  assert.equal(veredicto(datos({ nacara: { hace: 5 }, tambo: { hace: 5 } })), "Hacia el Bajo Piura: sin dato reciente de Puente Ñácara y Tambogrande.");
-  // Tambogrande cortado en naranja: conserva el color con su hora (D49).
-  assert.match(veredicto(datos({ tambo: { value: 1200, status: "naranja", hace: 5 } })),
-    /^Hacia el Bajo Piura: Tambogrande en naranja \(último dato a las 06:00; sin dato desde entonces\)\. Esa agua llegaría/);
-  // La ciudad cortada en naranja (o al día en color o subiendo) con aguas arriba tranquilo: la frase de aguas arriba, sin
-  // «no viene una crecida».
-  for (const ciudad of [{ value: 1402, status: "naranja", hace: 7 }, { value: 950, status: "amarillo" }, { trend: "subiendo", delta6: 40 }]) {
-    assert.equal(veredicto(datos({ ciudad })), "Hacia el Bajo Piura: aguas arriba (Ñácara y Tambogrande), caudal normal y sin subir.");
+test("veredicto: con dato viejo aguas arriba o en la ciudad, lo dice; nunca «no viene una crecida»", () => {
+  assert.equal(veredicto(datos({ nacara: { hace: 5 }, tambo: { hace: 5 } })),
+    "El río Piura está normal en la ciudad y baja. Aguas arriba, no hay dato reciente de Tambogrande y Puente Ñácara.");
+  // Tambogrande cortado en naranja: conserva el color con su hora (D49) y la llegada desde su último dato.
+  assert.equal(veredicto(datos({ tambo: { value: 1200, status: "naranja", hace: 5 } })),
+    "El río Piura está normal en la ciudad y baja. Aguas arriba, Tambogrande estaba en naranja (último dato a las 06:00): esa agua llegaría a "
+    + "la ciudad entre hoy a las 13:00 y mañana a las 00:00.");
+  // La ciudad cortada, en color o subiendo.
+  assert.equal(veredicto(datos({ ciudad: { value: 1402, status: "naranja", hace: 7 } })),
+    "El río Piura en la ciudad estaba en naranja en su último dato, a las 04:00. Aguas arriba, Tambogrande y Puente Ñácara no suben.");
+  assert.equal(veredicto(datos({ ciudad: { value: 950, status: "amarillo" } })),
+    "El río Piura está en amarillo en la ciudad y baja. Aguas arriba, Tambogrande y Puente Ñácara no suben.");
+  assert.equal(veredicto(datos({ ciudad: { trend: "subiendo", delta6: 40 } })),
+    "El río Piura está normal en la ciudad, pero sube. Aguas arriba, Tambogrande y Puente Ñácara no suben.");
+  assert.equal(veredicto(datos({ ciudad: { hace: 5 } })),
+    "El río Piura en la ciudad estaba normal en su último dato, a las 06:00. Aguas arriba, Tambogrande y Puente Ñácara no suben.");
+  for (const d of [datos({ nacara: { hace: 5 }, tambo: { hace: 5 } }), datos({ ciudad: { value: 1402, status: "naranja", hace: 7 } })]) {
+    assert.doesNotMatch(veredicto(d), /no viene una crecida/);
   }
-  // La ciudad cortada en normal: va en gris y no cambia el veredicto.
-  assert.equal(veredicto(datos({ ciudad: { hace: 5 } })), "Por ahora no viene una crecida por el río.");
+});
+
+test("bajoVerdict y cityCalm ya no están en comun.js (D98)", () => {
+  const comun = readFileSync(new URL("../../site/js/comun.js", import.meta.url), "utf8");
+  assert.doesNotMatch(comun, /function bajoVerdict\(|function cityCalm\(/);
 });

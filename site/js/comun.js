@@ -755,27 +755,9 @@ function arrivalBasis(list) {
   return parts.map(([name, b]) => `. Desde ${name}: ${b}`).join("");
 }
 
-// El río en la ciudad sin novedad: sin la estación, o sin color (normal o sin umbral) y sin subir.
-function cityCalm(city, data) {
-  return !city || (!(toneOf(city, data) !== "none" && city.status !== "normal") && !(isLive(city, data) && city.trend && TREND_RISES.includes(city.trend.label)));
-}
-
-// Veredicto de los lugares de Mi zona con Puente Eguiguren de referencia (la ciudad y el Bajo Piura; fue el de la página
-// Bajo Piura hasta D94), en HTML. Si lo de aguas arriba no trae nada (upstreamQuiet: Ñácara y Tambogrande al día, sin
-// color, sin subir y sin una crecida reciente en camino) y el río en la ciudad tampoco está en color ni subiendo, «Por
-// ahora no viene una crecida por el río.», sin nombres de estaciones. Si no, la frase de bajoSummary («Hacia el Bajo
-// Piura: …», con su llegada y su base), la misma del titular de la portada. bajoSummary (la versión larga) no cambia: la
-// usan el titular y la paridad con el boletín (D57). rain (D62): la frase del aviso de lluvias del distrito del lugar
-// («rige un aviso de lluvias de nivel extremo hasta el 17 dic», HTML ya escapado, o ""), en negrita. D94: sin rain, sin
-// frase (la del Bajo Piura entero, bajoRainClause, era de la página). D88: bajoSummary tiene una versión corta (short)
-// para la fila del Piura en la portada; aquí va la larga, la de siempre.
-function bajoVerdict(data, rain = "") {
-  const by = Object.fromEntries(data.stations.map((s) => [s.code, s]));
-  if (upstreamQuiet(by, data) && cityCalm(by[CITY], data)) {
-    return `Por ahora no viene una crecida por el río.${rain ? ` <strong>Pero ${rain}:</strong> la lluvia puede inundar calles y drenes aunque el río siga normal.` : ""}`;
-  }
-  return `Hacia el Bajo Piura: ${esc(bajoSummary(by, data))}${rain ? ` <strong>Además, ${rain}.</strong>` : ""}`;
-}
+// D98: bajoVerdict y cityCalm, el veredicto de los lugares con Puente Eguiguren de referencia (la página Bajo Piura hasta
+// D94, Mi zona hasta D96), se borraron: Mi zona arma el suyo (placeVerdict, mi-zona.js); sus casos de prueba pasaron a
+// tests/js/bajo.test.mjs con el veredicto nuevo.
 
 // Con la tendencia compuesta (D76), el cambio de 3 h que la explica: «, −15 m³/s en 3 h»; si no, "".
 function trendRecent(s) {

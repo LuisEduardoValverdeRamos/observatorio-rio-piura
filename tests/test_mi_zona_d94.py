@@ -105,5 +105,5 @@ def test_app_js_keeps_only_what_rios_and_avisos_use():
     for gone in ("function cityCard(", "function upstreamCard(", "function stationCard(", "function upstreamNotesHtml(",
                  "function rainNoticeHtml(", "function bajoRainClause(", "BAJO_DISTRICTS"):
         assert gone not in comun, gone
-    # Lo que sigue usando Mi zona.
-    assert "function bajoVerdict(" in comun and "function warningNote(" in comun
+    # Lo que sigue usando Mi zona. D98: bajoVerdict se borró (Mi zona arma su veredicto desde D96).
+    assert "function warningNote(" in comun and "function bajoVerdict(" not in comun and "function cityCalm(" not in comun

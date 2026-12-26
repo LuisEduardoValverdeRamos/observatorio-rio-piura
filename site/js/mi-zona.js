@@ -784,6 +784,9 @@ function warningStripHtml(p, data) {
 // Estaciones de lluvia diaria del lugar (places.json, de la más cercana a la más lejana), sin repetir: una estación con
 // same_as cuenta como la otra. keys: los códigos con que puede venir su dato (rainKey), el suyo y los de las que la
 // repiten: SENAMHI publica a veces el de una y a veces el de otra.
+// D98 (a pedido de Luis, 26-dic-2026): sin estación diaria propia, las de la zona («zona» en places.json) van hasta
+// MZ_ZONE_DAILY, de la más cercana a la más lejana: Canchaque llevaba las 17 de piura-alto, hasta a 95 km.
+const MZ_ZONE_DAILY = 3;
 function dailyStations(p) {
   const out = [];
   for (const s of (p.rain_stations || []).filter((x) => x.network === "diaria")) {
@@ -792,22 +795,54 @@ function dailyStations(p) {
     if (seen) seen.keys = [...new Set([...seen.keys, rainKey(s.code)])];
     else out.push({ ...s, key, keys: [...new Set([key, rainKey(s.code)])] });
   }
-  return out;
+  const own = out.filter((s) => s.scope !== "zona");
+  const zone = out.filter((s) => s.scope === "zona").sort((a, b) => (a.km ?? 0) - (b.km ?? 0)).slice(0, MZ_ZONE_DAILY);
+  return [...own, ...zone];
 }
 
 // La lluvia de la última hora, si el lugar tiene una estación que la mida; si no, "". Texto plano.
+// D98 (a pedido de Luis, 26-dic-2026): la lluvia de cada hora del lugar sale de rain_hourly_districts, la misma fuente que
+// Lluvia (D86; antes, las 11 estaciones horarias de places.json, y las dos páginas podían decir cosas distintas del mismo
+// distrito): las estaciones del distrito o, sin ninguna, hasta MZ_HOURLY_NEAR de las más cercanas con dato reciente, con
+// los km desde la capital del distrito (la primera es la que nombra Lluvia). null si latest.json no trae
+// rain_hourly_districts (anterior a D86): entonces, la lista de places.json, como antes.
+const MZ_HOURLY_NEAR = 3;
+function placeHourly(p, data) {
+  const map = p.ubigeo ? (data.rain_hourly_districts || {})[p.ubigeo] : null;
+  if (!map) return null;
+  const by = Object.fromEntries((Array.isArray(data.rain_now) ? data.rain_now : []).map((r) => [r.code, r]));
+  const live = (r) => typeof r.last_hour_mm === "number" && !!r.time_local && !isStale(r.time_local, data);
+  const own = (map.own || []).map((c) => by[c]).filter(Boolean);
+  const near = own.length ? [] : (map.near || []).map(([c, km]) => ({ station: by[c], km })).filter((x) => x.station && live(x.station)).slice(0, MZ_HOURLY_NEAR);
+  return { own, near };
+}
+
+// La lluvia de la última hora en una estación de rain_now: «Última hora: 0,0 mm en Piura (Castilla), dato de las 10:00. En
+// 24 horas, 54,1 mm.», o que no tiene dato (reciente). name: cómo se la nombra si rain_now no trae su lugar.
+function hourStationText(r, data, name = r.name) {
+  if (!r || r.last_hour_mm === null || r.last_hour_mm === undefined || !r.time_local) return `Sin dato de la última hora en ${name}.`;
+  if (isStale(r.time_local, data)) return `Sin dato reciente de la lluvia de cada hora en ${name}: el último es del ${dayHour(r.time_local)}.`;
+  // D82: solo los mm, sin «fuerte» o «moderada», que chocaban con los niveles de los avisos. D83: una estación de la
+  // ciudad lleva su distrito («Piura (Castilla)»), y con 1 mm o más en 24 horas, también lo acumulado.
+  const where = r.place && r.place !== r.name ? `${r.name} (${r.place}), dato ${ofTime(r.time_local)}` : `${name} (dato ${ofTime(r.time_local)})`;
+  const missing = r.hours_24h < 24 ? ` (faltan ${24 - r.hours_24h} ${24 - r.hours_24h === 1 ? "hora" : "horas"})` : "";
+  const day = typeof r.sum_24h_mm === "number" && r.sum_24h_mm >= 1 ? ` En 24 horas, ${num(r.sum_24h_mm, 1)}${NBSP}mm${missing}.` : "";
+  return `Última hora: ${num(r.last_hour_mm, 1)}${NBSP}mm en ${where}.${day}`;
+}
+
 function lastHourText(p, data) {
-  return (p.rain_stations || []).filter((s) => s.network === "horaria").map((s) => {
-    const r = (data.rain_now || []).find((x) => x.code === s.code);
-    if (!r || r.last_hour_mm === null || !r.time_local) return `Sin dato de la última hora en ${s.name}.`;
-    if (isStale(r.time_local, data)) return `Sin dato reciente de la lluvia de cada hora en ${s.name}: el último es del ${dayHour(r.time_local)}.`;
-    // D82: solo los mm, sin «fuerte» o «moderada», que chocaban con los niveles de los avisos. D83: una estación de la
-    // ciudad lleva su distrito («Piura (Castilla)»), y con 1 mm o más en 24 horas, también lo acumulado.
-    const where = r.place && r.place !== r.name ? `${r.name} (${r.place}), dato ${ofTime(r.time_local)}` : `${s.name} (dato ${ofTime(r.time_local)})`;
-    const missing = r.hours_24h < 24 ? ` (faltan ${24 - r.hours_24h} ${24 - r.hours_24h === 1 ? "hora" : "horas"})` : "";
-    const day = typeof r.sum_24h_mm === "number" && r.sum_24h_mm >= 1 ? ` En 24 horas, ${num(r.sum_24h_mm, 1)}${NBSP}mm${missing}.` : "";
-    return `Última hora: ${num(r.last_hour_mm, 1)}${NBSP}mm en ${where}.${day}`;
-  }).join(" ");
+  const h = placeHourly(p, data);
+  if (h && h.own.length) return h.own.map((r) => hourStationText(r, data)).join(" ");
+  if (h) {
+    const where = p.kind === "distrito" ? p.name : p.district;
+    if (!h.near.length) return `${where} no tiene estación que mida la lluvia cada hora, y las más cercanas no tienen dato reciente.`;
+    const from = p.kind === "distrito" ? "de la capital" : "de la capital del distrito";
+    const items = h.near.map(({ station: r, km }) => `${r.name}${r.place && r.place !== r.name ? ` (${r.place})` : ""}, a ${num(km, 1)}${NBSP}km ${from}: ${num(r.last_hour_mm, 1)}${NBSP}mm (dato ${ofTime(r.time_local)})`);
+    return `${where} no tiene estación que mida la lluvia cada hora. ${h.near.length === 1 ? "La más cercana con dato reciente" : "Las más cercanas con dato reciente"}, en la última hora: ${items.join("; ")}.`;
+  }
+  // Sin rain_hourly_districts (latest.json anterior a D86): las estaciones horarias de places.json.
+  return (p.rain_stations || []).filter((s) => s.network === "horaria")
+    .map((s) => hourStationText((data.rain_now || []).find((x) => x.code === s.code), data, s.name)).join(" ");
 }
 
 // La lluvia del último día publicado en las estaciones de su zona: una barra por estación, con la calificación de

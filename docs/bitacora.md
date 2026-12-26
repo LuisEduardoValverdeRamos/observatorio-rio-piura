@@ -512,3 +512,7 @@ Con el «luego lo subes todo» de Luis se publicaron D89 a D94 a las 09:24 (merg
 ## 2026-12-26 — Mi zona: 65 distritos, textos y ubicación (D95 a D97)
 
 Luis pidió tres partes para Mi zona: D95, los 33 distritos que faltaban (71 lugares; estación de río solo en Salitral, San Juan de Bigote, Suyo y Lancones); D96, la ficha con un veredicto de tres oraciones sin cifras, la fila del río por líneas, Tambogrande dentro de «Aguas arriba» y el tablero con una sola oración y las ocho provincias; D97, «Usar mi ubicación», con el distrito calculado en el teléfono, la lista para elegir cuando el margen toca varios distritos y «Cerca de usted» con los centros poblados del aviso de quebradas. D95 y D96 los hicieron dos agentes en paralelo; D97, encima. Sin publicar. Las pruebas a mano en teléfonos quedan para Luis.
+
+## 2026-12-26 — Mi zona con la lluvia de cada hora de Lluvia (D98)
+
+Después de publicar D95 a D97, en un cambio aparte: D98, rama `mz-lluvia`. Mi zona toma la lluvia de cada hora de rain_hourly_districts, como Lluvia (las estaciones del distrito o hasta tres cercanas con su distancia), con una prueba de paridad para los 65 distritos; la lluvia diaria «zona» va hasta tres estaciones (Canchaque llevaba 17); bajoVerdict se borró y sus casos pasaron al veredicto nuevo. Sin publicar.
