@@ -536,3 +536,5 @@ Se publicó D99 a las 15:16 (merge `8c37d3d`), después de pasar la tarea del la
 ## 2026-12-26 — D100 publicado
 
 Ajuste de Luis a D99: el mínimo de GitHub baja de 30 a 20 minutos, y el flujo corre `run.py --force` (el mínimo propio de 30 minutos de `run.py`, D53, habría hecho saltar igual la corrida tras el laptop). Publicado a las 15:56 (merge `d605a8b`); «Tests» y «Publicar el sitio» bien. A las 15:50 el laptop vio datos de 33 minutos y no corrió, como corresponde, pero su registro escribió mal las tildes de la línea nueva: el script va sin BOM y PowerShell 5.1 lo lee como ANSI. Arreglo en la rama `log-ascii` (mensajes sin tildes y una prueba que lo exige), sin publicar.
+
+Arreglo del registro del laptop publicado a las 16:05 (`92cec65`): mensajes de D99 sin tildes en el código de `actualizar_local.ps1`, con una prueba que lo exige.
