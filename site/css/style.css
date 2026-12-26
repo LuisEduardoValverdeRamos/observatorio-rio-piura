@@ -2050,6 +2050,7 @@ main.wrap > #revisados, main.wrap > #datos { margin-top: 48px; padding-top: 24px
 /* D97: «Usar mi ubicación» en el tablero de Mi zona, la línea de la ficha abierta con ella y «Cerca de usted». */
 .mz-locate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; }
 .mz-locate .btn { min-height: 44px; }
+.mz-locate .btn[aria-disabled="true"] { opacity: .6; cursor: progress; }
 .mz-locate-msg { margin: 6px 0 0; font-size: 14px; line-height: 20px; }
 .mz-locate-msg:empty { display: none; }
 .mz-locate-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

@@ -82,7 +82,10 @@ const mid = (a, b) => ({ latitude: (a.latitude + b.latitude) / 2, longitude: (a.
 async function open(p, w, mobile, geo) {
   await p.send("Emulation.setDeviceMetricsOverride", { width: w, height: mobile ? 844 : 900, deviceScaleFactor: 1, mobile });
   await p.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__asked = 0; if (navigator.geolocation) { const g = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation); navigator.geolocation.getCurrentPosition = (...a) => { window.__asked++; return g(...a); }; }` });
-  if (geo === "denied") {
+  if (geo === "never") {
+    // Un navegador que nunca llama de vuelta (algunas apps con su propio navegador).
+    await p.send("Page.addScriptToEvaluateOnNewDocument", { source: `if (navigator.geolocation) navigator.geolocation.getCurrentPosition = () => { window.__asked++; };` });
+  } else if (geo === "denied") {
     await p.send("Browser.setPermission", { permission: { name: "geolocation" }, setting: "denied", origin: ORIGIN });
   } else {
     await p.send("Browser.grantPermissions", { permissions: ["geolocation"], origin: ORIGIN });
@@ -99,12 +102,12 @@ async function open(p, w, mobile, geo) {
 async function tap(p) {
   if (await p.run("window.__asked") !== 0) fail("pide la ubicación al cargar la página");
   await p.run(`document.getElementById("mz-locate").click()`);
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 80; i++) {
     await sleep(250);
     if (await p.run(`!!document.getElementById("mz-locate-msg").textContent && !/Buscando/.test(document.getElementById("mz-locate-msg").textContent) || location.hash.startsWith("#lugar=")`)) break;
   }
   await sleep(1200);
-  return p.run(`({ hash: location.hash, msg: document.getElementById("mz-locate-msg").textContent, picks: [...document.querySelectorAll("#mz-locate-pick button, #mz-locate-pick a")].map((b) => b.textContent),
+  return p.run(`({ disabled: document.getElementById("mz-locate").getAttribute("aria-disabled") === "true", focus: document.activeElement && document.activeElement.id, hash: location.hash, msg: document.getElementById("mz-locate-msg").textContent, picks: [...document.querySelectorAll("#mz-locate-pick button, #mz-locate-pick a")].map((b) => b.textContent),
     pickShown: !document.getElementById("mz-locate-pick").hidden, located: document.getElementById("mz-located").hidden ? "" : document.getElementById("mz-located").textContent,
     near: document.getElementById("mz-near").hidden ? [] : [...document.querySelectorAll("#mz-near li")].map((li) => li.textContent.replace(/\\s+/g, " ")),
     stored: (() => { try { return JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k !== "observatorio-piura:latest").map((k) => [k, localStorage.getItem(k)]))); } catch (_) { return ""; } })() })`);
@@ -116,13 +119,16 @@ const CASES = [
   }],
   ["con un centro poblado cerca (Huarmaca, en el aviso de quebradas)", { ...at("huarmaca"), accuracy: 150 }, (r) => {
     if (r.hash !== "#lugar=huarmaca" || !r.located) return `ficha ${JSON.stringify(r)}`;
-    if (r.near.length > 3) return `«Cerca de usted» con ${r.near.length}`;
+    if (!r.near.length || r.near.length > 3) return `«Cerca de usted» con ${r.near.length}`;
   }],
   ["en el borde entre Piura y Castilla", { ...mid(at("piura"), at("castilla")), accuracy: 1500 }, (r) => {
     if (r.hash.startsWith("#lugar=") || !r.pickShown || r.picks.length < 2) return `debió preguntar: ${JSON.stringify(r)}`;
   }],
   ["fuera de Piura (Lima)", { latitude: -12.0464, longitude: -77.0428, accuracy: 50 }, (r) => {
     if (r.hash.startsWith("#lugar=") || !/fuera de Piura/.test(r.msg)) return `mensaje ${JSON.stringify(r)}`;
+  }],
+  ["el navegador no responde (sin respuesta de la ubicación)", "never", (r) => {
+    if (r.hash.startsWith("#lugar=") || !/no llegó/.test(r.msg) || r.disabled) return `debió dejar de esperar: ${JSON.stringify(r)}`;
   }],
   ["permiso negado", "denied", (r) => {
     if (r.hash.startsWith("#lugar=") || !/permiso|bloqueado/.test(r.msg)) return `mensaje ${JSON.stringify(r)}`;
@@ -148,6 +154,16 @@ for (const [w, mobile] of [[390, true], [1366, false]]) {
       await sleep(600);
       const s = await p.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width: w, height: mobile ? 1400 : 1000, scale: 1 } });
       writeFileSync(join(SHOTS, `${w}-${label.startsWith("con") ? "ficha-con-ubicacion" : "elegir-distrito"}.png`), Buffer.from(s.result.data, "base64"));
+    }
+    if (label.startsWith("dentro de un distrito")) {
+      // «Cambiar» vuelve al buscador; abrir Catacaos desde la lista ya no lleva la línea de la ubicación.
+      await p.run(`document.querySelector("[data-mz-relocate]").click()`);
+      await sleep(900);
+      const back = await p.run(`({ board: !document.getElementById("mz-find").hidden, focus: document.activeElement && document.activeElement.id })`);
+      if (!back.board || back.focus !== "mz-q") fail(`${w} px: «Cambiar» ${JSON.stringify(back)}`);
+      await p.run(`location.hash = "lugar=catacaos"`);
+      await sleep(1200);
+      if (await p.run(`!document.getElementById("mz-located").hidden`)) fail(`${w} px: la línea de la ubicación volvió al abrir el lugar desde la lista`);
     }
     if (p.errors.length) fail(`${label} ${w} px: errores de JavaScript: ${p.errors.join(" | ")}`);
     await p.close();

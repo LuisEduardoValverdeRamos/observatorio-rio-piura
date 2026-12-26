@@ -48,9 +48,23 @@ test("en el borde: si el margen toca más de un distrito, no se elige solo; se m
   assert.deepEqual(elegir(c, -80.702, -5.25, 500), { kind: "pick", list: ["catacaos"] });
 });
 
-test("fuera de Piura y con un margen enorme", () => {
+test("un distrito con un hueco (Sullana alrededor de Bellavista): el punto del hueco es solo del distrito de adentro", () => {
+  const c = pagina();
+  const anillo = (x0, y0, d) => [[x0, y0], [x0 + d, y0], [x0 + d, y0 + d], [x0, y0 + d], [x0, y0]];
+  const geo = { type: "FeatureCollection", features: [
+    { type: "Feature", properties: { ubigeo: "200601", name: "Sullana" }, geometry: { type: "Polygon", coordinates: [anillo(-80.8, -4.95, 0.2), anillo(-80.72, -4.87, 0.04)] } },
+    { type: "Feature", properties: { ubigeo: "200602", name: "Bellavista" }, geometry: { type: "Polygon", coordinates: [anillo(-80.72, -4.87, 0.04)] } },
+  ] };
+  const places = [{ id: "sullana", kind: "distrito", name: "Sullana", ubigeo: "200601" }, { id: "bellavista-sullana", kind: "distrito", name: "Bellavista", ubigeo: "200602" }];
+  assert.equal(c.with({ G: geo, P: places }, "locateChoice(G, P, [-80.70, -4.85], 30).place.id"), "bellavista-sullana");
+  assert.equal(c.with({ G: geo, P: places }, "locateChoice(G, P, [-80.77, -4.92], 30).place.id"), "sullana");
+});
+
+test("fuera de Piura, en la costa y con un margen enorme", () => {
   const c = pagina();
   assert.deepEqual(elegir(c, -77.04, -12.05, 50), { kind: "outside" });
+  // A unos 400 m del borde (un muelle, una caleta): se ofrece el distrito, no «fuera de Piura».
+  assert.deepEqual(elegir(c, -80.7037, -5.25, 20), { kind: "pick", list: ["catacaos"] });
   // Más distritos que MZ_PICK_MAX dentro del margen: muy imprecisa.
   const muchos = { type: "FeatureCollection", features: Array.from({ length: 8 }, (_, i) => cuadro(`2001${String(i).padStart(2, "0")}`, `D${i}`, -80.7 + i * 0.01, -5.3, 0.01)) };
   assert.equal(c.with({ G: muchos, P: [] }, "locateChoice(G, P, [-80.66, -5.295], 20000).kind"), "vague");
@@ -58,7 +72,7 @@ test("fuera de Piura y con un margen enorme", () => {
 
 test("la línea de la ficha y «Cerca de usted»: tres centros poblados del aviso a menos de 5 km, con nivel y distancia", () => {
   const c = pagina();
-  c.run(`mz.here = { ids: ["catacaos", "narihuala"], name: "Catacaos", lat: -5.25, lon: -80.65, cp: MZ.places[2] }`);
+  c.run(`mz.here = { ids: ["catacaos", "narihuala"], name: "Catacaos", lat: -5.25, lon: -80.65, accuracy: 30, cp: MZ.places[2] }`);
   const line = c.run("locatedHtml(mz.here)");
   assert.match(line, /Ubicación aproximada: Catacaos\. <a href="#" data-mz-relocate>Cambiar<\/a> <a href="#lugar=narihuala">¿Está en Narihualá\?<\/a>/);
   // ravinePlacesDoc comprueba que el archivo sea del aviso vigente: aquí, el archivo tal cual.
@@ -77,6 +91,9 @@ test("la línea de la ficha y «Cerca de usted»: tres centros poblados del avis
   assert.equal(items[0][2], "250 m");
   assert.match(items[1][2], /^1,\d km$/);
   assert.match(html, /<p class="t12 muted">Es la lista de SENAMHI por centro poblado, no una evaluación de su casa\.<\/p>$/);
+  // Con un margen de más de 1 km, se dice que las distancias son aproximadas.
+  c.run("mz.here.accuracy = 3000");
+  assert.match(c.with({ D: fixture() }, "nearHtml(mz.here, D)").replaceAll(NB, " "), /Su ubicación tiene un margen de unos 3 km: las distancias son aproximadas\.<\/p>$/);
   // Ninguno a menos de 5 km: el bloque no sale.
   c.run(`mz.ravines = { places: [{ name: "Lejos", ubigeo: "200115", level: 4, at: [-80.3, -5.25] }] }`);
   assert.equal(c.with({ D: fixture() }, "nearHtml(mz.here, D)"), "");
