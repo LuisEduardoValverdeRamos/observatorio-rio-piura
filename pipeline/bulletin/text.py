@@ -1195,7 +1195,8 @@ def _upstream_lines(by: dict[str, StationState], latest: Latest, now: datetime, 
             rising = ", subía" if not is_old_alert(s, now) and not old_expired(s, now) and last_trend(s) == "subiendo" else ""
             # D92: si SENAMHI la retiró, lo dice, como la nota de la portada (y el dato del PECHP, si lo hay).
             off = offline_parts(s, now)
-            entries.append(([s], f"Aguas arriba, {where(s)}: {last_reading(s, now)}{rising}{'. ' + off if off else ''}"))
+            # Revisión de la integración: la parte que sigue empieza oración («El PECHP midió…», no «el PECHP…»).
+            entries.append(([s], f"Aguas arriba, {where(s)}: {last_reading(s, now)}{rising}{'. ' + _capital(off) if off else ''}"))
     # La hora de llegada va al final de la última viñeta con una estación que la da, salvo que el veredicto de
     # arriba (said) ya la diga: no se repite la misma frase dos veces en el mensaje.
     coming = "" if "llegaría" in said else arrival_sentence(up, now)

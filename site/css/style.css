@@ -1888,6 +1888,8 @@ details.raw code { display: block; font-size: 12px; line-height: 16px; overflow-
 .rio-pick a + a { border-left: 1px solid var(--line-2); }
 .rio-pick a:hover { background: var(--surface-2); color: var(--ink); }
 .rio-pick a[aria-current="page"] { background: var(--brand); color: var(--brand-ink); }
+/* El contorno del foco, adentro: el recuadro recorta lo que sale (overflow: hidden, por las esquinas redondeadas). */
+.rio-pick a:focus-visible { outline-offset: -4px; }
 .rio-pick + h1 { margin-top: 16px; }
 /* Poechos en el río Piura: dos líneas junto al canal (el resto está en el Chira). */
 .rio-card-short { padding: 8px 20px 16px; }

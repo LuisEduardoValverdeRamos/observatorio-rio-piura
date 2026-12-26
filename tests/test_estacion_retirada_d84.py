@@ -248,6 +248,16 @@ def test_el_pechp_solo_si_es_posterior_al_ultimo_dato_de_senamhi():
     assert text.offline_aside(st, latest.generated_at_utc) == ""
 
 
+def test_boletin_estacion_sin_dato_no_retirada_con_el_pechp_empieza_oracion():
+    """Revisión de la integración: sin gone_since (SENAMHI la repone), la viñeta de aguas arriba con el dato del PECHP
+    sigue con mayúscula: «… 15:00). El PECHP midió …», no «. el PECHP»."""
+    raw = retired(variants()["copia"])
+    next(x for x in raw["stations"] if x["code"] == TG)["gone_since"] = None
+    latest = Latest.model_validate(raw)
+    body = text.render_bulletin(latest)
+    assert "El PECHP midió 264" in body and ". el PECHP" not in body
+
+
 # ---------- Vigilancia: un correo por estación retirada ----------
 
 GENERATED = "2026-12-25T15:20:00Z"
