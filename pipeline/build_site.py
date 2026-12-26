@@ -149,7 +149,8 @@ def expand_includes(out: Path) -> None:
             text = INCLUDE.sub(lambda m: parts[m.group(1)].rstrip("\n"), text)
         if INCLUDE.search(text):
             raise SystemExit(f"{page.name}: inclusiones anidadas más de tres niveles")
-        href = "./" if page.name == "index.html" else page.name
+        # D93: el menú tiene una sola entrada para los dos ríos; en rio-chira.html se marca la de rio.html.
+        href = "./" if page.name == "index.html" else {"rio-chira.html": "rio.html"}.get(page.name, page.name)
         text = text.replace(f'<li><a href="{href}">', f'<li><a href="{href}" aria-current="page">', 1)
         page.write_text(text, encoding="utf-8", newline="\n")
 
