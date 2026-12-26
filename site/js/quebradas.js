@@ -18,7 +18,7 @@ const QC_ROWS = 20;
 // Ancho del dibujo del mapa de un distrito y del de la región, en unidades del SVG.
 const QC_DW = 260;
 const QC_RW = 560;
-const qc = { geo: null, geoFailed: false, doc: null, docDone: false, sel: null, open: -1, all: false, region: null };
+const qc = { geo: null, geoFailed: false, doc: null, docDone: false, sel: null, open: -1, all: false, region: null, info: null };
 
 // ---------- Datos ----------
 
@@ -313,7 +313,7 @@ function qcRegionMap(ctx, selU, upx = qcMapK()) {
     const path = outerRings(d.geometry).map((r) => `M${r.map((p) => xy(p).join(" ")).join("L")}Z`).join("");
     return `<path class="qc-r q${z ? z.max : 0}${d.ubigeo === selU ? " on" : ""}" data-ubigeo="${esc(d.ubigeo)}" aria-label="${esc(d.name)}: ${esc(qcWhat(ctx, d.ubigeo))}" d="${path}"></path>`;
   }).join("");
-  const marks = [2, 3, 4].map((l) => (ctx.zones || []).filter((z) => z.level === l && Array.isArray(z.at)).map((z) => qcMark(z, xy, upx)).join("")).join("");
+  const marks = [2, 3, 4].map((l) => (ctx.zones || []).filter((z) => z.level === l && Array.isArray(z.at) && z.at.every(Number.isFinite)).map((z) => qcMark(z, xy, upx)).join("")).join("");
   const caps = QB.capitals || {};
   const rank = (d) => (d.ubigeo === selU ? 0 : caps[d.ubigeo][2]);
   const named = ds.filter((d) => d.ubigeo === selU || (caps[d.ubigeo] && caps[d.ubigeo][2] <= 2))
@@ -566,7 +566,9 @@ function drawQc() {
   $("qc-city").hidden = !city;
   qc.region = [ctx, d ? d.ubigeo : null];
   $("qc-map").innerHTML = qcRegionMap(ctx, d ? d.ubigeo : null);
-  $("qc-info").innerHTML = qcInfoHtml(ctx, d);
+  // Revisión de D90: solo si cambia (es aria-live: cada redibujo la volvería a leer).
+  const info = qcInfoHtml(ctx, d);
+  if (qc.info !== info) { qc.info = info; $("qc-info").innerHTML = info; }
   $("qc-levels").innerHTML = qcLevelsHtml(ctx);
   $("qc-top").innerHTML = qcTopHtml(ctx);
   $("qc-provs").innerHTML = qcProvincesHtml(ctx, d ? d.ubigeo : null);
@@ -600,8 +602,17 @@ if (typeof document !== "undefined" && $("qc-body")) {
     }
     const pick = ev.target.closest("#qc-map path[data-ubigeo], .qc-pick");
     if (pick) {
+      const onMap = pick.matches("path");
+      const before = $("qc-map").getBoundingClientRect().top;
       qcSelect(pick.dataset.ubigeo, pick.dataset.code || null, true);
-      if (!pick.matches("path")) $("qc-find").scrollIntoView({ behavior: "smooth", block: "start" });
+      // Revisión de D90: en el celular, la ficha que aparece arriba no saca el mapa de la pantalla (si el navegador no
+      // ancla el desplazamiento, se compensa); en la computadora la ficha queda lejos del mapa: se sube a ella.
+      if (onMap && !matchMedia("(min-width: 900px)").matches) {
+        const moved = $("qc-map").getBoundingClientRect().top - before;
+        if (Math.abs(moved) > 2) scrollBy(0, moved);
+        return;
+      }
+      $("qc-find").scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     if (ev.target.closest(".qc-all")) { qc.all = !qc.all; drawQc(); return; }

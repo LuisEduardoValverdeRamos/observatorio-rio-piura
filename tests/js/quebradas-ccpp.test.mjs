@@ -252,3 +252,25 @@ test("Mi zona y el mensaje (comun.js): cuántos centros poblados señala SENAMHI
   assert.equal(c.run(`ravinePlacesText(ravinePlacesIn(DOC, "200201"))`), "SENAMHI señala 25 centros poblados del distrito: Caserío 2, Caserío 3, Caserío 4 y 22 más.");
   assert.equal(c.run(`ravinePlacesText([])`), "SENAMHI no señala centros poblados del distrito.");
 });
+
+test("D90: el recuadro al pasar el cursor, la línea de abajo del mapa y la recomendación del nivel en la ficha", () => {
+  const c = pagina();
+  con(c);
+  c.run("qc.region = [ctx, null]");
+  const tip = c.run(`qcTipHtml({ dataset: { ubigeo: "200605" } })`);
+  assert.match(tip, /^<b>Marcavelica<\/b><span>provincia de Sullana<\/span><span class="w">3 zonas, la más alta de nivel 4<\/span><span>3 centros poblados señalados<\/span>$/);
+  // Un distrito sin zonas: sin la línea de centros poblados.
+  assert.equal(c.run(`qcTipHtml({ dataset: { ubigeo: "200401" } })`), '<b>Chulucanas</b><span>provincia de Morropón</span><span class="w">SENAMHI no marca zonas</span>');
+  // Sin mapa dibujado, nada.
+  c.run("qc.region = null");
+  assert.equal(c.run(`qcTipHtml({ dataset: { ubigeo: "200605" } })`), "");
+  assert.equal(c.run(`qcInfoHtml(ctx, d("Marcavelica"))`), 'Marcavelica: 3 zonas, la más alta de nivel 4; 3 centros poblados señalados. <a class="qc-up" href="#qc-find">Ver su ficha</a>');
+  assert.equal(c.run("qcInfoHtml(ctx, null)"), "");
+  c.run(`QB.levels = [{ level: 4, action: "reprograme actividades en áreas expuestas a las quebradas y proteja su vivienda" }]`);
+  assert.equal(c.run("qcRecHtml(4)"), '<p class="qc-rec">SENAMHI recomienda en el nivel 4: reprograme actividades en áreas expuestas a las quebradas y proteja su vivienda.</p>');
+  assert.equal(c.run("qcRecHtml(3)"), "");
+  // Con el archivo de D75 de otro día, las marcas salen de las zonas de latest.json.
+  con(c, LATEST, { ...DOC, date: "2026-12-14" });
+  const svg = c.run(`qcRegionMap(ctx, null)`);
+  assert.equal((svg.match(/class="qc-m l\d"/g) || []).length, LATEST.ravine_warnings.zones.length);
+});

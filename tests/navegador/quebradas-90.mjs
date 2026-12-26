@@ -119,7 +119,8 @@ for (const [label, change] of STATES) {
     if (m.marks && (m.events !== "none" || !m.above)) fail(`${label} ${w}: las marcas reciben clics (${m.events}) o tapan rótulos`);
     if (m.titles) fail(`${label} ${w}: ${m.titles} <title> en el mapa`);
     if (mobile && m.find >= 450) fail(`${label} ${w}: «¿Dónde vive?» a ${m.find} px`);
-    if (label === "con aviso") {
+    if (label === "con aviso" && !m.aviso) fail(`${w}: los datos del sitio no traen un aviso vigente: arme el sitio con un latest.json con zonas`);
+    if (label === "con aviso" && m.aviso) {
       // El distrito con más zonas: un punto suyo que no tape otra cosa (las marcas no reciben clics).
       const u = await p.run(`(() => { const ctx = qcContext(state.data, qc.geo, qc.doc); return Object.keys(ctx.byDistrict).sort((a, b) => ctx.byDistrict[b].n - ctx.byDistrict[a].n)[0]; })()`);
       await p.run(`document.querySelector('#qc-map path[data-ubigeo="${u}"]').scrollIntoView({ block: "center" })`);

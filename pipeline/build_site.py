@@ -293,9 +293,8 @@ def plain_key(text: str) -> str:
 def write_ravines(out: Path) -> None:
     """Lo fijo de quebradas.html (D59), sin otra descarga: la línea de INDECI sobre cruzar el río y las quebradas (D90:
     la de la portada, RIVER_ACTION en principal.js), los textos de SENAMHI de cada nivel (quebradas.yml), y, para
-    quebradas.js (D75), los
-    textos y la severidad de cada nivel, el lugar de Mi zona de cada distrito ({ubigeo: id}) y la capital de cada
-    distrito ({ubigeo: [nombre, código de centro poblado, rango, lat, lon]}, capitales_piura.json)."""
+    quebradas.js (D75), los textos y la severidad de cada nivel, el lugar de Mi zona de cada distrito ({ubigeo: id}) y
+    la capital de cada distrito ({ubigeo: [nombre, código de centro poblado, rango, lat, lon]}, capitales_piura.json)."""
     doc = yaml.safe_load((CONFIG_DIR / "quebradas.yml").read_text(encoding="utf-8")) or {}
     e = html.escape
     flat = lambda text: " ".join(str(text).split())  # noqa: E731

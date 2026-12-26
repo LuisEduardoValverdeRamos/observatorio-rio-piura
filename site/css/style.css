@@ -1077,9 +1077,8 @@ h3.spaced, h2.spaced { margin-top: 48px; }
   .bajo-map .m-town { transform: scale(1.15); transform-box: fill-box; transform-origin: center; }
 }
 
-/* Lo de quebradas que queda fuera de quebradas.html: la cita de INDECI y los textos de cada nivel (build_site.py) y, en
-   la portada, las zonas del aviso (principal.js). */
-.qb-safe > .i { color: var(--ink-2); }
+/* Lo de quebradas que queda fuera de quebradas.html: los textos de cada nivel (build_site.py) y, en la portada, las zonas
+   del aviso (principal.js). La línea de INDECI de quebradas.html es la de la portada (.hl-act, D90). */
 .qb-text { margin: 0 0 12px; }
 .qb-text p { margin: 4px 0 0; font-size: 14px; line-height: 20px; }
 /* Zonas de la portada: color del nivel con borde, y una figura por nivel, no solo el color. */
@@ -1188,7 +1187,8 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 .qc-m { stroke: #fff; stroke-width: calc(1px * var(--k, 1)); stroke-linejoin: round; }
 .qc-m.l4 { fill: var(--s-rojo); }
 .qc-m.l3 { fill: var(--s-naranja); }
-.qc-m.l2 { fill: var(--s-amarillo); }
+/* El nivel 2, amarillo oscuro: el amarillo de los avisos sobre la tierra clara casi no se veía (revisión de D90). */
+.qc-m.l2 { fill: var(--th-yellow); }
 .qc-mk { display: inline-block; width: 18px; height: 18px; margin-right: 6px; vertical-align: -4px; --k: 1; }
 .page main.qc .qc-info { margin: 8px 0 0; min-height: 24px; max-width: none; font-weight: 600; }
 .qc-rec { margin: 6px 0 0; font-size: 15px; line-height: 22px; font-weight: 600; }

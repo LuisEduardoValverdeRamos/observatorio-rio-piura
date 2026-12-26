@@ -278,6 +278,10 @@ def test_page_is_built_with_the_indeci_line_and_config(site):
     # D90: la línea de INDECI de la portada, sin comillas; sin la historia.
     assert 'No cruce el río ni las quebradas crecidas, a pie ni en vehículo (INDECI). <a href="que-hacer.html#rio-crecido">Qué hacer</a>' in page
     assert "<strong>2023.</strong>" not in page and "Informe A6787" not in page
+    # La misma línea que RIVER_ACTION de la portada (revisión de D90: está escrita en los dos lados).
+    js = (Path(__file__).parent.parent / "site" / "js" / "principal.js").read_text(encoding="utf-8")
+    action = re.search(r"const RIVER_ACTION = `([^`]+)`;", js).group(1)
+    assert action in page
     assert "Nivel 3: severidad fuerte" in page
     cfg = json.loads(re.search(r'<script type="application/json" id="qb-cfg">(.*?)</script>', page).group(1))
     assert set(cfg) == {"levels", "severity_source", "places", "capitals", "near"}
