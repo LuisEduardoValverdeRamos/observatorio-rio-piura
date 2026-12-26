@@ -41,7 +41,9 @@ test("primero lo que empieza así, el distrito antes que sus centros poblados", 
   assert.equal(r[0], "catacaos");
   // Los centros poblados de Catacaos (La Legua, Narihualá, Pedregal Chico, Pedregal Grande, Simbilá) vienen después.
   const cps = PLACES.filter((p) => p.kind !== "distrito" && p.district === "Catacaos").map((p) => p.id).sort();
-  assert.deepEqual(r.slice(1).sort(), cps);
+  // D95: Santa Catalina de Mossa (distrito, con una palabra que empieza así) va antes que los centros poblados.
+  assert.equal(r[1], "santa-catalina-de-mossa");
+  assert.deepEqual(r.slice(2).sort(), cps);
 });
 
 test("un alias encuentra el lugar y dice cuál coincidió", () => {

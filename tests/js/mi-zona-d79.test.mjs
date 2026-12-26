@@ -1,7 +1,7 @@
 // D79: Mi zona, el mapa chico y el mensaje de WhatsApp. El mapa: en un centro poblado, solo su punto (sin distrito
 // resaltado) y un encuadre de unos 20 km alrededor; en un distrito, el distrito resaltado encima de los demás. El mensaje:
 // cada dato una vez; «Ver el mensaje», «Copiar texto» y WhatsApp dan el mismo texto, también con el dato viejo. Lo que
-// necesita un navegador (la letra en px, los nombres que se pisan, errores de JavaScript en los 38 lugares) está en
+// necesita un navegador (la letra en px, los nombres que se pisan, errores de JavaScript en los 71 lugares) está en
 // tests/navegador/mi-zona-38.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -144,7 +144,7 @@ function conAviso() {
 }
 const DATOS = [["latest.json de prueba", fixture], ["con aviso de lluvias por distrito", conAviso]];
 
-test("el mensaje: ninguna oración ni cifra se repite, y el veredicto de la página no se copia (38 lugares)", () => {
+test("el mensaje: ninguna oración ni cifra se repite, y el veredicto de la página no se copia (71 lugares)", () => {
   const c = pagina();
   for (const [name, make] of DATOS) {
     for (const p of PLACES) {

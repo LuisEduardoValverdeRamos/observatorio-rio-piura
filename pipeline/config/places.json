@@ -2390,6 +2390,1647 @@
    }
   },
   {
+   "id": "ayabaca",
+   "name": "Ayabaca",
+   "kind": "distrito",
+   "district": "Ayabaca",
+   "province": "Ayabaca",
+   "ubigeo": "200201",
+   "aliases": [],
+   "inei": {
+    "name": "AYABACA",
+    "code": "2002010001"
+   },
+   "rain_zone": "chira-alto",
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "47E281B0",
+     "name": "Hualcuy (Ayabaca)",
+     "network": "horaria",
+     "scope": "distrito",
+     "km": 16.8
+    },
+    {
+     "code": "104058",
+     "name": "Ayabaca",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.6
+    },
+    {
+     "code": "47E281B0",
+     "name": "Hualcuy (Ayabaca)",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 16.8
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.6406,
+   "lon": -79.7153,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «AYABACA»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital AYABACA (2002010001)"
+   }
+  },
+  {
+   "id": "frias",
+   "name": "Frías",
+   "kind": "distrito",
+   "district": "Frías",
+   "province": "Ayabaca",
+   "ubigeo": "200202",
+   "aliases": [],
+   "inei": {
+    "name": "FRIAS",
+    "code": "2002020001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "104097",
+     "name": "Alto de Poclus",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 6.5
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.9316,
+   "lon": -79.9475,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «FRIAS»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital FRIAS (2002020001)"
+   }
+  },
+  {
+   "id": "jilili",
+   "name": "Jililí",
+   "kind": "distrito",
+   "district": "Jililí",
+   "province": "Ayabaca",
+   "ubigeo": "200203",
+   "aliases": [],
+   "inei": {
+    "name": "JILILI",
+    "code": "2002030001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.5846,
+   "lon": -79.7972,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «JILILI»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital JILILI (2002030001)"
+   }
+  },
+  {
+   "id": "lagunas",
+   "name": "Lagunas",
+   "kind": "distrito",
+   "district": "Lagunas",
+   "province": "Ayabaca",
+   "ubigeo": "200204",
+   "aliases": [],
+   "inei": {
+    "name": "LAGUNAS",
+    "code": "2002040001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.7892,
+   "lon": -79.8451,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «LAGUNAS»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital LAGUNAS (2002040001)"
+   }
+  },
+  {
+   "id": "montero",
+   "name": "Montero",
+   "kind": "distrito",
+   "district": "Montero",
+   "province": "Ayabaca",
+   "ubigeo": "200205",
+   "aliases": [],
+   "inei": {
+    "name": "MONTERO",
+    "code": "2002050001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.6323,
+   "lon": -79.8288,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «MONTERO»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital MONTERO (2002050001)"
+   }
+  },
+  {
+   "id": "pacaipampa",
+   "name": "Pacaipampa",
+   "kind": "distrito",
+   "district": "Pacaipampa",
+   "province": "Ayabaca",
+   "ubigeo": "200206",
+   "aliases": [],
+   "inei": {
+    "name": "PACAIPAMPA",
+    "code": "2002060001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.9955,
+   "lon": -79.6677,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «PACAIPAMPA»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital PACAIPAMPA (2002060001)"
+   }
+  },
+  {
+   "id": "paimas",
+   "name": "Paimas",
+   "kind": "distrito",
+   "district": "Paimas",
+   "province": "Ayabaca",
+   "ubigeo": "200207",
+   "aliases": [],
+   "inei": {
+    "name": "PAIMAS",
+    "code": "2002070001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "472FC5B8",
+     "name": "Paimas",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.8
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.6275,
+   "lon": -79.9456,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «PAIMAS»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital PAIMAS (2002070001)"
+   }
+  },
+  {
+   "id": "sapillica",
+   "name": "Sapillica",
+   "kind": "distrito",
+   "district": "Sapillica",
+   "province": "Ayabaca",
+   "ubigeo": "200208",
+   "aliases": [],
+   "inei": {
+    "name": "SAPILLICA",
+    "code": "2002080001"
+   },
+   "rain_zone": "chira-alto",
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "472FF022",
+     "name": "Sapillica",
+     "network": "horaria",
+     "scope": "distrito",
+     "km": 2.7
+    },
+    {
+     "code": "104019",
+     "name": "Sapillica",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.1
+    },
+    {
+     "code": "472FF022",
+     "name": "Sapillica",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 2.7
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.7792,
+   "lon": -79.9822,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «SAPILLICA»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital SAPILLICA (2002080001)"
+   }
+  },
+  {
+   "id": "sicchez",
+   "name": "Sícchez",
+   "kind": "distrito",
+   "district": "Sícchez",
+   "province": "Ayabaca",
+   "ubigeo": "200209",
+   "aliases": [],
+   "inei": {
+    "name": "SICCHEZ",
+    "code": "2002090001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.5699,
+   "lon": -79.764,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «SICCHEZ»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital SICCHEZ (2002090001)"
+   }
+  },
+  {
+   "id": "suyo",
+   "name": "Suyo",
+   "kind": "distrito",
+   "district": "Suyo",
+   "province": "Ayabaca",
+   "ubigeo": "200210",
+   "aliases": [],
+   "inei": {
+    "name": "SUYO",
+    "code": "2002100001"
+   },
+   "rain_zone": "chira-alto",
+   "river_station": "47E9177A",
+   "upstream": [
+    "47E0C74E"
+   ],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "47E0C74E",
+     "name": "Puente Macará",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 13.9
+    },
+    {
+     "code": "47E9177A",
+     "name": "El Ciruelo",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 29.9
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.5126,
+   "lon": -80.0025,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «SUYO»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Tiene su estación: El Ciruelo, en el Chira (stations.yml, place «Suyo (Ayabaca)», estación clave; cae en el polígono INEI del distrito). Aguas arriba no hay estación clave: va la del mismo río con order menor en stations.yml, Puente Internacional Macará (río Macará, en la frontera; SENAMHI la publica con el distrito SUYO, rain_geo.json), sin umbrales en la API de SENAMHI (data/latest.json, 26-dic-2026).",
+    "upstream": "stations.yml (river_id y order)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital SUYO (2002100001)"
+   }
+  },
+  {
+   "id": "huancabamba",
+   "name": "Huancabamba",
+   "kind": "distrito",
+   "district": "Huancabamba",
+   "province": "Huancabamba",
+   "ubigeo": "200301",
+   "aliases": [],
+   "inei": {
+    "name": "HUANCABAMBA",
+    "code": "2003010001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "P-5.2468_-79.4540",
+     "name": "Huancabamba",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 1.0
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -5.2386,
+   "lon": -79.4503,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «HUANCABAMBA»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); una «P-…» lleva el nombre de la estación del catálogo de rain_geo.json en el mismo punto",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital HUANCABAMBA (2003010001)"
+   }
+  },
+  {
+   "id": "canchaque",
+   "name": "Canchaque",
+   "kind": "distrito",
+   "district": "Canchaque",
+   "province": "Huancabamba",
+   "ubigeo": "200302",
+   "aliases": [],
+   "inei": {
+    "name": "CANCHAQUE",
+    "code": "2003020001"
+   },
+   "rain_zone": "piura-alto",
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "472F86B2",
+     "name": "Canchaque",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 2.7,
+     "senamhi_district": "SAN MIGUEL DE EL FAIQUE"
+    },
+    {
+     "code": "47E074C0",
+     "name": "Hacienda Barrios",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 14.1,
+     "senamhi_district": "SAN JUAN DE BIGOTE"
+    },
+    {
+     "code": "105015",
+     "name": "Hacienda Bigote",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 20.9,
+     "senamhi_district": "SAN JUAN DE BIGOTE"
+    },
+    {
+     "code": "P-5.3209_-79.7857",
+     "name": "Hacienda Bigote",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 20.9,
+     "senamhi_district": "SAN JUAN DE BIGOTE",
+     "same_as": "105015"
+    },
+    {
+     "code": "472761E6",
+     "name": "Huarmaca",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 22.8,
+     "senamhi_district": "HUARMACA"
+    },
+    {
+     "code": "105064",
+     "name": "Huarmaca",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 23.0,
+     "senamhi_district": "HUARMACA"
+    },
+    {
+     "code": "47E067B6",
+     "name": "Salitral",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 25.9,
+     "senamhi_district": "SALITRAL"
+    },
+    {
+     "code": "P-5.3460_-79.8376",
+     "name": "Salitral",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 25.9,
+     "senamhi_district": "SALITRAL",
+     "same_as": "47E067B6"
+    },
+    {
+     "code": "P-5.3398_-79.8579",
+     "name": "Malacasí",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 28.2,
+     "senamhi_district": "SALITRAL"
+    },
+    {
+     "code": "47E037CA",
+     "name": "Corral del Medio",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 37.8,
+     "senamhi_district": "BUENOS AIRES"
+    },
+    {
+     "code": "P-5.1887_-79.8915",
+     "name": "Corral del Medio",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 37.8,
+     "senamhi_district": "BUENOS AIRES",
+     "same_as": "47E037CA"
+    },
+    {
+     "code": "105016",
+     "name": "Chalaco",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 42.6,
+     "senamhi_district": "CHALACO"
+    },
+    {
+     "code": "105106",
+     "name": "Morropón",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 45.2,
+     "senamhi_district": "MORROPON"
+    },
+    {
+     "code": "P-5.1947_-79.9711",
+     "name": "Morropón",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 45.2,
+     "senamhi_district": "MORROPON",
+     "same_as": "105106"
+    },
+    {
+     "code": "472FB328",
+     "name": "Chalaco",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 45.3,
+     "senamhi_district": "CHALACO"
+    },
+    {
+     "code": "100131",
+     "name": "Santo Domingo",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 47.5,
+     "senamhi_district": "SANTO DOMINGO"
+    },
+    {
+     "code": "47E08444",
+     "name": "San Pedro",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 56.1,
+     "senamhi_district": "MORROPON"
+    },
+    {
+     "code": "P-5.0795_-80.0162",
+     "name": "San Pedro",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 56.1,
+     "senamhi_district": "MORROPON",
+     "same_as": "47E08444"
+    },
+    {
+     "code": "105070",
+     "name": "Chulucanas",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 69.2,
+     "senamhi_district": "CHULUCANAS"
+    },
+    {
+     "code": "472F6540",
+     "name": "Chulucanas",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 69.1,
+     "senamhi_district": "CHULUCANAS",
+     "same_as": "105070"
+    },
+    {
+     "code": "P-5.1084_-80.1695",
+     "name": "Chulucanas",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 69.1,
+     "senamhi_district": "CHULUCANAS",
+     "same_as": "105070"
+    },
+    {
+     "code": "47E0415A",
+     "name": "Puente Ñácara",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 69.3,
+     "senamhi_district": "CHULUCANAS"
+    },
+    {
+     "code": "47E0522C",
+     "name": "Tambogrande",
+     "network": "diaria",
+     "scope": "zona",
+     "km": 95.4,
+     "senamhi_district": "TAMBO GRANDE"
+    }
+   ],
+   "ravines": [
+    {
+     "name": "Limón",
+     "fact": "15-mar-2023, 23:15: quebrada activada, con daños a personas, viviendas y un puente (INDECI IE 763, p. 1)",
+     "source": "VERIFICADO en docs/quebradas.md §3.4"
+    },
+    {
+     "name": "Chirigua",
+     "fact": "12-mar-2023: quebrada activada, con erosión de la vía Canchaque-Piura (INDECI IE 763, p. 1)",
+     "source": "VERIFICADO en docs/quebradas.md §3.4"
+    }
+   ],
+   "impacts_anchor": null,
+   "lat": -5.3759,
+   "lon": -79.6057,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «CANCHAQUE»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); same_as: otra estación de la lista en el mismo punto (a menos de 100 m); una «P-…» lleva el nombre de la estación del catálogo de rain_geo.json en el mismo punto; sin las de other.stations de rain_zones.yml (Porculla)",
+    "ravines": "docs/quebradas.md (ver marca de cada hecho)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital CANCHAQUE (2003020001)"
+   }
+  },
+  {
+   "id": "el-carmen-de-la-frontera",
+   "name": "El Carmen de la Frontera",
+   "kind": "distrito",
+   "district": "El Carmen de la Frontera",
+   "province": "Huancabamba",
+   "ubigeo": "200303",
+   "aliases": [
+    "Sapalache"
+   ],
+   "inei": {
+    "name": "SAPALACHE",
+    "code": "2003030001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "105096",
+     "name": "Salala",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 5.6
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -5.1484,
+   "lon": -79.4284,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «EL CARMEN DE LA FRONTERA»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI, nombre de la capital (pipeline/config/capitales_piura.json); elección del observatorio para la búsqueda",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital SAPALACHE (2003030001)"
+   }
+  },
+  {
+   "id": "huarmaca",
+   "name": "Huarmaca",
+   "kind": "distrito",
+   "district": "Huarmaca",
+   "province": "Huancabamba",
+   "ubigeo": "200304",
+   "aliases": [],
+   "inei": {
+    "name": "HUARMACA",
+    "code": "2003040001"
+   },
+   "rain_zone": "piura-alto",
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "472761E6",
+     "name": "Huarmaca",
+     "network": "horaria",
+     "scope": "distrito",
+     "km": 0.3
+    },
+    {
+     "code": "472761E6",
+     "name": "Huarmaca",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.3
+    },
+    {
+     "code": "105064",
+     "name": "Huarmaca",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.6
+    },
+    {
+     "code": "100105",
+     "name": "Porculla",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 30.1
+    },
+    {
+     "code": "P-5.8396_-79.5057",
+     "name": "Porculla",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 30.1,
+     "same_as": "100105"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -5.568,
+   "lon": -79.5245,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «HUARMACA»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); same_as: otra estación de la lista en el mismo punto (a menos de 100 m); una «P-…» lleva el nombre de la estación del catálogo de rain_geo.json en el mismo punto",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital HUARMACA (2003040001)"
+   }
+  },
+  {
+   "id": "lalaquiz",
+   "name": "Lalaquiz",
+   "kind": "distrito",
+   "district": "Lalaquiz",
+   "province": "Huancabamba",
+   "ubigeo": "200305",
+   "aliases": [
+    "Tunal"
+   ],
+   "inei": {
+    "name": "TUNAL",
+    "code": "2003050001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -5.2158,
+   "lon": -79.68,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «LALAQUIZ»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI, nombre de la capital (pipeline/config/capitales_piura.json); elección del observatorio para la búsqueda",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital TUNAL (2003050001)"
+   }
+  },
+  {
+   "id": "san-miguel-de-el-faique",
+   "name": "San Miguel de El Faique",
+   "kind": "distrito",
+   "district": "San Miguel de El Faique",
+   "province": "Huancabamba",
+   "ubigeo": "200306",
+   "aliases": [],
+   "inei": {
+    "name": "SAN MIGUEL DE EL FAIQUE",
+    "code": "2003060001"
+   },
+   "rain_zone": "piura-alto",
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "472F86B2",
+     "name": "Canchaque",
+     "network": "horaria",
+     "scope": "distrito",
+     "km": 0.2
+    },
+    {
+     "code": "472F86B2",
+     "name": "Canchaque",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.2
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -5.4021,
+   "lon": -79.6062,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «SAN MIGUEL DE EL FAIQUE»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital SAN MIGUEL DE EL FAIQUE (2003060001)"
+   }
+  },
+  {
+   "id": "sondor",
+   "name": "Sóndor",
+   "kind": "distrito",
+   "district": "Sóndor",
+   "province": "Huancabamba",
+   "ubigeo": "200307",
+   "aliases": [],
+   "inei": {
+    "name": "SONDOR",
+    "code": "2003070001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -5.3155,
+   "lon": -79.4099,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «SONDOR»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital SONDOR (2003070001)"
+   }
+  },
+  {
+   "id": "sondorillo",
+   "name": "Sondorillo",
+   "kind": "distrito",
+   "district": "Sondorillo",
+   "province": "Huancabamba",
+   "ubigeo": "200308",
+   "aliases": [],
+   "inei": {
+    "name": "SONDORILLO",
+    "code": "2003080001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "105022",
+     "name": "Sondorillo",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.3
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -5.3395,
+   "lon": -79.4287,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «SONDORILLO»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital SONDORILLO (2003080001)"
+   }
+  },
+  {
+   "id": "buenos-aires",
+   "name": "Buenos Aires",
+   "kind": "distrito",
+   "district": "Buenos Aires",
+   "province": "Morropón",
+   "ubigeo": "200402",
+   "aliases": [],
+   "inei": {
+    "name": "BUENOS AIRES",
+    "code": "2004020001"
+   },
+   "rain_zone": "piura-alto",
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "47E037CA",
+     "name": "Corral del Medio",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 12.0
+    },
+    {
+     "code": "P-5.1887_-79.8915",
+     "name": "Corral del Medio",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 12.0,
+     "same_as": "47E037CA"
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -5.267,
+   "lon": -79.967,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «BUENOS AIRES»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); same_as: otra estación de la lista en el mismo punto (a menos de 100 m); una «P-…» lleva el nombre de la estación del catálogo de rain_geo.json en el mismo punto",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital BUENOS AIRES (2004020001)"
+   }
+  },
+  {
+   "id": "chalaco",
+   "name": "Chalaco",
+   "kind": "distrito",
+   "district": "Chalaco",
+   "province": "Morropón",
+   "ubigeo": "200403",
+   "aliases": [],
+   "inei": {
+    "name": "CHALACO",
+    "code": "2004030001"
+   },
+   "rain_zone": "piura-alto",
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "472FB328",
+     "name": "Chalaco",
+     "network": "horaria",
+     "scope": "distrito",
+     "km": 3.9
+    },
+    {
+     "code": "105016",
+     "name": "Chalaco",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.5
+    },
+    {
+     "code": "472FB328",
+     "name": "Chalaco",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 3.9
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -5.0411,
+   "lon": -79.7956,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «CHALACO»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital CHALACO (2004030001)"
+   }
+  },
+  {
+   "id": "la-matanza",
+   "name": "La Matanza",
+   "kind": "distrito",
+   "district": "La Matanza",
+   "province": "Morropón",
+   "ubigeo": "200404",
+   "aliases": [],
+   "inei": {
+    "name": "LA MATANZA",
+    "code": "2004040001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -5.2137,
+   "lon": -80.0904,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «LA MATANZA»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital LA MATANZA (2004040001)"
+   }
+  },
+  {
+   "id": "salitral-morropon",
+   "name": "Salitral",
+   "kind": "distrito",
+   "district": "Salitral",
+   "province": "Morropón",
+   "ubigeo": "200406",
+   "aliases": [],
+   "inei": {
+    "name": "SALITRAL",
+    "code": "2004060001"
+   },
+   "rain_zone": "piura-alto",
+   "river_station": "47E067B6",
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "47E067B6",
+     "name": "Salitral",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.7
+    },
+    {
+     "code": "P-5.3460_-79.8376",
+     "name": "Salitral",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.6,
+     "same_as": "47E067B6"
+    },
+    {
+     "code": "P-5.3398_-79.8579",
+     "name": "Malacasí",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 2.7
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -5.3418,
+   "lon": -79.8335,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «SALITRAL»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "rain_zones.yml, zona piura-alto: el Salitral de Morropón entra en ella por código de estación (Salitral 47E067B6, Malacasí y el mismo Salitral con la ubicación en el código), como dice el encabezado del archivo; el Salitral de la lista «districts» de bajo-chira es el de Sullana",
+    "river_station": "Tiene su estación: Salitral (stations.yml, place «Salitral (Morropón)»; cae en el polígono INEI del distrito). Es la primera del río Piura en stations.yml (order 1; nivel): aguas arriba no hay otra. Aguas abajo están Puente Ñácara y Tambogrande.",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); same_as: otra estación de la lista en el mismo punto (a menos de 100 m); una «P-…» lleva el nombre de la estación del catálogo de rain_geo.json en el mismo punto; SENAMHI publica «SALITRAL» para los dos Salitral: el polígono INEI de cada estación dice cuál es; P-5.3460_-79.8376: rain_zones.yml (zona piura-alto, «el mismo Salitral (Morropón)», con la ubicación en el código desde el 16-dic)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital SALITRAL (2004060001)"
+   }
+  },
+  {
+   "id": "san-juan-de-bigote",
+   "name": "San Juan de Bigote",
+   "kind": "distrito",
+   "district": "San Juan de Bigote",
+   "province": "Morropón",
+   "ubigeo": "200407",
+   "aliases": [
+    "Bigote"
+   ],
+   "inei": {
+    "name": "BIGOTE",
+    "code": "2004070001"
+   },
+   "rain_zone": "piura-alto",
+   "river_station": "47E074C0",
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "105015",
+     "name": "Hacienda Bigote",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.2
+    },
+    {
+     "code": "P-5.3209_-79.7857",
+     "name": "Hacienda Bigote",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.2,
+     "same_as": "105015"
+    },
+    {
+     "code": "47E074C0",
+     "name": "Hacienda Barrios",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 10.2
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -5.3194,
+   "lon": -79.7862,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «SAN JUAN DE BIGOTE»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI, nombre de la capital (pipeline/config/capitales_piura.json); elección del observatorio para la búsqueda",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Tiene su estación: Hacienda Barrios, en el río Bigote, afluente del Piura (stations.yml, place «Río Bigote (Morropón)»; cae en el polígono INEI del distrito y SENAMHI la publica con el distrito SAN JUAN DE BIGOTE, rain_geo.json). Aguas arriba no hay estación en el río Bigote (stations.yml).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); same_as: otra estación de la lista en el mismo punto (a menos de 100 m); una «P-…» lleva el nombre de la estación del catálogo de rain_geo.json en el mismo punto",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital BIGOTE (2004070001)"
+   }
+  },
+  {
+   "id": "santa-catalina-de-mossa",
+   "name": "Santa Catalina de Mossa",
+   "kind": "distrito",
+   "district": "Santa Catalina de Mossa",
+   "province": "Morropón",
+   "ubigeo": "200408",
+   "aliases": [
+    "Paltashaco"
+   ],
+   "inei": {
+    "name": "PALTASHACO",
+    "code": "2004080001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -5.1027,
+   "lon": -79.885,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «SANTA CATALINA DE MOSSA»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI, nombre de la capital (pipeline/config/capitales_piura.json); elección del observatorio para la búsqueda",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital PALTASHACO (2004080001)"
+   }
+  },
+  {
+   "id": "santo-domingo",
+   "name": "Santo Domingo",
+   "kind": "distrito",
+   "district": "Santo Domingo",
+   "province": "Morropón",
+   "ubigeo": "200409",
+   "aliases": [],
+   "inei": {
+    "name": "SANTO DOMINGO",
+    "code": "2004090001"
+   },
+   "rain_zone": "piura-alto",
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "105145",
+     "name": "Santo Domingo",
+     "network": "horaria",
+     "scope": "distrito",
+     "km": 1.2
+    },
+    {
+     "code": "100131",
+     "name": "Santo Domingo",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 1.2
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -5.0293,
+   "lon": -79.8758,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «SANTO DOMINGO»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital SANTO DOMINGO (2004090001)"
+   }
+  },
+  {
+   "id": "yamango",
+   "name": "Yamango",
+   "kind": "distrito",
+   "district": "Yamango",
+   "province": "Morropón",
+   "ubigeo": "200410",
+   "aliases": [],
+   "inei": {
+    "name": "YAMANGO",
+    "code": "2004100001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -5.1808,
+   "lon": -79.751,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «YAMANGO»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital YAMANGO (2004100001)"
+   }
+  },
+  {
+   "id": "lancones",
+   "name": "Lancones",
+   "kind": "distrito",
+   "district": "Lancones",
+   "province": "Sullana",
+   "ubigeo": "200604",
+   "aliases": [],
+   "inei": {
+    "name": "LANCONES",
+    "code": "2006040001"
+   },
+   "rain_zone": "chira-alto",
+   "river_station": "47E09732",
+   "upstream": [
+    "47E0D438",
+    "47E9177A"
+   ],
+   "reservoir": null,
+   "pechp": [
+    "La Ardilla (entrada a Poechos)"
+   ],
+   "rain_stations": [
+    {
+     "code": "P-4.6429_-80.5472",
+     "name": "Lancones",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 1.2
+    },
+    {
+     "code": "47E09732",
+     "name": "La Ardilla",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 23.5
+    },
+    {
+     "code": "P-4.4775_-80.3979",
+     "name": "Alamor",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 23.7
+    }
+   ],
+   "ravines": [
+    {
+     "name": "(sin nombre)",
+     "fact": "10-11 dic 2026: «la creciente de una quebrada destruyó el puente Cabrería» (El Peruano, 11-dic-2026)",
+     "source": "VERIFICADO (prensa oficial) en docs/quebradas.md §3.5"
+    }
+   ],
+   "impacts_anchor": "impactos.html#bajo-chira",
+   "lat": -4.6319,
+   "lon": -80.5464,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «LANCONES»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
+    "river_station": "Tiene dos estaciones (stations.yml; las dos caen en el polígono INEI del distrito): La Ardilla, en el Chira a la entrada de Poechos (place «Lancones», estación clave), y Alamor, en el río Alamor, afluente (place «Río Alamor (Lancones)»). places.json admite una estación de referencia: va La Ardilla, la del río principal y estación clave. Alamor va primera en upstream (order 3, antes que La Ardilla, order 4), seguida de El Ciruelo, la estación clave anterior del Chira (order 2). Aguas abajo está Poechos.",
+    "upstream": "stations.yml (river_id y order)",
+    "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); una «P-…» lleva el nombre de la estación del catálogo de rain_geo.json en el mismo punto",
+    "ravines": "docs/quebradas.md (ver marca de cada hecho)",
+    "impacts_anchor": "impacts.yml, zona «bajo-chira»; fila de 2023 (desborde del Chira: Lancones «aguas arriba de la estación»)",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital LANCONES (2006040001)"
+   }
+  },
+  {
+   "id": "parinas",
+   "name": "Pariñas",
+   "kind": "distrito",
+   "district": "Pariñas",
+   "province": "Talara",
+   "ubigeo": "200701",
+   "aliases": [
+    "Talara"
+   ],
+   "inei": {
+    "name": "TALARA",
+    "code": "2007010001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.5795,
+   "lon": -81.2694,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «PARIÑAS»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI, nombre de la capital (pipeline/config/capitales_piura.json); elección del observatorio para la búsqueda",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital TALARA (2007010001)"
+   }
+  },
+  {
+   "id": "el-alto",
+   "name": "El Alto",
+   "kind": "distrito",
+   "district": "El Alto",
+   "province": "Talara",
+   "ubigeo": "200702",
+   "aliases": [],
+   "inei": {
+    "name": "EL ALTO",
+    "code": "2007020001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [
+    {
+     "code": "104080",
+     "name": "El Alto",
+     "network": "diaria",
+     "scope": "distrito",
+     "km": 0.8
+    }
+   ],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.2686,
+   "lon": -81.2213,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «EL ALTO»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital EL ALTO (2007020001)"
+   }
+  },
+  {
+   "id": "la-brea",
+   "name": "La Brea",
+   "kind": "distrito",
+   "district": "La Brea",
+   "province": "Talara",
+   "ubigeo": "200703",
+   "aliases": [
+    "Negritos"
+   ],
+   "inei": {
+    "name": "NEGRITOS",
+    "code": "2007030001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.6546,
+   "lon": -81.3059,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «LA BREA»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "aliases": "INEI, nombre de la capital (pipeline/config/capitales_piura.json); elección del observatorio para la búsqueda",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital NEGRITOS (2007030001)"
+   }
+  },
+  {
+   "id": "lobitos",
+   "name": "Lobitos",
+   "kind": "distrito",
+   "district": "Lobitos",
+   "province": "Talara",
+   "ubigeo": "200704",
+   "aliases": [],
+   "inei": {
+    "name": "LOBITOS",
+    "code": "2007040001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.457,
+   "lon": -81.2851,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «LOBITOS»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital LOBITOS (2007040001)"
+   }
+  },
+  {
+   "id": "los-organos",
+   "name": "Los Órganos",
+   "kind": "distrito",
+   "district": "Los Órganos",
+   "province": "Talara",
+   "ubigeo": "200705",
+   "aliases": [],
+   "inei": {
+    "name": "LOS ORGANOS",
+    "code": "2007050001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.1793,
+   "lon": -81.1294,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «LOS ORGANOS»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital LOS ORGANOS (2007050001)"
+   }
+  },
+  {
+   "id": "mancora",
+   "name": "Máncora",
+   "kind": "distrito",
+   "district": "Máncora",
+   "province": "Talara",
+   "ubigeo": "200706",
+   "aliases": [],
+   "inei": {
+    "name": "MANCORA",
+    "code": "2007060001"
+   },
+   "rain_zone": null,
+   "river_station": null,
+   "upstream": [],
+   "reservoir": null,
+   "pechp": [],
+   "rain_stations": [],
+   "ravines": [],
+   "impacts_anchor": null,
+   "lat": -4.107,
+   "lon": -81.0538,
+   "sources": {
+    "name": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombdist «MANCORA»; tildes según distritos_piura.geojson (name) y quebradas.yml (names)",
+    "ubigeo": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar)",
+    "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
+    "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
+    "rain_zone": "Sin zona: rain_zones.yml no tiene el distrito en ninguna lista «districts»",
+    "river_station": "Sin estación de referencia: stations.yml no tiene estación de río en el distrito y el observatorio no asigna una por cercanía (D95).",
+    "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio)",
+    "impacts_anchor": "sin zona en impacts.yml",
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital MANCORA (2007060001)"
+   }
+  },
+  {
    "id": "pedregal-grande",
    "name": "Pedregal Grande",
    "kind": "centro poblado",

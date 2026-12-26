@@ -49,7 +49,7 @@ def test_districts_geojson_has_the_65_districts_of_piura():
 
 def test_places_json_schema_and_references():
     cfg = places()
-    assert len({p.id for p in cfg.places}) == len(cfg.places) == 38
+    assert len({p.id for p in cfg.places}) == len(cfg.places) == 71
     stations = {s.code for s in load_config().stations}
     labels = {r.label for r in load_config().reservoirs}
     zones = yaml.safe_load((CONFIG_DIR / "rain_zones.yml").read_text(encoding="utf-8"))
@@ -60,7 +60,9 @@ def test_places_json_schema_and_references():
         assert p.river_station is None or p.river_station in stations, p.id
         assert set(p.upstream) <= stations, p.id
         assert p.reservoir is None or p.reservoir in labels, p.id
-        assert p.rain_zone is None or plain(p.district) in members[p.rain_zone], p.id
+        # D95: el Salitral de Morropón va en piura-alto por código de estación (encabezado de rain_zones.yml); el Salitral
+        # de la lista de bajo-chira es el de Sullana.
+        assert p.rain_zone is None or plain(p.district) in members[p.rain_zone] or p.id == "salitral-morropon", p.id
         assert p.impacts_anchor is None or p.impacts_anchor.split("#")[1] in areas, p.id
         assert {"name", "lat_lon", "rain_stations"} <= set(p.sources), p.id
         codes = {s.code for s in p.rain_stations}
@@ -75,7 +77,7 @@ def test_places_json_schema_and_references():
 
 
 def test_each_place_falls_inside_its_district():
-    """Con los límites de INEI simplificados, los 38 lugares caen dentro del distrito de su ubigeo. Si un lugar nuevo
+    """Con los límites de INEI simplificados, los 71 lugares caen dentro del distrito de su ubigeo. Si un lugar nuevo
     cayera fuera (un pueblo en el borde, la costa simplificada), va en outside_ok con su razón."""
     outside_ok: dict[str, str] = {}
     geo = {f["properties"]["ubigeo"]: f for f in districts()["features"]}
@@ -91,3 +93,54 @@ def test_place_names_match_the_site_spelling():
     assert by_id["tambogrande"].name == "Tambogrande" and "Tambo Grande" in by_id["tambogrande"].aliases
     assert by_id["colan"].name == "Colán" and by_id["la-union"].name == "La Unión"
     assert {plain(p.name) for p in places().places} >= {"SALITRAL", "BELLAVISTA"}
+
+
+def test_the_65_districts_of_piura_are_places():
+    """D95 (a pedido de Luis, 26-dic-2026): los 65 distritos de INEI tienen lugar en Mi zona, cada uno con el ubigeo, el
+    nombre, la provincia y el id del GeoJSON (el mismo que va al sitio en geo/distritos.json); hay dos Salitral y dos
+    Bellavista, que el ubigeo distingue."""
+    geo = {f["properties"]["ubigeo"]: f["properties"] for f in districts()["features"]}
+    own = [p for p in places().places if p.kind == "distrito"]
+    assert len(own) == 65 and {p.ubigeo for p in own} == set(geo)
+    for p in own:
+        g = geo[p.ubigeo]
+        assert (p.id, p.name, p.district, p.province) == (g["id"], g["name"], g["name"], g["province"]), p.id
+        assert p.inei.code.startswith(p.ubigeo), p.id
+    assert sum(p.kind != "distrito" for p in places().places) == 6
+    by_ubigeo = {p.ubigeo: p for p in own}
+    assert (by_ubigeo["200406"].id, by_ubigeo["200608"].id) == ("salitral-morropon", "salitral-sullana")
+    assert (by_ubigeo["200602"].id, by_ubigeo["200802"].id) == ("bellavista", "bellavista-de-la-union")
+
+
+def test_new_districts_take_a_river_station_only_from_their_own_district():
+    """D95: de los 33 distritos nuevos, solo cuatro tienen estación de río en el distrito (stations.yml); los demás quedan
+    sin estación de referencia, nunca la más cercana. Lancones tiene dos: La Ardilla (la de referencia) y Alamor (la
+    primera de aguas arriba)."""
+    by_id = {p.id: p for p in places().places}
+    new = {"ayabaca", "frias", "jilili", "lagunas", "montero", "pacaipampa", "paimas", "sapillica", "sicchez", "suyo",
+           "huancabamba", "canchaque", "el-carmen-de-la-frontera", "huarmaca", "lalaquiz", "san-miguel-de-el-faique", "sondor",
+           "sondorillo", "buenos-aires", "chalaco", "la-matanza", "salitral-morropon", "san-juan-de-bigote",
+           "santa-catalina-de-mossa", "santo-domingo", "yamango", "lancones", "parinas", "el-alto", "la-brea", "lobitos",
+           "los-organos", "mancora"}
+    assert len(new) == 33 and new <= set(by_id)
+    with_station = {i: (by_id[i].river_station, by_id[i].upstream) for i in new if by_id[i].river_station}
+    assert with_station == {
+        "salitral-morropon": ("47E067B6", []),
+        "san-juan-de-bigote": ("47E074C0", []),
+        "suyo": ("47E9177A", ["47E0C74E"]),
+        "lancones": ("47E09732", ["47E0D438", "47E9177A"]),
+    }
+    assert all("cercanía" in by_id[i].sources["river_station"] for i in new - set(with_station))
+    # La estación de cada uno cae en el polígono de su distrito.
+    geo = {f["properties"]["ubigeo"]: f["geometry"] for f in districts()["features"]}
+    stations = {s.code: s for s in load_config().stations}
+    for i in ("salitral-morropon", "san-juan-de-bigote", "suyo", "lancones"):
+        s = stations[by_id[i].river_station]
+        assert inside(geo[by_id[i].ubigeo], s.lon, s.lat), i
+    alamor = stations["47E0D438"]
+    assert inside(geo[by_id["lancones"].ubigeo], alamor.lon, alamor.lat)
+    # Las estaciones de lluvia diaria del Salitral de Morropón no son las del de Sullana.
+    codes = lambda i: {s.code for s in by_id[i].rain_stations}  # noqa: E731
+    assert {"47E067B6", "P-5.3398_-79.8579"} <= codes("salitral-morropon") and not codes("salitral-morropon") & codes("salitral-sullana")
+    assert by_id["salitral-morropon"].rain_zone == "piura-alto" and by_id["salitral-sullana"].rain_zone == "bajo-chira"
+    assert by_id["parinas"].aliases == ["Talara"]

@@ -135,7 +135,10 @@ def test_real_map_519_2(grid):
     assert abs(area.districts["200307"].shares["4"] - 0.17) < 0.02  # Sóndor: nivel 4 en una parte
     # El Carmen de la Frontera: una astilla de nivel 2 por debajo del 1 %.
     assert 0 < area.districts["200303"].shares["2"] < rd.MIN_SHARE
-    assert len(area.places) == 38 and set(area.places.values()) == {4}
+    # D95: los 65 distritos y 6 centros poblados. La capital de Sóndor queda en la parte de nivel 3 (el distrito es de
+    # nivel 4 por el 17 % de su área).
+    assert len(area.places) == 71 and area.places["sondor"] == 3
+    assert {v for k, v in area.places.items() if k != "sondor"} == {4}
     saved = json.dumps(area.model_dump(mode="json"))
     assert "respons" not in saved and "coordinates" not in saved
 
