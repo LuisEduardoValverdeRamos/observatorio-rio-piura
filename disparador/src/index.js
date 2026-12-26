@@ -27,7 +27,10 @@ export async function lanzar(flujo, token, pedir = fetch) {
     },
     body: JSON.stringify({ ref: RAMA }),
   });
-  if (res.status < 200 || res.status > 299) throw new Error(`GitHub respondió ${res.status} al lanzar ${flujo}`);
+  if (res.status < 200 || res.status > 299) {
+    await res.body?.cancel();
+    throw new Error(`GitHub respondió ${res.status} al lanzar ${flujo}`);
+  }
   return res.status;
 }
 

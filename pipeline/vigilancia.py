@@ -5,7 +5,8 @@ horas del latest.json publicado: `generated_at_utc` (la última vez que el equip
 `sources`, la última consulta de caudales a SENAMHI que respondió (`senamhi_api_hydrogram`, D63). El corte empieza en
 la más vieja de las dos: el equipo apagado o sin conexión, o SENAMHI que no responde aunque el equipo siga
 publicando (pasó el 15-dic desde las 19:20). Falla si el corte tiene 2 horas o más y todavía no hubo aviso de él:
-GitHub manda un correo por cada corrida programada que falla, y así llega uno por corte y no uno por hora. El
+GitHub manda un correo por cada corrida que falla (la programada y la lanzada por el disparador de Cloudflare, D102),
+y así llega uno por corte y no uno por hora. El
 workflow le pasa la hora de la última corrida de vigilancia que falló (--ultimo-aviso); si es posterior al
 momento en que el corte cumplió 2 horas, el aviso ya salió. Así no importa si GitHub atrasa u omite una
 corrida.
