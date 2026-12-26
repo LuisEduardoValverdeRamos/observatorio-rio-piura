@@ -1,10 +1,10 @@
 *🌊 Observatorio Río Piura* · sáb 26 dic · dato de las 18:00
-*Hacia el Bajo Piura: Puente Ñácara en amarillo. Esa agua llegaría a la ciudad entre el 27 dic a las 03:00 y el 28 dic a las 05:00 (estimación del observatorio: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas). Río Chira: rojo en Puente Simón Rodríguez (Amotape). Río Piura en la ciudad: amarillo en Puente Eguiguren y sube de 830 m³/s a las 12:00 a 1 017 m³/s a las 18:00. Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 21, nivel 3 (fuerte) en 26 y nivel 2 (moderado) en 18; rige hasta el 26 dic. La lluvia puede inundar calles aunque el río esté normal.*
+*Hacia el Bajo Piura: Puente Ñácara en amarillo. Esa agua llegaría a la ciudad entre el 27 dic a las 04:00 y el 28 dic a las 06:00 (estimación del observatorio: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas). Río Chira: rojo en Puente Simón Rodríguez (Amotape). Río Piura en la ciudad: amarillo en Puente Eguiguren y sube de 830 m³/s a las 12:00 a 1 017 m³/s a las 18:00. Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 21, nivel 3 (fuerte) en 26 y nivel 2 (moderado) en 18; rige hasta el 26 dic. La lluvia puede inundar calles aunque el río esté normal.*
 
 🟡 *Río Piura en la ciudad (Puente Eguiguren): AMARILLO*
 • 1 017 m³/s. Subió 187 m³/s en las últimas 6 horas. El naranja empieza en 1 300 m³/s
 • SENAMHI tiene un aviso amarillo para esta estación (N.° 1983)
-• Aguas arriba: Puente Ñácara (Chulucanas), 571 m³/s, a las 17:00, en amarillo y con menos agua que hace 6 horas
+• Aguas arriba: Puente Ñácara (Chulucanas), 536 m³/s, en amarillo y con menos agua que hace 6 horas
 • Aguas arriba, Tambogrande: sin dato en 72 horas. SENAMHI la retiró de su monitoreo de caudal el 23 dic
 • Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 017 m³/s
 • Otras estaciones del río Piura con aviso de SENAMHI: Puente Ñácara (amarillo, N.° 1971)
