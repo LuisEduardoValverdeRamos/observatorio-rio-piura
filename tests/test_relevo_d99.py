@@ -287,3 +287,7 @@ def test_the_laptop_is_the_backup_at_minute_50_with_45_minutes():
     assert "-Minute 50" in ps and "-Minute 20" not in ps
     # Sin relevo: el equipo del autor consulta a SENAMHI directo.
     assert "SENAMHI_API_BASE" not in ps and "RELEVO" not in ps
+    # El script va sin BOM y PowerShell 5.1 lo lee como ANSI: fuera de los comentarios, solo ASCII (una tilde en un
+    # mensaje salía como «estÃ¡n» en el registro, 26-dic).
+    code = [line for line in ps.splitlines() if not line.lstrip().startswith("#")]
+    assert not [line for line in code if not line.isascii()]

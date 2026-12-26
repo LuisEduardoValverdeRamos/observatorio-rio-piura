@@ -96,7 +96,7 @@ for ($attempt = 1; $attempt -le $pullAttempts; $attempt++) {
         $local = @(git diff --name-only "@{u}...HEAD")
         if ($local.Count -gt 0 -and -not ($local | Where-Object { $_ -notlike "data/*" })) {
             Invoke-Logged "git reset --keep `"@{u}`"" | Out-Null
-            Write-Log "WARNING" "git pull --rebase chocaba con un commit de datos de este equipo que no se subió: se deja el de main."
+            Write-Log "WARNING" "git pull --rebase chocaba con un commit de datos local, sin subir (main ya tiene datos de GitHub): se deja el de main."
             break
         }
         Write-Log "ERROR" "git pull --rebase choca con cambios locales: se deshace el rebase y no se corre el pipeline."
@@ -115,7 +115,7 @@ for ($attempt = 1; $attempt -le $pullAttempts; $attempt++) {
 # Código 3: datos recientes; cualquier otro (un error) cuenta como «actualizar».
 $code = Invoke-Logged "python -m pipeline.frescura --minimo 45"
 if ($code -eq 3) {
-    Write-Log "INFO" "Fin: los datos están al día (los actualizó GitHub); este equipo no corre el pipeline."
+    Write-Log "INFO" "Fin: datos recientes (los trajo GitHub); este equipo no corre el pipeline."
     # Latido (D78): también aquí, si la última consulta de caudales tiene menos de 2 horas.
     Invoke-Logged "python -m pipeline.latido" | Out-Null
     $lock.Dispose()
