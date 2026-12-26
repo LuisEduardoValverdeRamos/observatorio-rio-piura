@@ -15,7 +15,9 @@ público `LuisEduardoValverdeRamos/observatorio-rio-piura`). Las direcciones vie
   es por Actions (`fetch.yml`), así que no hace falta un archivo `CNAME`.
 - **Dirección pública:** la variable del repositorio `OBSERVATORIO_PUBLIC_URL` = `https://observatoriopiura.org/` (la leen
   `actualizar.yml`, `fetch.yml` y `vigilancia.yml`); el equipo del autor la toma de `actualizar_local.ps1`, y
-  `vigilancia.yml` la tiene por defecto. De ella salen canonical, og:url, el enlace del boletín y de la imagen.
+  `vigilancia.yml` la tiene por defecto. De ella salen canonical, og:url, `sitemap.xml`, `robots.txt` y el enlace del
+  boletín y de la imagen. Para Google Search Console: propiedad de dominio `observatoriopiura.org` (se verifica con un
+  TXT en Cloudflare) y el sitemap `https://observatoriopiura.org/sitemap.xml`.
 - **Métricas:** GoatCounter, cuenta `observatoriopiura` (https://observatoriopiura.goatcounter.com). El fragmento está en
   `site/_inc/head.html` (todas las páginas), con `count.v4.js` servido desde `site/vendor/goatcounter-4/` (bajado de
   https://gc.zgo.at/count.v4.js; los archivos con versión no cambian). En GoatCounter, Settings → Data collection dice

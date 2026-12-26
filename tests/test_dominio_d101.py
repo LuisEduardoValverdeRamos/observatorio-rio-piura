@@ -98,6 +98,31 @@ def test_canonical_and_preview_are_at_the_root(site):
         assert OLD_PATH not in built.read_text(encoding="utf-8"), built.name
 
 
+def test_sitemap_and_robots_with_the_public_address(site):
+    import xml.etree.ElementTree as ET
+    ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    urls = [e.findtext(f"{ns}loc") for e in ET.parse(site / "sitemap.xml").getroot()]
+    assert urls[0] == NEW and all(u.startswith(NEW) for u in urls)
+    names = {u.removeprefix(NEW) or "index.html" for u in urls}
+    # Las páginas con dirección propia; fuera las que redirigen, 404 y las que llevan «noindex».
+    for name in ("mi-zona.html", "lluvia.html", "quebradas.html", "rio.html", "acerca.html", "estado.html"):
+        assert name in names, name
+    for name in ("404.html", "poechos.html", "bajo-piura.html"):
+        assert name not in names, name
+    for name in names:
+        page = (site / name).read_text(encoding="utf-8")
+        assert 'name="robots" content="noindex"' not in page, name
+    assert len(names) == len(urls)
+    assert (site / "robots.txt").read_text(encoding="utf-8") == f"User-agent: *\nAllow: /\n\nSitemap: {NEW}sitemap.xml\n"
+
+
+def test_without_public_address_no_sitemap(tmp_path, monkeypatch):
+    monkeypatch.setattr(build_site, "LATEST_PATH", FIXTURES / "latest.json")
+    monkeypatch.setattr(build_site, "PUBLIC_URL", "")
+    out = build_site.build(tmp_path / "sitio")
+    assert not (out / "sitemap.xml").exists() and not (out / "robots.txt").exists()
+
+
 def test_the_reports_worker_accepts_the_domain():
     vars_ = yaml.safe_load("\n".join(l for l in (ROOT / "worker" / "wrangler.toml").read_text(encoding="utf-8").splitlines()
                                      if l.startswith("ALLOWED_ORIGINS")).replace(" = ", ": "))
