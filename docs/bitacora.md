@@ -478,3 +478,6 @@ Con el «sí, publica» de Luis se publicó D86 a las 18:08 (merge `ee615ef`); �
 
 Con la maqueta de la portada y la imagen nueva del boletín de Luis: D87, rama `portada`, sin publicar. El panel pasa a «Situación a las HH:MM» y cuatro filas (Río Piura, Río Chira, Lluvias y Quebradas), sin el titular largo, las tarjetas ni el recuadro de recomendaciones; la ficha de la estación, con la escala en una línea por hecho y los teléfonos en cuadrícula; la imagen, con Inter (Pillow carga la woff2 del sitio con su eje de peso).
 
+## 2026-12-25 — Las notas de las filas de la portada (D88)
+
+Luis pidió ordenar las notas de las filas de «Situación» (la del Piura llegaba a nueve renglones): D88, rama `notas`, sin publicar. Cada nota pasa a una lista sin viñetas, un dato por línea con su etiqueta («Umbral:», «Aviso de SENAMHI:», «Aguas arriba:», «Bajo Piura:»; en Lluvias, «Hoy:», «Ahora:», «En la ciudad:»), hasta cuatro líneas; la base de la estimación de llegada va en «Cómo se estima la llegada», cerrado. El caso más largo que se probó (Ñácara en amarillo y Tambogrande en naranja, con agua en camino) daba siete renglones a 390 px con la ventana de llegada larga: en la fila va corta («del 26 dic, 03:00, al 27 dic, 03:00») y quedan seis. Capturas en `Descargas/notas-d88-capturas`.

@@ -681,8 +681,10 @@ function passedPeak(s) {
 
 // Lo que le importa al Bajo Piura, en una línea: qué viene de aguas arriba y, si el caudal sube, cuándo
 // llegaría a la ciudad. Además de la tendencia, se mira si en las últimas 36 h pasó una crecida por
-// Ñácara o Tambogrande que todavía puede estar en camino. Devuelve texto plano.
-function bajoSummary(by, data) {
+// Ñácara o Tambogrande que todavía puede estar en camino. Devuelve texto plano. D88: con short, la versión corta de la
+// fila del Piura en la portada (qué pasa, la ventana de llegada y «(estimación)», sin la base ni el motivo del corte); el
+// boletín, WhatsApp, la imagen y el titular siguen con la larga.
+function bajoSummary(by, data, short = false) {
   const up = UPSTREAM.map((c) => by[c]).filter(Boolean);
   const ok = up.filter((s) => isLive(s, data));
   const names = (list) => list.map((s) => s.name).join(" y ");
@@ -693,7 +695,11 @@ function bajoSummary(by, data) {
   const risingOld = up.filter((s) => !isLive(s, data) && !high.includes(s) && s.value !== null && !oldExpired(s) && TREND_RISES.includes(lastTrend(s)));
   const noData = up.filter((s) => !isLive(s, data) && !high.includes(s) && !risingOld.includes(s));
   // Revisión de D84: con el motivo y el dato del PECHP también si la estación sigue en color o subía (offlineParts).
-  const since = (s) => { const off = offlineParts(s, data); return ` (último dato ${atTime(s.time_local)}; sin dato desde entonces${off ? `; ${off}` : ""})`; };
+  const since = (s) => {
+    if (short) return ` (último dato ${atTime(s.time_local)})`;
+    const off = offlineParts(s, data);
+    return ` (último dato ${atTime(s.time_local)}; sin dato desde entonces${off ? `; ${off}` : ""})`;
+  };
   const level = (s) => `${s.name} en ${STATUS[s.status].label.toLowerCase()}${isLive(s, data) ? "" : since(s)}`;
   // «el caudal sube en …» y, con la tendencia compuesta (D76), «el caudal subió y ahora baja en …».
   const verb = { subiendo: "sube", "subió y ahora baja": "subió y ahora baja", "bajó y ahora sube": "bajó y ahora sube" };
@@ -706,12 +712,14 @@ function bajoSummary(by, data) {
   if (moving.length) {
     const first = Math.min(...moving.map((a) => a.from));
     const last = Math.max(...moving.map((a) => a.to));
+    if (short) return `${what}; llegaría a la ciudad ${windowShort(first, last)} (estimación${moving.some((a) => a.old) ? " con el último dato" : ""}).`;
     return `${what}. Esa agua llegaría a la ciudad ${windowText(first, last)} (estimación del observatorio${moving.some((a) => a.old) ? " con el último dato" : ""}${arrivalBasis(movingUp)}).`;
   }
   // Revisión de D82: una subida chica (bajo la mitad del amarillo, bigEnough) no da hora de llegada: se dice por qué.
   const small = !high.length && [...rising, ...risingOld].every((s) => !bigEnough(s));
   if (high.length || rising.length || risingOld.length) return `${what}${small ? ", lejos del amarillo de SENAMHI" : ""}.`;
   const onTheWay = ok.filter((s) => passedPeak(s) !== null);
+  if (onTheWay.length && short) return `${onTheWay.map((s) => `por ${s.name} pasó una crecida hace ${passedPeak(s)} h (máximo de ${val(s.peak_72h.value, s.unit)})`).join("; ")}; esa agua puede estar en camino a la ciudad (estimación).`;
   // Con dos estaciones son dos oraciones: la segunda empieza con mayúscula.
   if (onTheWay.length) return onTheWay.map((s, i) => `${i ? "Por" : "por"} ${s.name} pasó una crecida hace ${passedPeak(s)} h (máximo de ${val(s.peak_72h.value, s.unit)}). Esa agua puede estar en camino a la ciudad (estimación del observatorio).`).join(" ");
   // D84: con el motivo, si SENAMHI la dejó de publicar, y el dato del PECHP (offlineAside).
@@ -775,6 +783,12 @@ function trendText(s) {
 function trendRecent(s) {
   const t = s.trend || {};
   return /ahora/.test(t.label || "") && t.delta_3h !== null && t.delta_3h !== undefined ? `, ${signed(t.delta_3h, s.unit)} en 3${NBSP}h` : "";
+}
+
+// D88: la corta, para la fila del Piura en la portada: «el 26 dic, de 03:00 a 09:00» o «del 26 dic, 03:00, al 27 dic, 03:00».
+function windowShort(fromIso, toIso) {
+  if (day(fromIso) === day(toIso)) return `el ${day(fromIso)}, de ${hour(fromIso)} a ${hour(toIso)}`;
+  return `del ${day(fromIso)}, ${hour(fromIso)}, al ${day(toIso)}, ${hour(toIso)}`;
 }
 
 function windowText(fromIso, toIso) {
