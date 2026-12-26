@@ -478,3 +478,7 @@ Con el «sí, publica» de Luis se publicó D86 a las 18:08 (merge `ee615ef`); �
 
 Con la maqueta de la portada y la imagen nueva del boletín de Luis: D87, rama `portada`, sin publicar. El panel pasa a «Situación a las HH:MM» y cuatro filas (Río Piura, Río Chira, Lluvias y Quebradas), sin el titular largo, las tarjetas ni el recuadro de recomendaciones; la ficha de la estación, con la escala en una línea por hecho y los teléfonos en cuadrícula; la imagen, con Inter (Pillow carga la woff2 del sitio con su eje de peso).
 
+
+## 2026-12-25 — D87 publicado
+
+Con el «sí» de Luis se publicó D87 a las 20:31 (merge `45b9f0c`); «Tests» y «Publicar el sitio», bien. En vivo, `tests/navegador/portada-87.mjs` mostró las cuatro filas en orden (Río Chira en rojo con la línea de INDECI, Río Piura normal, Lluvias en nivel 4 y Quebradas sin aviso), compartir y la ficha bien y sin errores de JavaScript, pero el panel medía unos 1 870 px: Hacienda Barrios (Bigote) estaba en amarillo y el plegable de las demás estaciones del Piura se abre cuando alguna está en color (regla de D87; con los plegables cerrados, unos 1 390 px). Queda a decisión de Luis. Mi zona, 76 vistas sin fallas. La corrida de las 21:20 (`5c67a18`) fue la primera con la imagen nueva del boletín: se dibujó bien (Inter, una tarjeta por río, el aviso de lluvias y los teléfonos).
