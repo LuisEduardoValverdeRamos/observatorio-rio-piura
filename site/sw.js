@@ -23,7 +23,7 @@ const COPY_HEADER = "X-Observatorio-Copia";
 // Los distritos de INEI (geo/distritos.json, D62) sí se guardan: los mapas de «Mi zona» funcionan sin conexión si se
 // abrieron antes. La lluvia de los últimos días (data/rain_days.json, D64) también, como todo lo de data/.
 const SKIP = /\/(vendor\/maplibre-[^/]+\/|geo\/cuencas\.json$|js\/mapa-interactivo\.js$|data\/history\/)/;
-// Carpeta del sitio: «/observatorio-rio-piura/» en GitHub Pages, «/» en un servidor local.
+// Carpeta del sitio: «/» en el dominio propio (D101) y en un servidor local.
 const SCOPE = new URL(self.registration.scope).pathname;
 
 // Llave de la copia, o null si el pedido no se guarda: solo GET del mismo sitio y dentro de su carpeta. La carpeta

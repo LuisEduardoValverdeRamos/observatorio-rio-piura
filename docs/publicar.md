@@ -17,9 +17,10 @@ público `LuisEduardoValverdeRamos/observatorio-rio-piura`). Las direcciones vie
   `actualizar.yml`, `fetch.yml` y `vigilancia.yml`); el equipo del autor la toma de `actualizar_local.ps1`, y
   `vigilancia.yml` la tiene por defecto. De ella salen canonical, og:url, el enlace del boletín y de la imagen.
 - **Métricas:** GoatCounter, cuenta `observatoriopiura` (https://observatoriopiura.goatcounter.com). El fragmento está en
-  `site/_inc/head.html` (todas las páginas), con `count.v4.js` y su huella de integridad (si GoatCounter cambia el
-  archivo, el navegador no lo corre: hay que poner la versión nueva y su huella de
-  https://www.goatcounter.com/help/countjs-versions). Mi zona cuenta cada ficha abierta como el evento
+  `site/_inc/head.html` (todas las páginas), con `count.v4.js` servido desde `site/vendor/goatcounter-4/` (bajado de
+  https://gc.zgo.at/count.v4.js; los archivos con versión no cambian). En GoatCounter, Settings → Data collection dice
+  qué se guarda (referer, navegador, pantalla, país, región, idioma, sesiones): lo que se apague ahí, se quita también de
+  Acerca. Mi zona cuenta cada ficha abierta como el evento
   `mi-zona/<id del lugar>`, nunca coordenadas. Sin cookies. Para que no se cuenten las visitas del autor: abrir una vez
   https://observatoriopiura.org/#toggle-goatcounter en cada navegador y teléfono (queda guardado en ese navegador; otra
   vez, lo vuelve a activar). count.js tampoco cuenta en `localhost` ni en archivos locales.

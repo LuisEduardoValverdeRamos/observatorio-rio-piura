@@ -62,6 +62,17 @@ test("si count.js no cargó todavía, espera; si no llega, no cuenta y no falla"
   assert.equal(n, 20);
 });
 
+test("A, el tablero y A otra vez antes de que cargue count.js: cuenta una vez, no dos", () => {
+  const { c, calls, timers, conGoat } = miZona();
+  timers.length = 0;
+  c.run("countPlace(MZ.places.find((p) => p.id === 'catacaos'))");
+  c.run("mz.counted = null"); // mzDraw sin lugar
+  c.run("countPlace(MZ.places.find((p) => p.id === 'catacaos'))");
+  conGoat();
+  while (timers.length) timers.shift()();
+  assert.deepEqual(calls.map((x) => x.path), ["mi-zona/catacaos"]);
+});
+
 test("en el código: el conteo sale solo de countPlace, que mzDraw llama con el lugar", () => {
   assert.equal((SRC.match(/goatcounter/g) || []).length, 1);
   assert.match(SRC, /mz\.wasPlace = true;\n\s+countPlace\(p\);/);

@@ -20,8 +20,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 NEW = "https://observatoriopiura.org/"
 OLD_PATH = "github.io/observatorio-rio-piura"
 SNIPPET = re.compile(
-    r'<script data-goatcounter="https://observatoriopiura\.goatcounter\.com/count" async src="https://gc\.zgo\.at/count\.v4\.js" '
-    r'crossorigin="anonymous" integrity="sha384-[A-Za-z0-9+/]{64}"></script>'
+    r'<script data-goatcounter="https://observatoriopiura\.goatcounter\.com/count" async src="(?:https://observatoriopiura\.org/)?vendor/goatcounter-4/count\.v4\.js"></script>'
 )
 
 
@@ -47,15 +46,25 @@ def test_the_snippet_is_in_every_page_once(site):
         assert "<!--@include head.html-->" in page.read_text(encoding="utf-8"), page.name
         built = (site / page.name).read_text(encoding="utf-8")
         assert len(SNIPPET.findall(built)) == 1, page.name
-        # Ningún otro script de otro servidor (404.html usa direcciones absolutas del propio sitio).
+        # Ningún script de otro servidor: count.js se sirve desde vendor/ (404.html usa direcciones absolutas del propio sitio).
         others = [u for u in re.findall(r'<script[^>]+src="((?:https?:)?//[^"]+)"', built) if not u.startswith(NEW)]
-        assert others == ["https://gc.zgo.at/count.v4.js"], page.name
+        assert others == [], page.name
+
+
+def test_count_js_is_vendored_with_its_license():
+    js = (SITE / "vendor" / "goatcounter-4" / "count.v4.js").read_bytes()
+    import base64
+    import hashlib
+    # El mismo archivo que publica GoatCounter (huella de https://www.goatcounter.com/help/countjs-versions).
+    assert "sha384-" + base64.b64encode(hashlib.sha384(js).digest()).decode() == "sha384-nRw6qfbWyJha9LhsOtSb2YJDyZdKvvCFh0fJYlkquSFjUxp9FVNugbfy8q1jdxI+"
+    assert "ISC" in (SITE / "vendor" / "goatcounter-4" / "LICENSE").read_text(encoding="utf-8")
+    assert "goatcounter-4/" in (SITE / "vendor" / "README.md").read_text(encoding="utf-8")
 
 
 def test_the_service_worker_does_not_keep_the_metrics():
     # Solo guarda pedidos del propio sitio (url.origin === self.location.origin): ni count.js ni el conteo.
     sw = (SITE / "sw.js").read_text(encoding="utf-8")
-    assert "url.origin !== self.location.origin" in sw and "goatcounter" not in sw and "zgo.at" not in sw
+    assert "url.origin !== self.location.origin" in sw and "goatcounter.com" not in sw
     # La carpeta sale del registro: «/» en el dominio propio, sin la de github.io escrita en el código.
     assert "const SCOPE = new URL(self.registration.scope).pathname;" in sw
 
@@ -101,13 +110,13 @@ def test_the_reports_worker_accepts_the_domain():
 
 def test_acerca_says_what_is_measured(site):
     text = re.sub(r"<[^>]+>", "", (site / "acerca.html").read_text(encoding="utf-8"))
-    for words in ("páginas vistas", "de dónde llega la visita", "tipo de dispositivo", "distrito o centro poblado consultado",
-                  "No usa cookies", "no guarda datos personales", "No se guarda su ubicación"):
+    for words in ("páginas vistas", "de dónde llega la visita", "tipo de dispositivo", "idioma", "distrito o centro poblado consultado",
+                  "No usa cookies", "No se guardan datos personales", "nunca sus coordenadas", "recibe su dirección IP", "no la guarda"):
         assert words in text, words
 
 
 def test_the_readme_names_the_other_server():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "ni pedidos a otros servidores" not in readme
-    assert "GoatCounter" in readme and "gc.zgo.at" in readme and "observatoriopiura.goatcounter.com" in readme
+    assert "GoatCounter" in readme and "observatoriopiura.goatcounter.com" in readme and "OpenStreetMap" in readme
     assert "https://observatoriopiura.org/" in readme

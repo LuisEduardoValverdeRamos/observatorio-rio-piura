@@ -39,7 +39,7 @@ const NO_STATION = { label: "SIN ESTACIÓN", cls: "s-u", icon: "circle-dashed" }
 const WEEKDAY = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 // geo: los distritos; days: data/rain_days.json (null mientras no llega, false si falló).
 // timingFor: el lugar con el que se dibujó el aviso del Bajo Piura (D94).
-const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false, ravines: null, ravinesAsked: false, timingFor: null, here: null, counted: null };
+const mz = { geo: null, geoFailed: false, days: null, daysAsked: false, failed: false, ravines: null, ravinesAsked: false, timingFor: null, here: null, counted: null, countSeq: 0 };
 // Filtro del tablero: grupo ("" = ninguno), provincia ("" = todas) y lo escrito. El grupo va en la dirección
 // (#grupo=bajo-piura); la provincia y lo escrito, no.
 const board = { group: "", prov: "", text: "" };
@@ -1817,21 +1817,25 @@ function rememberZone(p) {
 // D101: cada ficha abierta cuenta en GoatCounter como «mi-zona/<id del lugar>» (un evento). Solo el id de places.json:
 // nunca coordenadas ni si se abrió con «Usar mi ubicación». Una vez por apertura (mzDraw redibuja la misma ficha con cada
 // dato); al volver al tablero, la siguiente cuenta otra vez. Si count.js todavía no cargó (llega con async), se espera
-// hasta 10 s; bloqueado o sin red, no se cuenta y la página sigue igual.
+// hasta 10 s; cada apertura lleva su número y una espera vieja no cuenta. Bloqueado o sin red, no se cuenta y la página
+// sigue igual.
 function placeCountPath(p) {
   return `mi-zona/${p.id}`;
 }
-function countPlace(p, tries = 20) {
-  if (tries === 20) {
-    if (mz.counted === p.id) return;
-    mz.counted = p.id;
-  }
-  const gc = window.goatcounter;
-  if (gc && typeof gc.count === "function") {
-    try { gc.count({ path: placeCountPath(p), title: p.name, event: true }); } catch (_) { /* sin métricas, igual */ }
-  } else if (tries > 0) {
-    setTimeout(() => { if (mz.counted === p.id) countPlace(p, tries - 1); }, 500);
-  }
+function countPlace(p) {
+  if (mz.counted === p.id) return;
+  mz.counted = p.id;
+  const seq = ++mz.countSeq;
+  const send = (tries) => {
+    if (seq !== mz.countSeq) return;
+    const gc = window.goatcounter;
+    if (gc && typeof gc.count === "function") {
+      try { gc.count({ path: placeCountPath(p), title: p.name, event: true }); } catch (_) { /* sin métricas, igual */ }
+    } else if (tries > 0) {
+      setTimeout(() => send(tries - 1), 500);
+    }
+  };
+  send(20);
 }
 
 // Dibuja el lugar del hash, o el tablero, con los datos que hay (state.data, de startData). focus: se llegó con un

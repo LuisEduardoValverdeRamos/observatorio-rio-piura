@@ -1,13 +1,15 @@
 # Dependencias del sitio (autoalojadas)
 
-El sitio no pide nada a otros servidores para funcionar. Estas tres dependencias se bajaron una vez,
-con versión exacta, y se sirven desde aquí. Cada carpeta lleva la versión en el nombre y su licencia al lado.
+El sitio no pide nada a otros servidores para funcionar (pide teselas de OpenStreetMap si se abre el mapa interactivo, y
+manda el conteo de visitas a GoatCounter: D101). Estas dependencias se bajaron una vez, con versión exacta, y se sirven
+desde aquí. Cada carpeta lleva la versión en el nombre y su licencia al lado.
 
 | Carpeta | Qué es | Versión | Licencia | Origen |
 |---|---|---|---|---|
 | `inter-5.1.0/` | Tipografía Inter variable (pesos 100 a 900), recortada a los caracteres que muestra el sitio, en woff2 (ver abajo) | `@fontsource-variable/inter` 5.1.0 | SIL Open Font License 1.1 (`OFL.txt`) | https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.1.0/files/inter-latin-wght-normal.woff2 |
 | `uplot-1.6.31/` | uPlot, gráficos de series de tiempo (hidrograma del panel de estación) | 1.6.31 | MIT (`LICENSE`) | https://cdn.jsdelivr.net/npm/uplot@1.6.31/dist/ |
 | `maplibre-gl-4.7.1/` | MapLibre GL JS, mapa interactivo (se carga después del primer dibujo y solo si la conexión lo permite) | 4.7.1 | BSD de 3 cláusulas (`LICENSE.txt`) | https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/ |
+| `goatcounter-4/` | count.js de GoatCounter, el contador de visitas (D101); manda el conteo a `observatoriopiura.goatcounter.com` | count.v4.js (los archivos con versión no cambian, según GoatCounter; sha384-nRw6qfbWyJha9LhsOtSb2YJDyZdKvvCFh0fJYlkquSFjUxp9FVNugbfy8q1jdxI+) | ISC (`LICENSE`) | https://gc.zgo.at/count.v4.js, bajado el 26-dic-2026 |
 | `lucide-0.460.0/` | Licencia de los íconos de Lucide. Los íconos que usa el sitio van como `<symbol>` en `site/_inc/icons.svg` | 0.460.0 | ISC (`LICENSE`) | https://cdn.jsdelivr.net/npm/lucide-static@0.460.0/icons/ |
 
 Bajadas el 5-dic-2026. Tamaño comprimido con gzip: Inter 36 KB después del recorte (48 KB el original; woff2 ya va comprimido), uPlot 22 KB más 1 KB de CSS,
