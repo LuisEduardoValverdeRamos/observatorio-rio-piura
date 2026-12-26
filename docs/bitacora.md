@@ -486,3 +486,9 @@ Con el «sí» de Luis se publicó D87 a las 20:31 (merge `45b9f0c`); «Tests» 
 ## 2026-12-25 — Las notas de las filas de la portada (D88)
 
 Luis pidió ordenar las notas de las filas de «Situación» (la del Piura llegaba a nueve renglones): D88, rama `notas`, sin publicar. Cada nota pasa a una lista sin viñetas, un dato por línea con su etiqueta («Umbral:», «Aviso de SENAMHI:», «Aguas arriba:», «Bajo Piura:»; en Lluvias, «Hoy:», «Ahora:», «En la ciudad:»), hasta cuatro líneas; la base de la estimación de llegada va en «Cómo se estima la llegada», cerrado. El caso más largo que se probó (Ñácara en amarillo y Tambogrande en naranja, con agua en camino) daba siete renglones a 390 px con la ventana de llegada larga: en la fila va corta («del 26 dic, 03:00, al 27 dic, 03:00») y quedan seis. Capturas en `Descargas/notas-d88-capturas`.
+
+## 2026-12-26 — D88 publicado; sin datos de noche
+
+Con el «sí» de Luis se publicó D88 a las 06:56 (merge `03265f9`; la bitácora chocó al final con la entrada de la publicación de D87 y quedaron las dos; una corrida de datos entró a las 06:53 y el merge se rehízo encima, con el mismo código y las pruebas de nuevo); «Tests» y «Publicar el sitio», bien. En vivo, `tests/navegador/notas-88.mjs` sin fallas en los tres casos (con los datos de las 06:53, la nota del Piura en seis renglones a 390 px: «Aguas arriba: Puente Ñácara en amarillo; llegaría a la ciudad del 26 dic, 16:00, al 27 dic, 18:00 (estimación)») y Mi zona en 76 vistas sin fallas.
+
+Entre la corrida de las 21:20 del 25-dic y la de las 06:53 del 26-dic no se subieron datos: «Vigilar el sitio» falló a las 05:40 («El sitio no se actualiza hace 8 h 20 min»). La tarea del laptop no corrió esas horas; hay que ver por qué (¿apagado, sin conexión, suspendido?).
