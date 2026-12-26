@@ -135,9 +135,10 @@ def test_parse_keeps_the_latest_day_drops_zones_without_geometry_and_counts_thos
     broken["geometry"] = None
     no_level = zone("PAIMAS")
     no_level["properties"]["nivel"] = "sin nivel"
-    rw, other, unknown = ravines.parse([zone("LANCONES", date="2026-12-12Z"), zone("SULLANA", date="2026-12-13Z"), broken, no_level], NOW, SOURCE)
-    # D89: la zona sin nivel reconocible ya no se descarta en silencio: se cuenta (run.py no publica ese aviso).
-    assert rw.date == "2026-12-13" and [z.district for z in rw.zones] == ["Sullana"] and other == 1 and unknown == 1
+    rw, other, problems = ravines.parse([zone("LANCONES", date="2026-12-12Z"), zone("SULLANA", date="2026-12-13Z"), broken, no_level], NOW, SOURCE)
+    # D89: la zona sin nivel reconocible o sin geometría ya no se descarta en silencio: se dice (run.py no publica ese aviso).
+    assert rw.date == "2026-12-13" and [z.district for z in rw.zones] == ["Sullana"] and other == 1
+    assert problems == ["1 zona sin nivel reconocible", "1 zona sin geometría"]
 
 
 def test_parse_empty_answer():

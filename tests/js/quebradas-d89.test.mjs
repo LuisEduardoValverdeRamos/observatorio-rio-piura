@@ -58,6 +58,9 @@ test("Mi zona: la etiqueta SIN DATO y la oración del lugar", () => {
   const p = { id: "ayabaca", district: "Ayabaca", province: "Ayabaca", rain_zone: "sierra" };
   assert.match(c.with({ P: p, data: datos() }, "ravineChip(placeRavines(P, data))"), /SIN DATO/);
   assert.equal(sp(c.with({ P: p, data: datos() }, "ravineText(P, data)")), "No pudimos leer el aviso de quebradas de SENAMHI de la consulta de las 07:20: no quiere decir que no haya aviso.");
+  // El mensaje para compartir lo dice (callarlo se leería como «sin aviso»).
+  c.global.mz = { ravines: null };
+  assert.match(sp(c.with({ P: { ...p, id: "ayabaca" }, data: datos() }, "placeShareText(P, data)")), /• Quebradas: no pudimos leer el aviso de quebradas de SENAMHI de la consulta de las 07:20: no quiere decir que no haya aviso\./);
   // Con el anterior vigente: sus zonas, con la advertencia.
   assert.match(sp(c.with({ P: p, data: datos({ rw: VIGENTE }) }, "ravineText(P, data)")), /No pudimos leer el aviso de la consulta de las 07:20: es el último que se tiene\.$/);
 });
@@ -67,5 +70,7 @@ test("Quebradas: la frase de arriba con SIN DATO", () => {
   const ctx = "qcContext(data, { type: 'FeatureCollection', features: [] }, null)";
   assert.equal(sp(c.with({ data: datos() }, `qcLeadText(${ctx})`)), "No pudimos leer el aviso de quebradas de SENAMHI de la consulta de las 07:20: no quiere decir que no haya aviso.");
   assert.match(c.with({ data: datos() }, `qcWhenHtml(${ctx}.st, data)`), /aviso oficial de SENAMHI/);
+  // Revisión de D89: ni la lista ni el mapa dicen «sin aviso».
+  assert.equal(c.with({ data: datos() }, `qcTopHtml(${ctx})`), '<p class="qc-sub">Sin datos del aviso por ahora.</p>');
   assert.equal(c.with({ data: datos() }, `ravineFailedStatus(${ctx}.st).label`), "SIN DATO");
 });

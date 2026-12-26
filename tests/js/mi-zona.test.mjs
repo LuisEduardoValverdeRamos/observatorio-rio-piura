@@ -142,6 +142,8 @@ test("texto para compartir (D79): el río en su estación, aguas arriba, el avis
     "*Río Piura en Chulucanas (Puente Ñácara, en el distrito): normal, 200 m³/s, bajando.*",
     "• Aguas arriba: San Pedro 7 m³/s (normal); Hacienda Barrios 10 m³/s (normal); Salitral 1,30 m (normal). Sin subir.",
     "• Aviso de lluvias de SENAMHI, hoy y 29 nov: nivel 4 (extremo) en la mayor parte del distrito.",
+    // Revisión de D89: la copia de prueba no trae la consulta de quebradas; el mensaje lo dice (no calla).
+    "• Quebradas: no pudimos consultar el aviso de quebradas.",
     "",
     "☎️ 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU",
     "Datos de SENAMHI, provisionales. No es una fuente de alerta oficial.",

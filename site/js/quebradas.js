@@ -282,7 +282,7 @@ function qcRegionMap(ctx, selU, upx = qcMapK()) {
   const paths = order.map((d) => {
     const z = ctx.byDistrict[d.ubigeo];
     const path = outerRings(d.geometry).map((r) => `M${r.map((p) => xy(p).join(" ")).join("L")}Z`).join("");
-    const what = !ctx.rw ? "sin aviso vigente" : z ? `${zonesText(z.n)}, nivel más alto ${z.max}` : "SENAMHI no marca zonas";
+    const what = !ctx.rw ? (ctx.st && ctx.st.kind === "failed" ? "sin datos del aviso" : "sin aviso vigente") : z ? `${zonesText(z.n)}, nivel más alto ${z.max}` : "SENAMHI no marca zonas";
     return `<path class="qc-r q${z ? z.max : 0}${d.ubigeo === selU ? " on" : ""}" data-ubigeo="${esc(d.ubigeo)}" d="${path}"><title>${esc(d.name)}: ${esc(what)}</title></path>`;
   }).join("");
   const caps = QB.capitals || {};
@@ -323,7 +323,8 @@ function qcRankRow(c, names) {
 
 // «Los lugares más poblados dentro del aviso»: los 8 primeros y, plegados, todos (se arman al abrir).
 function qcTopHtml(ctx) {
-  if (!ctx.rw) return `<p class="qc-sub">Sin aviso vigente.</p>`;
+  // Revisión de D89: sin aviso que mostrar porque no se pudo leer o consultar, no se dice «sin aviso».
+  if (!ctx.rw) return `<p class="qc-sub">${ctx.st.kind === "failed" ? "Sin datos del aviso por ahora." : "Sin aviso vigente."}</p>`;
   if (!ctx.doc) return `<p class="qc-sub">Sin centros poblados por ahora: vea las zonas de cada provincia, abajo.</p>`;
   const cps = [...ctx.doc.places].sort((a, b) => (b.pop || 0) - (a.pop || 0) || b.level - a.level);
   if (!cps.length) return `<p class="qc-sub">SENAMHI no señala centros poblados en este aviso.</p>`;
