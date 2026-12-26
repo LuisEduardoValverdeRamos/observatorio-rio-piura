@@ -111,3 +111,59 @@ test("las opciones y lo que no se guarda: la posición no va a la dirección ni 
   const html = readFileSync(new URL("../../site/mi-zona.html", import.meta.url), "utf8");
   assert.match(html, /<button type="button" class="btn" id="mz-locate">.*Usar mi ubicación<\/button>\s*<span class="t12 muted">Su ubicación no sale de su teléfono\.<\/span>/s);
 });
+
+// ---------- Arreglos antes de publicar (pedido de Luis, 26-dic-2026) ----------
+
+const REAL = JSON.parse(readFileSync(new URL("../../pipeline/config/places.json", import.meta.url), "utf8")).places;
+function real() {
+  const c = cargar({ ahora: "2026-11-28T21:40:00Z" });
+  Object.assign(c.global, navegador());
+  c.run(readFileSync(new URL("../../site/js/mi-zona.js", import.meta.url), "utf8"));
+  c.with({ P: REAL }, "MZ = { frame: null, places: P, zones: {}, facts: {}, write: '', ravines_doc: '' }");
+  return c;
+}
+// «Pte.» (Pte. Simón Rodríguez) no termina oración.
+const sentences = (html) => html.replace(/<[^>]+>/g, "").replace(/Pte\.\s/g, "Pte ").split(/(?<=\.)\s+(?=[A-ZÁÉÍÓÚÑ])/).filter(Boolean);
+
+test("con zonas de quebradas en el distrito, la última oración del veredicto junta los dos avisos; tres oraciones como máximo", () => {
+  const c = real();
+  const sullana = "MZ.places.find((x) => x.id === 'sullana')";
+  // Las zonas y el aviso de lluvias, fijados (sus cálculos tienen sus propias pruebas).
+  c.run(`placeRavines = () => ({ st: { kind: "zones", rw: {} }, zones: [{ level: 4 }, { level: 3 }], max: 4, last: [] })`);
+  c.run(`placeRainToday = () => ({ kind: "level", level: 4 })`);
+  c.run(`placeRain = () => ({ today: { date: todayLima(), level: 4 }, days: [{ date: todayLima(), level: 4 }, { date: nextDay(todayLima()), level: 3 }] })`);
+  const v = c.with({ D: fixture() }, `placeVerdict(${sullana}, D)`);
+  const s = sentences(v);
+  assert.ok(s.length <= 3, v);
+  assert.equal(s.at(-1), "Rigen avisos de lluvias de nivel 4 y de quebradas de nivel 4; el de lluvias, mañana baja a nivel 3.");
+  // Sin aviso de lluvias hoy ni después: solo el de quebradas.
+  c.run(`placeRainToday = () => ({ kind: "none" })`);
+  c.run(`placeRain = () => ({ today: { date: todayLima(), level: 0 }, days: [] })`);
+  assert.equal(sentences(c.with({ D: fixture() }, `placeVerdict(${sullana}, D)`)).at(-1), "Rige un aviso de quebradas de nivel 4.");
+  // Sin zonas en el distrito: el veredicto de siempre, sin quebradas.
+  c.run(`placeRavines = () => ({ st: { kind: "zones", rw: {} }, zones: [], max: 0, last: [] })`);
+  assert.doesNotMatch(c.with({ D: fixture() }, `placeVerdict(${sullana}, D)`), /quebradas/);
+});
+
+test("Lancones: Alamor no va en «Aguas arriba», sino en «También en el distrito»", () => {
+  const c = real();
+  const lan = REAL.find((x) => x.id === "lancones");
+  assert.deepEqual(lan.upstream, ["47E9177A"]);
+  assert.deepEqual(lan.also_in_district, ["47E0D438"]);
+  const html = c.with({ D: fixture() }, "riverRowHtml(MZ.places.find((x) => x.id === 'lancones'), D, byCode(D))");
+  assert.match(html, /<li><span class="mz-lab">También en el distrito:<\/span> río Alamor: Alamor, /);
+  assert.doesNotMatch(html.match(/Aguas arriba:<\/span>[^<]*/)[0], /Alamor/);
+});
+
+test("los dos Salitral se distinguen: el buscador, la línea de la ubicación y el mensaje de WhatsApp llevan la provincia", () => {
+  const c = real();
+  const id = (x) => `MZ.places.find((p) => p.id === '${x}')`;
+  assert.equal(c.run(`uniqueName(${id("salitral-morropon")})`), "Salitral (Morropón)");
+  assert.equal(c.run(`uniqueName(${id("salitral-sullana")})`), "Salitral (Sullana)");
+  assert.equal(c.run(`uniqueName(${id("catacaos")})`), "Catacaos");
+  assert.equal(c.run(`searchMeta(${id("salitral-morropon")})`), "distrito · provincia de Morropón");
+  assert.match(c.with({ D: fixture() }, `placeShareText(${id("salitral-sullana")}, D)`), /^\*🌊 Salitral \(Sullana\)\* · /);
+  c.run(`openLocated = openLocated; mz.here = null`);
+  c.with({}, `mz.here = { ids: ["salitral-morropon"], name: uniqueName(${id("salitral-morropon")}), lat: -5.34, lon: -79.84, accuracy: 30, cp: null }`);
+  assert.match(c.run("locatedHtml(mz.here)"), /Ubicación aproximada: Salitral \(Morropón\)\./);
+});

@@ -160,7 +160,9 @@ test("el mensaje: ninguna oración ni cifra se repite, y el veredicto de la pág
       const river = c.with({ P: p, DATA: data }, "riverShareLine(P, DATA)").replace(/[  ]/g, " ");
       if (verdict !== river) assert.ok(!t.includes(verdict), `${p.id} (${name}): copia el veredicto`);
       assert.equal(t.split("\n")[1].replace(/[  ]/g, " "), `*${river}*`, p.id);
-      assert.ok(t.startsWith(`*🌊 ${p.name}* · 28 nov, 16:36\n*`), p.id);
+      // D97: un nombre repetido (los dos Salitral) lleva la provincia.
+      const head = PLACES.some((x) => x.id !== p.id && x.name === p.name) ? `${p.name} (${p.province})` : p.name;
+      assert.ok(t.startsWith(`*🌊 ${head}* · 28 nov, 16:36\n*`), p.id);
     }
   }
 });

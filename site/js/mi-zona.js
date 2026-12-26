@@ -494,6 +494,17 @@ function drawDistrictMap(data) {
 // Puente Eguiguren de referencia, y «Estación:» qué es la estación para el lugar (placeRelation). Debajo, plegada, la base
 // de la llegada (riverBasisHtml). Antes, todo en un párrafo, con la base en el veredicto. Sin estación de referencia o
 // sin su dato, una oración. HTML.
+// D97 (a pedido de Luis, 26-dic-2026): las otras estaciones de río del distrito que no están aguas arriba de la de
+// referencia (also_in_district de places.json; Lancones: Alamor), con su río: «río Alamor: Alamor, normal, 12 m³/s,
+// estable.». "" si no hay.
+function alsoLine(p, data, by) {
+  return (p.also_in_district || []).map((c) => by[c]).filter(Boolean).map((s) => {
+    const what = isLive(s, data) ? `${stateWords(s, data)}, ${val(s.value, s.unit)}${s.trend && s.trend.label ? `, ${s.trend.label}` : ""}`
+      : s.value === null || !s.time_local ? "sin dato en 72 horas" : `${stateWords(s, data)} (último dato, ${dayHour(s.time_local)}: ${val(s.value, s.unit)})`;
+    return `río ${s.river}: ${s.name}, ${what}.`;
+  }).join(" ");
+}
+
 function riverRowHtml(p, data, by) {
   if (!p.river_station) return `<p class="mz-stext">${esc(`El observatorio no tiene una estación de río de referencia para ${p.name}.`)}</p>`;
   const ref = by[p.river_station];
@@ -501,7 +512,7 @@ function riverRowHtml(p, data, by) {
   const now = isLive(ref, data) ? `${val(ref.value, ref.unit)}${ref.trend && ref.trend.label ? `, ${ref.trend.label}` : ""}${nextThresholdNote(ref, data)}.` : `${oldShare(ref)}.`;
   const nowHtml = [esc(now), esc(offlineNote(ref, data)), warningNote(ref, data)].filter(Boolean).join(" ");
   const lines = [["Ahora:", nowHtml], ["Aguas arriba:", esc(upstreamLine(p, data, by))], ["Llegada:", esc(arrivalLine(p, data, by))],
-    ["Estación:", esc(placeRelation(p, ref))]].filter(([, html]) => html);
+    ["Estación:", esc(placeRelation(p, ref))], ["También en el distrito:", esc(alsoLine(p, data, by))]].filter(([, html]) => html);
   return `<ul class="mz-notes" role="list">${lines.map(([label, html]) => `<li><span class="mz-lab">${label}</span> ${html}</li>`).join("")}</ul>`
     + riverBasisHtml(p, data, by);
 }
@@ -925,7 +936,31 @@ function placeVerdict(p, data) {
   const rain = rainVerdict(p, data);
   if (!p.river_station) return [rain || esc(`Hoy no hay aviso de lluvias de SENAMHI para ${rainWhere(p)}.`), esc(ravineVerdict(p, data))].filter(Boolean).join(" ");
   if (!ref) return [esc(`Esta actualización no trae el dato de la estación de río de referencia de ${p.name}.`), rain].filter(Boolean).join(" ");
-  return [riverVerdict(ref, data), esc(upstreamVerdict(p, data, by)), rain].filter(Boolean).join(" ");
+  // D97 (a pedido de Luis, 26-dic-2026): con zonas de quebradas en el distrito, la última oración junta los dos avisos
+  // («Rigen avisos de lluvias de nivel 4 y de quebradas de nivel 4»); siguen siendo tres oraciones como máximo.
+  const parts = [riverVerdict(ref, data), esc(upstreamVerdict(p, data, by))].filter(Boolean);
+  const q = placeRavines(p, data);
+  const qmax = q.st.kind === "zones" && q.zones.length ? Math.max(...q.zones.map((z) => z.level)) : 0;
+  return [...parts, qmax ? rainRavineVerdict(p, data, qmax, rain, parts.length) : rain].filter(Boolean).join(" ");
+}
+
+// La última oración del veredicto con zonas de quebradas en el distrito: con un aviso de lluvias de nivel conocido hoy,
+// «Rigen avisos de lluvias de nivel 4 y de quebradas de nivel 4; el de lluvias, mañana baja a nivel 3.»; sin aviso de
+// lluvias, «Rige un aviso de quebradas de nivel 4.». Si lo de las lluvias es otra cosa (no se sabe el nivel, o el aviso
+// no marca el punto), esa oración y, si cabe en las tres, la de quebradas. HTML.
+function rainRavineVerdict(p, data, qmax, rain, before) {
+  const r = placeRain(p, data);
+  const t = placeRainToday(p, data);
+  const ravine = `<strong>${esc(`Rige un aviso de quebradas de nivel ${qmax}.`)}</strong>`;
+  if (r && t.kind === "level") {
+    const more = t.more && t.more.length ? " (puede ser mayor: falta un mapa por distrito)" : "";
+    const run = levelRun(r.today, r.days.filter((d) => d.date > todayLima()), t.level, more);
+    const rest = run.replace(/^(?:Hoy rige|Rige) un aviso de lluvias de nivel \d+(?: \(puede ser mayor[^)]*\))?/, "");
+    const tail = !rest ? "" : rest.startsWith(" hasta ") ? `; el de lluvias,${rest}` : `; el de lluvias${rest.replace(/^;/, ",")}`;
+    return `<strong>${esc(`Rigen avisos de lluvias de nivel ${t.level}${more} y de quebradas de nivel ${qmax}${tail}.`)}</strong>`;
+  }
+  if (!rain) return ravine;
+  return before < 2 ? `${rain} ${ravine}` : rain;
 }
 
 // Días en palabras para el veredicto: «hoy», «mañana» o, con week, el día de la semana si cae en los próximos seis días
@@ -1220,7 +1255,7 @@ function oldShare(s) {
 // escribe WhatsApp.
 function placeShareText(p, data) {
   const by = byCode(data);
-  const lines = [`*🌊 ${p.name}* · ${dayHour(data.generated_at_utc)}`, `*${riverShareLine(p, data)}*`];
+  const lines = [`*🌊 ${uniqueName(p)}* · ${dayHour(data.generated_at_utc)}`, `*${riverShareLine(p, data)}*`];
   const ups = (p.upstream || []).map((c) => by[c]).filter(Boolean);
   if (ups.length) {
     const list = ups.map((s) => `${s.name} ${isLive(s, data) ? `${val(s.value, s.unit)} ` : ""}(${stateWords(s, data)})`).join("; ");
@@ -1415,6 +1450,12 @@ function mzMap(p, data, by) {
     + `<circle class="mz-me" cx="${n(px)}" cy="${n(py)}" r="${n(rme)}"/>${labels}</svg>`;
 }
 
+// D97: el nombre de un lugar con su provincia si otro lugar se llama igual (hay dos Salitral, en Sullana y en Morropón):
+// «Salitral (Morropón)». Para el mensaje de WhatsApp y la línea de la ubicación, que no llevan la provincia.
+function uniqueName(p) {
+  return (MZ.places || []).some((x) => x !== p && x.id !== p.id && plain(x.name) === plain(p.name)) ? `${p.name} (${p.province})` : p.name;
+}
+
 // ---------- «Usar mi ubicación» (D97) ----------
 
 // D97 (a pedido de Luis, 26-dic-2026): el botón pide la posición solo al tocarlo (nunca al cargar), con estas opciones; el
@@ -1538,7 +1579,7 @@ function nearHtml(here, data) {
 // Abre la ficha de un lugar elegido por ubicación (con el centro poblado cercano, si lo hay). mzDraw conserva mz.here
 // solo para ese lugar y su centro poblado; el tablero la olvida (drawFind).
 function openLocated(place, pt, accuracy, cp = null) {
-  mz.here = { ids: [place.id, ...(cp ? [cp.id] : [])], name: place.name, lat: pt[1], lon: pt[0], accuracy, cp };
+  mz.here = { ids: [place.id, ...(cp ? [cp.id] : [])], name: uniqueName(place), lat: pt[1], lon: pt[0], accuracy, cp };
   $("mz-locate-msg").textContent = "";
   $("mz-locate-pick").hidden = true;
   if (location.hash === `#lugar=${place.id}`) mzDraw(true);

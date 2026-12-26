@@ -126,6 +126,8 @@ class Place(BaseModel):
     rain_zone: str | None
     river_station: str | None
     upstream: list[str] = []
+    # D97: otras estaciones de río dentro del distrito que no están aguas arriba de la de referencia (Lancones: Alamor).
+    also_in_district: list[str] = []
     reservoir: str | None = None
     pechp: list[str] = []
     rain_stations: list[PlaceRainStation] = []

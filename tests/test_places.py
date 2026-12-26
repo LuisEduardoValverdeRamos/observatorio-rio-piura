@@ -128,7 +128,8 @@ def test_new_districts_take_a_river_station_only_from_their_own_district():
         "salitral-morropon": ("47E067B6", []),
         "san-juan-de-bigote": ("47E074C0", []),
         "suyo": ("47E9177A", ["47E0C74E"]),
-        "lancones": ("47E09732", ["47E0D438", "47E9177A"]),
+        # D97: Alamor no va aguas arriba (su estación queda 1,6 km al noroeste de La Ardilla): «También en el distrito».
+        "lancones": ("47E09732", ["47E9177A"]),
     }
     assert all("cercanía" in by_id[i].sources["river_station"] for i in new - set(with_station))
     # La estación de cada uno cae en el polígono de su distrito.
@@ -138,7 +139,7 @@ def test_new_districts_take_a_river_station_only_from_their_own_district():
         s = stations[by_id[i].river_station]
         assert inside(geo[by_id[i].ubigeo], s.lon, s.lat), i
     alamor = stations["47E0D438"]
-    assert inside(geo[by_id["lancones"].ubigeo], alamor.lon, alamor.lat)
+    assert inside(geo[by_id["lancones"].ubigeo], alamor.lon, alamor.lat) and by_id["lancones"].also_in_district == ["47E0D438"]
     # Las estaciones de lluvia diaria del Salitral de Morropón no son las del de Sullana.
     codes = lambda i: {s.code for s in by_id[i].rain_stations}  # noqa: E731
     assert {"47E067B6", "P-5.3398_-79.8579"} <= codes("salitral-morropon") and not codes("salitral-morropon") & codes("salitral-sullana")

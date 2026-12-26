@@ -3757,8 +3757,10 @@
    "rain_zone": "chira-alto",
    "river_station": "47E09732",
    "upstream": [
-    "47E0D438",
     "47E9177A"
+   ],
+   "also_in_district": [
+    "47E0D438"
    ],
    "reservoir": null,
    "pechp": [
@@ -3803,13 +3805,14 @@
     "province": "INEI, Límite distrital actualizado al 2023 (https://ide.inei.gob.pe/files/Distrito.rar), campo nombprov",
     "inei": "pipeline/config/capitales_piura.json: name (en mayúsculas y sin tildes, como escribe INEI) y code, con el ubigeo delante",
     "rain_zone": "rain_zones.yml, distrito en la lista «districts» de la zona",
-    "river_station": "Tiene dos estaciones (stations.yml; las dos caen en el polígono INEI del distrito): La Ardilla, en el Chira a la entrada de Poechos (place «Lancones», estación clave), y Alamor, en el río Alamor, afluente (place «Río Alamor (Lancones)»). places.json admite una estación de referencia: va La Ardilla, la del río principal y estación clave. Alamor va primera en upstream (order 3, antes que La Ardilla, order 4), seguida de El Ciruelo, la estación clave anterior del Chira (order 2). Aguas abajo está Poechos.",
+    "river_station": "Tiene dos estaciones (stations.yml; las dos caen en el polígono INEI del distrito): La Ardilla, en el Chira a la entrada de Poechos (place «Lancones», estación clave), y Alamor, en el río Alamor, afluente (place «Río Alamor (Lancones)»). places.json admite una estación de referencia: va La Ardilla, la del río principal y estación clave. Aguas arriba, El Ciruelo, como en los demás lugares del Chira (stations.yml y transit.yml). Aguas abajo está Poechos.",
     "upstream": "stations.yml (river_id y order)",
     "pechp": "data/latest.json, pechp.rows[].label (informe diario del PECHP)",
     "rain_stations": "horaria: stations.yml rain_stations, ubicada en el polígono INEI del distrito; diaria: rain_geo.json daily.districts (distrito que publica SENAMHI); «zona»: estaciones de los distritos de la zona en rain_zones.yml, ordenadas por distancia (cálculo propio); una «P-…» lleva el nombre de la estación del catálogo de rain_geo.json en el mismo punto",
     "ravines": "docs/quebradas.md (ver marca de cada hecho)",
     "impacts_anchor": "impacts.yml, zona «bajo-chira»; fila de 2023 (desborde del Chira: Lancones «aguas arriba de la estación»)",
-    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital LANCONES (2006040001)"
+    "lat_lon": "INEI, centros poblados (capa g_siged:centros_poblados del GeoServer de SENAMHI), en pipeline/config/capitales_piura.json, consultada el 19-dic-2026: capital LANCONES (2006040001)",
+    "also_in_district": "D97 (a pedido de Luis, 26-dic-2026): Alamor no va en «Aguas arriba»: su estación queda a 1,6 km al noroeste de La Ardilla y por esa posición el Alamor parece entrar al Chira después de La Ardilla; no hay fuente que diga que entra antes. Va en «También en el distrito»."
    }
   },
   {
