@@ -1546,6 +1546,38 @@ function ravineNoticeHtml(data) {
   return text ? `<div class="notice">${icon("droplets")}<p><strong>Quebradas.</strong> ${esc(text)} <a href="quebradas.html">Ver quebradas</a></p></div>` : "";
 }
 
+// ---------- El recuadro de los mapas de distritos (D86 en lluvia.html; D90, compartido con quebradas.html) ----------
+
+// Al pasar el cursor (solo con mouse) por un distrito del mapa (path[data-ubigeo] dentro de map): un recuadro con lo que
+// devuelve describe(el) (HTML; "" no muestra nada) y el contorno del distrito encima de los vecinos (el path .map-hover
+// del SVG, que copia su trazo). En el celular no sale: al tocar se elige el distrito (la línea de abajo y «Ver su
+// ficha», en cada página). El texto del distrito queda en su aria-label, sin <title>.
+function bindMapTip(map, describe) {
+  const tip = document.createElement("div");
+  Object.assign(tip, { className: "map-tip", hidden: true });
+  tip.setAttribute("role", "tooltip");
+  document.body.appendChild(tip);
+  const show = (ev) => {
+    const hov = map.querySelector(".map-hover");
+    const el = ev.pointerType === "mouse" && ev.target && ev.target.closest ? ev.target.closest("path[data-ubigeo]") : null;
+    const html = el && map.contains(el) ? describe(el) : "";
+    if (!html) {
+      tip.hidden = true;
+      if (hov) hov.setAttribute("d", "M0 0");
+      return;
+    }
+    if (hov && hov.getAttribute("d") !== el.getAttribute("d")) hov.setAttribute("d", el.getAttribute("d"));
+    tip.innerHTML = html;
+    tip.hidden = false;
+    const vw = document.documentElement.clientWidth;
+    tip.style.left = `${Math.max(scrollX + 8, Math.min(ev.pageX + 14, scrollX + vw - tip.offsetWidth - 8))}px`;
+    tip.style.top = `${ev.pageY + 16}px`;
+  };
+  map.addEventListener("pointermove", show);
+  map.addEventListener("pointerleave", () => show({}));
+  return tip;
+}
+
 // ---------- Quebradas hasta el centro poblado (D75): data/quebradas.json ----------
 
 const RAVINE_PLACES_URL = "data/quebradas.json";

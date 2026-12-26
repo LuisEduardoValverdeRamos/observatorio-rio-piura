@@ -213,7 +213,7 @@ test("el mapa: un trazo por distrito con su nivel; el elegido, resaltado y al fi
   // D86: sin <title> (el recuadro del mapa lo reemplaza); el texto, en aria-label. Al final, el contorno bajo el cursor.
   assert.match(svg, /aria-label="Catacaos: Nivel 4 \(extremo\) en menos de la mitad del distrito"/);
   assert.doesNotMatch(svg, /<title>/);
-  assert.match(svg, /<path class="lv-hover" d="M0 0" pointer-events="none"><\/path><\/svg>$/);
+  assert.match(svg, /<path class="lv-hover map-hover" d="M0 0" pointer-events="none"><\/path><\/svg>$/);
   const keys = c.run(`legendHtml(D, DATA.rain_warning_areas[0].districts, [522])`);
   assert.match(keys, /Nivel 4 \(extremo\)<\/span> 2 distritos/);
   assert.match(keys, /Nivel 3 \(fuerte\)<\/span> 1 distrito</);

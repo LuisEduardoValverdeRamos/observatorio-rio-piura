@@ -252,7 +252,7 @@ def test_bulletin_puts_the_line_in_the_rain_block():
 
 # ---------- Configuración y página ----------
 
-def test_config_levels_and_history():
+def test_config_levels():
     doc = yaml.safe_load((CONFIG_DIR / "quebradas.yml").read_text(encoding="utf-8"))
     rw, _, _ = ravines.parse(features(), NOW, SOURCE)
     # Los textos de respaldo son los de SENAMHI del 13 dic, letra por letra.
@@ -260,10 +260,8 @@ def test_config_levels_and_history():
         real = next(t for t in rw.texts if t.level == lv["level"])
         assert " ".join(lv["description"].split()) == real.description
         assert " ".join(lv["recommendation"].split()) == real.recommendation
-    for h in doc["history"]:
-        assert re.fullmatch(r"\d{4}", str(h["year"])) and h["text"] and h["source"] and h["url"].startswith("https://")
-    # D75: la página ya no tiene un mapa con pueblos.
-    assert "towns" not in doc
+    # D75: la página ya no tiene un mapa con pueblos. D90: ni la historia (está en impactos.html).
+    assert "towns" not in doc and "history" not in doc
 
 
 @pytest.fixture(scope="module")
@@ -273,11 +271,12 @@ def site(tmp_path_factory):
     return build(tmp_path_factory.mktemp("quebradas") / "sitio")
 
 
-def test_page_is_built_with_the_quote_history_and_config(site):
+def test_page_is_built_with_the_indeci_line_and_config(site):
     page = (site / "quebradas.html").read_text(encoding="utf-8")
     assert "<!--QB_" not in page and "<!--@include" not in page
-    assert "Nunca se debe intentar cruzar ríos, quebradas" in page and "Nota de Prensa N.° 219-2026" in page
-    assert "<strong>2023.</strong>" in page and "Informe de Emergencia N.° 763" in page and "Informe A6787" in page
+    # D90: la línea de INDECI de la portada, sin comillas; sin la historia.
+    assert 'No cruce el río ni las quebradas crecidas, a pie ni en vehículo (INDECI). <a href="que-hacer.html#rio-crecido">Qué hacer</a>' in page
+    assert "<strong>2023.</strong>" not in page and "Informe A6787" not in page
     assert "Nivel 3: severidad fuerte" in page
     cfg = json.loads(re.search(r'<script type="application/json" id="qb-cfg">(.*?)</script>', page).group(1))
     assert set(cfg) == {"levels", "severity_source", "places", "capitals", "near"}
@@ -289,26 +288,28 @@ def test_page_is_built_with_the_quote_history_and_config(site):
 
 
 def test_page_order_follows_the_mockup(site):
-    """D75 (quebradas-mockup-v2): la frase, la vigencia, la cita literal de INDECI, el buscador con la ficha del
-    distrito, la nota de la ciudad, el mapa de distritos con su leyenda y, al lado, los más poblados y las provincias; al
-    final, las tres preguntas y la fuente. Sin el mapa grande, la lista por distrito, el mapa interactivo ni la lluvia
-    medida de antes. La paráfrasis «Nunca cruce un cauce…» no va entre comillas."""
+    """D75 (quebradas-mockup-v2): la frase, la vigencia, la línea de INDECI, el buscador con la ficha del distrito, la nota
+    de la ciudad, el mapa de distritos con su línea de abajo y su leyenda y, al lado, los más poblados y las provincias;
+    al final, «¿Qué dice SENAMHI en cada nivel?» y la fuente (D90: las otras dos preguntas, a acerca.html y a
+    impactos.html). Sin el mapa grande, la lista por distrito, el mapa interactivo ni la lluvia medida de antes."""
     page = (site / "quebradas.html").read_text(encoding="utf-8")
-    order = ['id="qc-lead"', 'id="qc-when"',
-             "«Nunca se debe intentar cruzar ríos, quebradas o zonas donde el agua haya incrementado su caudal, ya sea "
-             "caminando o en vehículo.»", 'id="qc-q"', 'id="qc-card"', 'id="qc-city"', 'id="qc-map"', 'id="qc-levels"',
-             'id="qc-top"', 'id="qc-provs"', "¿Qué dice SENAMHI en cada nivel?", "¿Cómo decide SENAMHI qué centros poblados señala?",
-             "¿Qué pasó antes en la ciudad y el Bajo Piura?", 'id="qc-src"']
+    order = ['id="qc-lead"', 'id="qc-when"', "No cruce el río ni las quebradas crecidas", 'id="qc-q"', 'id="qc-card"',
+             'id="qc-city"', 'id="qc-map"', 'id="qc-info"', 'id="qc-levels"', 'id="qc-top"', 'id="qc-provs"',
+             "¿Qué dice SENAMHI en cada nivel?", 'id="qc-src"']
     assert [page.index(x) for x in order] == sorted(page.index(x) for x in order)
     assert 'role="combobox"' in page and 'aria-controls="qc-opts"' in page
     for gone in ('id="qb-map"', 'id="qb-list-sec"', 'id="qb-ml"', 'id="qb-now"', 'id="rain-notice"', "¿Por qué no se dibuja cada quebrada?"):
         assert gone not in page, gone
     assert "Nunca cruce" not in page
-    # La nota nueva (D75): el cruce es de SENAMHI, la capa no publica el criterio y los habitantes son los de la capa.
-    note = re.search(r"¿Cómo decide SENAMHI qué centros poblados señala\?</summary>(.*?)</details>", page, re.S).group(1)
+    # La nota de D75 (el cruce es de SENAMHI, la capa no publica el criterio, los habitantes son los de la capa), desde
+    # D90 en acerca.html#quebradas; en la página, una oración junto a la fuente.
+    assert "¿Cómo decide SENAMHI" not in page and "¿Qué pasó antes en la ciudad" not in page
+    about = (site / "acerca.html").read_text(encoding="utf-8")
+    note = re.search(r'<h3 id="quebradas">(.*?)</section>', about, re.S).group(1)
     assert "El cruce es de SENAMHI" in note and "no publica el criterio" in note and "los que trae la capa de SENAMHI" in note
-    # Nunca «ninguna en la ciudad o el Bajo Piura» ni el ambiguo «todavía no hay dato» (D59, D60).
     js = (Path(__file__).parent.parent / "site" / "js" / "quebradas.js").read_text(encoding="utf-8")
+    assert "El cruce con centros poblados es de SENAMHI; el observatorio lo ordena por distrito" in js
+    # Nunca «ninguna en la ciudad o el Bajo Piura» ni el ambiguo «todavía no hay dato» (D59, D60).
     shown = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     code = "\n".join(line.split("//")[0] for line in js.splitlines())
     for text in (shown, code):

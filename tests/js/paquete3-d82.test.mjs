@@ -22,8 +22,10 @@ test("etiquetas: con color el estado, gris liso lo conocido y tranquilo, borde p
   const css = leer("css/style.css");
   assert.match(css, /\.s-u \{ background: var\(--surface\); color: var\(--x-ink\); outline: 1\.5px dashed var\(--s-none-edge\);/);
   // Un tono por nivel en los mapas de Lluvia, Mi zona y Quebradas.
-  for (const sel of [".lv-d.l2", ".mz-dd.l2", ".qc-r.q2"]) assert.ok(css.includes(`${sel} { fill: var(--lv2-fill); }`), sel);
-  for (const sel of [".lv-d.l3", ".mz-dd.l3", ".qc-r.q3"]) assert.ok(css.includes(`${sel} { fill: var(--lv3-fill); }`), sel);
+  for (const sel of [".lv-d.l2", ".mz-dd.l2"]) assert.ok(css.includes(`${sel} { fill: var(--lv2-fill); }`), sel);
+  for (const sel of [".lv-d.l3", ".mz-dd.l3"]) assert.ok(css.includes(`${sel} { fill: var(--lv3-fill); }`), sel);
+  // D90: en el mapa de quebradas, el distrito va en un tono suave de su nivel (las marcas de las zonas, encima).
+  for (const l of [2, 3, 4]) assert.match(css, new RegExp(`\\.qc-r\\.q${l} \\{ fill: color-mix\\(in srgb, var\\(--s-\\w+\\) \\d+%, var\\(--map-land\\)\\); \\}`), `q${l}`);
   assert.doesNotMatch(css, /\.mz-dd\.l[23] \{[^}]*fill-opacity/);
 });
 

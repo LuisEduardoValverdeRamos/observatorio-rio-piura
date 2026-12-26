@@ -1,6 +1,7 @@
 # Página «Quebradas» (site/quebradas.html, D59): el aviso de activación de quebradas de SENAMHI para Piura.
-# pipeline/transform/ravines.py lee names; build_site.py inserta levels e history en quebradas.html, sin otra
-# descarga. Los distritos de la ciudad y el Bajo Piura son los de la zona ciudad-bajo-piura de rain_zones.yml. Desde
+# pipeline/transform/ravines.py lee names y levels (D89: el nivel de una zona por su texto); build_site.py inserta levels
+# en quebradas.html, sin otra descarga. D90: sin history (lo de antes en la ciudad y el Bajo Piura está en
+# impactos.html). Los distritos de la ciudad y el Bajo Piura son los de la zona ciudad-bajo-piura de rain_zones.yml. Desde
 # D75 la página no tiene un mapa con pueblos: las capitales de distrito están en capitales_piura.json.
 
 # Nombres con tildes que SENAMHI publica sin ellas, además de los de rain_zones.yml (names). La clave se compara
@@ -54,45 +55,3 @@ levels:
       quebradas. Proteger bienes y viviendas. Estar atentos a la información oficial y seguir instrucciones de las
       autoridades competentes.
     action: reprograme actividades en áreas expuestas a las quebradas y proteja su vivienda
-
-# «¿Qué pasó antes en la ciudad y el Bajo Piura?»: lluvia, quebradas, cuencas ciegas y drenes, con su fuente.
-# Solo hechos verificados en docs/impactos-historicos.md, data/impactos.json o docs/quebradas.md (marcados
-# VERIFICADO allí); un test comprueba que cada uno tenga año, texto, fuente y enlace. De lo más reciente a lo más
-# antiguo.
-history:
-  - year: 2026
-    text: >-
-      Con las lluvias del 26 y 27 de noviembre, «más de 12 000 personas afectadas por las lluvias intensas e
-      inundaciones» en Piura, Castilla y Veintiséis de Octubre (corte del 27 de noviembre, 17:00).
-    source: Defensoría del Pueblo, Reporte Defensorial de Riesgos y Desastres N.° 001-2026
-    url: https://www.defensoria.gob.pe/wp-content/uploads/2026/11/Reporte-Defensorial-de-Riesgos-y-Desastres-N.%C2%B0-001-2026.pdf
-  - year: 2023
-    text: >-
-      Al 23 de marzo, la lluvia había activado unas 50 cuencas ciegas en Cura Mori, unas 35 en Catacaos, 12 en El
-      Tallán y unas 4 en Castilla, más la quebrada Terela.
-    source: INDECI, Informe de Emergencia N.° 763, p. 29
-    url: https://portal.indeci.gob.pe/wp-content/uploads/2023/03/INFORME-DE-EMERGENCIA-N%C2%BA-763-27MAR2023-LLUVIAS-INTENSAS-EN-EL-DEPARTAMENTO-DE-PIURA-55.pdf
-  - year: 2017
-    text: >-
-      En Castilla, flujos «que discurrieron por la quebrada El Gallo» inundaron viviendas en Tacalá; en el A.H.
-      Almirante Grau, los caudales del dren 1308 «socavaron bordes de canal, se produjeron desbordes».
-    source: INGEMMET, Informe A6787, p. 116-117
-    url: https://sigrid.cenepred.gob.pe/sigridv3/documento/3969/descargar
-  - year: 2017
-    text: >-
-      En Catacaos, en Cumbibirá y Buenos Aires, las lluvias «reactivaron quebradas secas que se activan solo con
-      eventos de El Niño»; los flujos cortaron el tránsito entre poblados.
-    source: INGEMMET, Informe A6787, p. 114
-    url: https://sigrid.cenepred.gob.pe/sigridv3/documento/3969/descargar
-  - year: 2017
-    text: En Sechura, una quebrada cortó la carretera Sechura-Bayóvar.
-    source: INDECI, Compendio Estadístico 2017, p. 28
-    url: https://cdn.www.gob.pe/uploads/document/file/1048401/20180227171454120200726-15599-1ptpifw.pdf
-  - year: 2002
-    text: En Catacaos, «11700 damnificados por inundación por cuenca ciega».
-    source: SENAMHI, Inventario de datos de eventos de inundaciones del Perú, anexo C, p. 35
-    url: https://www.senamhi.gob.pe/load/file/01401SENA-99.pdf
-  - year: 1998
-    text: La ciudad se inundó sobre todo por lluvia, con los drenes cerrados durante la crecida.
-    source: CAF, Las lecciones de El Niño, vol. V Perú (2000), p. 36-37 y 61
-    url: https://dipecholac.net/docs/files/996-publicacion-caf-peru-nino-97-98.pdf
