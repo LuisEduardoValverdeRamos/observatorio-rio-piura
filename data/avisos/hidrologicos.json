@@ -1,12 +1,45 @@
 [
  {
-  "number": 1964,
+  "number": 1974,
+  "station": "EL TIGRE",
+  "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO TUMBES - ESTACIÓN EL TIGRE",
+  "level": "rojo",
+  "level_text": "ROJO",
+  "issued_utc": "2026-12-26T07:00:00Z",
+  "danger": "Se espera desborde del río. Probable inundación en zonas pobladas y agrícolas más bajas, erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ },
+ {
+  "number": 1976,
+  "station": "HACIENDA BARRIOS",
+  "title": "INCREMENTO DEL CAUDAL DEL RÍO BIGOTE - ESTACIÓN HACIENDA BARRIOS",
+  "level": "amarillo",
+  "level_text": "AMARILLO",
+  "issued_utc": "2026-12-26T10:00:00Z",
+  "danger": "Probables condiciones que podrían afectar las actividades en el río y zonas aledañas.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ },
+ {
+  "number": 1978,
   "station": "PTE. SIMÓN RODRÍGUEZ",
   "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO CHIRA - ESTACIÓN PTE. SIMÓN RODRÍGUEZ",
   "level": "rojo",
   "level_text": "ROJO",
-  "issued_utc": "2026-12-25T10:00:00Z",
+  "issued_utc": "2026-12-26T11:00:00Z",
   "danger": "Probable desborde del río. Posible inundación en zonas pobladas y agrícolas más bajas, erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ },
+ {
+  "number": 1971,
+  "station": "PUENTE ÑACARA",
+  "title": "INCREMENTO DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE ÑACARA",
+  "level": "amarillo",
+  "level_text": "AMARILLO",
+  "issued_utc": "2026-12-26T04:00:00Z",
+  "danger": "Probables condiciones que podrían afectar las actividades en el río y zonas aledañas.",
   "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
   "source": "SENAMHI PHISIS (WFS)"
  }
