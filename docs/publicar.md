@@ -47,7 +47,7 @@ variable: `OBSERVATORIO_PUBLIC_URL` = `https://luiseduardovalverderamos.github.i
 6. **Variable.** `gh variable set OBSERVATORIO_PUBLIC_URL --body https://observatoriopiura.org/`. Comprobar: Settings →
    Secrets and variables → Actions → Variables. **Revertir:** el valor anterior (arriba).
 7. **Código de D101.** Unir la rama `dominio` a `main` y subir: «Publicar el sitio» arma canonical, og:url, sitemap y
-   robots con el dominio, y agrega GoatCounter. El laptop toma la dirección nueva en su próxima corrida. Comprobar:
+   robots con el dominio, y agrega GoatCounter. El mismo cambio pone el dominio por defecto en `actualizar_local.ps1`, `actualizar_local.sh` y `vigilancia.yml`. El laptop no tiene `OBSERVATORIO_PUBLIC_URL` fijada (ni de usuario ni de equipo; comprobado el 26-dic), así que usa la del script: la lee al empezar, antes de traer `main`, de modo que la primera corrida después del cambio todavía escribe la vieja (solo si le toca correr) y desde la siguiente, la nueva. Comprobar:
    canonical de `https://observatoriopiura.org/mi-zona.html`, `/sitemap.xml`, `/robots.txt`, la sección «Qué se mide de
    las visitas» en Acerca y una visita en el panel de GoatCounter. **Revertir:** `git revert -m 1 <merge>` y subir.
 8. **Boletín con el enlace nuevo.** `gh workflow run actualizar.yml --ref main` si los datos tienen 20 minutos o más (si
