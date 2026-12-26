@@ -622,12 +622,12 @@ html:not(.js) .skeleton { display: none; }
 .hl-time { display: block; margin-top: 8px; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--muted); }
 /* Base de la hora de llegada, entre paréntesis: sin negrita. */
 .hl-note { font-weight: 400; }
-/* D81: WhatsApp a lo ancho y, debajo, «Copiar texto» y «Descargar imagen» a medias: los tres no caben en una fila del
-   panel. */
+/* D87: WhatsApp, «Copiar texto» e «Imagen» en una fila; en el celular, WhatsApp arriba a todo el ancho y los otros dos
+   debajo, a medias. */
 .hl-share .share-btns { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
 .hl-share .share-btns .btn:not(.wa) { padding-left: 14px; padding-right: 14px; }
 .hl-share .share-btns a.wa .wa-long { display: none; }
-@media (max-width: 899px) { .hl-share .share-btns { grid-template-columns: 1fr 1fr; } .hl-share .share-btns .wa { grid-column: 1 / -1; } .hl-share .share-btns a.wa .wa-long { display: inline; } }
+@media (max-width: 899px) { .hl-share .share-btns { grid-template-columns: 1fr 1fr; } .hl-share .share-btns .wa { grid-column: 1 / -1; } .hl-share .share-btns a.wa .wa-long { display: inline; position: static; width: auto; height: auto; overflow: visible; clip: auto; } }
 .hl-share details.share-img > img { margin: 8px auto 4px; }
 .hl-share details.share-img details { margin-top: 4px; }
 /* D82: con la imagen como botón principal, el texto por WhatsApp va a media fila. */
@@ -643,7 +643,7 @@ html:not(.js) .skeleton { display: none; }
 .hl-mz:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 html:not(.js) .hl-mz { display: none; }
 .hl-share p:not(:empty) { margin-top: 8px; }
-/* D81: un solo bloque para compartir, con «Descargar imagen» («Imagen» en el celular) y el boletín en texto plegado. */
+/* D81: un solo bloque para compartir; D87: la imagen y, dentro, el boletín en texto, en un solo desplegable. */
 .share.hl-share { gap: 8px; }
 .hl-share p:empty { display: none; }
 .hl-share details.fold { margin: 0; }
@@ -666,7 +666,7 @@ html:not(.js) .hl-mz { display: none; }
 .hl-srow.hl-river { padding-top: 14px; padding-bottom: 12px; }
 .hl-mainrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 2px; }
 .hl-big { margin: 0; min-width: 0; font-size: 23px; line-height: 30px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
-.hl-spark { flex: none; width: 92px; height: 32px; }
+.hl-mainrow .hl-spark { flex: none; width: 92px; height: 32px; }
 .hl-act { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--r-bg); color: var(--r-ink); font-size: 14px; line-height: 20px; font-weight: 600; }
 .hl-act .i { flex: none; margin-top: 2px; }
 .hl-act a { color: inherit; white-space: nowrap; }
@@ -676,7 +676,7 @@ html:not(.js) .hl-mz { display: none; }
 .hl-more { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; font-size: 14px; line-height: 20px; }
 #summary .st-fold { margin: 0; }
 #summary .st-fold > summary { font-size: 14px; }
-@media (max-width: 899px) { .hl-big { font-size: 20px; line-height: 28px; } .hl-spark { width: 84px; height: 30px; } }
+@media (max-width: 899px) { .hl-big { font-size: 20px; line-height: 28px; } .hl-mainrow .hl-spark { width: 84px; height: 30px; } }
 /* D81: «Qué recomiendan ahora SENAMHI e INDECI» (actionsNowHtml): solo con el río en naranja o rojo o un aviso de lluvias de
    nivel 3 o 4. En la portada y en la ficha de Mi zona. */
 .todo { padding: 16px; border: 1px solid var(--line-2); border-left: 4px solid var(--brand); border-radius: 8px; background: var(--surface); }

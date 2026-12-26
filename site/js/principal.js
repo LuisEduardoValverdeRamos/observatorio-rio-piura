@@ -815,16 +815,13 @@ function initMap() {
 
 // headline (las reglas del titular) está en comun.js: la usa también Gráficos por río (D60).
 
-// Titular en el h1 del panel (id="contenido", destino de «Ir al contenido»). Solo se reescribe si cambió. El
-// paréntesis de la llegada («(estimación del observatorio: …)») va sin negrita: es la base, no la noticia. D81: sin la
-// oración del aviso de lluvias, que va en su fila, justo debajo (el boletín la sigue llevando en el veredicto).
-// D87 (a pedido de Luis, 25-dic-2026): el panel de la portada, más corto. Arriba, «Situación a las HH:MM» con el día al
+// El h1 del panel (id="contenido", destino de «Ir al contenido») se reescribe solo si cambió. D87 (a pedido de Luis, 25-dic-2026): el panel de la portada, más corto. Arriba, «Situación a las HH:MM» con el día al
 // costado; el titular largo ya no va en la portada (sigue en el boletín, en Gráficos por río y en la vista previa de
 // WhatsApp). Debajo, cuatro filas y cada dato una sola vez: los dos ríos (primero el de color más alto; a igual color, el
 // Piura), las lluvias y las quebradas.
 const WEEKDAY_SHORT = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 
-// «Situación a las 17:20» y «vie 25 dic · hora de Perú» (situation_time en build_site.py, para el HTML sin datos).
+// «Situación a las 17:20» y «vie 25 dic · hora de Perú» (verdict_heading en build_site.py, para el HTML sin datos).
 function situationTime(iso) {
   const wd = WEEKDAY_SHORT[new Date(Date.parse(iso) - 5 * 3600e3).getUTCDay()];
   return { main: `Situación a las ${hour(iso)}`, when: `${wd} ${day(iso)} · hora de Perú` };
@@ -876,14 +873,16 @@ function riverRowHtml(s, name, where, data, extra, links = "") {
       : `Último dato: ${val(s.value, s.unit)}, ${dayHour(s.time_local)}`;
   const hot = ["naranja", "rojo"].includes(s.status) && (live || !!stateOf(s, data).old);
   const w = warningFor(s, data);
-  const warn = w && w.danger ? `Aviso de SENAMHI N.° ${esc(w.number)}${w.status === "Próximo" ? " (próximo)" : ""}: ${esc(w.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}.` : "";
+  // Revisión de D87: con la lista de avisos sin confirmar (heldSince), se dice, como en la ficha.
+  const held = heldSince(data, "hydro") && !overWithoutWarning(s, data) ? ` ${esc(heldText(data, "hydro", true))}` : "";
+  const warn = w && w.danger ? `Aviso de SENAMHI N.° ${esc(w.number)}${w.status === "Próximo" ? " (próximo)" : ""}: ${esc(w.danger.split(". ")[0].replace(/\.$/, "").toLowerCase())}.${held}` : "";
   const flat = flatNote(s);
   const text = [esc(thresholdNote(s, data)), warn, overWithoutWarning(s, data) ? noWarningHtml(s, data) : "", flat ? esc(flat) : "", ...extra].filter(Boolean).join(" ");
   return `<div class="hl-srow hl-river"><p class="hl-shead"><span>${name} <span class="hl-where">${where}</span></span><span class="hl-chips">${stationPill(s, data)}</span></p>`
     + `<div class="hl-mainrow"><p class="hl-big num">${esc(main)}</p>${live ? sparkline(s, "spark hl-spark") : ""}</div>`
     + (text ? `<p class="hl-stext">${text}</p>` : "")
     + (hot ? `<p class="hl-act">${icon("triangle-alert", "s")}<span>${RIVER_ACTION}</span></p>` : "")
-    + `<p class="hl-links"><button type="button" class="hl-open" data-code="${esc(s.code)}">Ver el gráfico y los umbrales</button>${links}</p></div>`;
+    + `<p class="hl-links"><button type="button" class="hl-open" data-code="${esc(s.code)}">Ver el gráfico y los umbrales<span class="sr-only"> de ${esc(s.name)}</span></button>${links}</p></div>`;
 }
 
 // La lluvia de la última hora solo si es fuerte: más de HEAVY_RAIN_MM en alguna estación con dato reciente (D86: todas las
@@ -893,7 +892,7 @@ function heavyRainText(data) {
   const top = fresh.sort((a, b) => b.last_hour_mm - a.last_hour_mm)[0];
   if (!top || !(top.last_hour_mm > HEAVY_RAIN_MM)) return "";
   const where = top.district && plain(top.district) !== plain(top.name) ? ` (${top.district})` : "";
-  return `Ahora llueve fuerte: ${num(top.last_hour_mm, 1)}${NBSP}mm en una hora en ${top.name}${where}.`;
+  return `Ahora llueve fuerte: ${num(top.last_hour_mm, 1)}${NBSP}mm en una hora en ${top.name}${where} (dato ${ofTime(top.time_local)}).`;
 }
 
 // La fila de las lluvias: el aviso de hoy por distrito (piuraRainSentence, desde «Hoy…»), con la coletilla de las calles
@@ -1023,7 +1022,8 @@ function ladderHtml(s, data, area) {
   const w = warningFor(s, data);
   for (const [k, level] of [["red", "rojo"], ["orange", "naranja"], ["yellow", "amarillo"]]) {
     if (th[k] === null || th[k] === undefined) continue;
-    const vigente = w && w.level === level ? `<p class="t12 muted">Aviso de SENAMHI N.° ${esc(w.number)} ${w.status === "Próximo" ? "próximo" : "vigente"}.</p>` : "";
+    const held = heldSince(data, "hydro") ? ` ${esc(heldText(data, "hydro", true))}` : "";
+    const vigente = w && w.level === level ? `<p class="t12 muted">Aviso de SENAMHI N.° ${esc(w.number)} ${w.status === "Próximo" ? "próximo" : "vigente"}.${held}</p>` : "";
     rungs.push({ v: th[k], node: `n-${TONE[level]}`, html: `${chip({ ...STATUS[level], label: `Umbral ${level}` })}${vigente}` });
   }
   const rows = area ? area.filas.slice() : [];
@@ -1267,7 +1267,7 @@ function stationHtml(s, data) {
       </div>
     </section>
 
-    <p class="legal">Este observatorio no es una fuente de alerta oficial. La alerta y la orden de evacuar las dan su municipalidad, el COER Piura o INDECI. Los umbrales y avisos son de SENAMHI; las tendencias y los tiempos de llegada son estimaciones del observatorio, no un pronóstico oficial. Datos provisionales de SENAMHI, sujetos a revisión.</p>`;
+    <p class="legal">Este observatorio no es una fuente de alerta oficial. La alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Los umbrales y avisos son de SENAMHI; las tendencias y los tiempos de llegada son estimaciones del observatorio, no un pronóstico oficial. Datos provisionales de SENAMHI, sujetos a revisión.</p>`;
 }
 
 function renderStation(animate) {
@@ -1733,8 +1733,9 @@ function render(data, fromCache) {
   updateMarkers(data);
   if (state.first) {
     state.first = false;
-    // El boletín en texto queda plegado cuando hay datos; después, como lo deje el usuario.
+    // El boletín queda plegado cuando hay datos (sin JavaScript o sin datos, abierto: D87); después, como lo deje el usuario.
     $("snapshot").open = false;
+    document.querySelector(".hl-share .share-img").open = false;
     // Enlaces viejos: rios.html#e-CODE llega aquí como #e-CODE; se cambia a #estacion=CODE.
     const code = codeFromHash();
     if (code && stationByCode(code)) {
@@ -1755,8 +1756,9 @@ function failed() {
   $("panel").removeAttribute("aria-busy");
   const tag = $("live-tag");
   if (tag) tag.hidden = true;
-  $("summary").innerHTML = `<div class="banner">${icon("circle-alert")}<span>No se pudieron cargar los datos. Arriba, en «Ver el boletín en texto», está el último boletín. Consulte también el <a href="${SENAMHI_URL}" rel="noopener">Observatorio SENAMHI</a>.</span></div>`;
+  $("summary").innerHTML = `<div class="banner">${icon("circle-alert")}<span>No se pudieron cargar los datos. Arriba, en «Ver el boletín que se envía», está el último boletín, también en texto. Consulte también el <a href="${SENAMHI_URL}" rel="noopener">Observatorio SENAMHI</a>.</span></div>`;
   $("snapshot").open = true;
+  document.querySelector(".hl-share .share-img").open = true;
   for (const code of [...map.markers.keys()]) dropMarker(code);
   renderLegend(null);
   afterFirstDraw();

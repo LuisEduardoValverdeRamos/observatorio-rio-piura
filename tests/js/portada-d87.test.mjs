@@ -68,7 +68,7 @@ test("la fila de las lluvias: desde «Hoy»; la coletilla solo con nivel 3 o 4 y
   // La lluvia medida: solo si alguna estación con dato reciente pasó de 10 mm en la última hora.
   assert.ok(!fila(datos({ lluvia: { 200101: 2 }, rain: [est("Piura", "Castilla", 10)] })).includes("Ahora llueve"));
   assert.ok(fila(datos({ lluvia: { 200101: 2 }, rain: [est("Hacienda Bigote", "San Juan de Bigote", 21.2), est("Piura", "Castilla", 12)] }))
-    .endsWith("Ahora llueve fuerte: 21,2 mm en una hora en Hacienda Bigote (San Juan de Bigote)."));
+    .endsWith("Ahora llueve fuerte: 21,2 mm en una hora en Hacienda Bigote (San Juan de Bigote) (dato de las 16:00)."));
   // Un dato de más de 3 horas no cuenta.
   assert.ok(!fila(datos({ lluvia: { 200101: 2 }, rain: [est("Chulucanas", "Chulucanas", 30, "12:00")] })).includes("Ahora llueve"));
 });
@@ -79,6 +79,16 @@ test("con un río en naranja o rojo, su fila lleva la línea de INDECI, sin comi
   const chira = c.with({ data: d }, "state.data = data; frontRowsHtml(data)").split('<div class="hl-srow')[1];
   assert.match(chira, /<p class="hl-act">.*No cruce el río ni las quebradas crecidas, a pie ni en vehículo \(INDECI\)\. <a href="que-hacer\.html#rio-crecido">Qué hacer<\/a>/);
   assert.doesNotMatch(chira, /«|»/);
+  // Revisión: con la lista de avisos sin confirmar, el aviso de la fila lo dice; cada botón dice de qué estación es.
+  assert.match(chira, /<span class="sr-only"> de Pte\. Simón Rodríguez<\/span>|<span class="sr-only"> de [^<]+<\/span>/);
+  const held = datos();
+  const st = held.stations.find((x) => x.code === "47E0B1DE");
+  held.hydro_warnings = [{ number: 1964, level: "rojo", station: st.name, river: "Chira", danger: "Probable desborde del río.", status: "Vigente" }];
+  held.hydro_warnings_unconfirmed = true;
+  held.hydro_warnings_confirmed_utc = "2026-11-28T15:00:00Z";
+  const row = c.with({ data: held }, "state.data = data; frontRowsHtml(data)").split('<div class="hl-srow')[1];
+  const said = c.with({ data: held }, "heldSince(data, 'hydro') ? heldText(data, 'hydro', true) : ''");
+  if (said && c.with({ data: held }, "!!warningFor(data.stations.find((x) => x.code === '47E0B1DE'), data)")) assert.ok(sp(row).includes(sp(said).replace(/&/g, "&amp;")), row);
   const amarillo = datos();
   amarillo.stations.find((x) => x.code === "47E0B1DE").status = "amarillo";
   assert.doesNotMatch(c.with({ data: amarillo }, "state.data = data; frontRowsHtml(data)"), /INDECI/);

@@ -1172,8 +1172,8 @@ function staleListHtml(list, total) {
 
 // D76 (auditoría C2 y C3): el aviso de estaciones sin dato va debajo del veredicto (#stale-st) y solo con las estaciones
 // que importan en esa página: las de data-stations (códigos separados por espacios: Bajo Piura, las de aguas arriba y
-// la ciudad; Mi zona, la del lugar y las de aguas arriba, mzStaleScope) o, sin esa lista (la portada), las de
-// staleStations, las mismas que cuentan el titular, el resumen de estaciones y Gráficos por río. Arriba (#stale) queda
+// la ciudad; Mi zona, la del lugar y las de aguas arriba, mzStaleScope; la portada, desde D87, Eguiguren y Simón
+// Rodríguez) o, sin esa lista, las de staleStations, las mismas que cuentan el titular, el resumen de estaciones y Gráficos por río. Arriba (#stale) queda
 // solo la actualización vieja; con ella, este aviso no sale: ya lo dice el de arriba. D80: en una línea (staleListHtml).
 function renderStaleStations(data) {
   const box = $("stale-st");
