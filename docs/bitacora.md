@@ -496,3 +496,7 @@ Entre la corrida de las 21:20 del 25-dic y la de las 06:53 del 26-dic no se subi
 ## 2026-12-26 — El aviso de quebradas sin el campo «nivel» (D89)
 
 Luis avisó, urgente, que el sitio decía «sin aviso de quebradas» desde el 24-dic aunque SENAMHI tenía 708 zonas en Piura: SENAMHI quitó el campo `nivel` de la capa de zonas y el pipeline descartaba toda zona sin nivel. D89, rama `quebradas`: el nivel se reconoce por el texto de SENAMHI (quebradas.yml); una zona que no se pueda leer deja la fuente con error y el aviso anterior, nunca «sin aviso»; y el sitio, el boletín y WhatsApp dicen «no pudimos leer el aviso» con la etiqueta SIN DATO. La corrida de prueba de las 07:13 leyó las 708 zonas del aviso del 25 dic (173 de nivel 4, 362 de nivel 3, 173 de nivel 2) y 1 676 centros poblados que cuadran con los totales de SENAMHI.
+
+## 2026-12-26 — quebradas.html con una marca por zona (D90)
+
+Después de D89, Luis pidió ajustar quebradas.html: D90, rama `quebradas-mapa` (sobre `quebradas`). El mapa de distritos va en tonos suaves y con una marca por zona (triángulo el nivel 4, círculos el 3 y el 2): con el aviso del 25 dic, 708 marcas. El recuadro al pasar el cursor es el de lluvia.html, ahora compartido; en el celular, tocar un distrito lo dice debajo del mapa con «Ver su ficha». Arriba, el mensaje en dos oraciones y la línea de INDECI de la portada; «¿Dónde vive?» a 441 px en el celular. El pie se quedó con «¿Qué dice SENAMHI en cada nivel?»; lo de cómo decide SENAMHI pasó a acerca.html. Capturas en `Descargas/quebradas-d90-capturas`.

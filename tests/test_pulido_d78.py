@@ -44,9 +44,12 @@ def test_colores_oscuros_solo_en_pantalla():
 
 def test_nivel_4_con_cuadriculado_en_los_mapas_y_las_leyendas():
     # D4: los niveles 3 y 4 se distinguían solo por el color (contraste de 1,6 a 1,9 entre rellenos).
-    for rule, pattern in ((".lv-d.l4", "lv-h4"), (".qc-r.q4", "qc-h4r"), (".mz-dd.l4", "mz-h4")):
+    # D90: en el mapa de distritos de quebradas.html el nivel 4 ya no va cuadriculado: el distrito va en un tono suave y
+    # cada zona lleva su marca (triángulo el nivel 4, círculos el 3 y el 2), que lo distingue sin el color.
+    for rule, pattern in ((".lv-d.l4", "lv-h4"), (".mz-dd.l4", "mz-h4")):
         assert f"{rule} {{ fill: url(#{pattern}); }}" in CSS, rule
         assert f"#{pattern} .h4-bg {{ fill:" in CSS, pattern
+    assert "qc-h4r" not in CSS and ".qc-m.l4 { fill: var(--s-rojo); }" in CSS
     assert ".qc-za.l4 { fill: url(#qc-h4d);" in CSS
     for sw in (".lv-sw.l4", ".qc-sw.l4", ".mz-sw.l4"):
         assert re.search(re.escape(sw) + r" \{[^}]*var\(--h4-sw\)", CSS), sw
