@@ -520,3 +520,7 @@ Con el «Publica D95 a D97» de Luis, después de sus tres arreglos (Lancones si
 ## 2026-12-26 — Mi zona con la lluvia de cada hora de Lluvia (D98)
 
 Después de publicar D95 a D97, en un cambio aparte: D98, rama `mz-lluvia`. Mi zona toma la lluvia de cada hora de rain_hourly_districts, como Lluvia (las estaciones del distrito o hasta tres cercanas con su distancia), con una prueba de paridad para los 65 distritos; la lluvia diaria «zona» va hasta tres estaciones (Canchaque llevaba 16); bajoVerdict se borró y sus casos pasaron al veredicto nuevo. Sin publicar.
+
+## 2026-12-26 — D98 publicado
+
+Con el «sí» de Luis se publicó D98 a las 13:23 (`d74017f`, unido después de la corrida de datos de las 13:20; la bitácora chocó al final con la entrada de la publicación de D95 a D97 y quedaron las dos); «Tests» y «Publicar el sitio», bien. En vivo, mi-zona.js trae placeHourly y comun.js ya no trae bajoVerdict; `mi-zona-96.mjs`, `ubicacion-97.mjs` y Mi zona en 142 vistas, sin fallas.
