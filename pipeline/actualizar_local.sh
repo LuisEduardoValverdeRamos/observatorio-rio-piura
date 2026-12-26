@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Corre el pipeline en este equipo y sube data/ al repositorio; el push dispara la publicación en Pages.
-# Equivalente para Linux de pipeline/actualizar_local.ps1, que es el que corre hoy en el laptop (D43, D76). Preparado,
-# SIN ACTIVAR. Para programarlo cada hora en el minuto 20 (crontab -e):
-#   20 * * * * /ruta/al/repositorio/pipeline/actualizar_local.sh
+# Equivalente para Linux de pipeline/actualizar_local.ps1, que es el respaldo que corre hoy en el laptop (D43, D76, D99).
+# Preparado, SIN ACTIVAR. Como el del laptop, solo corre el pipeline si data/latest.json tiene más de 45 minutos (los
+# datos los actualiza GitHub en el minuto 20, D99). Para programarlo cada hora en el minuto 50 (crontab -e):
+#   50 * * * * /ruta/al/repositorio/pipeline/actualizar_local.sh
 # Antes de activarlo hay que quitar la tarea de Windows: dos equipos escribiendo data/ a la vez chocan (docs/publicar.md).
 #
 # Requiere bash, git con permiso para subir (llave SSH o credencial guardada), Python con pipeline/requirements.txt
@@ -89,6 +90,13 @@ for ((attempt = 1; attempt <= attempts; attempt++)); do
     exit 1
   fi
 done
+
+# D99: de respaldo. Con latest.json de 45 minutos o menos (lo actualizó GitHub), no se corre el pipeline.
+run_logged "$python" -m pipeline.frescura --minimo 45
+if [ $? -eq 1 ]; then
+  log_line INFO "Fin: los datos están al día (los actualizó GitHub); este equipo no corre el pipeline."
+  exit 0
+fi
 
 run_logged "$python" pipeline/run.py
 code=$?

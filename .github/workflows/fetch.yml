@@ -1,9 +1,9 @@
 name: Publicar el sitio
 
-# SENAMHI no responde desde los servidores de GitHub (comprobado el 30-nov-2026: tiempo de espera
-# agotado en servicios.senamhi.gob.pe e idesep.senamhi.gob.pe). Por eso los datos se consultan desde
-# un equipo en el Perú (pipeline/actualizar_local.ps1) y aquí solo se arma y se publica el sitio
-# cada vez que llega un commit a main. Ver docs/publicar.md y la decisión D43.
+# Aquí solo se arma y se publica el sitio, cada vez que llega un commit a main. Los datos los actualiza
+# «Actualizar datos» (actualizar.yml, D99), que llama a este flujo con workflow_dispatch porque su push, hecho con el
+# token de Actions, no dispara otros flujos; el push del equipo del autor (respaldo, pipeline/actualizar_local.ps1) sí lo
+# dispara. Ver docs/publicar.md y las decisiones D43 y D99.
 on:
   push:
     branches: [main]

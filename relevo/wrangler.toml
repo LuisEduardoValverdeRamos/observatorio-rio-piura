@@ -1,0 +1,11 @@
+# Relevo hacia la API de SENAMHI (D99). Instrucciones en relevo/README.md. No es el Worker de reportes (worker/).
+# Aquí no va ningún secreto: la clave se pone con «npx wrangler secret put RELEVO_CLAVE» y queda en Cloudflare.
+name = "relevo-senamhi"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Sin registros guardados de Cloudflare (Workers Logs): el relevo no guarda ni registra respuestas. No los encienda, ni
+# active Logpush.
+[observability]
+enabled = false

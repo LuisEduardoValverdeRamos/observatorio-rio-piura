@@ -1,0 +1,67 @@
+name: Actualizar datos
+
+# D99: los datos se actualizan desde aquí, cada hora en el minuto 20. La API de SENAMHI no responde a los servidores de
+# GitHub (comprobado el 30-nov y el 26-dic-2026): se le pide por el relevo de Cloudflare (relevo/, secretos RELEVO_URL y
+# RELEVO_CLAVE); el GeoServer de SENAMHI y el PECHP, directo. El equipo del autor queda de respaldo (minuto 50, solo si
+# latest.json tiene más de 45 minutos: pipeline/actualizar_local.ps1). Un solo equipo escribe a la vez: si latest.json
+# en main tiene menos de 30 minutos, aquí no se hace nada (pipeline/frescura.py). El push con el token de Actions no
+# dispara otros flujos: la publicación (fetch.yml) se llama al final con workflow_dispatch. Ver docs/publicar.md.
+on:
+  schedule:
+    - cron: "20 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: actualizar-datos
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # contents: write para subir data/; actions: write para llamar a la publicación.
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 20
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+
+      - run: pip install -r pipeline/requirements.txt
+
+      - name: ¿Hay que actualizar? (latest.json de 30 minutos o más)
+        id: frescura
+        run: |
+          if python -m pipeline.frescura --minimo 30; then echo "correr=si" >> "$GITHUB_OUTPUT"; else echo "correr=no" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Pipeline, con la API de SENAMHI por el relevo
+        if: steps.frescura.outputs.correr == 'si'
+        env:
+          SENAMHI_API_BASE: ${{ secrets.RELEVO_URL }}/api
+          RELEVO_CLAVE: ${{ secrets.RELEVO_CLAVE }}
+        run: python -m pipeline.run
+
+      - name: Commit y push de data/
+        id: subir
+        if: steps.frescura.outputs.correr == 'si'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash pipeline/subir_datos.sh
+
+      - name: Publicar el sitio
+        if: steps.subir.outputs.subido == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run fetch.yml --repo "$GITHUB_REPOSITORY" --ref main

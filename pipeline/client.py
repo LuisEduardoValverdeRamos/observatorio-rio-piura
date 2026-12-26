@@ -14,13 +14,33 @@ from urllib.parse import urlsplit
 import certifi
 import requests
 
-from pipeline.settings import CONFIG_DIR, USER_AGENT
+from pipeline.settings import CONFIG_DIR, SENAMHI_API, SENAMHI_API_PUBLIC, USER_AGENT
 
 log = logging.getLogger(__name__)
 
 
 class FetchError(RuntimeError):
     """La fuente no respondió con un JSON válido tras los reintentos."""
+
+
+# D99: con el relevo (SENAMHI_API distinta de la pública), su dirección no sale en lo que se guarda o se publica.
+RELAY = SENAMHI_API != SENAMHI_API_PUBLIC
+
+
+def public_text(text: str, base: str = SENAMHI_API) -> str:
+    """El texto con la dirección y el servidor del relevo cambiados por los de SENAMHI: los mensajes de error van a
+    data/status.json, que se publica, y a los registros. Sin relevo, igual."""
+    if not text or base == SENAMHI_API_PUBLIC:
+        return text
+    host, public_host = urlsplit(base).netloc, urlsplit(SENAMHI_API_PUBLIC).netloc
+    return str(text).replace(base, SENAMHI_API_PUBLIC).replace(host, public_host)
+
+
+def relay_headers(url: str, base: str = SENAMHI_API) -> dict[str, str]:
+    """La clave del relevo (X-Relevo-Clave, de RELEVO_CLAVE) solo para las consultas que van al relevo: nunca al
+    GeoServer de SENAMHI, al PECHP ni a otro servidor."""
+    key = os.environ.get("RELEVO_CLAVE", "")
+    return {"X-Relevo-Clave": key} if key and base != SENAMHI_API_PUBLIC and url.startswith(base + "/") else {}
 
 
 def ca_bundle() -> str:
@@ -80,13 +100,14 @@ class Client:
     def _get(self, url: str, params: dict[str, Any] | None, parse) -> Any:
         host = urlsplit(url).netloc
         if self._failures.get(host, 0) >= self.breaker:
-            raise FetchError(f"{host} no responde en esta corrida; no se reintenta")
+            raise FetchError(public_text(f"{host} no responde en esta corrida; no se reintenta"))
+        headers = relay_headers(url)
         last_error: Exception | None = None
         unreachable = True
         for attempt in range(1, self.retries + 1):
             self._pace()
             try:
-                resp = self.session.get(url, params=params, timeout=self.timeout)
+                resp = self.session.get(url, params=params, timeout=self.timeout, **({"headers": headers} if headers else {}))
             except (requests.ConnectionError, requests.Timeout) as exc:
                 last_error = exc
             except requests.RequestException as exc:
@@ -95,7 +116,7 @@ class Client:
                 if 400 <= resp.status_code < 500 and resp.status_code != 429:
                     # Un 4xx no se arregla reintentando (cortesía con la fuente); el servidor sí respondió.
                     self._failures[host] = 0
-                    raise FetchError(f"{url}: HTTP {resp.status_code}")
+                    raise FetchError(public_text(f"{url}: HTTP {resp.status_code}"))
                 if resp.status_code < 400:
                     try:
                         data = parse(resp)
@@ -107,8 +128,8 @@ class Client:
                 else:
                     # 5xx o 429: el servidor está caído o saturado; cuenta para el corte.
                     last_error = FetchError(f"HTTP {resp.status_code}")
-            log.warning("Fallo %s (intento %d/%d): %s", url, attempt, self.retries, last_error)
+            log.warning("Fallo %s (intento %d/%d): %s", public_text(url), attempt, self.retries, public_text(str(last_error)))
             if attempt < self.retries:
                 time.sleep(self.backoff * 2 ** (attempt - 1))
         self._failures[host] = self._failures.get(host, 0) + 1 if unreachable else 0
-        raise FetchError(f"{url}: {last_error}")
+        raise FetchError(public_text(f"{url}: {last_error}"))

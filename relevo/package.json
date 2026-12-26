@@ -1,0 +1,9 @@
+{
+  "name": "relevo-senamhi",
+  "private": true,
+  "description": "Relevo del Observatorio Río Piura entre GitHub Actions y la API de SENAMHI (D99). Sin dependencias en tiempo de ejecución.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

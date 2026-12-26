@@ -49,7 +49,12 @@ SERIES_HOURS = 72
 # veces seguidas, y deja pasar la corrida del minuto 20 que sigue a una corrida de recuperación.
 MIN_FETCH_INTERVAL = timedelta(minutes=30)
 
-SENAMHI_API = "https://servicios.senamhi.gob.pe/api"
+# D99: la API de SENAMHI no responde a los servidores de GitHub; desde Actions se le pide por el relevo de Cloudflare
+# (relevo/), cuya dirección llega en SENAMHI_API_BASE («https://relevo-senamhi.….workers.dev/api», secreto RELEVO_URL
+# más «/api») y su clave en RELEVO_CLAVE. Sin la variable (el equipo del autor), directo. SENAMHI_API_PUBLIC es la de
+# SENAMHI, la que se escribe en los datos y en los mensajes (client.public_text): la del relevo no se publica.
+SENAMHI_API_PUBLIC = "https://servicios.senamhi.gob.pe/api"
+SENAMHI_API = (os.environ.get("SENAMHI_API_BASE") or "").strip().rstrip("/") or SENAMHI_API_PUBLIC
 SENAMHI_WFS = "https://idesep.senamhi.gob.pe/geoserver/g_dbphisis/ows"
 # Aviso de activación de quebradas (D59): otro espacio de trabajo del mismo GeoServer.
 SENAMHI_RAVINES_WFS = "https://idesep.senamhi.gob.pe/geoserver/g_acti_quebrada/ows"
