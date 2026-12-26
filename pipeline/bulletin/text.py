@@ -463,18 +463,27 @@ def pechp_fallback(s: StationState, now: datetime):
     return ref
 
 
+def gone_text(s: StationState, now: datetime) -> str:
+    """D92 (a pedido de Luis, 26-dic-2026): «SENAMHI la retiró de su monitoreo de caudal el 23 dic», sin punto final; ""
+    si no está retirada o tiene dato al día. El día es el de gone_since en hora de Lima (goneText en comun.js)."""
+    if not s.gone_since or is_live(s, now):
+        return ""
+    return f"SENAMHI la retiró de su monitoreo de caudal el {_day(s.gone_since)}"
+
+
 def offline_parts(s: StationState, now: datetime) -> str:
-    """«SENAMHI dejó de publicarla; el PECHP midió 264 m³/s el 24 dic a las 07:00», o "" (offlineParts en comun.js)."""
+    """«SENAMHI la retiró de su monitoreo de caudal el 23 dic; el PECHP midió 264 m³/s el 24 dic a las 07:00», o ""
+    (offlineParts en comun.js)."""
     ref = pechp_fallback(s, now)
     parts = [
-        "SENAMHI dejó de publicarla" if s.gone_since and not is_live(s, now) else "",
+        gone_text(s, now),
         f"el PECHP midió {fmt.value(ref.value, s.unit)} {_at_time(ref.time_local, now)}" if ref else "",
     ]
     return "; ".join(p for p in parts if p)
 
 
 def offline_aside(s: StationState, now: datetime) -> str:
-    """« (SENAMHI dejó de publicarla; …)», o "" (offlineAside en comun.js)."""
+    """« (SENAMHI la retiró de su monitoreo de caudal el 23 dic; …)», o "" (offlineAside en comun.js)."""
     text = offline_parts(s, now)
     return f" ({text})" if text else ""
 
@@ -1178,7 +1187,9 @@ def _upstream_lines(by: dict[str, StationState], latest: Latest, now: datetime, 
     for s in up:
         if not is_live(s, now):
             rising = ", subía" if not is_old_alert(s, now) and not old_expired(s, now) and last_trend(s) == "subiendo" else ""
-            entries.append(([s], f"Aguas arriba, {where(s)}: {last_reading(s, now)}{rising}"))
+            # D92: si SENAMHI la retiró, lo dice, como la nota de la portada (y el dato del PECHP, si lo hay).
+            off = offline_parts(s, now)
+            entries.append(([s], f"Aguas arriba, {where(s)}: {last_reading(s, now)}{rising}{'. ' + off if off else ''}"))
     # La hora de llegada va al final de la última viñeta con una estación que la da, salvo que el veredicto de
     # arriba (said) ya la diga: no se repite la misma frase dos veces en el mensaje.
     coming = "" if "llegaría" in said else arrival_sentence(up, now)

@@ -472,15 +472,26 @@ function isGone(s, data) {
   return Boolean(s.gone_since) && !isLive(s, data);
 }
 
-// Para el titular y el boletín: «SENAMHI dejó de publicarla; el PECHP midió 264 m³/s el 24 dic a las 07:00», o "".
-// offline_parts en pipeline/bulletin/text.py.
+// D92 (a pedido de Luis, 26-dic-2026): el texto de la estación retirada, el mismo en todo el sitio (portada, ficha, Mi
+// zona, Gráficos por río, Fuentes, rio.html) y en el boletín (gone_text en pipeline/bulletin/text.py): «SENAMHI la retiró
+// de su monitoreo de caudal el 23 dic», sin punto final; "" si no está retirada. El día es el de gone_since en hora de
+// Perú (para Tambogrande, fijo en pipeline/config/stations.yml). Antes decía «dejó de publicarla» y, en Fuentes, «desde
+// la actualización del 25 dic, 10:51», que era cuando se estrenó la detección. Sin data (la lista de estaciones sin
+// dato al día), no se mira si tiene dato al día.
+function goneText(s, data = null) {
+  if (!s || !s.gone_since || (data && !isGone(s, data))) return "";
+  return `SENAMHI la retiró de su monitoreo de caudal el ${day(s.gone_since)}`;
+}
+
+// Para el titular y el boletín: «SENAMHI la retiró de su monitoreo de caudal el 23 dic; el PECHP midió 264 m³/s el 24
+// dic a las 07:00», o "". offline_parts en pipeline/bulletin/text.py.
 function offlineParts(s, data) {
   const ref = pechpFallback(s, data);
-  return [isGone(s, data) ? "SENAMHI dejó de publicarla" : "", ref ? `el PECHP midió ${val(ref.value, s.unit)} ${atTime(ref.time_local)}` : ""]
+  return [goneText(s, data), ref ? `el PECHP midió ${val(ref.value, s.unit)} ${atTime(ref.time_local)}` : ""]
     .filter(Boolean).join("; ");
 }
 
-// « (SENAMHI dejó de publicarla; …)», o "". offline_aside en pipeline/bulletin/text.py.
+// « (SENAMHI la retiró de su monitoreo de caudal el 23 dic; …)», o "". offline_aside en pipeline/bulletin/text.py.
 function offlineAside(s, data) {
   const text = offlineParts(s, data);
   return text ? ` (${text})` : "";
@@ -495,15 +506,13 @@ function pechpLevel(v, s) {
   return typeof th.yellow === "number" ? `el amarillo de SENAMHI es ${val(th.yellow, s.unit)}` : "";
 }
 
-// Nota de la tarjeta y la ficha: «SENAMHI dejó de publicar esta estación: ya no figura entre sus estaciones
-// hidrológicas (comprobado a las 10:20). El informe diario del PECHP (Proyecto Especial Chira-Piura) da 264 m³/s el 24
-// dic a las 07:00, con un máximo de 274 m³/s en 24 horas; el amarillo de SENAMHI es 500 m³/s.» Texto para HTML, o "".
+// Nota de la tarjeta y la ficha: «SENAMHI la retiró de su monitoreo de caudal el 23 dic. El informe diario del PECHP
+// (Proyecto Especial Chira-Piura) da 264 m³/s el 24 dic a las 07:00, con un máximo de 274 m³/s en 24 horas; el amarillo
+// de SENAMHI es 500 m³/s.» Texto para HTML, o "". D92: sin «(comprobado a las …)», como en las demás páginas.
 function offlineNote(s, data) {
   const out = [];
-  // La hora es la de la última respuesta de la lista de SENAMHI (sin ella, gone_since viene de la corrida anterior).
-  const list = (data.sources || []).find((x) => x.source === "senamhi_api_stations");
-  const checked = (list && list.last_success_utc) || data.generated_at_utc;
-  if (isGone(s, data)) out.push(`SENAMHI dejó de publicar esta estación: ya no figura entre sus estaciones hidrológicas (comprobado ${atTime(checked)}).`);
+  const gone = goneText(s, data);
+  if (gone) out.push(`${gone}.`);
   // El dato que casi no cambia (flatNote) ya dice la lectura del PECHP: no se repite.
   const ref = flatNote(s) ? null : pechpFallback(s, data);
   if (ref) {
@@ -1177,8 +1186,9 @@ function staleUpdateText(data, senamhi) {
 // Ñácara (último: 06:00) y Tambogrande (último: 07:00).» Más de tres, cuántas y, plegadas, cuáles: antes eran diez
 // nombres con «último dato hace 4 h 1 min» que llenaban la primera pantalla del celular. HTML con su ícono.
 function staleListHtml(list, total) {
-  // D84: «Tambogrande (SENAMHI dejó de publicarla; último: 22 dic, 14:00)». La lista es de estaciones sin dato al día.
-  const when = (s) => (s.gone_since ? "SENAMHI dejó de publicarla; " : "") + (!s.time_local || s.value === null ? "ningún dato en 72 horas"
+  // D84: «Tambogrande (SENAMHI la retiró de su monitoreo de caudal el 23 dic; ningún dato en 72 horas)» (goneText, D92).
+  // La lista es de estaciones sin dato al día.
+  const when = (s) => (s.gone_since ? `${goneText(s)}; ` : "") + (!s.time_local || s.value === null ? "ningún dato en 72 horas"
     : `último: ${day(s.time_local) === day(Date.now()) ? hour(s.time_local) : dayHour(s.time_local)}`);
   const names = listJoin(list.map((s) => `${esc(s.name)} (${when(s)})`));
   if (list.length <= 3) return `${icon("circle-alert")}<span>Sin dato nuevo de ${names}.</span>`;

@@ -83,7 +83,17 @@ stations:
     order: 5
     thresholds: {yellow: 500, orange: 700, red: 1200}
     key: true
-    note: Tuvo meses sin dato en febrero-abril de 2026.
+    # D92 (a pedido de Luis, 26-dic-2026): SENAMHI la retiró de su monitoreo de caudal el 23-dic-2026. Última corrida
+    # con la estación en su lista: 2026-12-23T12:20Z; primera sin ella: 2026-12-23T17:43Z. El 26-dic su servicio
+    # responde 404, «No existe una estación hidrológica con el código 47E0522C». Mientras siga fuera, run.gone_since
+    # usa esta fecha y no la guardada en data/latest.json (la detección, estrenada el 25-dic, había guardado esa hora).
+    # Su nivel de /station/stations/47E0522C/time-series no se usa: marca 4,24 m fijos y con vacíos. Los máximos del
+    # 21 y 22 dic de la temporada (343,7 y 325,1 m³/s) salen de lecturas repetidas: lo dice la nota; no se borran.
+    # Si SENAMHI la repone, quitar gone_since y la nota.
+    gone_since: "2026-12-23T17:43:00Z"
+    note: >-
+      El último caudal publicado es del 22 dic, 14:00. La estación sigue enviando lluvia, pero SENAMHI no publica su
+      caudal. Sus lecturas del 20 al 22 dic repetían el mismo valor. Tuvo meses sin dato en febrero-abril de 2026.
   - code: "210503"
     name: Puente Eguiguren
     place: Ciudad de Piura
