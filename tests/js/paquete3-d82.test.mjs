@@ -86,7 +86,9 @@ test("compartir: la imagen del boletín como botón principal, si el teléfono p
   const index = leer("index.html");
   assert.match(index, /<button class="btn wa" data-share="img" type="button" hidden>.*Enviar la imagen por WhatsApp<\/button>/);
   assert.ok(index.indexOf('data-share="img"') < index.indexOf('data-share="wa"'));
-  assert.match(index, /<details class="fold share-img"[^>]*>\s*<summary><span>Ver la imagen<\/span><\/summary>\s*<img src="data\/boletin\.png" loading="lazy"/);
+  // D87: un solo desplegable con la imagen y, dentro, el mismo boletín en texto.
+  assert.match(index, /<details class="fold share-img"[^>]*>\s*<summary><span>Ver el boletín que se envía<\/span><\/summary>\s*<img src="data\/boletin\.png" loading="lazy"/);
+  assert.match(index, /<\/a>\.<\/pre>\s*<\/details>\s*<\/details>/);
   const js = leer("js/comun.js");
   assert.match(js, /navigator\.canShare\(\{ files: \[new File\(\[""\], "b\.png", \{ type: "image\/png" \}\)\] \}\)/);
   // Si no se puede compartir, el botón queda oculto y sigue «Descargar imagen».

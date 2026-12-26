@@ -84,10 +84,10 @@ test("D86: las demás estaciones automáticas de Piura (zone null) no cuentan en
   assert.match(sp(c.with({ D: sin }, "rainText(D)")), /1,4 mm en Canchaque/);
 });
 
-test("lluvia.html sin «Ahora en la sierra»; la tarjeta de la portada lleva a la lista de la lluvia de cada hora", () => {
+test("lluvia.html sin «Ahora en la sierra»; D87: la portada, sin la tarjeta «Lluvia en la sierra»", () => {
   const html = leer("lluvia.html");
   assert.doesNotMatch(html, /id="lv-now"|id="lv-ciudad"/);
   assert.match(html, /<section id="lv-lista" aria-labelledby="h-lv-rain">/);
-  assert.match(leer("js/principal.js"), /<a class="card" href="lluvia\.html#lv-lista">.*Lluvia en la sierra.*\$\{rainText\(data\)\}/);
+  assert.doesNotMatch(leer("js/principal.js"), /Lluvia en la sierra|rainText\(/);
   assert.doesNotMatch(leer("js/lluvia.js"), /drawNow|nowGroups|lv-now-body/);
 });

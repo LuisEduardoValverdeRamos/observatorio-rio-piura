@@ -21,13 +21,15 @@
       <div class="view" id="view-summary">
         <div class="banner" id="stale" role="alert" hidden></div>
         <div class="view-head headline">
-          <!-- Titular: build_site.py escribe el de la última corrida (verdict_heading, D77) y principal.js lo reemplaza
-               con los datos (headline). Sin latest.json al construir, queda este texto. D81: solo los ríos; el aviso
-               de lluvias va en su fila, debajo. -->
+          <!-- D87: «Situación a las HH:MM» con el día al costado. build_site.py escribe el de la última corrida
+               (verdict_heading) y principal.js lo reemplaza con los datos (renderHeadline). Sin latest.json al
+               construir, queda este texto. -->
           <h1 id="contenido" tabindex="-1"><!--VERDICT-->Ríos Piura y Chira ahora</h1>
         </div>
-        <!-- D76: estaciones principales sin dato reciente, debajo del titular (renderStaleStations, comun.js). -->
-        <div class="banner banner-st" id="stale-st" role="status" hidden></div>
+        <!-- D76: estaciones principales sin dato reciente, debajo del titular (renderStaleStations, comun.js). D87: solo
+             las de referencia de cada fila (Puente Eguiguren y Puente Simón Rodríguez); lo de aguas arriba va en la nota
+             de la fila del río Piura. -->
+        <div class="banner banner-st" id="stale-st" role="status" data-stations="210503 47E0B1DE" hidden></div>
         <div class="skeleton" id="skeleton">
           <span class="sr-only">Cargando los datos de la última hora.</span>
           <div class="sk-cards" aria-hidden="true">
@@ -37,35 +39,37 @@
           <span class="sk" style="height: 48px" aria-hidden="true"></span>
           <div class="sk-cards" aria-hidden="true"><span class="sk" style="height: 48px"></span><span class="sk" style="height: 48px"></span></div>
         </div>
-        <!-- D81: el resumen de tres filas de Mi zona para todo Piura (los ríos, el aviso de lluvias y las quebradas) y, con
-             el río en naranja o rojo o un aviso de lluvias de nivel 3 o 4, lo que recomiendan SENAMHI e INDECI
-             (renderFront, principal.js). -->
+        <!-- D87: cuatro filas (renderFront, principal.js): los ríos Piura y Chira (primero el de color más alto), las
+             lluvias y las quebradas. Sin el recuadro «Qué recomiendan SENAMHI e INDECI» (D81): con un río en naranja o
+             rojo, su fila lleva la línea de INDECI. -->
         <div class="hl-front" id="hl-front" hidden>
-          <section class="hl-sema" id="hl-sema" aria-label="Resumen: los ríos, el aviso de lluvias y las quebradas" hidden></section>
-          <div id="todo-now" hidden></div>
+          <section class="hl-sema" id="hl-sema" aria-label="Situación: los ríos Piura y Chira, las lluvias y las quebradas" hidden></section>
         </div>
         <!-- Acceso visible a «Mi zona» (D66), sin buscador: el filtro por nombre y provincia está en la página. Siempre
              lleva a la página general (D85). -->
         <a class="hl-mz" href="mi-zona.html"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-map-pin"/></svg><span><span class="hl-mz-title">¿Cómo está su distrito?</span><small>Mi zona: el río, el aviso de lluvias y las quebradas de su lugar</small></span><svg class="i s hl-mz-go" aria-hidden="true" focusable="false"><use href="#i-chevron-right"/></svg></a>
         <!-- D81: un solo bloque para compartir (antes, uno bajo el titular y otro al final del panel). -->
         <!-- D82: la imagen del boletín, lo más claro del sitio, es el botón principal en el teléfono que puede compartir un
-             archivo (setupShare, comun.js); sin eso, queda «Descargar imagen» y el texto por WhatsApp va primero. -->
-        <section class="share hl-share" aria-label="Compartir el boletín">
+             archivo (setupShare, comun.js); sin eso, queda «Imagen» y el texto por WhatsApp va primero. D87: los tres
+             botones en una fila (en el celular, WhatsApp arriba a todo el ancho) y un solo desplegable con la imagen y,
+             dentro, el mismo boletín en texto. -->
+        <section class="share hl-share" aria-labelledby="share-h">
+          <h2 class="label" id="share-h">Compartir el boletín</h2>
           <div class="share-btns">
             <button class="btn wa" data-share="img" type="button" hidden><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg>Enviar la imagen por WhatsApp</button>
             <a class="btn wa" data-share="wa" href="data/boletin.txt" rel="noopener"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span><span class="wa-long">Enviar por </span>WhatsApp</span></a>
             <button class="btn" data-share="copy" type="button"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Copiar texto</button>
-            <a class="btn" data-share="png" href="data/boletin.png" download="observatorio-rio-piura.png"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span class="wa-long">Descargar imagen</span><span class="wa-short" aria-hidden="true">Imagen</span></a>
+            <a class="btn" data-share="png" href="data/boletin.png" download="observatorio-rio-piura.png"><svg class="i s" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span>Imagen</span><span class="sr-only"> del boletín (descargar)</span></a>
           </div>
           <p class="t12 muted" data-share="msg" role="status"></p>
-          <details class="fold" id="snapshot" open style="margin: 0">
-            <summary><span>Ver el boletín en texto</span></summary>
-            <pre class="bulletin"><!--SNAPSHOT-->Si este texto no cambia en unos segundos, revise su conexión. El boletín más reciente está en <a href="data/boletin.txt">este archivo de texto</a>.</pre>
-          </details>
           <!-- D82: la imagen, a la vista de quien la quiere ver antes de enviarla (se baja solo al abrir). -->
-          <details class="fold share-img" style="margin: 0">
-            <summary><span>Ver la imagen</span></summary>
+          <details class="fold share-img" open style="margin: 0">
+            <summary><span>Ver el boletín que se envía</span></summary>
             <img src="data/boletin.png" loading="lazy" width="1080" height="1350" alt="Boletín del observatorio en imagen: el estado de los ríos Piura y Chira, la lluvia y los teléfonos de emergencia.">
+            <details class="fold" id="snapshot" open style="margin: 0">
+              <summary><span>Ver el mismo boletín en texto</span></summary>
+              <pre class="bulletin"><!--SNAPSHOT-->Si este texto no cambia en unos segundos, revise su conexión. El boletín más reciente está en <a href="data/boletin.txt">este archivo de texto</a>.</pre>
+            </details>
           </details>
         </section>
         <p class="sr-only" id="sr-status" aria-live="polite"></p>
