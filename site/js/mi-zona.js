@@ -526,7 +526,7 @@ function upstreamLine(p, data, by) {
   const live = (s) => isLive(s, data);
   return [...ups.filter(live), ...ups.filter((s) => !live(s))].map((s) => {
     if (live(s)) return `${s.name}, ${stateWords(s, data)}, ${val(s.value, s.unit)}${s.trend && s.trend.label ? `, ${s.trend.label}` : ""}.`;
-    if (isGone(s, data)) return `${s.name}, sin dato: ${offlineParts(s, data)}.`;
+    if (isGone(s, data)) return `${s.name}, sin dato: ${offlineParts(s, data)}.${pechpAlso(s, data) ? ` ${pechpAlso(s, data)}` : ""}`;
     if (s.value === null || !s.time_local) return `${s.name}, sin dato en 72 horas.`;
     return `${s.name}, ${stateWords(s, data)} (último dato, ${dayHour(s.time_local)}: ${val(s.value, s.unit)}).`;
   }).join(" ");
@@ -739,7 +739,9 @@ function riverChartHtml(p, data, by, width) {
     + `${noData}${grid}${ticks}<path class="mz-area" d="${area}"/>${thLines}<path class="mz-line" d="${line}"/>${now}`
     + `<circle class="mz-last" cx="${f(lx)}" cy="${f(ly)}" r="4"/>${noDataText}${thLabels}${lastText}</svg>`
     + `<p class="bp-small">${esc(s.name)}, en ${unit}, hora de Perú.${lines.length ? " Líneas: umbrales de SENAMHI." : " La estación no tiene umbrales de SENAMHI."}`
-    + `${live ? "" : " Sin dato reciente: la línea va en gris."} ${esc(placeRelation(p, s))}</p>`;
+    + `${live ? "" : " Sin dato reciente: la línea va en gris."} ${esc(placeRelation(p, s))}</p>`
+    // D105: en la ciudad, la fuente y la otra medición oficial, visible sin desplegar.
+    + (s.code === CITY ? `<p class="bp-small mz-src">${citySourceHtml(safeUrl(s.source_url || (data.project || {}).senamhi_url || SENAMHI_URL))}</p>` : "");
 }
 
 // El aviso de lluvias en su distrito (o en el punto de un centro poblado) hoy, mañana y pasado, con el nivel escrito.

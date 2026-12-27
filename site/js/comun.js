@@ -498,6 +498,24 @@ function offlineAside(s, data) {
   return text ? ` (${text})` : "";
 }
 
+// D105: la línea bajo el caudal de la ciudad (portada y Mi zona): la fuente, la otra medición oficial y el enlace a por
+// qué difieren (rio.html#dos-mediciones). «Fuente: SENAMHI» enlaza a la página de SENAMHI de la estación (D103). HTML.
+function citySourceHtml(sourceUrl) {
+  return `<a href="${sourceUrl}" rel="noopener">Fuente: SENAMHI</a>, puente Eguiguren. El PECHP mide en el puente Sánchez Cerro y suele registrar más. `
+    + `<a href="rio.html#dos-mediciones">Por qué difieren</a>`;
+}
+
+// Estaciones que SENAMHI dejó de medir y el PECHP sí mide (D105; SAME_STATION en pipeline/sources/pechp.py, solo las
+// del río Piura): Tambogrande.
+const PECHP_ALSO = { "47E0522C": "Tambogrande" };
+
+// D105: «El PECHP sí mide en Tambogrande.» donde Tambogrande aparece sin dato y no se muestra ya una lectura del PECHP
+// (pechpFallback: el informe de hoy o de ayer); "" si no.
+function pechpAlso(s, data) {
+  const name = PECHP_ALSO[s.code];
+  return name && !isLive(s, data) && !pechpFallback(s, data) ? `El PECHP sí mide en ${name}.` : "";
+}
+
 // El dato del PECHP frente a los umbrales de SENAMHI: «está sobre el amarillo de SENAMHI (500 m³/s)» o «el amarillo de
 // SENAMHI es 500 m³/s»; "" sin umbrales.
 function pechpLevel(v, s) {
@@ -521,6 +539,7 @@ function offlineNote(s, data) {
     const level = pechpLevel(ref.value, s);
     out.push(`El informe diario del PECHP (Proyecto Especial Chira-Piura) da ${val(ref.value, s.unit)} ${atTime(ref.time_local)}${max}${level ? `; ${level}` : ""}.`);
   }
+  if (out.length && pechpAlso(s, data)) out.push(pechpAlso(s, data));
   return out.join(" ");
 }
 

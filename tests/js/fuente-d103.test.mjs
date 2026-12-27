@@ -22,11 +22,17 @@ test("cada tarjeta de río lleva «Fuente: SENAMHI» con el source_url de su est
   for (const r of rivers) {
     const code = r.match(/data-code="([^"]+)"/)[1];
     const st = DATA.stations.find((s) => s.code === code);
-    const links = [...r.matchAll(/<a href="([^"]+)" rel="noopener">Fuente: SENAMHI<span class="sr-only"> de [^<]+<\/span><\/a>/g)];
+    const links = [...r.matchAll(/<a href="([^"]+)" rel="noopener">Fuente: SENAMHI(?:<span class="sr-only"> de [^<]+<\/span>)?<\/a>/g)];
     assert.equal(links.length, 1, code);
     assert.equal(links[0][1], st.source_url, code);
-    // En la línea de los enlaces, después de «Ver el gráfico y los umbrales».
-    assert.match(r, /<p class="hl-links"><button[^>]*>Ver el gráfico y los umbrales.*?<\/button><a [^>]*>Fuente: SENAMHI</);
+    if (code === "210503") {
+      // D105: en la ciudad, bajo el caudal, con la otra medición oficial, y no en la línea de los enlaces.
+      assert.match(r, /<\/div><p class="hl-src"><a [^>]*>Fuente: SENAMHI<\/a>, puente Eguiguren\. El PECHP mide en el puente Sánchez Cerro y suele registrar más\. <a href="rio\.html#dos-mediciones">Por qué difieren<\/a><\/p>/);
+      assert.doesNotMatch(r.slice(r.indexOf('<p class="hl-links">')), /Fuente: SENAMHI/);
+    } else {
+      // En la línea de los enlaces, después de «Ver el gráfico y los umbrales».
+      assert.match(r, /<p class="hl-links"><button[^>]*>Ver el gráfico y los umbrales.*?<\/button><a [^>]*>Fuente: SENAMHI</);
+    }
   }
 });
 

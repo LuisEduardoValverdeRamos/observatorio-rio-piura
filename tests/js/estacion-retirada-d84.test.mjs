@@ -42,7 +42,8 @@ test("la nota: SENAMHI la retiró y el dato del PECHP frente al amarillo", () =>
   const soloPechp = datos({ gone: false });
   assert.match(c.with({ data: soloPechp, s: tg(soloPechp) }, "offlineNote(s, data)"), /^El informe diario del PECHP/);
   const soloGone = datos({ pechp: false });
-  assert.match(c.with({ data: soloGone, s: tg(soloGone) }, "offlineNote(s, data)"), /^SENAMHI la retiró de su monitoreo de caudal el 23 dic\.$/);
+  // D105: sin la lectura del PECHP a la vista, que el PECHP sí mide en Tambogrande.
+  assert.match(c.with({ data: soloGone, s: tg(soloGone) }, "offlineNote(s, data)"), /^SENAMHI la retiró de su monitoreo de caudal el 23 dic\. El PECHP sí mide en Tambogrande\.$/);
   // Con dato al día no hay nota, aunque traiga gone_since o pechp_ref.
   const vivo = datos();
   Object.assign(tg(vivo), { time_local: "2026-12-24T10:00:00-05:00", quality: "ok" });
@@ -131,5 +132,5 @@ test("D92: la fila del Piura en la portada dice el motivo", async () => {
   for (const l of nacara.downstream || []) Object.assign(l, { eta_from_local: null, eta_to_local: null });
   const by = "Object.fromEntries(data.stations.map((x) => [x.code, x]))";
   const note = c.with({ data: d }, `state.data = data; upstreamNote(${by}, data)`).replace(/\u00a0/g, " ");
-  assert.match(note, /; sin dato de Tambogrande \(SENAMHI la retiró de su monitoreo de caudal el 23 dic\)$/);
+  assert.match(note, /; sin dato de Tambogrande \(SENAMHI la retiró de su monitoreo de caudal el 23 dic\)\. El PECHP sí mide en Tambogrande$/);
 });

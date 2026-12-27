@@ -50,7 +50,8 @@ def test_mi_zona_page_has_the_view_of_every_place(site):
     assert cfg["zones"]["ciudad-bajo-piura"] and cfg["zones"]["bajo-chira"]
     assert "Catacaos" in cfg["facts"] and all({"year", "text", "source", "url"} <= set(f) for f in cfg["facts"]["Catacaos"])
     assert cfg["ravines_doc"].endswith("/blob/main/docs/quebradas.md")
-    assert 'src="js/mi-zona.js"' in page and 'id="mz-map"' in page
+    # D105: con la versión del sitio en la dirección («js/mi-zona.js?v=…»).
+    assert re.search(r'src="js/mi-zona\.js\?v=[0-9a-f]{12}"', page) and 'id="mz-map"' in page
 
 
 def test_district_geometry_goes_apart_with_only_what_the_site_uses(site):
