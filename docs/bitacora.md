@@ -567,4 +567,4 @@ D106 publicado a las 21:01 (`ab0a5ec`): og:image de 1200 × 630 en todas las pá
 
 ## 2026-12-27 — Enlaces del autor a LinkedIn (D107)
 
-El nombre del autor y «Escribir al autor» (Acerca, Reportar y el pie) enlazan a su perfil de LinkedIn. Pruebas: Python 470, JS 378.
+El nombre del autor y «Escribir al autor» (Acerca, Reportar y el pie) enlazan a su perfil de LinkedIn. Pruebas: Python 470, JS 378. Publicado a las 08:29 (`8ae5104`); en vivo, las páginas enlazan a LinkedIn y ninguna a la página personal.
