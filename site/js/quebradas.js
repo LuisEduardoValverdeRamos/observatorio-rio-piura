@@ -619,8 +619,9 @@ if (typeof document !== "undefined" && $("qc-body")) {
       const onMap = pick.matches("path");
       const before = $("qc-map").getBoundingClientRect().top;
       qcSelect(pick.dataset.ubigeo, pick.dataset.code || null, true);
-      // Revisión de D90: en el celular, la ficha que aparece arriba no saca el mapa de la pantalla (si el navegador no
-      // ancla el desplazamiento, se compensa); en la computadora la ficha queda lejos del mapa: se sube a ella.
+      // Revisión de D90: en el celular, la ficha que aparece no saca el mapa de la pantalla (si el navegador no ancla el
+      // desplazamiento, se compensa; desde D104 la ficha va debajo del mapa y casi nunca hace falta); en la computadora la
+      // ficha queda lejos del mapa: se sube a ella.
       if (onMap && !matchMedia("(min-width: 900px)").matches) {
         const moved = $("qc-map").getBoundingClientRect().top - before;
         if (Math.abs(moved) > 2) scrollBy(0, moved);
