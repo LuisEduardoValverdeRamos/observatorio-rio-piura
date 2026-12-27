@@ -308,7 +308,8 @@ function warningFor(s, data) {
     .sort((a, b) => LEVEL_RANK[b.level] - LEVEL_RANK[a.level] || String(b.issued_utc || "").localeCompare(String(a.issued_utc || "")))[0] || null;
 }
 
-const SENAMHI_HYDRO_URL = "https://www.senamhi.gob.pe/?p=avisos-hidrologicos";
+// D103: la dirección vieja (www.senamhi.gob.pe/?p=avisos-hidrologicos) redirige aquí.
+const SENAMHI_HYDRO_URL = "https://observatorio.senamhi.gob.pe/gestion-riesgo-desastres/avisos-hidrologicos";
 
 // Aviso hidrológico vigente para la estación: el de warningFor sin contar un aviso «Próximo». Los avisos de
 // ríos de PHISIS no traen ese estado (el pipeline guarda los publicados); los de lluvia, sí.
@@ -991,8 +992,9 @@ function cityRise(city, data) {
 // ---------- Línea de actualización, «EN VIVO» y aviso de lluvias ----------
 
 // «Actualizado hace 20 min · 5 dic, 12:20, hora de Perú · datos provisionales de SENAMHI». Es la única
-// explicación de la hora en cada página: va en la línea bajo la barra superior, en todos los anchos (cada
-// elemento con data-updated). Cada parte va en un bloque (.nw) y el separador queda pegado a la parte
+// explicación de la hora en cada página: va en la línea bajo la barra superior (cada
+// elemento con data-updated; bajo 900 px, «datos provisionales de SENAMHI» no va: lo dice el renglón de la fuente, D103).
+// Cada parte va en un bloque (.nw) y el separador queda pegado a la parte
 // anterior, para que en el celular la línea se parta entre partes y no a mitad de una.
 function renderHeader(data, fromCache) {
   const gen = data.generated_at_utc;

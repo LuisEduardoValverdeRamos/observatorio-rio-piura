@@ -273,7 +273,6 @@ th:last-child, td:last-child { padding-right: 0; }
 .mark { width: 32px; height: 32px; border-radius: 8px; background: var(--brand); color: var(--brand-ink); display: grid; place-items: center; flex: none; }
 .brand-name { display: block; font-weight: 600; white-space: nowrap; }
 .brand-sub { display: block; font-size: 12px; line-height: 16px; color: var(--muted); white-space: nowrap; }
-.sub-short { display: none; }
 .live { display: flex; align-items: center; min-width: 0; }
 .live-tag { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; white-space: nowrap; flex: none; }
 .live-tag.sk { width: 88px; border-color: transparent; }
@@ -288,6 +287,7 @@ th:last-child, td:last-child { padding-right: 0; }
    hoja no salten cuando llegan los datos. */
 .updbar { margin: -8px 0 0; padding: 0 24px 8px; font-size: 12px; line-height: 16px; color: var(--muted); }
 .updbar:empty { display: none; }
+.srcbar { display: none; }
 /* Cada parte va en un bloque en línea: la línea se parte entre partes y, si una parte sola no cabe (con la letra grande
    del teléfono), dentro de ella, sin salirse de la pantalla (D77, auditoría D3). :where() deja que .upd-long y .upd-short
    las sigan ocultando. */
@@ -322,8 +322,12 @@ html:not(.js) .nav-guide { display: none; }
   .topbar-row { min-height: 56px; gap: 8px; padding: 0 8px 0 16px; }
   .updbar { margin-top: -4px; padding: 0 16px 8px; }
   .brand { gap: 8px; }
-  .brand-sub .sub-long { display: none; }
-  .brand-sub .sub-short { display: inline; }
+  .brand-sub { display: none; }
+  /* D103: «Datos de SENAMHI · sitio no oficial» en su renglón, y la hora debajo; «datos provisionales de SENAMHI» no se
+     repite en la línea de la hora. */
+  .srcbar { display: block; margin: -4px 0 0; padding: 0 16px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
+  .srcbar + .updbar { margin-top: 0; }
+  .upd-prov { display: none; }
   .live { gap: 8px; }
   .call, .mz-go { width: 40px; padding: 0; }
   .call-text, .mz-go-text, .menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -341,7 +345,7 @@ html:not(.js) .nav-guide { display: none; }
    etiqueta vieja («SIN DATO RECIENTE», «DATO GUARDADO») se parte en dos renglones. */
 @media (max-width: 479px) {
   .topbar-row { gap: 4px; padding: 0 4px 0 12px; }
-  .updbar { padding-left: 12px; }
+  .updbar, .srcbar { padding-left: 12px; }
   .live { margin-left: 4px; }
   .brand-name { white-space: normal; font-size: 15px; line-height: 16px; max-width: 7.2em; }
   .live-tag { gap: 6px; padding: 0 6px; letter-spacing: .02em; }
@@ -357,12 +361,20 @@ html:not(.js) .nav-guide { display: none; }
   .mz-go, .menu > summary { width: auto; min-width: 44px; height: 44px; padding: 0 4px; flex-direction: column; gap: 2px; font-size: 12px; line-height: 14px; }
   .mz-go-text, .menu-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 }
-/* Hasta 399 px no cabe el cuadro del logo: queda el nombre, que también lleva a la portada. */
+/* Hasta 399 px el cuadro del logo va más chico (antes no se mostraba; D103: la marca también en el celular). */
 @media (max-width: 399px) {
-  .mark { display: none; }
+  .mark { width: 28px; height: 28px; border-radius: 6px; }
+  .mark .i { width: 18px; height: 18px; }
+  .brand { gap: 6px; }
+  .brand-name { font-size: 14px; max-width: 6.8em; }
 }
+@media (max-width: 374px) {
+  .brand-name { font-size: 13px; }
+}
+/* En los celulares más angostos (menos de 360 px) el cuadro no cabe junto a «EN VIVO»: queda el nombre. */
 @media (max-width: 359px) {
   .brand-name { font-size: 12px; line-height: 16px; max-width: 6.4em; }
+  .mark { display: none; }
 }
 
 /* ---------- Filtro del tablero de «Mi zona» (D64) ---------- */
