@@ -568,3 +568,13 @@ D106 publicado a las 21:01 (`ab0a5ec`): og:image de 1200 × 630 en todas las pá
 ## 2026-12-27 — Enlaces del autor a LinkedIn (D107)
 
 El nombre del autor y «Escribir al autor» (Acerca, Reportar y el pie) enlazan a su perfil de LinkedIn. Pruebas: Python 470, JS 378. Publicado a las 08:29 (`8ae5104`); en vivo, las páginas enlazan a LinkedIn y ninguna a la página personal.
+
+## 2026-12-27 — Bitácora: 24 horas de D99
+
+Ventana: 16:00 del 26-dic a 15:59 del 27-dic, hora de Perú. D100 se publicó antes, a las 15:56 del 26-dic: toda la ventana es con D100 (no hay antes y después). El disparador de Cloudflare (D102) lanza «Actualizar datos» desde las 18:20 del 26-dic.
+- **Horas con actualización: 24 de 24.** 27 commits de `data/latest.json`: 25 de GitHub y 2 del laptop. GitHub actualizó en 23 horas (todas salvo las 16); el laptop, en 2 (16:52 y 13:51).
+- **Retrasos.** Las 22 corridas del disparador (18:20 a 15:20) empezaron a los :20:54 y subieron a los :22. El horario de GitHub corrió 4 veces: 18:45 (+25 min, subió), 00:53 (+33, subió), 08:27 (+7, datos recientes) y 13:54 (+34, datos recientes). A mano: 17:32 (prueba del disparador, subió) y 18:52 (datos recientes). El laptop empezó a las 16:50:02 y 13:50:02 (commits a las 16:52 y 13:51).
+- **Saltos por datos recientes: 3.** 18:52 (a mano, tras las corridas de 18:20 y 18:45; el laptop no había escrito), 08:27 (tras el disparador de las 08:20; el laptop no había escrito) y 13:54 (tras el laptop de las 13:51).
+- **Corrida incompleta: 13:20.** La API de SENAMHI respondió 503 a través del relevo (0 de 14 hidrogramas, sin estaciones ni lluvia horaria); el commit subió sin datos nuevos de los ríos. A las 13:50 el laptop vio los datos de los ríos viejos, consultó directo (13 de 14 estaciones) y subió a las 13:51. A las 14:20 GitHub volvió a traerlos. Esa mañana www.senamhi.gob.pe daba 503.
+- Ninguna corrida de GitHub falló. Las 43 publicaciones del sitio (18 por push, 25 por workflow_dispatch) salieron bien.
+- **Laptop:** no corrió a las 22:50 ni de las 00:50 a las 07:50 (9 turnos, probablemente dormido); corrió fuera de hora a las 23:28, 07:41 y 08:03. En las otras 15 horas: «datos recientes», salvo las dos que subió.
