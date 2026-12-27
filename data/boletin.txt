@@ -1,16 +1,16 @@
-*🌊 Observatorio Río Piura* · dom 27 dic · dato de las 13:00
-*Hacia el Bajo Piura: Puente Ñácara en amarillo. Esa agua llegaría a la ciudad entre el 27 dic a las 23:00 y el 29 dic a las 01:00 (estimación del observatorio: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas). Río Piura en la ciudad: naranja en Puente Eguiguren y sube de 1 491 m³/s a las 07:00 a 1 641 m³/s a las 13:00. Río Chira: naranja en Puente Simón Rodríguez (Amotape). Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 3 (fuerte) en 39 y nivel 2 (moderado) en 26; rige hasta el 29 dic. La lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · dom 27 dic · dato de las 14:00
+*Hacia el Bajo Piura: Puente Ñácara en amarillo. Esa agua llegaría a la ciudad entre el 27 dic a las 23:00 y el 29 dic a las 01:00 (estimación del observatorio: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas). Río Piura en la ciudad: naranja en Puente Eguiguren y sube de 1 484 m³/s a las 08:00 a 1 618 m³/s a las 14:00. Río Chira: naranja en Puente Simón Rodríguez (Amotape). Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 3 (fuerte) en 39 y nivel 2 (moderado) en 26; rige hasta el 29 dic. La lluvia puede inundar calles aunque el río esté normal.*
 
 🟠 *Río Piura en la ciudad (Puente Eguiguren): NARANJA*
-• 1 641 m³/s. Subió 150 m³/s en las últimas 6 horas. El rojo empieza en 1 900 m³/s
+• 1 618 m³/s. Subió 135 m³/s en las últimas 6 horas. El rojo empieza en 1 900 m³/s
 • SENAMHI tiene un aviso naranja para esta estación (N.° 1987)
-• Aguas arriba: Puente Ñácara (Chulucanas), 612 m³/s, en amarillo y casi igual que hace 6 horas
+• Aguas arriba: Puente Ñácara (Chulucanas), 612 m³/s, a las 13:00, en amarillo y casi igual que hace 6 horas
 • Aguas arriba, Tambogrande: sin dato en 72 horas. SENAMHI la retiró de su monitoreo de caudal el 23 dic
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 641 m³/s
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 618 m³/s
 • Otras estaciones del río Piura con aviso de SENAMHI: Puente Ñácara (amarillo, N.° 1990)
 
 🟠 *Río Chira en Amotape (Puente Simón Rodríguez): NARANJA*
-• 1 080 m³/s. Subió 116 m³/s en las últimas 6 horas. El rojo empieza en 1 300 m³/s
+• 1 080 m³/s, a las 13:00. Subió 116 m³/s en las últimas 6 horas. El rojo empieza en 1 300 m³/s
 • SENAMHI tiene un aviso naranja para esta estación (N.° 1995)
 
 🌧️ *Lluvia*
