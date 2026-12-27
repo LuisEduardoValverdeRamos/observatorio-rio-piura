@@ -560,3 +560,7 @@ Segunda prueba con un usuario real (celular, vive cerca del Chira). D104: en la 
 
 Informe de las tres primeras horas del disparador (17:40 a 20:40, hora de Lima): las seis corridas del disparador salieron a los 47 a 54 segundos del minuto programado (vigilancia a las 17:50, 18:50 y 19:50; «Actualizar datos» a las 18:20, 19:20 y 20:20, las tres con datos subidos). Del horario de GitHub corrieron dos, atrasadas: «Actualizar datos» de las 18:20 a las 18:45 (subió) y la vigilancia de las 18:50 a las 19:10. El laptop corrió a las 17:50, 18:50 y 19:50 y no escribió (datos recientes). Ninguna hora sin corrida del disparador.
 D105 publicado a las 20:46 (`848a4a3`): estilos y código con la versión del sitio en la dirección, el mapa interactivo directo en el celular con 4G y «Dos mediciones oficiales en la ciudad» (línea bajo el caudal de la ciudad en la portada y Mi zona, recuadro en rio.html con las cifras comprobadas, y «El PECHP sí mide en Tambogrande»).
+
+## 2026-12-26 — Imagen horizontal para compartir (D106)
+
+D106 publicado a las 21:01 (`ab0a5ec`): og:image de 1200 × 630 en todas las páginas (`data/vista-previa.jpg`, dibujada al publicar, con el fondo de OpenStreetMap guardado en `pipeline/config/`). En vivo: 121 KB, JPEG. Luis propone probar una versión tipo captura de pantalla del sitio.
