@@ -287,7 +287,7 @@ def test_page_is_built_with_the_indeci_line_and_config(site):
     assert set(cfg) == {"levels", "severity_source", "places", "capitals", "near"}
     assert [lv["level"] for lv in cfg["levels"]] == [2, 3, 4]
     assert [lv["severity"] for lv in cfg["levels"]] == ["moderada", "fuerte", "extrema"] and cfg["severity_source"]["url"].startswith("https://")
-    assert 'src="js/quebradas.js"' in page and 'id="basemap"' not in page
+    assert re.search(r'src="js/quebradas\.js\?v=[0-9a-f]{12}"', page) and 'id="basemap"' not in page
     # D75: la página pide data/quebradas.json desde <head>, junto con latest.json.
     assert 'window.obsRavines = fetch("data/quebradas.json"' in page.split("</head>")[0]
 

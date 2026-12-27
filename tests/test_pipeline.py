@@ -142,7 +142,7 @@ def test_site_build_expands_shared_parts(tmp_path):
         # Poechos es una tarjeta de Gráficos por río: ninguna página enlaza a la página vieja.
         assert 'href="poechos.html"' not in page, name
         # Barra superior compartida con su sprite de íconos (D51).
-        assert 'class="topbar"' in page and '<symbol id="i-phone"' in page and 'href="css/style.css"' in page
+        assert 'class="topbar"' in page and '<symbol id="i-phone"' in page and 'css/style.css?v=' in page
     assert 'href="rios.html" aria-current="page"' in (out / "rios.html").read_text(encoding="utf-8")
     # Portada (D51): mapa base liviano con el encuadre, los rótulos y las estaciones del armado.
     index = (out / "index.html").read_text(encoding="utf-8")

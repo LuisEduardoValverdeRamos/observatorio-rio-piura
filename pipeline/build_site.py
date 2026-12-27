@@ -872,6 +872,32 @@ def site_version(site: Path) -> str:
     return digest.hexdigest()[:12]
 
 
+# Estilos y código del propio sitio en las páginas: «css/style.css», «js/comun.js» (y «./js/…»), sin consulta.
+LOCAL_ASSET = re.compile(r'\b(href|src)="((?:\./)?(?:css|js)/[\w.-]+\.(?:css|js))"')
+# El código que se pide desde otro código (principal.js pide el mapa interactivo).
+DYNAMIC_ASSETS = ('"js/mapa-interactivo.js"',)
+
+
+def version_assets(out: Path) -> None:
+    """D105: la versión del sitio (site_version) en la dirección de sus estilos y su código, «js/principal.js?v=…».
+    GitHub Pages deja guardar esos archivos 10 minutos (max-age=600): sin la versión, un teléfono que ya los tenía
+    seguía usando los viejos después de publicar. Con ella, la página nueva pide los nuevos. La versión cambia solo
+    cuando cambia site/, no con cada corrida de datos."""
+    v = site_version(ROOT / "site")
+    for page in sorted(out.glob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        new = LOCAL_ASSET.sub(lambda m: f'{m.group(1)}="{m.group(2)}?v={v}"', text)
+        if new != text:
+            page.write_text(new, encoding="utf-8", newline="\n")
+    for script in sorted((out / "js").glob("*.js")):
+        text = script.read_text(encoding="utf-8")
+        new = text
+        for name in DYNAMIC_ASSETS:
+            new = new.replace(name, f'{name[:-1]}?v={v}"')
+        if new != text:
+            script.write_text(new, encoding="utf-8", newline="\n")
+
+
 def write_service_worker(out: Path) -> None:
     """Pone la versión en sw.js: con una versión nueva, el service worker borra las copias de las anteriores."""
     sw = out / "sw.js"
@@ -904,6 +930,7 @@ def build(out: Path) -> Path:
         page = out / name
         page.write_text(hard_spaces_html(page.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
     write_service_worker(out)
+    version_assets(out)
     (out / "data").mkdir(exist_ok=True)
     for name in PUBLIC_DATA:
         src = DATA_DIR / name

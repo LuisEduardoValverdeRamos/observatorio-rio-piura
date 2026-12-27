@@ -176,7 +176,7 @@ test("D96: la fila del río, un dato por línea con su etiqueta, la base de la l
   const labels = [...html.matchAll(/<span class="mz-lab">([^<]+)<\/span>/g)].map((m) => m[1]);
   assert.deepEqual(labels, ["Ahora:", "Aguas arriba:", "Llegada:", "Estación:"]);
   assert.ok(html.startsWith('<ul class="mz-notes" role="list"><li><span class="mz-lab">Ahora:</span> 523 m³/s, subiendo, al 58 % del umbral amarillo (900 m³/s).</li>'), html);
-  assert.ok(html.includes('<li><span class="mz-lab">Aguas arriba:</span> Puente Ñácara, amarillo, 742 m³/s, subiendo. Tambogrande, sin dato: SENAMHI la retiró de su monitoreo de caudal el 25 nov.</li>'), html);
+  assert.ok(html.includes('<li><span class="mz-lab">Aguas arriba:</span> Puente Ñácara, amarillo, 742 m³/s, subiendo. Tambogrande, sin dato: SENAMHI la retiró de su monitoreo de caudal el 25 nov. El PECHP sí mide en Tambogrande.</li>'), html);
   assert.ok(html.includes('<li><span class="mz-lab">Llegada:</span> a la ciudad, entre hoy a las 18:00 y mañana a las 20:00 (estimación del observatorio).</li>'), html);
   assert.ok(html.includes("<li><span class=\"mz-lab\">Estación:</span> La Legua no tiene estación: Puente Eguiguren, en la ciudad, es la última antes del Bajo Piura.</li></ul>"), html);
   // La base, solo dentro de «Cómo se estima la llegada», como en la portada (D88).
@@ -189,7 +189,7 @@ test("D96: la fila del río, un dato por línea con su etiqueta, la base de la l
   assert.ok(!quieta.includes("Llegada:") && !quieta.includes("mz-basis"), quieta);
   // Tambogrande, el lugar: su estación retirada va en «Ahora:», con el motivo.
   assert.ok(sin(c.with({ P: place("tambogrande"), DATA: data }, "riverRowHtml(P, DATA, byCode(DATA))"))
-    .startsWith('<ul class="mz-notes" role="list"><li><span class="mz-lab">Ahora:</span> sin dato en 72 horas. SENAMHI la retiró de su monitoreo de caudal el 25 nov.</li>'));
+    .startsWith('<ul class="mz-notes" role="list"><li><span class="mz-lab">Ahora:</span> sin dato en 72 horas. SENAMHI la retiró de su monitoreo de caudal el 25 nov. El PECHP sí mide en Tambogrande.</li>'));
 });
 
 test("D96: el recuadro de estaciones sin dato de la ficha no lleva las retiradas por SENAMHI", () => {

@@ -861,7 +861,8 @@ function upstreamNote(by, data) {
   const coming = up.some((s) => arrival(s, data).moving || (toneOf(s, data) !== "none" && s.status !== "normal")
     || (isLive(s, data) && (passedPeak(s) !== null || TREND_RISES.includes(s.trend.label))));
   if (coming) return bajoSummary(by, data, true);
-  const parts = up.map((s) => (isLive(s, data) ? `${s.name}, ${val(s.value, s.unit)}${s.trend && s.trend.label ? `, ${s.trend.label}` : ""}` : `sin dato de ${s.name}${offlineAside(s, data)}`));
+  const parts = up.map((s) => (isLive(s, data) ? `${s.name}, ${val(s.value, s.unit)}${s.trend && s.trend.label ? `, ${s.trend.label}` : ""}`
+    : `sin dato de ${s.name}${offlineAside(s, data)}${pechpAlso(s, data) ? `. ${noDot(pechpAlso(s, data))}` : ""}`));
   return parts.join("; ");
 }
 
@@ -937,13 +938,18 @@ function riverRowHtml(s, name, where, data, extra, links = "", after = "") {
     ["dato", "Dato de SENAMHI:", flat ? esc(noDot(flat.replace(/^El dato de SENAMHI /, ""))) : ""],
     ...extra,
   ]);
+  // D105: en la ciudad, bajo el caudal, de dónde sale y que el PECHP mide otra cosa; «Fuente: SENAMHI» va ahí y no en la
+  // línea de los enlaces (D103), para no decirlo dos veces.
+  const src = safeUrl(s.source_url || (data.project || {}).senamhi_url || SENAMHI_URL);
+  const city = s.code === CITY;
   return `<div class="hl-srow hl-river"><p class="hl-shead"><span>${name} <span class="hl-where">${where}</span></span><span class="hl-chips">${stationPill(s, data)}</span></p>`
     + `<div class="hl-mainrow"><p class="hl-big num">${esc(main)}</p>${live ? sparkline(s, "spark hl-spark") : ""}</div>`
+    + (city ? `<p class="hl-src">${citySourceHtml(src, s.name)}</p>` : "")
     + notes + after
     + (hot ? `<p class="hl-act">${icon("triangle-alert", "s")}<span>${RIVER_ACTION}</span></p>` : "")
     // D103: «Fuente: SENAMHI», a la página de SENAMHI de la estación (source_url: hoy, su monitoreo hidrológico).
     + `<p class="hl-links"><button type="button" class="hl-open" data-code="${esc(s.code)}">Ver el gráfico y los umbrales<span class="sr-only"> de ${esc(s.name)}</span></button>`
-    + `<a href="${safeUrl(s.source_url || (data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">Fuente: SENAMHI<span class="sr-only"> de ${esc(s.name)}</span></a>${links}</p></div>`;
+    + `${city ? "" : `<a href="${src}" rel="noopener">Fuente: SENAMHI<span class="sr-only"> de ${esc(s.name)}</span></a>`}${links}</p></div>`;
 }
 
 // La lluvia de la última hora solo si es fuerte: más de HEAVY_RAIN_MM en alguna estación con dato reciente (D86: todas las
@@ -1848,7 +1854,8 @@ function failed() {
 }
 
 // Después del primer dibujo, el mapa interactivo: solo si el navegador informa una conexión 4G sin ahorro de
-// datos (desde 600 px de ancho), o si el usuario ya lo activó antes. Si no, el botón «Activar mapa
+// datos, o si el usuario ya lo activó antes. D105 (a pedido de Luis, 26-dic-2026): también en el celular (antes, solo
+// desde 600 px de ancho); Safari no informa la conexión y en el iPhone sigue el toque. Si no, el botón «Activar mapa
 // interactivo» o, en pantallas más angostas, el mapa quieto con «Toque el mapa…». uPlot se pide al abrir la
 // primera estación. También corre si no llegaron los datos, para que el mapa no quede quieto.
 function afterFirstDraw() {
@@ -1857,7 +1864,7 @@ function afterFirstDraw() {
   const go = () => {
     // Lo que el usuario activó antes no se baja solo si hoy pide ahorrar datos.
     const saveData = !!(navigator.connection && navigator.connection.saveData);
-    map.auto = (!NARROW.matches && connectionAllows()) || ((detailOn() || interactiveChosen()) && !saveData);
+    map.auto = connectionAllows() || ((detailOn() || interactiveChosen()) && !saveData);
     map.offered = true;
     if (map.auto) setTimeout(() => { map.auto = false; startInteractive(); }, 400);
     offerMap();

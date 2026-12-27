@@ -195,7 +195,7 @@ def test_river_page_is_the_river(site):
     # D69: la espina, de la lluvia al mar, en este orden; el esquema lateral y «Qué mirar en este sitio» ya no van.
     river = main[main.index('<div class="rio">'):main.index('<section class="rio-tail"')]
     ids = re.findall(r'<(?:section|div) class="rio-[\w -]+" id="([\w-]+)"', river)
-    assert ids == ["sierra", "nacara", "tambogrande", "poechos", "ciudad", "capacidad", "sin-estaciones", "laguna", "estuario", "mar"]
+    assert ids == ["sierra", "nacara", "tambogrande", "poechos", "ciudad", "capacidad", "dos-mediciones", "sin-estaciones", "laguna", "estuario", "mar"]
     assert re.findall(r'data-station="(\w+)"', river) == ["47E0415A", "47E0522C", "210503"]
     assert "rio-pair" not in page and "Esquema del río Piura" not in page and "Qué mirar en este sitio" not in page
     assert 'class="rio-node rio-node-rain"' in river and 'class="rio-node rio-node-lake"' in river
@@ -228,7 +228,7 @@ def test_river_page_is_the_river(site):
     assert "Las altitudes son aproximadas" in notes and "catálogo de estaciones de SENAMHI" in notes
     assert "(§2.4, p. 26)" in notes and "stations/actives" in notes and "normativa/204.pdf" in notes
     # Los nodos vivos: rio.js, después de comun.js.
-    assert page.index('src="js/comun.js"') < page.index('src="js/rio.js"')
+    assert page.index('src="js/comun.js?v=') < page.index('src="js/rio.js?v=')
 
 
 def test_glossary_terms_have_ids_and_the_map_buttons_link_to_them(site):
@@ -297,7 +297,9 @@ def test_not_found_page_works_from_any_folder(site):
     # carpeta inventada: sus direcciones son absolutas, menos los saltos dentro de la página.
     page = read(site, "404.html")
     assert '<meta name="robots" content="noindex">' in page and "<h1>Esta página no existe</h1>" in page
-    assert f'<link rel="stylesheet" href="{URL}css/style.css">' in page and f'<script src="{URL}js/ui.js" defer></script>' in page
+    # D105: con la versión del sitio en la dirección.
+    assert re.search(rf'<link rel="stylesheet" href="{re.escape(URL)}css/style\.css\?v=[0-9a-f]{{12}}">', page)
+    assert re.search(rf'<script src="{re.escape(URL)}js/ui\.js\?v=[0-9a-f]{{12}}" defer></script>', page)
     assert f'<a href="{URL}">Mapa de los ríos Piura y Chira, ahora</a>' in page and f'<a href="{URL}que-hacer.html">' in page
     assert '<a class="skip" href="#contenido">' in page and '<use href="#i-waves"/>' in page
     relative = re.findall(r'\b(?:href|src)="(?!https?:|#|mailto:|tel:|data:)([^"]*)"', page)
