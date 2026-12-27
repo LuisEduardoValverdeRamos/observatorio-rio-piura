@@ -274,3 +274,40 @@ test("D90: el recuadro al pasar el cursor, la línea de abajo del mapa y la reco
   const svg = c.run(`qcRegionMap(ctx, null)`);
   assert.equal((svg.match(/class="qc-m l\d"/g) || []).length, LATEST.ravine_warnings.zones.length);
 });
+
+test("D104: en el celular, solo tonos a escala de región y las marcas del distrito elegido; la leyenda corta, en distritos", () => {
+  const c = pagina();
+  con(c);
+  const marks = (svg) => (svg.match(/class="qc-m l\d"/g) || []).length;
+  // Sin cuarto argumento (la computadora), todas las marcas; con null (celular sin distrito), ninguna; con un distrito, las suyas.
+  assert.equal(marks(c.run(`qcRegionMap(ctx, null)`)), c.run("ctx.zones.length"));
+  assert.equal(marks(c.run(`qcRegionMap(ctx, null, 1, null)`)), 0);
+  assert.equal(marks(c.run(`qcRegionMap(ctx, "200605", 1, "200605")`)), c.run(`ctx.zones.filter((z) => z.ubigeo === "200605").length`));
+  // Los tonos no cambian: el mismo dibujo de distritos en los tres casos.
+  const tones = (svg) => [...svg.matchAll(/<path class="(qc-r[^"]*)" data-ubigeo/g)].map((m) => m[1]).join();
+  assert.equal(tones(c.run(`qcRegionMap(ctx, null, 1, null)`)), tones(c.run(`qcRegionMap(ctx, null)`)));
+  const levels = c.run("qcLevelsHtml(ctx)");
+  // Una línea por nivel con su tono y una cifra (los distritos cuyo nivel más alto es ese), antes del desplegable.
+  const short = [...levels.matchAll(/<li class="qc-lv-n"><i class="qc-sw q(\d)" aria-hidden="true"><\/i><span class="qc-pill l\d">[^<]+<\/span> (\d+) (distritos?)<\/li>/g)].map((m) => [Number(m[1]), Number(m[2]), m[3]]);
+  const byMax = (l) => c.run(`ctx.districts.filter((d) => (ctx.byDistrict[d.ubigeo] || {}).max === ${l}).length`);
+  assert.deepEqual(short, [4, 3, 2].filter((l) => byMax(l)).map((l) => [l, byMax(l), byMax(l) === 1 ? "distrito" : "distritos"]));
+  // Zonas, centros poblados y personas, en el desplegable, con los mismos textos de antes; y, para la computadora, como antes.
+  const more = levels.match(/<details><summary>Zonas, centros poblados y personas<\/summary><ul class="qc-levels">([\s\S]*?)<\/ul><\/details>/);
+  assert.ok(more);
+  assert.match(more[1], /Nivel 4, extrema<\/span> 2 zonas · 3 centros poblados · 297 personas/);
+  assert.match(more[1], /<small>Cada marca es una zona del aviso de SENAMHI\./);
+  assert.match(levels, /<li class="qc-lv-w"><svg class="qc-mk"/);
+});
+
+test("D104: el orden del celular (mapa, ¿Dónde vive?, ciudad, más poblados) es solo de la hoja de estilo; la computadora no cambia", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../../site/css/style.css", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../../site/quebradas.html", import.meta.url), "utf8");
+  // En el HTML, el orden de siempre (la computadora): ¿Dónde vive?, la ciudad y la región (mapa y más poblados).
+  assert.ok(html.indexOf('id="qc-find"') < html.indexOf('id="qc-city"') && html.indexOf('id="qc-city"') < html.indexOf('class="qc-mapsec"')
+    && html.indexOf('class="qc-mapsec"') < html.indexOf('class="qc-topsec"'));
+  const narrow = css.slice(css.indexOf("@media (max-width: 820px)"));
+  for (const rule of [".qc-region { display: contents; }", ".qc-mapsec { order: 0;", "#qc-find { order: 1; }", "#qc-city { order: 2; }", ".qc-topsec { order: 3;"]) {
+    assert.ok(narrow.includes(rule), rule);
+  }
+});

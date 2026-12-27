@@ -1041,6 +1041,14 @@ h3.spaced, h2.spaced { margin-top: 48px; }
 /* El nivel 2, amarillo oscuro: el amarillo de los avisos sobre la tierra clara casi no se veía (revisión de D90). */
 .qc-m.l2 { fill: var(--th-yellow); }
 .qc-mk { display: inline-block; width: 18px; height: 18px; margin-right: 6px; vertical-align: -4px; --k: 1; }
+/* D104: muestra del tono del distrito en la leyenda corta del celular (los mismos tonos que .qc-r). */
+.qc-sw { display: inline-block; width: 18px; height: 14px; margin-right: 6px; vertical-align: -2px; border: 1px solid var(--line-2); border-radius: 3px; }
+.qc-sw.q4 { background: color-mix(in srgb, var(--s-rojo) 22%, var(--map-land)); }
+.qc-sw.q3 { background: color-mix(in srgb, var(--s-naranja) 26%, var(--map-land)); }
+.qc-sw.q2 { background: color-mix(in srgb, var(--s-amarillo) 30%, var(--map-land)); }
+.qc-lv-n { display: none; }
+.qc-lv-more summary { cursor: pointer; font-size: 14px; }
+.qc-lv-more .qc-levels { margin-top: 6px; }
 .page main.qc .qc-info { margin: 8px 0 0; min-height: 24px; max-width: none; font-weight: 600; }
 .qc-rec { margin: 6px 0 0; font-size: 15px; line-height: 22px; font-weight: 600; }
 .qc > .hl-act { margin: 12px 0 0; max-width: 62em; }
@@ -1091,6 +1099,18 @@ h3.spaced, h2.spaced { margin-top: 48px; }
   .qc-also { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .qc-also-list { columns: 1; }
   .qc-region { gap: 28px; margin-top: 28px; }
+  /* D104: el mapa justo después del veredicto, antes de «¿Dónde vive?» y del recuadro de la ciudad; la leyenda corta. */
+  #qc-body:not([hidden]) { display: flex; flex-direction: column; }
+  .qc-region { display: contents; }
+  .qc-mapsec { order: 0; margin-top: 20px; }
+  #qc-find { order: 1; }
+  #qc-city { order: 2; }
+  .qc-topsec { order: 3; margin-top: 28px; }
+  .qc-lv-n { display: list-item; }
+  .qc-lv-w { display: none; }
+  .page main.qc .qc-levels li.qc-lv-n { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; }
+  .qc-lv-n .qc-sw { margin-right: 0; }
+  .page main.qc .qc-levels li.qc-lv-more { display: block; }
   .page main.qc .qc-rank li { grid-template-columns: minmax(0, 1fr) auto auto; }
   .qc-prov > summary { grid-template-columns: minmax(0, 1fr); }
   .qc-prov thead { display: none; }

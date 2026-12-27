@@ -7,7 +7,6 @@
 
 const DESK = matchMedia("(min-width: 900px)");
 const HOVER = matchMedia("(hover: hover)");
-const COARSE = matchMedia("(pointer: coarse)");
 // Menos de 600 px: el mapa interactivo no se carga solo por la conexión; se carga al tocar el mapa.
 const NARROW = matchMedia("(max-width: 599px)");
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
@@ -711,8 +710,11 @@ function interactiveChosen() {
   try { return localStorage.getItem(ML_KEY) === "1"; } catch (_) { return false; }
 }
 
-// MapLibre pide dos dedos para mover el mapa en el celular: pantalla angosta (con hoja inferior) y táctil.
-const cooperative = () => !DESK.matches && COARSE.matches;
+// D104 (segunda prueba con un usuario): MapLibre ya no pide dos dedos en el celular. El visitante toca «Toque el mapa
+// para moverlo y acercarlo» antes de usarlo, y en la portada el mapa no compite con nada: la página no se desplaza (ocupa
+// la pantalla), el mapa no deja gestos al navegador (touch-action: none) y la hoja va encima, con su propio desplazamiento
+// y su arrastre solo desde la barra. Antes: dos dedos con pantalla angosta y táctil.
+const cooperative = () => false;
 
 function canUseWebGL() {
   try {
@@ -808,7 +810,6 @@ function initMap() {
     }).observe($("map"));
   }
   document.addEventListener("obs:tema", () => { if (map.ml) map.ml.setColors(mapColors()); });
-  for (const q of [DESK, COARSE]) q.addEventListener && q.addEventListener("change", () => { if (map.ml) map.ml.setCooperative(cooperative()); });
 }
 
 // ---------- Titular ----------
