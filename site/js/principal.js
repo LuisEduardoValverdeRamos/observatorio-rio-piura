@@ -926,7 +926,7 @@ function riverRowHtml(s, name, where, data, extra, links = "", after = "") {
   const held = w && heldSince(data, "hydro") && !over ? esc(noDot(lowerFirst(heldText(data, "hydro", true)))) : "";
   const what = w && w.danger ? `, ${esc(noDot(w.danger.split(". ")[0]).toLowerCase())}` : w && w.level ? `, nivel ${esc(w.level)}` : "";
   // D103: el número enlaza a la lista oficial de avisos hidrológicos de SENAMHI (no hay una dirección por aviso).
-  const warn = w ? `<a href="${SENAMHI_HYDRO_URL}" rel="noopener">N.° ${esc(w.number)}<span class="sr-only">, en la lista oficial de avisos de SENAMHI</span></a>${w.status === "Próximo" ? " (próximo)" : ""}${lower ? ` (${esc(lower.level)}, menor que el dato)` : ""}${what}` : "";
+  const warn = w ? `<a href="${SENAMHI_HYDRO_URL}" rel="noopener">N.° ${esc(w.number)}</a>${w.status === "Próximo" ? " (próximo)" : ""}${lower ? ` (${esc(lower.level)}, menor que el dato)` : ""}${what}` : "";
   const flat = flatNote(s);
   const notes = notesHtml([
     ["umbral", "Umbral:", esc(thresholdNote(s, data))],

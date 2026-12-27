@@ -33,10 +33,10 @@ test("cada tarjeta de río lleva «Fuente: SENAMHI» con el source_url de su est
 test("el número del aviso enlaza a la lista oficial de SENAMHI y no se repite", () => {
   const c = portada();
   const html = c.with({ data: DATA }, "state.data = data; frontRowsHtml(data)");
-  const nums = [...html.matchAll(/<a href="([^"]+)" rel="noopener">N\.° (\d+)<span class="sr-only">[^<]+<\/span><\/a>/g)];
+  const nums = [...html.matchAll(/<a href="([^"]+)" rel="noopener">N\.° (\d+)<\/a>/g)];
   for (const [, href, n] of nums) {
     assert.equal(href, AVISOS);
-    const row = html.split('<div class="hl-srow').find((r) => r.includes(`>N.° ${n}<span`));
+    const row = html.split('<div class="hl-srow').find((r) => r.includes(`>N.° ${n}</a>`));
     assert.equal((row.match(new RegExp(`N\\.° ${n}\\b`, "g")) || []).length, 1, n);
   }
   assert.equal(c.run("SENAMHI_HYDRO_URL"), AVISOS);
