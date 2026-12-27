@@ -22,6 +22,9 @@ PECHP_DIR = DATA_DIR / "pechp"
 LATEST_PATH = DATA_DIR / "latest.json"
 BULLETIN_TXT = DATA_DIR / "boletin.txt"
 BULLETIN_PNG = DATA_DIR / "boletin.png"
+# D106: la imagen horizontal de la vista previa al compartir (og:image), 1200 × 630. Como boletin.png, no se versiona:
+# se dibuja al publicar (fetch.yml).
+PREVIEW_JPG = DATA_DIR / "vista-previa.jpg"
 # Lo que pasó en cada zona (D70): la fuente de impactos.html, de la escala de la portada y de impactos.csv.
 IMPACTS_PATH = DATA_DIR / "impactos.json"
 # Tarjeta vertical del río para los estados de WhatsApp (D69): solo cambia si cambian sus textos.
