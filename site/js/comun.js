@@ -992,8 +992,9 @@ function cityRise(city, data) {
 // ---------- Línea de actualización, «EN VIVO» y aviso de lluvias ----------
 
 // «Actualizado hace 20 min · 5 dic, 12:20, hora de Perú · datos provisionales de SENAMHI». Es la única
-// explicación de la hora en cada página: va en la línea bajo la barra superior, en todos los anchos (cada
-// elemento con data-updated). Cada parte va en un bloque (.nw) y el separador queda pegado a la parte
+// explicación de la hora en cada página: va en la línea bajo la barra superior (cada
+// elemento con data-updated; bajo 900 px, «datos provisionales de SENAMHI» no va: lo dice el renglón de la fuente, D103).
+// Cada parte va en un bloque (.nw) y el separador queda pegado a la parte
 // anterior, para que en el celular la línea se parta entre partes y no a mitad de una.
 function renderHeader(data, fromCache) {
   const gen = data.generated_at_utc;

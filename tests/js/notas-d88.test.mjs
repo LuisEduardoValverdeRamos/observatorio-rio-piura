@@ -49,7 +49,7 @@ test("con todo lo que puede decir una fila: hasta cuatro líneas y unos seis ren
   city.flat_hours = 6;
   chira.flat_hours = 5;
   // D103: el número enlaza a la lista oficial de avisos hidrológicos de SENAMHI.
-  assert.match(rojo, /<li><span class="hl-lab">Aviso de SENAMHI:<\/span> <a href="https:\/\/observatorio\.senamhi\.gob\.pe\/gestion-riesgo-desastres\/avisos-hidrologicos" rel="noopener">N\.° 1964<\/a>, probable desborde del río<\/li>/);
+  assert.match(rojo, /<li><span class="hl-lab">Aviso de SENAMHI:<\/span> <a href="https:\/\/observatorio\.senamhi\.gob\.pe\/gestion-riesgo-desastres\/avisos-hidrologicos" rel="noopener">N\.° 1964<span class="sr-only">[^<]+<\/span><\/a>, probable desborde del río<\/li>/);
   assert.match(sp(rojo), /<li><span class="hl-lab">Dato de SENAMHI:<\/span> casi no cambia desde [^<]+ \(5 h, entre 1 400,0 y 1 401,0 m³\/s\)\. /);
   // El enlace a Bajo Piura queda aunque su línea salga (D94: al grupo Bajo Piura de Mi zona).
   assert.match(piura, /<a href="mi-zona\.html#grupo=bajo-piura">Ver Bajo Piura<\/a>/);
@@ -61,7 +61,7 @@ test("con todo lo que puede decir una fila: hasta cuatro líneas y unos seis ren
   // Con un aviso vigente de nivel menor que el dato: una sola línea, con el número una vez.
   d.hydro_warnings = [{ number: 1880, level: "naranja", station: chira.name, river: "Chira", danger: "Incremento del caudal.", status: "Vigente" }];
   const menor = filas(c.with({ data: d }, "state.data = data; frontRowsHtml(data)"))[0];
-  assert.match(menor, /<li><span class="hl-lab">Aviso de SENAMHI:<\/span> <a href="[^"]+" rel="noopener">N\.° 1880<\/a> \(naranja, menor que el dato\), incremento del caudal<\/li>/);
+  assert.match(menor, /<li><span class="hl-lab">Aviso de SENAMHI:<\/span> <a href="[^"]+" rel="noopener">N\.° 1880<span class="sr-only">[^<]+<\/span><\/a> \(naranja, menor que el dato\), incremento del caudal<\/li>/);
   assert.equal(menor.split("1880").length - 1, 1);
   assert.doesNotMatch(menor, /Sin aviso:/);
 });
