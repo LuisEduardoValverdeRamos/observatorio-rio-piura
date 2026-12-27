@@ -1429,3 +1429,7 @@ La vista previa (og:image) era el boletín vertical (1080 × 1350), que las tarj
 - **og:image** en todas las páginas: `data/vista-previa.jpg` con el mismo parámetro de versión que llevaba el boletín, con `og:image:type`, ancho, alto y texto alternativo, y `twitter:card` grande. El boletín vertical se queda para descargar y para el botón de WhatsApp.
 - Pruebas: `tests/test_vista_previa_d106.py` (1200 × 630 y menos de 300 KB; el fondo en el repositorio y ningún pedido de teselas al dibujar; las estaciones dentro del mapa y en su lugar; los puntos principales en su color; con dato al día el caudal y la hora del dato, sin dato al día «Sin dato reciente» y nunca el número viejo como actual; og:image en todas las páginas con la versión; el flujo la dibuja y git la ignora).
 
+
+**D107. El nombre del autor enlaza a LinkedIn (27-dic-2026).**
+Pedido de Luis: los enlaces a su perfil van a https://www.linkedin.com/in/luisvalverderamos/ en lugar de su página personal (D71). Son seis en `site/`: en Acerca, el nombre en «Quién lo hace» y el botón «Escribir al autor»; en Reportar, las dos menciones del responsable; en el pie de todas las páginas, el botón «Escribir al autor» y el nombre. Los textos no cambian.
+- Pruebas: `tests/test_paginas_entender.py` (los botones de Acerca y cada mención del nombre enlazada al perfil).

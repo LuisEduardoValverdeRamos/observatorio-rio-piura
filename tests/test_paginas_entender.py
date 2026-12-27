@@ -268,14 +268,14 @@ def test_about_page_order_and_the_author_link_everywhere(site):
     actions = re.search(r'<p class="about-actions">(.*?)</p>', main, re.S).group(1)
     assert re.findall(r'href="([^"]+)"', actions) == [
         "https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura/issues/new",
-        "https://luiseduardovalverderamos.github.io/es/",
+        "https://www.linkedin.com/in/luisvalverderamos/",
         "https://github.com/LuisEduardoValverdeRamos/observatorio-rio-piura",
     ]
     assert 'href="https://hdl.handle.net/20.500.12404/32370" rel="noopener">tesis de licenciatura</a>' in main
-    # El nombre del autor, cada vez que aparece, enlaza a su página personal.
+    # El nombre del autor, cada vez que aparece, enlaza a su perfil de LinkedIn (D107).
     for name in INNER + ["index.html"]:
         text = read(site, name)
-        bare = text.count("Luis Valverde Ramos") - text.count('href="https://luiseduardovalverderamos.github.io/es/" rel="noopener">Luis Valverde Ramos</a>')
+        bare = text.count("Luis Valverde Ramos") - text.count('href="https://www.linkedin.com/in/luisvalverderamos/" rel="noopener">Luis Valverde Ramos</a>')
         assert bare == 0, name
 
 

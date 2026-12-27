@@ -564,3 +564,7 @@ D105 publicado a las 20:46 (`848a4a3`): estilos y código con la versión del si
 ## 2026-12-26 — Imagen horizontal para compartir (D106)
 
 D106 publicado a las 21:01 (`ab0a5ec`): og:image de 1200 × 630 en todas las páginas (`data/vista-previa.jpg`, dibujada al publicar, con el fondo de OpenStreetMap guardado en `pipeline/config/`). En vivo: 121 KB, JPEG. Luis propone probar una versión tipo captura de pantalla del sitio.
+
+## 2026-12-27 — Enlaces del autor a LinkedIn (D107)
+
+El nombre del autor y «Escribir al autor» (Acerca, Reportar y el pie) enlazan a su perfil de LinkedIn. Pruebas: Python 470, JS 378.
