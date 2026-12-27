@@ -38,7 +38,7 @@ from pipeline.models import Latest, PlacesConfig
 from pipeline.settings import BULLETIN_TXT, CONFIG_DIR, DATA_DIR, IMPACTS_PATH, LATEST_PATH, PUBLIC_URL, REPO_URL, ROOT, load_config
 from pipeline.sources import reportes
 
-PUBLIC_DATA = ["latest.json", "quebradas.json", "season.json", "boletin.txt", "boletin.png", "rio-corredor.png", "status.json", "runs.json", "rain_days.json", "schema.md", "avisos", "history", "pechp", "reportes"]
+PUBLIC_DATA = ["latest.json", "quebradas.json", "season.json", "boletin.txt", "boletin.png", "vista-previa.jpg", "rio-corredor.png", "status.json", "runs.json", "rain_days.json", "schema.md", "avisos", "history", "pechp", "reportes"]
 MARKER = "<!--SNAPSHOT-->"
 VERDICT_MARKER = "<!--VERDICT-->"
 OG_MARKER = "<!--OPENGRAPH-->"
@@ -47,7 +47,7 @@ SW_VERSION = "__VERSION__"
 
 
 def open_graph(bulletin: str, version: str) -> str:
-    """Vista previa al compartir el enlace (WhatsApp, redes): imagen del boletín y estado de cada río."""
+    """Vista previa al compartir el enlace (WhatsApp, redes): la imagen horizontal (D106) y estado de cada río."""
     # Del encabezado del boletín, la fecha y la hora del dato: «dom 13 dic · dato de las 11:00».
     head = bulletin.splitlines()[0].split(" · ", 1) if bulletin else []
     stamp = head[1] + ". " if len(head) > 1 else ""
@@ -59,11 +59,22 @@ def open_graph(bulletin: str, version: str) -> str:
             '<meta property="og:title" content="Observatorio Río Piura">',
             f'<meta property="og:description" content="{description}">',
             f'<meta property="og:url" content="{base}">',
-            f'<meta property="og:image" content="{base}data/boletin.png?v={version}">',
-            '<meta property="og:image:width" content="1080">',
-            '<meta property="og:image:height" content="1350">',
+            *preview_tags(base, version),
         ]
     )
+
+
+# D106: la imagen de la vista previa, horizontal (1200 × 630), con la misma versión que llevaba el boletín (cambia
+# cada hora con latest.json). El boletín vertical (1080 × 1350) queda para descargar y para el botón de WhatsApp.
+def preview_tags(base: str, version: str) -> list[str]:
+    return [
+        f'<meta property="og:image" content="{base}data/vista-previa.jpg?v={version}">',
+        '<meta property="og:image:type" content="image/jpeg">',
+        '<meta property="og:image:width" content="1200">',
+        '<meta property="og:image:height" content="630">',
+        '<meta property="og:image:alt" content="Caudal del río Piura en la ciudad y del Chira, con el mapa de las estaciones de SENAMHI">',
+        '<meta name="twitter:card" content="summary_large_image">',
+    ]
 
 
 def page_meta(out: Path, version: str) -> None:
@@ -90,9 +101,7 @@ def page_meta(out: Path, version: str) -> None:
                 f'<meta property="og:title" content="{attr(html.unescape(title.group(1).strip())) if title else "Observatorio Río Piura"}">',
                 f'<meta property="og:description" content="{desc.group(1)}">' if desc else "",
                 f'<meta property="og:url" content="{attr(url)}">',
-                f'<meta property="og:image" content="{attr(base)}data/boletin.png?v={version}">',
-                '<meta property="og:image:width" content="1080">',
-                '<meta property="og:image:height" content="1350">',
+                *preview_tags(attr(base), version),
             ]
         text = text.replace("</head>", "\n".join(tag for tag in tags if tag) + "\n</head>", 1)
         page.write_text(text, encoding="utf-8", newline="\n")

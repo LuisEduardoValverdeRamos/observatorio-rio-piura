@@ -82,17 +82,21 @@ jobs:
           python -m pytest -q
           node --test "tests/js/*.test.mjs"
 
-      - name: Generar la imagen del boletín
-        # data/boletin.png no se versiona; se dibuja aquí con los datos ya guardados en data/latest.json.
-        # Es secundaria: si falla, el sitio se publica igual, sin la vista previa para WhatsApp.
+      - name: Generar la imagen del boletín y la de la vista previa
+        # data/boletin.png y data/vista-previa.jpg (D106) no se versionan; se dibujan aquí con los datos ya guardados en
+        # data/latest.json (el fondo del mapa de la vista previa está en pipeline/config/). Son secundarias: si fallan, el
+        # sitio se publica igual, sin la imagen al compartir.
         continue-on-error: true
         run: |
           python - <<'PY'
           import json
           from pipeline.bulletin.image import render_png
+          from pipeline.bulletin.preview import render_preview
           from pipeline.models import Latest
-          from pipeline.settings import BULLETIN_PNG, LATEST_PATH
-          render_png(Latest.model_validate(json.loads(LATEST_PATH.read_text(encoding="utf-8"))), BULLETIN_PNG)
+          from pipeline.settings import BULLETIN_PNG, LATEST_PATH, PREVIEW_JPG
+          latest = Latest.model_validate(json.loads(LATEST_PATH.read_text(encoding="utf-8")))
+          render_png(latest, BULLETIN_PNG)
+          render_preview(latest, PREVIEW_JPG)
           PY
 
       - name: Armar el sitio
