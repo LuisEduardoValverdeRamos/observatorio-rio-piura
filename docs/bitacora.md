@@ -551,3 +551,7 @@ Con el OK de Luis, después de comprobar que la corrida de las 18:20 salió por 
 ## 2026-12-26 — La fuente a la vista en el celular (D103)
 
 Primera prueba con un usuario real (un amigo de Luis, en celular): entendió la portada, pero no confió en la fuente y pidió una marca. D103: en el celular, «Datos de SENAMHI · sitio no oficial» bajo la barra y la hora debajo; el ícono desde 360 px; en las tarjetas de río, el número del aviso enlaza a la lista oficial de avisos hidrológicos de SENAMHI y «Fuente: SENAMHI» a la página de la estación (hoy, el monitoreo de SENAMHI: no hay página por estación sin captcha). La tarjeta no crece. Publicado a las 19:40 (`6012bfe`).
+
+## 2026-12-26 — Mapa con un dedo y Quebradas en el celular (D104)
+
+Segunda prueba con un usuario real (celular, vive cerca del Chira). D104: en la portada, después del toque, el mapa se mueve con un dedo (se comprobó antes que no compite con la hoja ni con la página); en Quebradas, en el celular, el mapa va después del veredicto, solo con los tonos por distrito (las marcas, del distrito que se toca) y la leyenda en una línea por nivel con los distritos, lo demás en un desplegable. Publicado a las 19:57 (`10043ff`). Luis lo prueba en su teléfono.
