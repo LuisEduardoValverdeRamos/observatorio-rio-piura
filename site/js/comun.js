@@ -500,8 +500,8 @@ function offlineAside(s, data) {
 
 // D105: la línea bajo el caudal de la ciudad (portada y Mi zona): la fuente, la otra medición oficial y el enlace a por
 // qué difieren (rio.html#dos-mediciones). «Fuente: SENAMHI» enlaza a la página de SENAMHI de la estación (D103). HTML.
-function citySourceHtml(sourceUrl) {
-  return `<a href="${sourceUrl}" rel="noopener">Fuente: SENAMHI</a>, puente Eguiguren. El PECHP mide en el puente Sánchez Cerro y suele registrar más. `
+function citySourceHtml(sourceUrl, name = "Puente Eguiguren") {
+  return `<a href="${sourceUrl}" rel="noopener">Fuente: SENAMHI<span class="sr-only"> de ${esc(name)}</span></a>, puente Eguiguren. El PECHP mide en el puente Sánchez Cerro y suele registrar más. `
     + `<a href="rio.html#dos-mediciones">Por qué difieren</a>`;
 }
 

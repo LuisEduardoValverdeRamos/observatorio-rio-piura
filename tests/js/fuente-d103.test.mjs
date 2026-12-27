@@ -27,7 +27,7 @@ test("cada tarjeta de río lleva «Fuente: SENAMHI» con el source_url de su est
     assert.equal(links[0][1], st.source_url, code);
     if (code === "210503") {
       // D105: en la ciudad, bajo el caudal, con la otra medición oficial, y no en la línea de los enlaces.
-      assert.match(r, /<\/div><p class="hl-src"><a [^>]*>Fuente: SENAMHI<\/a>, puente Eguiguren\. El PECHP mide en el puente Sánchez Cerro y suele registrar más\. <a href="rio\.html#dos-mediciones">Por qué difieren<\/a><\/p>/);
+      assert.match(r, /<\/div><p class="hl-src"><a [^>]*>Fuente: SENAMHI<span class="sr-only"> de [^<]+<\/span><\/a>, puente Eguiguren\. El PECHP mide en el puente Sánchez Cerro y suele registrar más\. <a href="rio\.html#dos-mediciones">Por qué difieren<\/a><\/p>/);
       assert.doesNotMatch(r.slice(r.indexOf('<p class="hl-links">')), /Fuente: SENAMHI/);
     } else {
       // En la línea de los enlaces, después de «Ver el gráfico y los umbrales».

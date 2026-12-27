@@ -944,7 +944,7 @@ function riverRowHtml(s, name, where, data, extra, links = "", after = "") {
   const city = s.code === CITY;
   return `<div class="hl-srow hl-river"><p class="hl-shead"><span>${name} <span class="hl-where">${where}</span></span><span class="hl-chips">${stationPill(s, data)}</span></p>`
     + `<div class="hl-mainrow"><p class="hl-big num">${esc(main)}</p>${live ? sparkline(s, "spark hl-spark") : ""}</div>`
-    + (city ? `<p class="hl-src">${citySourceHtml(src)}</p>` : "")
+    + (city ? `<p class="hl-src">${citySourceHtml(src, s.name)}</p>` : "")
     + notes + after
     + (hot ? `<p class="hl-act">${icon("triangle-alert", "s")}<span>${RIVER_ACTION}</span></p>` : "")
     // D103: «Fuente: SENAMHI», a la página de SENAMHI de la estación (source_url: hoy, su monitoreo hidrológico).
