@@ -308,7 +308,8 @@ function warningFor(s, data) {
     .sort((a, b) => LEVEL_RANK[b.level] - LEVEL_RANK[a.level] || String(b.issued_utc || "").localeCompare(String(a.issued_utc || "")))[0] || null;
 }
 
-const SENAMHI_HYDRO_URL = "https://www.senamhi.gob.pe/?p=avisos-hidrologicos";
+// D103: la dirección vieja (www.senamhi.gob.pe/?p=avisos-hidrologicos) redirige aquí.
+const SENAMHI_HYDRO_URL = "https://observatorio.senamhi.gob.pe/gestion-riesgo-desastres/avisos-hidrologicos";
 
 // Aviso hidrológico vigente para la estación: el de warningFor sin contar un aviso «Próximo». Los avisos de
 // ríos de PHISIS no traen ese estado (el pipeline guarda los publicados); los de lluvia, sí.

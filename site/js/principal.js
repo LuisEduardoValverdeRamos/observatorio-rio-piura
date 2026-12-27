@@ -925,7 +925,8 @@ function riverRowHtml(s, name, where, data, extra, links = "", after = "") {
   // Revisión de D87: con la lista de avisos sin confirmar (heldSince), se dice, como en la ficha; D88: en su línea.
   const held = w && heldSince(data, "hydro") && !over ? esc(noDot(lowerFirst(heldText(data, "hydro", true)))) : "";
   const what = w && w.danger ? `, ${esc(noDot(w.danger.split(". ")[0]).toLowerCase())}` : w && w.level ? `, nivel ${esc(w.level)}` : "";
-  const warn = w ? `N.° ${esc(w.number)}${w.status === "Próximo" ? " (próximo)" : ""}${lower ? ` (${esc(lower.level)}, menor que el dato)` : ""}${what}` : "";
+  // D103: el número enlaza a la lista oficial de avisos hidrológicos de SENAMHI (no hay una dirección por aviso).
+  const warn = w ? `<a href="${SENAMHI_HYDRO_URL}" rel="noopener">N.° ${esc(w.number)}</a>${w.status === "Próximo" ? " (próximo)" : ""}${lower ? ` (${esc(lower.level)}, menor que el dato)` : ""}${what}` : "";
   const flat = flatNote(s);
   const notes = notesHtml([
     ["umbral", "Umbral:", esc(thresholdNote(s, data))],
@@ -939,7 +940,9 @@ function riverRowHtml(s, name, where, data, extra, links = "", after = "") {
     + `<div class="hl-mainrow"><p class="hl-big num">${esc(main)}</p>${live ? sparkline(s, "spark hl-spark") : ""}</div>`
     + notes + after
     + (hot ? `<p class="hl-act">${icon("triangle-alert", "s")}<span>${RIVER_ACTION}</span></p>` : "")
-    + `<p class="hl-links"><button type="button" class="hl-open" data-code="${esc(s.code)}">Ver el gráfico y los umbrales<span class="sr-only"> de ${esc(s.name)}</span></button>${links}</p></div>`;
+    // D103: «Fuente: SENAMHI», a la página de SENAMHI de la estación (source_url: hoy, su monitoreo hidrológico).
+    + `<p class="hl-links"><button type="button" class="hl-open" data-code="${esc(s.code)}">Ver el gráfico y los umbrales<span class="sr-only"> de ${esc(s.name)}</span></button>`
+    + `<a href="${safeUrl(s.source_url || (data.project || {}).senamhi_url || SENAMHI_URL)}" rel="noopener">Fuente: SENAMHI</a>${links}</p></div>`;
 }
 
 // La lluvia de la última hora solo si es fuerte: más de HEAVY_RAIN_MM en alguna estación con dato reciente (D86: todas las
