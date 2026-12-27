@@ -555,3 +555,8 @@ Primera prueba con un usuario real (un amigo de Luis, en celular): entendió la 
 ## 2026-12-26 — Mapa con un dedo y Quebradas en el celular (D104)
 
 Segunda prueba con un usuario real (celular, vive cerca del Chira). D104: en la portada, después del toque, el mapa se mueve con un dedo (se comprobó antes que no compite con la hoja ni con la página); en Quebradas, en el celular, el mapa va después del veredicto, solo con los tonos por distrito (las marcas, del distrito que se toca) y la leyenda en una línea por nivel con los distritos, lo demás en un desplegable. Publicado a las 19:57 (`10043ff`). Luis lo prueba en su teléfono.
+
+## 2026-12-26 — Las tres primeras horas del disparador y D105
+
+Informe de las tres primeras horas del disparador (17:40 a 20:40, hora de Lima): las seis corridas del disparador salieron a los 47 a 54 segundos del minuto programado (vigilancia a las 17:50, 18:50 y 19:50; «Actualizar datos» a las 18:20, 19:20 y 20:20, las tres con datos subidos). Del horario de GitHub corrieron dos, atrasadas: «Actualizar datos» de las 18:20 a las 18:45 (subió) y la vigilancia de las 18:50 a las 19:10. El laptop corrió a las 17:50, 18:50 y 19:50 y no escribió (datos recientes). Ninguna hora sin corrida del disparador.
+D105 publicado a las 20:46 (`848a4a3`): estilos y código con la versión del sitio en la dirección, el mapa interactivo directo en el celular con 4G y «Dos mediciones oficiales en la ciudad» (línea bajo el caudal de la ciudad en la portada y Mi zona, recuadro en rio.html con las cifras comprobadas, y «El PECHP sí mide en Tambogrande»).
