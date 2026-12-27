@@ -299,7 +299,11 @@ function qcMark(z, xy, upx) {
 // de provincia, encima de las marcas, a 11 px en la pantalla (13 el elegido) con cualquier ancho (D78, auditoría D6: en
 // el teléfono se veían a 6 px): upx son las unidades del dibujo por píxel (--k en style.css). Si dos rótulos se tapan,
 // queda el primero: el elegido, Piura y las demás capitales de provincia, de norte a sur. SVG.
-function qcRegionMap(ctx, selU, upx = qcMapK()) {
+// D104: en el celular (QC_NARROW), solo los tonos a escala de región y las marcas del distrito elegido (onlyU; sin
+// distrito, ninguna), como el mapa de Lluvia. Sin onlyU, todas las marcas (la computadora).
+const QC_NARROW = "(max-width: 820px)";
+const qcNarrow = () => typeof matchMedia === "function" && matchMedia(QC_NARROW).matches;
+function qcRegionMap(ctx, selU, upx = qcMapK(), onlyU) {
   const ds = ctx.districts;
   const pts = ds.flatMap((d) => outerRings(d.geometry).flat());
   const lons = pts.map((p) => p[0]), lats = pts.map((p) => p[1]);
@@ -313,7 +317,8 @@ function qcRegionMap(ctx, selU, upx = qcMapK()) {
     const path = outerRings(d.geometry).map((r) => `M${r.map((p) => xy(p).join(" ")).join("L")}Z`).join("");
     return `<path class="qc-r q${z ? z.max : 0}${d.ubigeo === selU ? " on" : ""}" data-ubigeo="${esc(d.ubigeo)}" aria-label="${esc(d.name)}: ${esc(qcWhat(ctx, d.ubigeo))}" d="${path}"></path>`;
   }).join("");
-  const marks = [2, 3, 4].map((l) => (ctx.zones || []).filter((z) => z.level === l && Array.isArray(z.at) && z.at.every(Number.isFinite)).map((z) => qcMark(z, xy, upx)).join("")).join("");
+  const shown = (z) => onlyU === undefined || (onlyU !== null && z.ubigeo === onlyU);
+  const marks = [2, 3, 4].map((l) => (ctx.zones || []).filter((z) => z.level === l && shown(z) && Array.isArray(z.at) && z.at.every(Number.isFinite)).map((z) => qcMark(z, xy, upx)).join("")).join("");
   const caps = QB.capitals || {};
   const rank = (d) => (d.ubigeo === selU ? 0 : caps[d.ubigeo][2]);
   const named = ds.filter((d) => d.ubigeo === selU || (caps[d.ubigeo] && caps[d.ubigeo][2] <= 2))
@@ -368,7 +373,9 @@ function qcMarkKey(level) {
 }
 
 // Leyenda de la región (D75): cada nivel con su marca (D90), en centros poblados y personas; sin archivo comprobado, en
-// zonas. Debajo, qué es cada marca y el tono del distrito.
+// zonas. Debajo, qué es cada marca y el tono del distrito. D104: en el celular (style.css), primero una línea por nivel
+// con su tono y una sola cifra, los distritos (como la leyenda de Lluvia), y lo de antes en un desplegable; en la
+// computadora, como antes.
 function qcLevelsHtml(ctx) {
   if (!ctx.rw) return "";
   const n0 = ctx.districts.filter((d) => !ctx.byDistrict[d.ubigeo]).length;
@@ -378,7 +385,14 @@ function qcLevelsHtml(ctx) {
     if (cps ? !cps.length && !nz : !nz) return "";
     return `<li>${qcMarkKey(l)}${qcPill(l)} ${zonesText(nz)}${cps ? ` · ${cpText(cps.length)} · ${peopleText(popOf(cps))}` : ""}</li>`;
   }).join("");
-  return items + `<li><small>Cada marca es una zona del aviso de SENAMHI. El tono del distrito es el de su zona más alta${n0 ? `; en blanco, ${n0 === 1 ? "el distrito" : `los ${n0} distritos`} donde no marca zonas` : ""}.</small></li>`;
+  const note = `<li><small>Cada marca es una zona del aviso de SENAMHI. El tono del distrito es el de su zona más alta${n0 ? `; en blanco, ${n0 === 1 ? "el distrito" : `los ${n0} distritos`} donde no marca zonas` : ""}.</small></li>`;
+  const short = [4, 3, 2].map((l) => {
+    const nd = ctx.districts.filter((d) => (ctx.byDistrict[d.ubigeo] || {}).max === l).length;
+    return nd ? `<li class="qc-lv-n"><i class="qc-sw q${l}" aria-hidden="true"></i>${qcPill(l)} ${nd} ${nd === 1 ? "distrito" : "distritos"}</li>` : "";
+  }).join("");
+  return short
+    + `<li class="qc-lv-n qc-lv-more"><details><summary>Zonas, centros poblados y personas</summary><ul class="qc-levels">${items}${note}</ul></details></li>`
+    + items.replace(/<li>/g, '<li class="qc-lv-w">') + note.replace("<li>", '<li class="qc-lv-w">');
 }
 
 function qcRankRow(c, names) {
@@ -565,7 +579,7 @@ function drawQc() {
   $("qc-city").innerHTML = city;
   $("qc-city").hidden = !city;
   qc.region = [ctx, d ? d.ubigeo : null];
-  $("qc-map").innerHTML = qcRegionMap(ctx, d ? d.ubigeo : null);
+  $("qc-map").innerHTML = qcRegionMap(ctx, d ? d.ubigeo : null, qcMapK(), qcNarrow() ? (d ? d.ubigeo : null) : undefined);
   // Revisión de D90: solo si cambia (es aria-live: cada redibujo la volvería a leer).
   const info = qcInfoHtml(ctx, d);
   if (qc.info !== info) { qc.info = info; $("qc-info").innerHTML = info; }
@@ -641,7 +655,7 @@ if (typeof document !== "undefined" && $("qc-body")) {
     const w = $("qc-map").clientWidth;
     if (!qc.region || Math.abs(w - regionW) < 8) return;
     regionW = w;
-    $("qc-map").innerHTML = qcRegionMap(...qc.region);
+    $("qc-map").innerHTML = qcRegionMap(...qc.region, qcMapK(), qcNarrow() ? qc.region[1] : undefined);
   });
   startData({
     render: (data, fromCache) => { renderHeader(data, fromCache); drawQc(); },
