@@ -1,16 +1,5 @@
 [
  {
-  "number": 1987,
-  "station": "PUENTE EGUIGUREN",
-  "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE EGUIGUREN",
-  "level": "naranja",
-  "level_text": "NARANJA",
-  "issued_utc": "2026-12-27T06:00:00Z",
-  "danger": "Probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
-  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
-  "source": "SENAMHI PHISIS (WFS)"
- },
- {
   "number": 2009,
   "station": "LA ARDILLA",
   "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO CHIRA - ESTACIÓN LA ARDILLA",
@@ -55,24 +44,24 @@
   "source": "SENAMHI PHISIS (WFS)"
  },
  {
-  "number": 1999,
-  "station": "SAN PEDRO",
-  "title": "INCREMENTO DEL CAUDAL DEL RÍO CHARANAL - ESTACIÓN SAN PEDRO",
-  "level": "amarillo",
-  "level_text": "AMARILLO",
-  "issued_utc": "2026-12-28T06:00:00Z",
-  "danger": "Probables condiciones que podrían afectar las actividades en el río y zonas aledañas.",
+  "number": 2012,
+  "station": "PUENTE ÑACARA",
+  "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE ÑACARA",
+  "level": "naranja",
+  "level_text": "NARANJA",
+  "issued_utc": "2026-12-28T11:00:00Z",
+  "danger": "Probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
   "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
   "source": "SENAMHI PHISIS (WFS)"
  },
  {
-  "number": 1990,
-  "station": "PUENTE ÑACARA",
-  "title": "INCREMENTO DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE ÑACARA",
-  "level": "amarillo",
-  "level_text": "AMARILLO",
-  "issued_utc": "2026-12-27T09:00:00Z",
-  "danger": "Probables condiciones que podrían afectar las actividades en el río y zonas aledañas.",
+  "number": 1987,
+  "station": "PUENTE EGUIGUREN",
+  "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE EGUIGUREN",
+  "level": "naranja",
+  "level_text": "NARANJA",
+  "issued_utc": "2026-12-27T06:00:00Z",
+  "danger": "Probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
   "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
   "source": "SENAMHI PHISIS (WFS)"
  }
