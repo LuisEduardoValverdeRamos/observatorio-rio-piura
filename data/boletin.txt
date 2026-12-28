@@ -1,23 +1,23 @@
-*🌊 Observatorio Río Piura* · lun 28 dic · dato de las 05:00
+*🌊 Observatorio Río Piura* · lun 28 dic · dato de las 06:00
 *Hacia el Bajo Piura: Puente Ñácara en amarillo. Esa agua llegaría a la ciudad entre el 28 dic a las 14:00 y el 29 dic a las 16:00 (estimación del observatorio: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas). Río Chira: rojo en La Ardilla (Lancones). Río Piura en la ciudad: naranja en Puente Eguiguren. Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 39, nivel 3 (fuerte) en 25 y nivel 2 (moderado) en 1; rige hasta el 29 dic. La lluvia puede inundar calles aunque el río esté normal.*
 
 🟠 *Río Piura en la ciudad (Puente Eguiguren): NARANJA*
-• 1 504 m³/s. Bajó 99 m³/s en las últimas 6 horas. El rojo empieza en 1 900 m³/s
+• 1 491 m³/s. Bajó 106 m³/s en las últimas 6 horas. El rojo empieza en 1 900 m³/s
 • SENAMHI tiene un aviso naranja para esta estación (N.° 1987)
 • Aguas arriba: Puente Ñácara (Chulucanas), 775 m³/s, a las 04:00, en amarillo y con más agua que hace 6 horas
 • Aguas arriba, Tambogrande: sin dato en 72 horas. SENAMHI la retiró de su monitoreo de caudal el 23 dic
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 504 m³/s
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 491 m³/s
 • Otras estaciones del río Piura con aviso de SENAMHI: Hacienda Barrios (rojo, N.° 2008), San Pedro (amarillo, N.° 1999) y Puente Ñácara (amarillo, N.° 1990)
 
 🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO*
-• 805 m³/s, a las 04:00. Casi igual que hace 6 horas. El naranja empieza en 1 000 m³/s
-• SENAMHI tiene un aviso naranja para esta estación (N.° 1995)
+• 799 m³/s, a las 05:00. Casi igual que hace 6 horas. El naranja empieza en 1 000 m³/s
+• Pasó el umbral amarillo de SENAMHI y en la consulta de las 06:10 SENAMHI no tenía un aviso de ríos vigente para esta estación
 • Otras estaciones del río Chira con aviso de SENAMHI: Alamor (rojo, N.° 2003) y La Ardilla (rojo, N.° 2009)
 
 🌧️ *Lluvia*
 • Aviso de lluvias de hoy en el Bajo Piura: nivel 4 (extremo) en Catacaos y Cura Mori (menos de la mitad) y nivel 3 (fuerte) en 9 de sus 11 distritos
 • Quebradas (aviso de SENAMHI hasta hoy a las 13:00): 327 zonas de nivel 4 en 28 distritos y 339 de nivel 3 en 36 distritos
-• Última hora (04:00): llovió en la sierra; la mayor, 3,3 mm en Sapillica
+• Última hora (05:00): llovió en la sierra; la mayor, 1,2 mm en Chulucanas
 • El 26 dic, 46,6 mm en Malacasi (Salitral): la mayor del día
 
 🛟 Con el río crecido, INDECI: «Nunca se debe intentar cruzar ríos, quebradas o zonas donde el agua haya incrementado su caudal, ya sea caminando o en vehículo.»
