@@ -1,10 +1,10 @@
 *🌊 Observatorio Río Piura* · dom 27 dic · último dato de la ciudad: 27 dic, 15:00
-*Hacia el Bajo Piura: Puente Ñácara en amarillo (último dato a las 14:00; sin dato desde entonces). Esa agua llegaría a la ciudad entre el 28 dic a las 00:00 y el 29 dic a las 02:00 (estimación del observatorio con el último dato: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas). Río Piura en la ciudad: naranja en Puente Eguiguren a las 15:00; sin dato desde entonces. Río Chira: naranja en Puente Simón Rodríguez (Amotape) a las 15:00; sin dato desde entonces. Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 3 (fuerte) en 39 y nivel 2 (moderado) en 26; rige hasta el 29 dic. La lluvia puede inundar calles aunque el río esté normal.*
+*Hacia el Bajo Piura: Puente Ñácara en amarillo (último dato a las 15:00; sin dato desde entonces). Esa agua llegaría a la ciudad entre el 28 dic a las 01:00 y el 29 dic a las 03:00 (estimación del observatorio con el último dato: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas). Río Piura en la ciudad: naranja en Puente Eguiguren a las 15:00; sin dato desde entonces. Río Chira: naranja en Puente Simón Rodríguez (Amotape) a las 15:00; sin dato desde entonces. Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 3 (fuerte) en 39 y nivel 2 (moderado) en 26; rige hasta el 29 dic. La lluvia puede inundar calles aunque el río esté normal.*
 
 🟠 *Río Piura en la ciudad (Puente Eguiguren): NARANJA (sin dato reciente)*
 • Último dato 15:00: 1 648 m³/s, NARANJA; sin dato desde entonces
 • SENAMHI tiene un aviso naranja para esta estación (N.° 1987)
-• Aguas arriba, Puente Ñácara (Chulucanas): último dato 14:00: 561 m³/s, AMARILLO; sin dato desde entonces
+• Aguas arriba, Puente Ñácara (Chulucanas): último dato 15:00: 504 m³/s, AMARILLO; sin dato desde entonces
 • Aguas arriba, Tambogrande: sin dato en 72 horas. SENAMHI la retiró de su monitoreo de caudal el 23 dic
 • Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 648 m³/s a las 15:00 del 27 dic, sin dato reciente
 • Otras estaciones del río Piura con aviso de SENAMHI: Puente Ñácara (amarillo, N.° 1990)
