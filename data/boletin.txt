@@ -1,27 +1,26 @@
-*🌊 Observatorio Río Piura* · dom 27 dic · dato de las 23:00
-*Hacia el Bajo Piura: Puente Ñácara en amarillo. Esa agua llegaría a la ciudad entre el 28 dic a las 08:00 y el 29 dic a las 10:00 (estimación del observatorio: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas). Río Piura en la ciudad: naranja en Puente Eguiguren. Río Chira: amarillo en Puente Simón Rodríguez (Amotape). Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 3 (fuerte) en 39 y nivel 2 (moderado) en 26; rige hasta el 29 dic. La lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · lun 28 dic · dato de las 00:00
+*Hacia el Bajo Piura: Puente Ñácara en amarillo. Esa agua llegaría a la ciudad entre el 28 dic a las 09:00 y el 29 dic a las 11:00 (estimación del observatorio: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas). Río Piura en la ciudad: naranja en Puente Eguiguren. Río Chira: naranja en El Ciruelo (Suyo, Ayabaca). Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 39, nivel 3 (fuerte) en 25 y nivel 2 (moderado) en 1; rige hasta el 29 dic. La lluvia puede inundar calles aunque el río esté normal.*
 
 🟠 *Río Piura en la ciudad (Puente Eguiguren): NARANJA*
-• 1 604 m³/s. Casi igual que hace 6 horas. El rojo empieza en 1 900 m³/s
+• 1 597 m³/s. Bajó 81 m³/s en las últimas 6 horas. El rojo empieza en 1 900 m³/s
 • SENAMHI tiene un aviso naranja para esta estación (N.° 1987)
-• Aguas arriba: Puente Ñácara (Chulucanas), 536 m³/s, a las 22:00, en amarillo y con más agua que hace 6 horas
+• Aguas arriba: Puente Ñácara (Chulucanas), 568 m³/s, a las 23:00, en amarillo y con más agua que hace 6 horas
 • Aguas arriba, Tambogrande: sin dato en 72 horas. SENAMHI la retiró de su monitoreo de caudal el 23 dic
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 604 m³/s
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 597 m³/s
 • Otras estaciones del río Piura con aviso de SENAMHI: Salitral (rojo, N.° 1997) y Puente Ñácara (amarillo, N.° 1990)
 
 🟡 *Río Chira en Amotape (Puente Simón Rodríguez): AMARILLO*
-• 786 m³/s, a las 22:00. Bajó 278 m³/s en las últimas 6 horas. El naranja empieza en 1 000 m³/s
+• 799 m³/s, a las 23:00. Bajó 234 m³/s en las últimas 6 horas. El naranja empieza en 1 000 m³/s
 • SENAMHI tiene un aviso naranja para esta estación (N.° 1995)
 
 🌧️ *Lluvia*
-• Aviso de lluvias de hoy en el Bajo Piura: nivel 3 (fuerte) en Catacaos y Sechura (una parte pequeña) y nivel 2 (moderado) en 9 de sus 11 distritos
-• Próximo aviso de lluvias de SENAMHI, del 28 al 29 dic: nivel 4 (extremo) en Piura
-• Quebradas (aviso de SENAMHI hasta el 28 dic a las 13:00): 327 zonas de nivel 4 en 28 distritos y 339 de nivel 3 en 36 distritos
-• Última hora (22:00): llovió en la sierra; la mayor, 20,0 mm en Morropón
-• Ayer (26 dic), 46,6 mm en Malacasi (Salitral): la mayor del día
+• Aviso de lluvias de hoy en el Bajo Piura: nivel 4 (extremo) en Catacaos y Cura Mori (menos de la mitad) y nivel 3 (fuerte) en 9 de sus 11 distritos
+• Quebradas (aviso de SENAMHI hasta hoy a las 13:00): 327 zonas de nivel 4 en 28 distritos y 339 de nivel 3 en 36 distritos
+• Última hora (23:00): llovió en la sierra; la mayor, 21,3 mm en Morropón
+• El 26 dic, 46,6 mm en Malacasi (Salitral): la mayor del día
 
 🛟 Con el río crecido, INDECI: «Nunca se debe intentar cruzar ríos, quebradas o zonas donde el agua haya incrementado su caudal, ya sea caminando o en vehículo.»
-🛟 Con un aviso de lluvias de nivel 3 (fuerte, naranja), SENAMHI: «Mantente informado y sigue las recomendaciones de las autoridades.»
+🛟 Con un aviso de lluvias de nivel 4 (extremo, rojo), SENAMHI: «Ten mucha precaución. Mantente informado y sigue las recomendaciones de las autoridades.»
 
 ☎️ Este observatorio no es oficial: la alerta y la orden de evacuar las dan su municipalidad o el COER Piura. Emergencias: 115 Defensa Civil · 116 Bomberos · 105 Policía · 106 SAMU
 
