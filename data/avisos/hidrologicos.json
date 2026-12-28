@@ -1,12 +1,12 @@
 [
  {
-  "number": 2009,
+  "number": 2018,
   "station": "LA ARDILLA",
-  "title": "INCREMENTO DEL CAUDAL DEL RÍO CHIRA - ESTACIÓN LA ARDILLA",
-  "level": "rojo",
-  "level_text": "ROJO",
-  "issued_utc": "2026-12-28T09:00:00Z",
-  "danger": "Probable desborde del río. Posible inundación en zonas pobladas y agrícolas más bajas, erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
+  "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO CHIRA - ESTACIÓN LA ARDILLA",
+  "level": "naranja",
+  "level_text": "NARANJA",
+  "issued_utc": "2026-12-28T13:00:00Z",
+  "danger": "Probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
   "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
   "source": "SENAMHI PHISIS (WFS)"
  },
@@ -33,13 +33,24 @@
   "source": "SENAMHI PHISIS (WFS)"
  },
  {
-  "number": 2003,
+  "number": 2017,
   "station": "ALAMOR",
   "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO ALAMOR - ESTACIÓN ALAMOR",
-  "level": "rojo",
-  "level_text": "ROJO",
-  "issued_utc": "2026-12-28T08:00:00Z",
-  "danger": "Probable desborde del río. Posible inundación en zonas pobladas y agrícolas más bajas, erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
+  "level": "naranja",
+  "level_text": "NARANJA",
+  "issued_utc": "2026-12-28T13:00:00Z",
+  "danger": "Probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ },
+ {
+  "number": 2019,
+  "station": "PTE. SIMÓN RODRÍGUEZ",
+  "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO CHIRA - ESTACIÓN PTE. SIMÓN RODRÍGUEZ",
+  "level": "naranja",
+  "level_text": "NARANJA",
+  "issued_utc": "2026-12-28T13:00:00Z",
+  "danger": "Probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
   "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
   "source": "SENAMHI PHISIS (WFS)"
  },
@@ -55,12 +66,12 @@
   "source": "SENAMHI PHISIS (WFS)"
  },
  {
-  "number": 1987,
+  "number": 2020,
   "station": "PUENTE EGUIGUREN",
   "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE EGUIGUREN",
   "level": "naranja",
   "level_text": "NARANJA",
-  "issued_utc": "2026-12-27T06:00:00Z",
+  "issued_utc": "2026-12-28T14:00:00Z",
   "danger": "Probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
   "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
   "source": "SENAMHI PHISIS (WFS)"
