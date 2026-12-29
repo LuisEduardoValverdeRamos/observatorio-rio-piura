@@ -1,12 +1,12 @@
 [
  {
-  "number": 2042,
-  "station": "LA ARDILLA",
-  "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO CHIRA - ESTACIÓN LA ARDILLA",
-  "level": "naranja",
-  "level_text": "NARANJA",
-  "issued_utc": "2026-12-29T10:00:00Z",
-  "danger": "Probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
+  "number": 2049,
+  "station": "CABO INGA",
+  "title": "INCREMENTO DEL CAUDAL DEL RÍO TUMBES - ESTACIÓN CABO INGA",
+  "level": "rojo",
+  "level_text": "ROJO",
+  "issued_utc": "2026-12-29T15:00:00Z",
+  "danger": "Probable desborde del río. Posible inundación en zonas pobladas y agrícolas más bajas, erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
   "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
   "source": "SENAMHI PHISIS (WFS)"
  },
@@ -18,17 +18,6 @@
   "level_text": "ROJO",
   "issued_utc": "2026-12-29T10:00:00Z",
   "danger": "Se espera desborde del río. Probable inundación en zonas pobladas y agrícolas más bajas, erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
-  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
-  "source": "SENAMHI PHISIS (WFS)"
- },
- {
-  "number": 2045,
-  "station": "ALAMOR",
-  "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO ALAMOR - ESTACIÓN ALAMOR",
-  "level": "naranja",
-  "level_text": "NARANJA",
-  "issued_utc": "2026-12-29T11:00:00Z",
-  "danger": "Probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
   "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
   "source": "SENAMHI PHISIS (WFS)"
  },
