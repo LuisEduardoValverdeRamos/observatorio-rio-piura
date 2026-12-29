@@ -1,16 +1,16 @@
-*🌊 Observatorio Río Piura* · mar 29 dic · dato de las 09:00
-*Hacia el Bajo Piura: Tambogrande en rojo. Esa agua llegaría a la ciudad entre el 29 dic a las 15:00 y el 30 dic a las 02:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Río Chira: rojo en Puente Simón Rodríguez (Amotape). Río Piura en la ciudad: naranja en Puente Eguiguren y sube de 1 382 m³/s a las 03:00 a 1 591 m³/s a las 09:00. Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 61, nivel 3 (fuerte) en 3 y nivel 2 (moderado) en 1; rige hasta el 29 dic. La lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · mar 29 dic · dato de las 10:00
+*Hacia el Bajo Piura: Tambogrande en rojo. Esa agua llegaría a la ciudad entre el 29 dic a las 16:00 y el 30 dic a las 03:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Río Chira: rojo en Puente Simón Rodríguez (Amotape). Río Piura en la ciudad: naranja en Puente Eguiguren y sube de 1 426 m³/s a las 04:00 a 1 612 m³/s a las 10:00. Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 61, nivel 3 (fuerte) en 3 y nivel 2 (moderado) en 1; rige hasta el 29 dic. La lluvia puede inundar calles aunque el río esté normal.*
 
 🟠 *Río Piura en la ciudad (Puente Eguiguren): NARANJA*
-• 1 591 m³/s. Subió 209 m³/s en las últimas 6 horas. El rojo empieza en 1 900 m³/s
+• 1 612 m³/s. Subió 187 m³/s en las últimas 6 horas. El rojo empieza en 1 900 m³/s
 • SENAMHI tiene un aviso naranja para esta estación (N.° 2034)
-• Aguas arriba: Puente Ñácara (Chulucanas), 434 m³/s, y Tambogrande, 2 824 m³/s, a las 08:00. Puente Ñácara en normal y con menos agua que hace 6 horas. Tambogrande en rojo y casi igual que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 591 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 432 m³/s, y Tambogrande, 2 715 m³/s, a las 09:00. Puente Ñácara en normal y con menos agua que hace 6 horas. Tambogrande en rojo y con menos agua que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 612 m³/s
 • Otras estaciones del río Piura con aviso de SENAMHI: Tambogrande (rojo, N.° 2031)
 • La consulta de las 09:21 no trajo avisos de ríos; se repiten los de la consulta de las 08:21 hasta confirmarlo
 
 🔴 *Río Chira en Amotape (Puente Simón Rodríguez): ROJO*
-• 2 208 m³/s. Subió 356 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 300 m³/s
+• 2 208 m³/s, a las 09:00. Subió 356 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 300 m³/s
 • SENAMHI tiene un aviso rojo para esta estación (N.° 2025)
 • Poechos descargaba 2 100 m³/s al Chira a las 07:00 del 29 dic (PECHP)
 • Otras estaciones del río Chira con aviso de SENAMHI: Alamor (naranja, N.° 2045) y La Ardilla (naranja, N.° 2042)
@@ -20,8 +20,8 @@
 • Aviso de lluvias de hoy en el Bajo Piura: nivel 4 (extremo) en sus 11 distritos
 • Próximo aviso de lluvias de SENAMHI, del 30 dic al 1 ene: nivel 4 (extremo) en Piura
 • Quebradas (aviso de SENAMHI hasta hoy a las 13:00): 641 zonas de nivel 4 en 39 distritos y 123 de nivel 3 en 21 distritos
-• Lluvia en la ciudad, última hora (09:00): 16,2 mm en Piura (Castilla), 11,0 mm en Miraflores (Castilla) y 2,9 mm en San Miguel (Catacaos); en 24 horas, 69,2 mm en Piura (Castilla), 52,3 mm en Miraflores (Castilla) y 38,5 mm en San Miguel (Catacaos)
-• Última hora (08:00): llovió en la sierra; la mayor, 7,4 mm en Chulucanas
+• Lluvia en la ciudad, última hora (10:00): 6,7 mm en Miraflores (Castilla), 5,3 mm en San Miguel (Catacaos) y 4,8 mm en Piura (Castilla); en 24 horas, 74,0 mm en Piura (Castilla), 59,0 mm en Miraflores (Castilla) y 43,8 mm en San Miguel (Catacaos)
+• Última hora (09:00): llovió en la sierra; la mayor, 2,8 mm en Chulucanas
 • Ayer (28 dic), 81,2 mm en Bocatoma Chipillico (Las Lomas): la mayor del día
 
 🛟 Con el río crecido, INDECI: «Nunca se debe intentar cruzar ríos, quebradas o zonas donde el agua haya incrementado su caudal, ya sea caminando o en vehículo.»
