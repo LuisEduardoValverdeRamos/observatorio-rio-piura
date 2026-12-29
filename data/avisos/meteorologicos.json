@@ -18,9 +18,9 @@
   "source": "SENAMHI",
   "maps": [
    {
-    "number": 2,
-    "date": "2026-12-28",
-    "viewparams": "qry:535_2_2026"
+    "number": 3,
+    "date": "2026-12-29",
+    "viewparams": "qry:535_3_2026"
    }
   ]
  },
@@ -43,9 +43,9 @@
   "source": "SENAMHI",
   "maps": [
    {
-    "number": 2,
-    "date": "2026-12-28",
-    "viewparams": "qry:536_2_2026"
+    "number": 3,
+    "date": "2026-12-29",
+    "viewparams": "qry:536_3_2026"
    }
   ]
  },
@@ -68,9 +68,9 @@
   "source": "SENAMHI",
   "maps": [
    {
-    "number": 1,
-    "date": "2026-12-28",
-    "viewparams": "qry:541_1_2026"
+    "number": 2,
+    "date": "2026-12-29",
+    "viewparams": "qry:541_2_2026"
    }
   ]
  },

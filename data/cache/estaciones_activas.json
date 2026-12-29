@@ -1,6 +1,6 @@
 {
- "date": "2026-12-28",
- "fetched_at_utc": "2026-12-28T05:21:16Z",
+ "date": "2026-12-29",
+ "fetched_at_utc": "2026-12-29T05:21:37Z",
  "stations": [
   {
    "stationId": "200322",
@@ -135,18 +135,6 @@
    "altitude": 2290
   },
   {
-   "stationId": "105070",
-   "name": "CHULUCANAS",
-   "typeId": "M",
-   "categoryAbbreviation": "CO",
-   "subTypeId": "C",
-   "provinceId": "04",
-   "districtId": "01",
-   "latitude": "-5.10843",
-   "longitude": "-80.16956",
-   "altitude": 89
-  },
-  {
    "stationId": "472F6540",
    "name": "CHULUCANAS",
    "typeId": "M",
@@ -156,6 +144,18 @@
    "districtId": "01",
    "latitude": "-5.10844",
    "longitude": "-80.16954",
+   "altitude": 89
+  },
+  {
+   "stationId": "105070",
+   "name": "CHULUCANAS",
+   "typeId": "M",
+   "categoryAbbreviation": "CO",
+   "subTypeId": "C",
+   "provinceId": "04",
+   "districtId": "01",
+   "latitude": "-5.10843",
+   "longitude": "-80.16956",
    "altitude": 89
   },
   {
