@@ -75,15 +75,15 @@
   ]
  },
  {
-  "id": 29523,
-  "number": 544,
-  "title": "PRECIPITACIONES EN LA COSTA NORTE Y CENTRO Y LA SIERRA",
-  "description": "El SENAMHI informa que, desde miércoles 30 de diciembre del 2026 al viernes 1 de enero del 2027, se registrarán precipitaciones de moderada a extrema intensidad en la sierra norte, y de moderada a fuerte intensidad en la sierra centro y sur. Estas precipitaciones estarán acompañadas de descargas eléctricas y ráfagas de viento con velocidades cercanas a los 45 km/h. Asimismo, se prevé la ocurrencia de granizo en localidades ubicadas por encima de los 2800 m s. n. m. y nevadas sobre los 3800 m s. n. m. en la sierra centro y sur. En la costa norte, se esperan lluvias de moderada a extrema intensidad, principalmente en los departamentos de Tumbes, Piura, Lambayeque y la Libertad.",
+  "id": 29524,
+  "number": 545,
+  "title": "PRECIPITACIONES EN LA COSTA NORTE Y CENTRO Y LA SIERRA (ACTUALIZACIÓN DEL AVISO 544)",
+  "description": "El SENAMHI informa que, desde el miércoles 30 de diciembre de 2026 hasta el viernes 1 de enero de  2027, continuarán registrándose precipitaciones de moderada a extrema intensidad en la sierra norte y de moderada a fuerte intensidad en la sierra centro y sur. Estas precipitaciones estarán acompañadas de descargas eléctricas y ráfagas de viento con velocidades cercanas a los 45 km/h. Asimismo, se prevé la ocurrencia de granizo en localidades ubicadas por encima de los 2800 m s. n. m. y nevadas sobre los 3800 m s. n. m. en la sierra centro y sur. En la costa norte, se esperan lluvias de moderada a extrema intensidad, principalmente en sectores de los departamentos de Tumbes, Piura, Lambayeque y La Libertad.",
   "level": "Extrema",
   "level_code": 4,
   "start": "miércoles, 30 de diciembre de 2026 a las 00:00 horas",
   "end": "viernes, 01 de enero de 2027 a las 23:59 horas",
-  "published": "28/12/2026 16:33 horas",
+  "published": "29/12/2026 15:13 horas",
   "points": [
    "Departamento de Piura"
   ],
@@ -93,17 +93,17 @@
    {
     "number": 1,
     "date": "2026-12-30",
-    "viewparams": "qry:544_1_2026"
+    "viewparams": "qry:545_1_2026"
    },
    {
     "number": 2,
     "date": "2026-12-31",
-    "viewparams": "qry:544_2_2026"
+    "viewparams": "qry:545_2_2026"
    },
    {
     "number": 3,
     "date": "2027-01-01",
-    "viewparams": "qry:544_3_2026"
+    "viewparams": "qry:545_3_2026"
    }
   ]
  }
