@@ -44,6 +44,17 @@
   "source": "SENAMHI PHISIS (WFS)"
  },
  {
+  "number": 2055,
+  "station": "PUENTE ÑACARA",
+  "title": "INCREMENTO DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE ÑACARA",
+  "level": "amarillo",
+  "level_text": "AMARILLO",
+  "issued_utc": "2026-12-30T05:00:00Z",
+  "danger": "Probables condiciones que podrían afectar las actividades en el río y zonas aledañas.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ },
+ {
   "number": 2053,
   "station": "PUENTE EGUIGUREN",
   "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE EGUIGUREN",
