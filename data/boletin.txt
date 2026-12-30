@@ -1,24 +1,22 @@
-*🌊 Observatorio Río Piura* · mié 30 dic · dato de las 10:00
-*Hacia el Bajo Piura: Puente Ñácara en amarillo y Tambogrande en rojo. Esa agua llegaría a la ciudad entre el 30 dic a las 16:00 y el 31 dic a las 21:00 (estimación del observatorio. Desde Puente Ñácara: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas. Desde Tambogrande: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Río Piura en la ciudad: rojo en Puente Eguiguren. Río Chira: rojo en Puente Simón Rodríguez (Amotape). Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 61, nivel 3 (fuerte) en 3 y nivel 2 (moderado) en 1; rige hasta el 1 ene. La lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · mié 30 dic · dato de las 11:00
+*Hacia el Bajo Piura: Puente Ñácara en amarillo y Tambogrande en rojo. Esa agua llegaría a la ciudad entre el 30 dic a las 17:00 y el 31 dic a las 22:00 (estimación del observatorio. Desde Puente Ñácara: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas. Desde Tambogrande: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Río Chira: rojo en Puente Simón Rodríguez (Amotape). Río Piura en la ciudad: naranja en Puente Eguiguren. Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 61, nivel 3 (fuerte) en 3 y nivel 2 (moderado) en 1; rige hasta el 1 ene. La lluvia puede inundar calles aunque el río esté normal.*
 
-🔴 *Río Piura en la ciudad (Puente Eguiguren): ROJO*
-• 1 902 m³/s. Bajó 271 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 900 m³/s
+🟠 *Río Piura en la ciudad (Puente Eguiguren): NARANJA, casi en rojo*
+• 1 896 m³/s. Bajó 257 m³/s en las últimas 6 horas. El rojo empieza en 1 900 m³/s
 • SENAMHI tiene un aviso rojo para esta estación (N.° 2053)
-• Aguas arriba: Puente Ñácara (Chulucanas), 645 m³/s, y Tambogrande, 1 936 m³/s, a las 09:00. Puente Ñácara en amarillo y casi igual que hace 6 horas. Tambogrande en rojo y con más agua que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 902 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 594 m³/s, y Tambogrande, 1 929 m³/s, a las 10:00. Puente Ñácara en amarillo y con menos agua que hace 6 horas. Tambogrande en rojo y con más agua que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 896 m³/s
 • Otras estaciones del río Piura con aviso de SENAMHI: Puente Ñácara (amarillo, N.° 2055) y Tambogrande (rojo, N.° 2031)
-• La consulta de las 10:21 no trajo avisos de ríos; se repiten los de la consulta de las 09:21 hasta confirmarlo
 
 🔴 *Río Chira en Amotape (Puente Simón Rodríguez): ROJO*
-• 2 102 m³/s, a las 09:00. Bajó 274 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 300 m³/s
+• 2 089 m³/s, a las 10:00. Bajó 244 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 300 m³/s
 • SENAMHI tiene un aviso rojo para esta estación (N.° 2025)
 • Poechos descargaba 2 200 m³/s al Chira a las 07:00 del 30 dic (PECHP)
-• La consulta de las 10:21 no trajo avisos de ríos; se repiten los de la consulta de las 09:21 hasta confirmarlo
 
 🌧️ *Lluvia*
 • Aviso de lluvias de hoy en el Bajo Piura: nivel 4 (extremo) en sus 11 distritos
 • Quebradas (aviso de SENAMHI hasta hoy a las 13:00): 493 zonas de nivel 4 en 38 distritos y 248 de nivel 3 en 25 distritos
-• Lluvia en la ciudad, en 24 horas, 92,1 mm en Piura (Castilla), 73,5 mm en Miraflores (Castilla) y 45,9 mm en San Miguel (Catacaos)
+• Lluvia en la ciudad, en 24 horas, 87,9 mm en Piura (Castilla), 68,4 mm en Miraflores (Castilla) y 42,0 mm en San Miguel (Catacaos)
 • Ayer (29 dic), 203,3 mm en Chulucanas: la mayor del día
 
 🛟 Con el río crecido, INDECI: «Nunca se debe intentar cruzar ríos, quebradas o zonas donde el agua haya incrementado su caudal, ya sea caminando o en vehículo.»
