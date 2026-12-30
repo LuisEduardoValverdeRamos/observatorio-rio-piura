@@ -22,6 +22,17 @@
   "source": "SENAMHI PHISIS (WFS)"
  },
  {
+  "number": 2057,
+  "station": "ALAMOR",
+  "title": "INCREMENTO DEL CAUDAL DEL RÍO ALAMOR - ESTACIÓN ALAMOR",
+  "level": "amarillo",
+  "level_text": "AMARILLO",
+  "issued_utc": "2026-12-30T07:00:00Z",
+  "danger": "Probables condiciones que podrían afectar las actividades en el río y zonas aledañas.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ },
+ {
   "number": 2025,
   "station": "PTE. SIMÓN RODRÍGUEZ",
   "title": "INCREMENTO  DEL CAUDAL DEL RÍO CHIRA - ESTACIÓN PTE. SIMÓN RODRÍGUEZ",
