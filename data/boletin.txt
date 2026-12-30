@@ -1,26 +1,24 @@
 *🌊 Observatorio Río Piura* · mar 29 dic · dato de las 20:00
-*Hacia el Bajo Piura: Tambogrande en rojo. Esa agua llegaría a la ciudad el 30 dic, entre las 02:00 y las 13:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Río Piura en la ciudad: rojo en Puente Eguiguren y sube de 1 709 m³/s a las 14:00 a 1 920 m³/s a las 20:00. Río Chira: rojo en Puente Simón Rodríguez (Amotape). Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 61, nivel 3 (fuerte) en 3 y nivel 2 (moderado) en 1; rige hasta el 29 dic. La lluvia puede inundar calles aunque el río esté normal.*
+*Hacia el Bajo Piura: Tambogrande en rojo. Esa agua llegaría a la ciudad el 30 dic, entre las 03:00 y las 14:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Río Piura en la ciudad: rojo en Puente Eguiguren y sube de 1 709 m³/s a las 14:00 a 1 920 m³/s a las 20:00. Río Chira: rojo en Puente Simón Rodríguez (Amotape). Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 61, nivel 3 (fuerte) en 3 y nivel 2 (moderado) en 1; rige hasta el 29 dic. La lluvia puede inundar calles aunque el río esté normal.*
 
 🔴 *Río Piura en la ciudad (Puente Eguiguren): ROJO*
 • 1 920 m³/s. Subió 211 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 900 m³/s
-• Pasó el umbral rojo de SENAMHI; en la consulta de las 19:21, el aviso vigente de SENAMHI para esta estación era naranja (N.° 2034, emitido el 28 dic a las 22:00). La consulta de las 20:21 no trajo avisos de ríos
-• Aguas arriba: Puente Ñácara (Chulucanas), 355 m³/s, y Tambogrande, 1 514 m³/s, a las 19:00. Puente Ñácara en normal y con menos agua que hace 6 horas. Tambogrande en rojo y con menos agua que hace 6 horas
+• Pasó el umbral rojo de SENAMHI y en la consulta de las 20:53 SENAMHI no tenía un aviso de ríos vigente para esta estación
+• Aguas arriba: Puente Ñácara (Chulucanas), 348 m³/s, y Tambogrande, 1 441 m³/s. Puente Ñácara en normal y con menos agua que hace 6 horas. Tambogrande en rojo y con menos agua que hace 6 horas
+• Tambogrande: pasó el umbral rojo de SENAMHI y en la consulta de las 20:53 SENAMHI no tenía un aviso de ríos vigente para esta estación
 • Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 920 m³/s
-• Otras estaciones del río Piura con aviso de SENAMHI: Tambogrande (rojo, N.° 2031)
-• La consulta de las 20:21 no trajo avisos de ríos; se repiten los de la consulta de las 19:21 hasta confirmarlo
 
 🔴 *Río Chira en Amotape (Puente Simón Rodríguez): ROJO*
-• 2 932 m³/s, a las 19:00. Subió 366 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 300 m³/s
-• SENAMHI tiene un aviso rojo para esta estación (N.° 2025)
+• 2 899 m³/s. Subió 241 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 300 m³/s
+• Pasó el umbral rojo de SENAMHI y en la consulta de las 20:53 SENAMHI no tenía un aviso de ríos vigente para esta estación
 • Poechos descargaba 2 100 m³/s al Chira a las 07:00 del 29 dic (PECHP)
-• La consulta de las 20:21 no trajo avisos de ríos; se repiten los de la consulta de las 19:21 hasta confirmarlo
 
 🌧️ *Lluvia*
 • Aviso de lluvias de hoy en el Bajo Piura: nivel 4 (extremo) en sus 11 distritos
 • Próximo aviso de lluvias de SENAMHI, del 30 dic al 1 ene: nivel 4 (extremo) en Piura
 • Quebradas (aviso de SENAMHI hasta el 30 dic a las 13:00): 493 zonas de nivel 4 en 38 distritos y 248 de nivel 3 en 25 distritos
 • Lluvia en la ciudad, en 24 horas, 79,2 mm en Piura (Castilla), 65,4 mm en Miraflores (Castilla) y 43,1 mm en San Miguel (Catacaos)
-• Última hora (19:00): llovió en la sierra; la mayor, 2,0 mm en Sapillica
+• Última hora (20:00): llovió en la sierra; la mayor, 5,2 mm en Morropón
 • Ayer (28 dic), 81,2 mm en Bocatoma Chipillico (Las Lomas): la mayor del día
 
 🛟 Con el río crecido, INDECI: «Nunca se debe intentar cruzar ríos, quebradas o zonas donde el agua haya incrementado su caudal, ya sea caminando o en vehículo.»
