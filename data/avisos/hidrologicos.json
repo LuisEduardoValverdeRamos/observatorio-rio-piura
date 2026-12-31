@@ -22,6 +22,17 @@
   "source": "SENAMHI PHISIS (WFS)"
  },
  {
+  "number": 2081,
+  "station": "EL TIGRE",
+  "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO TUMBES - ESTACIÓN EL TIGRE",
+  "level": "rojo",
+  "level_text": "ROJO",
+  "issued_utc": "2026-12-31T07:00:00Z",
+  "danger": "Se espera desborde del río. Probable inundación en zonas pobladas y agrícolas más bajas, erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ },
+ {
   "number": 2080,
   "station": "ALAMOR",
   "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO ALAMOR - ESTACIÓN ALAMOR",
