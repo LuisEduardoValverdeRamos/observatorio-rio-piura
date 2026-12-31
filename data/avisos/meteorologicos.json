@@ -48,5 +48,33 @@
     "viewparams": "qry:547_1_2026"
    }
   ]
+ },
+ {
+  "id": 29528,
+  "number": 549,
+  "title": "PRECIPITACIONES EN LA COSTA NORTE Y CENTRO Y LA SIERRA",
+  "description": "El SENAMHI informa que, desde el sábado 02 de enero al domingo 03 de enero de 2027, continuarán las precipitaciones de moderada a extrema intensidad en la sierra, acompañadas de descargas eléctricas y ráfagas de viento con velocidades cercanas a los 45 km/h. Asimismo, se prevé la ocurrencia de granizo en zonas por encima de los 2800 m s. n. m. y nevadas sobre los 3800 m s. n. m. en la sierra centro y sur. En la costa norte, se esperan lluvias de moderada a extrema intensidad, principalmente en Tumbes y en sectores de la costa interior de Piura y Lambayeque. Además, no se descarta la ocurrencia de lloviznas en distritos cercanos al litoral de la costa centro y sur.",
+  "level": "Extrema",
+  "level_code": 4,
+  "start": "sábado, 02 de enero de 2027 a las 00:00 horas",
+  "end": "domingo, 03 de enero de 2027 a las 23:59 horas",
+  "published": "31/12/2026 14:04 horas",
+  "points": [
+   "Departamento de Piura"
+  ],
+  "status": "Próximo",
+  "source": "SENAMHI",
+  "maps": [
+   {
+    "number": 1,
+    "date": "2027-01-02",
+    "viewparams": "qry:549_1_2026"
+   },
+   {
+    "number": 2,
+    "date": "2027-01-03",
+    "viewparams": "qry:549_2_2026"
+   }
+  ]
  }
 ]
