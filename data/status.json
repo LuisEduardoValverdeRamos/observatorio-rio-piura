@@ -1,141 +1,141 @@
 {
- "generated_at_utc": "2026-12-31T04:21:14+00:00",
+ "generated_at_utc": "2026-12-31T05:21:12+00:00",
  "sources": [
   {
    "source": "senamhi_api_stations",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
    "detail": "141 estaciones"
   },
   {
    "source": "senamhi_api_hydrogram",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
-   "detail": "14/14 estaciones; 13 lecturas nuevas, 0 revisadas"
+   "detail": "14/14 estaciones; 9 lecturas nuevas, 0 revisadas"
   },
   {
    "source": "senamhi_wfs_avisos",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
    "detail": "7 avisos vigentes en la DZ01"
   },
   {
    "source": "senamhi_wfs_reservorios",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
    "detail": "2 reservorios"
   },
   {
    "source": "pechp_csv",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
    "detail": "último informe publicado: 2026-12-30"
   },
   {
+   "source": "senamhi_api_lluvia_diaria",
+   "ok": false,
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-30T16:21:26Z",
+   "error": "https://servicios.senamhi.gob.pe/api/meteorology/observations: HTTP 404",
+   "detail": null
+  },
+  {
    "source": "senamhi_api_avisos_meteo",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
-   "detail": "3 avisos (vigentes y próximos de lluvia)"
+   "detail": "2 avisos (vigentes y próximos de lluvia)"
   },
   {
    "source": "senamhi_api_lluvia",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
    "detail": "32 estaciones de lluvia horaria en Piura"
   },
   {
    "source": "senamhi_wfs_quebradas",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
    "detail": "780 zonas del aviso del 30 dic (nivel 4: 533, nivel 3: 186, nivel 2: 61)"
   },
   {
    "source": "senamhi_wfs_quebradas_ccpp",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
    "detail": "2033 filas del aviso del 30 dic"
   },
   {
    "source": "senamhi_wfs_quebradas_iiee",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
    "detail": "1995 filas del aviso del 30 dic"
   },
   {
    "source": "senamhi_wfs_quebradas_eess",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
    "detail": "244 filas del aviso del 30 dic"
   },
   {
    "source": "senamhi_wfs_quebradas_vial_nacional",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
    "detail": "250 filas del aviso del 30 dic"
   },
   {
    "source": "senamhi_wfs_quebradas_vial_departamental",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
    "detail": "51 filas del aviso del 30 dic"
   },
   {
    "source": "senamhi_wfs_quebradas_vial_vecinal",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
    "detail": "2324 filas del aviso del 30 dic"
   },
   {
    "source": "senamhi_quebradas_comprobacion",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
    "detail": "fechas y totales por nivel de centros poblados coinciden con SENAMHI"
   },
   {
    "source": "senamhi_wfs_avisos_lluvia",
    "ok": true,
-   "last_attempt_utc": "2026-12-31T04:21:14Z",
-   "last_success_utc": "2026-12-31T04:21:14Z",
+   "last_attempt_utc": "2026-12-31T05:21:12Z",
+   "last_success_utc": "2026-12-31T05:21:12Z",
    "error": null,
    "detail": "1 mapa del aviso 545: 0 consultados, 1 en caché"
-  },
-  {
-   "source": "senamhi_api_lluvia_diaria",
-   "ok": true,
-   "last_attempt_utc": "2026-12-30T16:21:26Z",
-   "last_success_utc": "2026-12-30T16:21:26Z",
-   "error": null,
-   "detail": "27 estaciones el 2026-12-29"
   }
  ]
 }

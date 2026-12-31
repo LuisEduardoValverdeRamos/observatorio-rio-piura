@@ -1,55 +1,5 @@
 [
  {
-  "id": 29478,
-  "number": 535,
-  "title": "INCREMENTO DE TEMPERATURA DIURNA EN LA COSTA Y SIERRA",
-  "description": "El SENAMHI informa que, desde el domingo 27 hasta el miércoles 30 de diciembre, continuará el incremento de la temperatura diurna, de moderada a extrema intensidad en la costa y de moderada a fuerte intensidad en la sierra del país. Se prevé escasa nubosidad hacia el mediodía, lo que ocasionará un incremento de los niveles de radiación ultravioleta (UV). Asimismo, se esperan ráfagas de viento con velocidades cercanas a los 40 km/h, principalmente durante las horas de la tarde.",
-  "level": "Extrema",
-  "level_code": 4,
-  "start": "domingo, 27 de diciembre de 2026 a las 00:00 horas",
-  "end": "miércoles, 30 de diciembre de 2026 a las 23:59 horas",
-  "published": "24/12/2026 17:26 horas",
-  "points": [
-   "Bajo Piura (Catacaos)",
-   "Cuenca media y alta del Piura (Chulucanas)",
-   "Bajo Chira (Sullana)"
-  ],
-  "status": "Vigente",
-  "source": "SENAMHI",
-  "maps": [
-   {
-    "number": 4,
-    "date": "2026-12-30",
-    "viewparams": "qry:535_4_2026"
-   }
-  ]
- },
- {
-  "id": 29479,
-  "number": 536,
-  "title": "INCREMENTO DE TEMPERATURA NOCTURNA EN LA COSTA Y SIERRA",
-  "description": "El SENAMHI informa que, desde el domingo 27 hasta el miércoles 30 de diciembre, se prevé un incremento de la temperatura nocturna, de moderada a extrema intensidad, en la costa y sierra del país. Asimismo, se esperan ráfagas de viento con velocidades cercanas a los 45 km/h durante la tarde, así como precipitaciones, principalmente en el sector norte del país.",
-  "level": "Extrema",
-  "level_code": 4,
-  "start": "domingo, 27 de diciembre de 2026 a las 00:00 horas",
-  "end": "miércoles, 30 de diciembre de 2026 a las 23:59 horas",
-  "published": "24/12/2026 17:44 horas",
-  "points": [
-   "Bajo Piura (Catacaos)",
-   "Cuenca media y alta del Piura (Chulucanas)",
-   "Bajo Chira (Sullana)"
-  ],
-  "status": "Vigente",
-  "source": "SENAMHI",
-  "maps": [
-   {
-    "number": 4,
-    "date": "2026-12-30",
-    "viewparams": "qry:536_4_2026"
-   }
-  ]
- },
- {
   "id": 29524,
   "number": 545,
   "title": "PRECIPITACIONES EN LA COSTA NORTE Y CENTRO Y LA SIERRA (ACTUALIZACIÓN DEL AVISO 544)",
@@ -68,9 +18,34 @@
   "source": "SENAMHI",
   "maps": [
    {
+    "number": 2,
+    "date": "2026-12-31",
+    "viewparams": "qry:545_2_2026"
+   }
+  ]
+ },
+ {
+  "id": 29526,
+  "number": 547,
+  "title": "INCREMENTO DE TEMPERATURA NOCTURNA EN LA COSTA Y SIERRA (EXTENSIÓN DEL AVISO 536)",
+  "description": "El SENAMHI informa que, desde el jueves 31 de diciembre de 2026 hasta el domingo 3 de enero de 2027, continuará el incremento de la temperatura nocturna de moderada a extrema intensidad en la costa y sierra del país. Asimismo, se esperan ráfagas de viento con velocidades cercanas a los 45 km/h durante las horas de la tarde, así como precipitaciones, principalmente en el norte del país.",
+  "level": "Extrema",
+  "level_code": 4,
+  "start": "jueves, 31 de diciembre de 2026 a las 00:00 horas",
+  "end": "domingo, 03 de enero de 2027 a las 23:59 horas",
+  "published": "29/12/2026 16:44 horas",
+  "points": [
+   "Bajo Piura (Catacaos)",
+   "Cuenca media y alta del Piura (Chulucanas)",
+   "Bajo Chira (Sullana)"
+  ],
+  "status": "Vigente",
+  "source": "SENAMHI",
+  "maps": [
+   {
     "number": 1,
-    "date": "2026-12-30",
-    "viewparams": "qry:545_1_2026"
+    "date": "2026-12-31",
+    "viewparams": "qry:547_1_2026"
    }
   ]
  }
