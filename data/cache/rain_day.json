@@ -1,11 +1,11 @@
 {
- "date": "2026-12-29",
+ "date": "2026-12-30",
  "stations": [
   {
-   "code": "472F6540",
-   "name": "CHULUCANAS",
-   "district": "CHULUCANAS",
-   "value_mm": 203.3,
+   "code": "P-5.1753_-80.6165_MIRAFLORES",
+   "name": "MIRAFLORES",
+   "district": "CASTILLA",
+   "value_mm": 106.6,
    "extreme": null,
    "extreme_level": null
   },
@@ -13,71 +13,7 @@
    "code": "105134",
    "name": "PIURA",
    "district": "CASTILLA",
-   "value_mm": 125.3,
-   "extreme": null,
-   "extreme_level": null
-  },
-  {
-   "code": "P-5.1753_-80.6165_MIRAFLORES",
-   "name": "MIRAFLORES",
-   "district": "CASTILLA",
-   "value_mm": 96.8,
-   "extreme": null,
-   "extreme_level": null
-  },
-  {
-   "code": "P-5.1947_-79.9711_MORROPON",
-   "name": "MORROPON",
-   "district": "MORROPON",
-   "value_mm": 83.6,
-   "extreme": null,
-   "extreme_level": null
-  },
-  {
-   "code": "105063",
-   "name": "SAN MIGUEL",
-   "district": "CATACAOS",
-   "value_mm": 66.7,
-   "extreme": "Día extremadamente lluvioso",
-   "extreme_level": 3
-  },
-  {
-   "code": "105012",
-   "name": "BERNAL",
-   "district": "BERNAL",
-   "value_mm": 21.1,
-   "extreme": "Día extremadamente lluvioso",
-   "extreme_level": 3
-  },
-  {
-   "code": "P-5.3398_-79.8579_MALACASI-2",
-   "name": "MALACASI",
-   "district": "SALITRAL",
-   "value_mm": 16.7,
-   "extreme": "Día lluvioso",
-   "extreme_level": 1
-  },
-  {
-   "code": "P-5.3398_-79.8579_MALACASI",
-   "name": "MALACASI",
-   "district": "SALITRAL",
-   "value_mm": 14.9,
-   "extreme": "Día lluvioso",
-   "extreme_level": 1
-  },
-  {
-   "code": "47E0E1A2",
-   "name": "BOCATOMA CHIPILLICO",
-   "district": "LAS LOMAS",
-   "value_mm": 13.0,
-   "extreme": null,
-   "extreme_level": null
-  },
-  {
-   "code": "47E0F2D4",
-   "name": "LAGARTERA",
-   "district": "LAS LOMAS",
-   "value_mm": 7.62,
+   "value_mm": 98.0,
    "extreme": null,
    "extreme_level": null
   },
@@ -85,79 +21,39 @@
    "code": "P-4.6429_-80.5472_LANCONES",
    "name": "LANCONES",
    "district": "LANCONES",
-   "value_mm": 7.5,
+   "value_mm": 55.6,
    "extreme": null,
    "extreme_level": null
   },
   {
-   "code": "47E0B1DE",
-   "name": "PUENTE SIMON RODRIGUEZ",
-   "district": "AMOTAPE",
-   "value_mm": 6.7,
+   "code": "47E0E1A2",
+   "name": "BOCATOMA CHIPILLICO",
+   "district": "LAS LOMAS",
+   "value_mm": 50.0,
    "extreme": null,
    "extreme_level": null
   },
   {
-   "code": "100131",
-   "name": "SANTO DOMINGO",
-   "district": "SANTO DOMINGO",
-   "value_mm": 6.6,
+   "code": "P-5.3398_-79.8579_MALACASI",
+   "name": "MALACASI",
+   "district": "SALITRAL",
+   "value_mm": 50.0,
    "extreme": null,
    "extreme_level": null
   },
   {
-   "code": "104090",
-   "name": "LA ESPERANZA",
-   "district": "COLAN",
-   "value_mm": 6.5,
-   "extreme": "Día muy lluvioso",
-   "extreme_level": 2
-  },
-  {
-   "code": "104079",
-   "name": "MALLARES",
-   "district": "MARCAVELICA",
-   "value_mm": 6.5,
+   "code": "472F6540",
+   "name": "CHULUCANAS",
+   "district": "CHULUCANAS",
+   "value_mm": 38.1,
    "extreme": null,
    "extreme_level": null
   },
   {
-   "code": "P-5.3209_-79.7857_HACIENDA-BIGOTE",
-   "name": "HACIENDA BIGOTE",
-   "district": "SAN JUAN DE BIGOTE",
-   "value_mm": 5.7,
-   "extreme": null,
-   "extreme_level": null
-  },
-  {
-   "code": "P-5.3209_-79.7857_HACIENDA-BIGOTE-2",
-   "name": "HACIENDA BIGOTE",
-   "district": "SAN JUAN DE BIGOTE",
-   "value_mm": 5.6,
-   "extreme": null,
-   "extreme_level": null
-  },
-  {
-   "code": "P-4.4775_-80.3979_ALAMOR-2",
-   "name": "ALAMOR",
-   "district": "LANCONES",
-   "value_mm": 2.5,
-   "extreme": null,
-   "extreme_level": null
-  },
-  {
-   "code": "P-4.4775_-80.3979_ALAMOR",
-   "name": "ALAMOR",
-   "district": "LANCONES",
-   "value_mm": 2.4,
-   "extreme": null,
-   "extreme_level": null
-  },
-  {
-   "code": "47E9177A",
-   "name": "EL CIRUELO",
-   "district": "SUYO",
-   "value_mm": 0.8,
+   "code": "47E037CA",
+   "name": "CORRAL DEL MEDIO",
+   "district": "BUENOS AIRES",
+   "value_mm": 17.4,
    "extreme": null,
    "extreme_level": null
   },
@@ -165,15 +61,23 @@
    "code": "472761E6",
    "name": "HUARMACA",
    "district": "HUARMACA",
-   "value_mm": 0.1,
+   "value_mm": 4.5,
    "extreme": null,
    "extreme_level": null
   },
   {
-   "code": "104097",
-   "name": "ALTO DE POCLUS",
-   "district": "FRIAS",
-   "value_mm": 0.0,
+   "code": "47E0F2D4",
+   "name": "LAGARTERA",
+   "district": "LAS LOMAS",
+   "value_mm": 3.91,
+   "extreme": null,
+   "extreme_level": null
+  },
+  {
+   "code": "100105",
+   "name": "PORCULLA",
+   "district": "HUARMACA",
+   "value_mm": 1.1,
    "extreme": null,
    "extreme_level": null
   },
@@ -200,25 +104,9 @@
    "value_mm": 0.0,
    "extreme": null,
    "extreme_level": null
-  },
-  {
-   "code": "100105",
-   "name": "PORCULLA",
-   "district": "HUARMACA",
-   "value_mm": 0.0,
-   "extreme": null,
-   "extreme_level": null
-  },
-  {
-   "code": "105022",
-   "name": "SONDORILLO",
-   "district": "SONDORILLO",
-   "value_mm": 0.0,
-   "extreme": null,
-   "extreme_level": null
   }
  ],
- "reporting": 27,
+ "reporting": 13,
  "source": "SENAMHI, observaciones diarias de precipitación",
- "fetched_at_utc": "2026-12-30T16:21:26Z"
+ "fetched_at_utc": "2026-12-31T12:21:29Z"
 }

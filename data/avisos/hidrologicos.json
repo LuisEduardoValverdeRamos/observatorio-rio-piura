@@ -11,13 +11,13 @@
   "source": "SENAMHI PHISIS (WFS)"
  },
  {
-  "number": 2066,
+  "number": 2086,
   "station": "CABO INGA",
-  "title": "INCREMENTO DEL CAUDAL DEL RÍO TUMBES - ESTACIÓN CABO INGA",
-  "level": "amarillo",
-  "level_text": "AMARILLO",
-  "issued_utc": "2026-12-30T19:00:00Z",
-  "danger": "Probables condiciones que podrían afectar las actividades en el río y zonas aledañas.",
+  "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO TUMBES - ESTACIÓN CABO INGA",
+  "level": "rojo",
+  "level_text": "ROJO",
+  "issued_utc": "2026-12-31T11:00:00Z",
+  "danger": "Probable desborde del río. Posible inundación en zonas pobladas y agrícolas más bajas, erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
   "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
   "source": "SENAMHI PHISIS (WFS)"
  },
@@ -33,13 +33,13 @@
   "source": "SENAMHI PHISIS (WFS)"
  },
  {
-  "number": 2080,
+  "number": 2085,
   "station": "ALAMOR",
   "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO ALAMOR - ESTACIÓN ALAMOR",
-  "level": "rojo",
-  "level_text": "ROJO",
-  "issued_utc": "2026-12-31T06:00:00Z",
-  "danger": "Probable desborde del río. Posible inundación en zonas pobladas y agrícolas más bajas, erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
+  "level": "naranja",
+  "level_text": "NARANJA",
+  "issued_utc": "2026-12-31T11:00:00Z",
+  "danger": "Probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
   "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
   "source": "SENAMHI PHISIS (WFS)"
  },
