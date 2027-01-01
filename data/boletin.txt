@@ -1,25 +1,24 @@
-*🌊 Observatorio Río Piura* · jue 31 dic · dato de las 23:00
-*Hacia el Bajo Piura: Puente Ñácara en amarillo y Tambogrande en rojo. Esa agua llegaría a la ciudad entre el 1 ene a las 05:00 y el 2 ene a las 10:00 (estimación del observatorio. Desde Puente Ñácara: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas. Desde Tambogrande: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Río Piura en la ciudad: rojo en Puente Eguiguren. Río Chira: rojo en Puente Simón Rodríguez (Amotape). Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 52, nivel 3 (fuerte) en 10 y nivel 2 (moderado) en 3; rige hasta el 1 ene. La lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · vie 1 ene · dato de las 00:00
+*Hacia el Bajo Piura: Puente Ñácara en amarillo y Tambogrande en rojo. Esa agua llegaría a la ciudad entre el 1 ene a las 06:00 y el 2 ene a las 11:00 (estimación del observatorio. Desde Puente Ñácara: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas. Desde Tambogrande: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Río Piura en la ciudad: rojo en Puente Eguiguren. Río Chira: rojo en Puente Simón Rodríguez (Amotape). Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 58 y nivel 3 (fuerte) en 7; rige hasta el 1 ene. La lluvia puede inundar calles aunque el río esté normal.*
 
 🔴 *Río Piura en la ciudad (Puente Eguiguren): ROJO*
-• 1 920 m³/s. Casi igual que hace 6 horas. Está sobre el umbral rojo, 1 900 m³/s
+• 1 908 m³/s. Casi igual que hace 6 horas. Está sobre el umbral rojo, 1 900 m³/s
 • SENAMHI tiene un aviso rojo para esta estación (N.° 2095)
-• Aguas arriba: Puente Ñácara (Chulucanas), 576 m³/s, y Tambogrande, 2 386 m³/s, a las 22:00. Puente Ñácara en amarillo y con más agua que hace 6 horas. Tambogrande en rojo y con más agua que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 920 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 632 m³/s, y Tambogrande, 2 386 m³/s, a las 23:00. Puente Ñácara en amarillo y con más agua que hace 6 horas. Tambogrande en rojo y con más agua que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 908 m³/s
 • Otras estaciones del río Piura con aviso de SENAMHI: Puente Ñácara (amarillo, N.° 2093) y Tambogrande (rojo, N.° 2031)
 
 🔴 *Río Chira en Amotape (Puente Simón Rodríguez): ROJO*
-• 3 173 m³/s. Bajó 914 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 300 m³/s
+• 3 173 m³/s, a las 23:00. Bajó 914 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 300 m³/s
 • SENAMHI tiene un aviso rojo para esta estación (N.° 2097)
 • Otras estaciones del río Chira con aviso de SENAMHI: Alamor (rojo, N.° 2100) y La Ardilla (naranja, N.° 2101)
 
 🌧️ *Lluvia*
 • Aviso de lluvias de hoy en el Bajo Piura: nivel 4 (extremo) en sus 11 distritos
 • Próximo aviso de lluvias de SENAMHI, del 2 al 3 ene: nivel 4 (extremo) en Piura
-• Quebradas (aviso de SENAMHI hasta el 1 ene a las 13:00): 613 zonas de nivel 4 en 37 distritos y 131 de nivel 3 en 18 distritos
-• Lluvia en la ciudad, última hora (23:00): 2,5 mm en San Miguel (Catacaos) y 1,6 mm en Piura (Castilla); en 24 horas, 91,1 mm en Piura (Castilla), 67,6 mm en Miraflores (Castilla) y 42,6 mm en San Miguel (Catacaos)
-• Última hora (22:00): llovió en la sierra; la mayor, 3,2 mm en Sapillica
-• Ayer (30 dic), 106,6 mm en Miraflores (Castilla): la mayor del día
+• Quebradas (aviso de SENAMHI hasta hoy a las 13:00): 613 zonas de nivel 4 en 37 distritos y 131 de nivel 3 en 18 distritos
+• Lluvia en la ciudad, en 24 horas, 36,6 mm en Piura (Castilla), 19,7 mm en San Miguel (Catacaos) y 17,9 mm en Miraflores (Castilla)
+• El 30 dic, 106,6 mm en Miraflores (Castilla): la mayor del día
 
 🛟 Con el río crecido, INDECI: «Nunca se debe intentar cruzar ríos, quebradas o zonas donde el agua haya incrementado su caudal, ya sea caminando o en vehículo.»
 🛟 Con un aviso de lluvias de nivel 4 (extremo, rojo), SENAMHI: «Ten mucha precaución. Mantente informado y sigue las recomendaciones de las autoridades.»
