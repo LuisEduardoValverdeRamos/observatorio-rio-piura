@@ -1,0 +1,2 @@
+source,station_code,station_name,river,basin,lat,lon,variable,unit,time_local,time_utc,value,threshold_yellow,threshold_orange,threshold_red,fetched_at_utc,quality,value_first
+SENAMHI,47E0415A,Puente Ñácara,Piura,Piura,-5.112894,-80.172974,flow,m3/s,2027-01-01T00:00:00-05:00,2027-01-01T05:00:00Z,653.2396,500.0,800.0,1100.0,2027-01-01T06:21:09Z,ok,653.2396
