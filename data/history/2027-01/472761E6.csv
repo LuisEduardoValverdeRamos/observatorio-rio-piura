@@ -1,3 +1,4 @@
 source,station_code,station_name,river,basin,lat,lon,variable,unit,time_local,time_utc,value,threshold_yellow,threshold_orange,threshold_red,fetched_at_utc,quality,value_first
 SENAMHI,472761E6,Huarmaca,,Piura,-5.56586,-79.52544,rain,mm,2027-01-01T00:00:00-05:00,2027-01-01T05:00:00Z,0.2,,,,2027-01-01T05:21:19Z,ok,0.2
 SENAMHI,472761E6,Huarmaca,,Piura,-5.56586,-79.52544,rain,mm,2027-01-01T01:00:00-05:00,2027-01-01T06:00:00Z,0.0,,,,2027-01-01T06:21:09Z,ok,0.0
+SENAMHI,472761E6,Huarmaca,,Piura,-5.56586,-79.52544,rain,mm,2027-01-01T03:00:00-05:00,2027-01-01T08:00:00Z,0.0,,,,2027-01-01T08:21:28Z,ok,0.0
