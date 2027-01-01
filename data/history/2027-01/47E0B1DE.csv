@@ -1,2 +1,4 @@
 source,station_code,station_name,river,basin,lat,lon,variable,unit,time_local,time_utc,value,threshold_yellow,threshold_orange,threshold_red,fetched_at_utc,quality,value_first
 SENAMHI,47E0B1DE,Puente Simón Rodríguez,Chira,Chira,-4.8801,-81.0216,flow,m3/s,2027-01-01T00:00:00-05:00,2027-01-01T05:00:00Z,2932.4254,600.0,1000.0,1300.0,2027-01-01T06:21:09Z,ok,2932.4254
+SENAMHI,47E0B1DE,Puente Simón Rodríguez,Chira,Chira,-4.8801,-81.0216,flow,m3/s,2027-01-01T01:00:00-05:00,2027-01-01T06:00:00Z,2705.489,600.0,1000.0,1300.0,2027-01-01T07:21:06Z,ok,2705.489
+SENAMHI,47E0B1DE,Puente Simón Rodríguez,Chira,Chira,-4.8801,-81.0216,flow,m3/s,2027-01-01T02:00:00-05:00,2027-01-01T07:00:00Z,2581.7457,600.0,1000.0,1300.0,2027-01-01T07:21:06Z,ok,2581.7457
