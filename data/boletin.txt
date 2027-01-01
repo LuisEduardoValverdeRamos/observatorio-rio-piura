@@ -1,23 +1,23 @@
-*🌊 Observatorio Río Piura* · jue 31 dic · dato de las 21:00
-*Hacia el Bajo Piura: Puente Ñácara en amarillo y Tambogrande en rojo. Esa agua llegaría a la ciudad entre el 1 ene a las 04:00 y el 2 ene a las 09:00 (estimación del observatorio. Desde Puente Ñácara: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas. Desde Tambogrande: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Río Piura en la ciudad: rojo en Puente Eguiguren y sube de 1 753 m³/s a las 15:00 a 1 914 m³/s a las 21:00. Río Chira: rojo en Puente Simón Rodríguez (Amotape). Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 52, nivel 3 (fuerte) en 10 y nivel 2 (moderado) en 3; rige hasta el 1 ene. La lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · jue 31 dic · dato de las 22:00
+*Hacia el Bajo Piura: Puente Ñácara en amarillo y Tambogrande en rojo. Esa agua llegaría a la ciudad entre el 1 ene a las 04:00 y el 2 ene a las 09:00 (estimación del observatorio. Desde Puente Ñácara: en 11 crecidas de 2026, el pico tardó de 14 a 37 horas y la subida puede empezar antes; esta ventana, de 10 a 36 horas desde Ñácara, se fijó con menos crecidas. Desde Tambogrande: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Río Chira: rojo en Puente Simón Rodríguez (Amotape). Río Piura en la ciudad: naranja en Puente Eguiguren y sube de 1 792 m³/s a las 16:00 a 1 896 m³/s a las 22:00. Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 52, nivel 3 (fuerte) en 10 y nivel 2 (moderado) en 3; rige hasta el 1 ene. La lluvia puede inundar calles aunque el río esté normal.*
 
-🔴 *Río Piura en la ciudad (Puente Eguiguren): ROJO*
-• 1 914 m³/s. Subió 161 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 900 m³/s
+🟠 *Río Piura en la ciudad (Puente Eguiguren): NARANJA, casi en rojo*
+• 1 896 m³/s. Subió 104 m³/s en las últimas 6 horas. El rojo empieza en 1 900 m³/s
 • SENAMHI tiene un aviso rojo para esta estación (N.° 2095)
-• Aguas arriba: Puente Ñácara (Chulucanas), 551 m³/s, y Tambogrande, 2 386 m³/s. Puente Ñácara en amarillo y subió en 6 horas y ahora baja. Tambogrande en rojo y con más agua que hace 6 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 914 m³/s
+• Aguas arriba: Puente Ñácara (Chulucanas), 551 m³/s, y Tambogrande, 2 386 m³/s, a las 21:00. Puente Ñácara en amarillo y subió en 6 horas y ahora baja. Tambogrande en rojo y con más agua que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 896 m³/s
 • Otras estaciones del río Piura con aviso de SENAMHI: Puente Ñácara (amarillo, N.° 2093) y Tambogrande (rojo, N.° 2031)
 
 🔴 *Río Chira en Amotape (Puente Simón Rodríguez): ROJO*
-• 3 599 m³/s. Bajó 446 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 300 m³/s
+• 3 372 m³/s. Bajó 737 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 300 m³/s
 • SENAMHI tiene un aviso rojo para esta estación (N.° 2097)
-• Otras estaciones del río Chira con aviso de SENAMHI: Alamor (rojo, N.° 2100) y La Ardilla (amarillo, N.° 2099)
+• Otras estaciones del río Chira con aviso de SENAMHI: Alamor (rojo, N.° 2100) y La Ardilla (naranja, N.° 2101)
 
 🌧️ *Lluvia*
 • Aviso de lluvias de hoy en el Bajo Piura: nivel 4 (extremo) en sus 11 distritos
 • Próximo aviso de lluvias de SENAMHI, del 2 al 3 ene: nivel 4 (extremo) en Piura
 • Quebradas (aviso de SENAMHI hasta el 1 ene a las 13:00): 613 zonas de nivel 4 en 37 distritos y 131 de nivel 3 en 18 distritos
-• Lluvia en la ciudad, en 24 horas, 114,0 mm en Piura (Castilla), 106,3 mm en Miraflores (Castilla) y 75,2 mm en San Miguel (Catacaos)
+• Lluvia en la ciudad, en 24 horas, 111,8 mm en Piura (Castilla), 103,6 mm en Miraflores (Castilla) y 72,0 mm en San Miguel (Catacaos)
 • Última hora (21:00): llovió en la sierra; la mayor, 8,1 mm en Chulucanas
 • Ayer (30 dic), 106,6 mm en Miraflores (Castilla): la mayor del día
 
