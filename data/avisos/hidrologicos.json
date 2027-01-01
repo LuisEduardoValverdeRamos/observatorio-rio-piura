@@ -1,5 +1,16 @@
 [
  {
+  "number": 2095,
+  "station": "PUENTE EGUIGUREN",
+  "title": "INCREMENTO DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE EGUIGUREN",
+  "level": "rojo",
+  "level_text": "ROJO",
+  "issued_utc": "2027-01-01T01:00:00Z",
+  "danger": "Probable desborde del río. Posible inundación en zonas pobladas y agrícolas más bajas, erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ },
+ {
   "number": 2096,
   "station": "CABO INGA",
   "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO TUMBES - ESTACIÓN CABO INGA",
@@ -39,17 +50,6 @@
   "level": "rojo",
   "level_text": "ROJO",
   "issued_utc": "2026-12-28T22:00:00Z",
-  "danger": "Probable desborde del río. Posible inundación en zonas pobladas y agrícolas más bajas, erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
-  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
-  "source": "SENAMHI PHISIS (WFS)"
- },
- {
-  "number": 2095,
-  "station": "PUENTE EGUIGUREN",
-  "title": "INCREMENTO DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE EGUIGUREN",
-  "level": "rojo",
-  "level_text": "ROJO",
-  "issued_utc": "2027-01-01T01:00:00Z",
   "danger": "Probable desborde del río. Posible inundación en zonas pobladas y agrícolas más bajas, erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
   "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
   "source": "SENAMHI PHISIS (WFS)"
