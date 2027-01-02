@@ -11,17 +11,6 @@
   "source": "SENAMHI PHISIS (WFS)"
  },
  {
-  "number": 22,
-  "station": "SAN PEDRO",
-  "title": "INCREMENTO DEL CAUDAL DEL RÍO CHARANAL - ESTACIÓN SAN PEDRO",
-  "level": "amarillo",
-  "level_text": "AMARILLO",
-  "issued_utc": "2027-01-02T02:00:00Z",
-  "danger": "Probables condiciones que podrían afectar las actividades en el río y zonas aledañas.",
-  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
-  "source": "SENAMHI PHISIS (WFS)"
- },
- {
   "number": 31,
   "station": "TAMBOGRANDE",
   "title": "SITUACIÓN ACTUAL DEL NIVEL DEL RÍO PIURA - ESTACIÓN TAMBOGRANDE",
