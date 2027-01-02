@@ -1,16 +1,16 @@
-*🌊 Observatorio Río Piura* · sáb 2 ene · dato de las 10:00
-*Hacia el Bajo Piura: Tambogrande en rojo. Esa agua llegaría a la ciudad entre el 2 ene a las 16:00 y el 3 ene a las 03:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Río Chira: rojo en Puente Simón Rodríguez (Amotape). Río Piura en la ciudad: naranja en Puente Eguiguren. Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 41 y nivel 3 (fuerte) en 24; rige hasta el 3 ene. La lluvia puede inundar calles aunque el río esté normal.*
+*🌊 Observatorio Río Piura* · sáb 2 ene · dato de las 11:00
+*Hacia el Bajo Piura: Tambogrande en rojo. Esa agua llegaría a la ciudad entre el 2 ene a las 17:00 y el 3 ene a las 04:00 (estimación del observatorio: en 5 crecidas de 2026 tardó de 7 a 18 horas; en una crecida grande, el tiempo puede ser otro). Río Chira: rojo en Puente Simón Rodríguez (Amotape). Río Piura en la ciudad: naranja en Puente Eguiguren. Aviso de lluvias de SENAMHI para hoy en los 65 distritos de Piura: nivel 4 (extremo) en 41 y nivel 3 (fuerte) en 24; rige hasta el 3 ene. La lluvia puede inundar calles aunque el río esté normal.*
 
 🟠 *Río Piura en la ciudad (Puente Eguiguren): NARANJA*
-• 1 509 m³/s. Bajó 200 m³/s en las últimas 6 horas. El rojo empieza en 1 900 m³/s
-• Pasó el umbral naranja de SENAMHI y en la consulta de las 10:21 SENAMHI no tenía un aviso de ríos vigente para esta estación
-• Aguas arriba: Puente Ñácara (Chulucanas), 489 m³/s, y Tambogrande, 2 153 m³/s, a las 09:00. Puente Ñácara en normal y con menos agua que hace 3 horas. Tambogrande en rojo y con más agua que hace 3 horas
-• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 509 m³/s
-• Otras estaciones del río Piura con aviso de SENAMHI: Puente Ñácara (amarillo, N.° 28) y Tambogrande (rojo, N.° 51)
+• 1 494 m³/s. Bajó 187 m³/s en las últimas 6 horas. El rojo empieza en 1 900 m³/s
+• SENAMHI tiene un aviso naranja para esta estación (N.° 56)
+• Aguas arriba: Puente Ñácara (Chulucanas), 489 m³/s a las 09:00, y Tambogrande, 2 153 m³/s a las 10:00. Puente Ñácara en normal y con menos agua que hace 3 horas. Tambogrande en rojo y con más agua que hace 6 horas
+• Bajo Piura: no tiene estación. La más cercana es Puente Eguiguren, en la ciudad, antes de Catacaos: 1 494 m³/s
+• Otras estaciones del río Piura con aviso de SENAMHI: Tambogrande (rojo, N.° 51)
 
 🔴 *Río Chira en Amotape (Puente Simón Rodríguez): ROJO*
-• 2 916 m³/s, a las 09:00. Subió 583 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 300 m³/s
-• Pasó el umbral rojo de SENAMHI y en la consulta de las 10:21 SENAMHI no tenía un aviso de ríos vigente para esta estación
+• 3 138 m³/s. Subió 646 m³/s en las últimas 6 horas. Está sobre el umbral rojo, 1 300 m³/s
+• SENAMHI tiene un aviso rojo para esta estación (N.° 54)
 • Otras estaciones del río Chira con aviso de SENAMHI: Alamor (amarillo, N.° 35) y La Ardilla (naranja, N.° 47)
 
 🌧️ *Lluvia*
