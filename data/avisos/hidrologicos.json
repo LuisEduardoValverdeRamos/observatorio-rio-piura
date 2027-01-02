@@ -22,6 +22,28 @@
   "source": "SENAMHI PHISIS (WFS)"
  },
  {
+  "number": 31,
+  "station": "TAMBOGRANDE",
+  "title": "SITUACIÓN ACTUAL DEL NIVEL DEL RÍO PIURA - ESTACIÓN TAMBOGRANDE",
+  "level": "naranja",
+  "level_text": "NARANJA",
+  "issued_utc": "2027-01-02T04:00:00Z",
+  "danger": "Probables condiciones de riesgo para actividades en el río y zonas aledañas con posible erosión de márgenes y afectación en infraestructura dentro del ámbito directo o cercano al río.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ },
+ {
+  "number": 28,
+  "station": "PUENTE ÑACARA",
+  "title": "INCREMENTO DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE ÑACARA",
+  "level": "amarillo",
+  "level_text": "AMARILLO",
+  "issued_utc": "2027-01-02T04:00:00Z",
+  "danger": "Probables condiciones que podrían afectar las actividades en el río y zonas aledañas.",
+  "recommendation": "Se recomienda a la población tomar las precauciones correspondientes y evitar realizar actividades cercanas al río.",
+  "source": "SENAMHI PHISIS (WFS)"
+ },
+ {
   "number": 24,
   "station": "PUENTE EGUIGUREN",
   "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE EGUIGUREN",
